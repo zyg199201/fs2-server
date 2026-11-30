@@ -3,6 +3,7 @@ package fs2server
 import (
 	"log"
 	"net"
+	"sync"
 )
 
 // Msg 是发给 PlayerActor 的命令。实现 Apply 的方法在 actor 自己的 goroutine 里被调用，
@@ -15,12 +16,22 @@ type Msg interface {
 //   - In:  外部（handler/定时器）通过它投递业务写入，禁止跨 goroutine 直改 State。
 //   - Out: actor 内部要发出的字节流（已打包的 FPacket），由 Run 写入 Conn。
 //   - UID: 冗余缓存，方便外部快速取 uid；权威值仍以 State.UID 为准。
+//   - closeOnce: 让 Close() 幂等（零值可用），只允许 close(In) 一次。
 type PlayerActor struct {
 	UID   uint32
 	State *PlayerState
 	Conn  net.Conn
 	In    chan Msg
 	Out   chan []byte
+
+	closeOnce sync.Once
+}
+
+// Close 关闭 actor 的入队。幂等；Run 观察到 In 被关闭后会执行清理（关 Conn、close Out）。
+func (a *PlayerActor) Close() {
+	a.closeOnce.Do(func() {
+		close(a.In)
+	})
 }
 
 // Run 启动 actor 主循环：只消费 In/Out 两个 channel。

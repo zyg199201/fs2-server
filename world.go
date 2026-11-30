@@ -26,14 +26,15 @@ func NewWorld() *World {
 	}
 }
 
-// Register 上线注册。同时把 PlayerActor.UID 从 State.UID 冗余填充，避免外部读到 0。
+// Register 上线注册。
+// 权威键是 State.UID / State.Name；不在此处写 PlayerActor.UID，避免注册表写锁内改动业务字段。
+// PlayerActor.UID 由 handler 构造 actor 时显式赋值，World 不负责回填。
 func (w *World) Register(a *PlayerActor) {
 	if a == nil || a.State == nil {
 		return
 	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	a.UID = a.State.UID
 	w.online[a.State.UID] = a
 	w.byName[a.State.Name] = a
 }
