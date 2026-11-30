@@ -13,16 +13,28 @@ import "sync"
 // 字段命名：brief 原本要求导出字段 `ByName map[string]*PlayerActor`，
 // 但 Go 不允许 struct 字段与同名方法并存，因此 map 用非导出字段 `byName`，
 // 外部访问统一走 `ByName(name)` / `AllOnline()` 方法。
+//
+// 场景注册表（Task 17 起）：
+//   - scenes     sceneID -> *Scene，场景自身的运行时容器仍由 Scene 文件管理
+//   - uidScene   State.UID -> sceneID，"发言者所在场景"的唯一索引
+//
+// 两张表都只用 w.mu 保护，与 online/byName 同一把锁，遵守"注册表一把锁"的约定。
+// 业务状态（成员进出、位置）仍不在此处串行化 —— Scene 无锁，
+// Enter/Leave/OnMove 由调用方按场景调度路径串行调用（见 scene.go 文件头）。
 type World struct {
-	online map[uint32]*PlayerActor
-	byName map[string]*PlayerActor
-	mu     sync.RWMutex
+	online   map[uint32]*PlayerActor
+	byName   map[string]*PlayerActor
+	scenes   map[int32]*Scene
+	uidScene map[uint32]int32
+	mu       sync.RWMutex
 }
 
 func NewWorld() *World {
 	return &World{
-		online: map[uint32]*PlayerActor{},
-		byName: map[string]*PlayerActor{},
+		online:   map[uint32]*PlayerActor{},
+		byName:   map[string]*PlayerActor{},
+		scenes:   map[int32]*Scene{},
+		uidScene: map[uint32]int32{},
 	}
 }
 
@@ -49,6 +61,11 @@ func (w *World) Unregister(uid uint32) {
 		}
 		delete(w.online, uid)
 	}
+	// 下线同时清掉场景索引，避免 uidScene 残留指向已离线玩家。
+	// 注意：这里只删索引，不调 Scene.Leave（Leave 会走广播路径，不能在注册表锁内做）。
+	// 成员表的实际移除仍由场景调度路径负责 —— 目前全库无 LeaveScene 调用方，
+	// 场景成员清理由后续接登录/下线流程的任务补齐（同 Task 13 遗留的 Out 侧退出分支）。
+	delete(w.uidScene, uid)
 }
 
 // ByUID 按 uid 查在线 actor，找不到返回 nil。
@@ -74,4 +91,80 @@ func (w *World) AllOnline() []*PlayerActor {
 		out = append(out, a)
 	}
 	return out
+}
+
+// RegisterScene 注册一个场景。同 ID 已存在时返回 false 且不覆盖。
+//
+// 顺手把 s.World 指向本 World：Scene.Broadcast 靠它回 World.ByUID 找 actor，
+// 注册路径上统一回填可以让调用方不必记得手工设置 Scene.World。
+func (w *World) RegisterScene(s *Scene) bool {
+	if w == nil || s == nil {
+		return false
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if _, dup := w.scenes[s.ID]; dup {
+		return false
+	}
+	s.World = w
+	w.scenes[s.ID] = s
+	return true
+}
+
+// SceneOfID 按 ID 查场景，找不到返回 nil。
+func (w *World) SceneOfID(sceneID int32) *Scene {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	return w.scenes[sceneID]
+}
+
+// JoinScene 把 actor 加入指定场景，先落 uidScene 索引再调 Scene.Enter。
+// 索引键统一 State.UID（Task 12 I1 fix 后的权威键），不读冗余字段 a.UID。
+// 场景不存在或 actor 非法时静默返回。
+//
+// Enter 在锁外调用：它内部会走广播路径，不能在 w.mu 临界区内做业务派发。
+func (w *World) JoinScene(sceneID int32, a *PlayerActor, x, y float32) {
+	if w == nil || a == nil || a.State == nil {
+		return
+	}
+	s := w.SceneOfID(sceneID)
+	if s == nil {
+		return
+	}
+	w.mu.Lock()
+	w.uidScene[a.State.UID] = sceneID
+	w.mu.Unlock()
+	s.Enter(a, x, y)
+}
+
+// LeaveScene 把 uid 移出其所在场景：先调 Scene.Leave 再删索引。
+// Leave 在锁外调用，同 JoinScene 的理由。
+func (w *World) LeaveScene(uid uint32) {
+	if w == nil {
+		return
+	}
+	w.mu.RLock()
+	sceneID, ok := w.uidScene[uid]
+	w.mu.RUnlock()
+	if !ok {
+		return
+	}
+	if s := w.SceneOfID(sceneID); s != nil {
+		s.Leave(uid)
+	}
+	w.mu.Lock()
+	delete(w.uidScene, uid)
+	w.mu.Unlock()
+}
+
+// SceneOf 查某 uid 当前所在场景；未加入任何场景返回 nil。
+// 这是聊天层"只广播给同场景"的唯一入口。
+func (w *World) SceneOf(uid uint32) *Scene {
+	w.mu.RLock()
+	sceneID, ok := w.uidScene[uid]
+	w.mu.RUnlock()
+	if !ok {
+		return nil
+	}
+	return w.SceneOfID(sceneID)
 }

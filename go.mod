@@ -4,6 +4,7 @@ go 1.26.0
 
 require (
 	github.com/vmihailenco/msgpack/v5 v5.4.1
+	golang.org/x/text v0.44.0
 	modernc.org/sqlite v1.63.0
 )
 

@@ -50,7 +50,7 @@ func (s *Scene) Enter(a *PlayerActor, x, y float32) {
 		UID: a.UID, Name: a.State.Name, X: x, Y: y, Scene: s,
 	}
 	// 广播给同场景其他人：新成员进入
-	s.broadcastEnterLeave(a.UID, a.State.Name, true)
+	s.BroadcastEnterLeave(a.UID, a.State.Name, true)
 }
 
 // Leave 把 uid 移出场景。找不到时静默返回。
@@ -61,7 +61,7 @@ func (s *Scene) Leave(uid uint32) {
 	}
 	name := m.Name
 	delete(s.Members, uid)
-	s.broadcastEnterLeave(uid, name, false)
+	s.BroadcastEnterLeave(uid, name, false)
 }
 
 // OnMove 更新成员位置，并按视野过滤推送给同场景其他人。
@@ -73,20 +73,20 @@ func (s *Scene) OnMove(uid uint32, x, y float32) {
 	}
 	m.X, m.Y = x, y
 	// 视野过滤：仅推给 200 米内其他人
-	s.broadcastMove(uid, x, y)
+	s.BroadcastMove(uid, x, y)
 }
 
-// broadcastEnterLeave 占位：新成员进入 / 离开时的广播。
+// BroadcastEnterLeave 占位：新成员进入 / 离开时的广播。
 // 由 handler 层实现实际协议封装，此处仅演示结构。
-func (s *Scene) broadcastEnterLeave(uid uint32, name string, entering bool) {
+func (s *Scene) BroadcastEnterLeave(uid uint32, name string, entering bool) {
 	_ = uid
 	_ = name
 	_ = entering
 }
 
-// broadcastMove 占位：把 (x,y) 推送给 200 米内的其他成员。
+// BroadcastMove 占位：把 (x,y) 推送给 200 米内的其他成员。
 // 视野过滤公式已生效（VisibleIn）；实际报文由 handler 层封装（rpc_server_update_player）。
-func (s *Scene) broadcastMove(uid uint32, x, y float32) {
+func (s *Scene) BroadcastMove(uid uint32, x, y float32) {
 	m := s.Members[uid]
 	if m == nil {
 		return
@@ -103,7 +103,7 @@ func (s *Scene) broadcastMove(uid uint32, x, y float32) {
 	}
 }
 
-// broadcast 把已打包好的报文 pkt 转发给同场景内、除 excludeUID 外的所有成员。
+// Broadcast 把已打包好的报文 pkt 转发给同场景内、除 excludeUID 外的所有成员。
 //
 // 这是 handler 层的通用广播出口：不解析、不封包，只做"按成员表投递"。
 // 通过 World.ByUID 找到成员对应的 actor，向 Out 非阻塞投递；Out 满则丢弃，
@@ -111,7 +111,10 @@ func (s *Scene) broadcastMove(uid uint32, x, y float32) {
 //
 // SceneMember 只存 UID（不存 *PlayerActor），这样成员表持有的是不可变快照，
 // actor 的生命周期仍由 World + 连接层管理。
-func (s *Scene) broadcast(_ *PlayerActor, excludeUID uint32, pkt []byte) {
+//
+// 导出（Task 17）：handlers 是独立子包，调不到未导出的 broadcast，
+// 聊天层的场景广播走这里。sender 参数保留但不使用，签名与调用方约定一致。
+func (s *Scene) Broadcast(_ *PlayerActor, excludeUID uint32, pkt []byte) {
 	if s == nil || s.World == nil || len(pkt) == 0 {
 		return
 	}
