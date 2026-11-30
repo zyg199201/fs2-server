@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -44,12 +45,18 @@ func ScanPlayers(dir string) (map[uint32]*PlayerState, error) {
 	}
 	for _, e := range entries {
 		name := e.Name()
-		if len(name) < 10 || filepath.Ext(name) != ".msgpack" { continue }
+		if filepath.Ext(name) != ".msgpack" { continue }
 		stem := name[:len(name)-len(".msgpack")]
 		uid, err := strconv.ParseUint(stem, 10, 32)
-		if err != nil { continue }
+		if err != nil {
+			log.Printf("scan: skip %s: %v", name, err)
+			continue
+		}
 		st, err := LoadPlayer(dir, uint32(uid))
-		if err != nil { continue }
+		if err != nil {
+			log.Printf("scan: skip %s: %v", name, err)
+			continue
+		}
 		out[st.UID] = st
 	}
 	return out, nil

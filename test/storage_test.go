@@ -1,6 +1,7 @@
 package test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -54,4 +55,35 @@ func TestStorageScan(t *testing.T) {
 	all, err := fs2server.ScanPlayers(dir)
 	if err != nil { t.Fatal(err) }
 	if len(all) != 3 { t.Fatalf("scan got=%d want=3", len(all)) }
+}
+
+func TestStorageScanSmallUID(t *testing.T) {
+	dir := t.TempDir()
+	// uid 1 到 9 的文件名只有 9 字符（如 "1.msgpack"）
+	for _, uid := range []uint32{1, 5, 9, 10, 100, 100001} {
+		st := &fs2server.PlayerState{UID: uid, Name: fmt.Sprintf("p%d", uid)}
+		if err := fs2server.SavePlayer(dir, uid, st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	all, err := fs2server.ScanPlayers(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 6 {
+		t.Fatalf("scan got=%d want=6; keys=%v", len(all), keysOf(all))
+	}
+	for _, uid := range []uint32{1, 5, 9, 10, 100, 100001} {
+		if _, ok := all[uid]; !ok {
+			t.Fatalf("uid %d missing from scan", uid)
+		}
+	}
+}
+
+func keysOf(m map[uint32]*fs2server.PlayerState) []uint32 {
+	out := make([]uint32, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
 }
