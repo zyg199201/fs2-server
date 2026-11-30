@@ -1,9 +1,13 @@
 package test
 
 import (
+	"bytes"
+	"compress/flate"
 	"crypto/rsa"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -71,4 +75,41 @@ func (r rsaDeterministicReader) Read(p []byte) (int, error) {
 func _unused() {
 	_ = hex.EncodeToString
 	_ = json.Marshal
+}
+
+// TestHandshakeInflateRoundtrip 验证分块 DEFLATE 的 BFINAL 边界：
+// 客户端 raw inflate 必须能一路读到 magic(8) + RSA 密文(128)。
+func TestHandshakeInflateRoundtrip(t *testing.T) {
+	pem, err := os.ReadFile(filepath.Join("..", "embed", "rsa_client_prikey.pem"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seed := uint32(0x12345678)
+	pkt, err := proto.BuildHandshakeChunked(seed, pem)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pkt) < 4 {
+		t.Fatalf("too short: %d", len(pkt))
+	}
+	compLen := binary.LittleEndian.Uint32(pkt[:4])
+	if uint32(len(pkt)-4) != compLen {
+		t.Fatalf("compLen=%d actual=%d", compLen, len(pkt)-4)
+	}
+	r := flate.NewReader(bytes.NewReader(pkt[4:]))
+	defer r.Close()
+	out, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != 136 {
+		t.Fatalf("inflated %d bytes, want 136 (magic 8 + rsa 128)", len(out))
+	}
+	if string(out[:8]) != "gamed\x00\x00\x00" {
+		t.Fatalf("magic mismatch: %x", out[:8])
+	}
+	// RSA 密文 128 字节在 out[8:136]
+	if out[8] == 0 && out[9] == 0 && out[10] == 0 {
+		t.Fatal("rsa ciphertext suspiciously zero prefix")
+	}
 }

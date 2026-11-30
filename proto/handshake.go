@@ -20,8 +20,8 @@ const (
 
 // BuildHandshakeChunked 构造分块 DEFLATE 服务器首包。
 // 参考 fs2_emu/handshake.py build_handshake_chunked。
-// Go 标准库 flate.Writer 不暴露 Sync()，故用两个独立的
-// flate.Writer 产生两个 DEFLATE 块（Close() 各自输出完整块）。
+// 整条流只有一次 final block（块1），故块0（MAGIC）必须手工 emit 为
+// BFINAL=0 的 stored block，否则客户端 raw inflate 会在块0 就 EOF。
 func BuildHandshakeChunked(seed uint32, prikeyPEM []byte) ([]byte, error) {
 	pub, err := parseClientPubkey(prikeyPEM)
 	if err != nil {
@@ -38,27 +38,22 @@ func BuildHandshakeChunked(seed uint32, prikeyPEM []byte) ([]byte, error) {
 		return nil, err
 	}
 
-	// 块0: MAGIC；块1: RSA 密文。两个独立 flate.Writer 各自输出完整 DEFLATE 流，
-	// 拼接后等价于 Python 侧 zlib.compressobj + Z_SYNC_FLUSH + flush。
-	var comp []byte
-	w0 := &sliceWriter{p: &comp}
-	dw0, err := flate.NewWriter(w0, flate.DefaultCompression)
+	// 块0: MAGIC，手工 emit 为 BFINAL=0 的 stored block（BTYPE=00）；
+	// 块1: RSA 密文，flate.Writer.Close() 会 emit BFINAL=1。
+	comp := []byte{0x00, byte(len(MagicHandshake)), 0, 0xf7, 0xff}
+	comp = append(comp, []byte(MagicHandshake)...)
+
+	var block1 []byte
+	w2 := &sliceWriter{p: &block1}
+	dw2, err := flate.NewWriter(w2, flate.DefaultCompression)
 	if err != nil {
 		return nil, err
 	}
-	dw0.Write([]byte(MagicHandshake))
-	if err := dw0.Close(); err != nil {
+	dw2.Write(cipher)
+	if err := dw2.Close(); err != nil {
 		return nil, err
 	}
-	w1 := &sliceWriter{p: &comp}
-	dw1, err := flate.NewWriter(w1, flate.DefaultCompression)
-	if err != nil {
-		return nil, err
-	}
-	dw1.Write(cipher)
-	if err := dw1.Close(); err != nil {
-		return nil, err
-	}
+	comp = append(comp, block1...)
 
 	out := make([]byte, 4+len(comp))
 	binary.LittleEndian.PutUint32(out, uint32(len(comp)))
