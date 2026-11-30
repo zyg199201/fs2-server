@@ -1,0 +1,141 @@
+package fs2server
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+// config.go —— server.ini 的读写。
+//
+// 客户端侧的 E:\封神2\server.ini（124 字节）是行式格式，**不是** "key=value"：
+//
+//	*104001 cn1 127.0.0.1,127.0.0.1,127.0.0.1 19800 1 dx 0
+//	-中文 104001
+//	+127.0.0.1,127.0.0.1,127.0.0.1 19800
+//	$release_area:cn
+//
+// 服务端那份是给自己看的，走标准 ini（key=value）。两份格式互不兼容，
+// 本文件只负责服务端这份。ini 解析用标准库手写，`=` / `:` 两种分隔都接受
+// （对齐 proto/rpc_cfg.go:splitKV 的做法），不引入第三方依赖。
+
+const (
+	defaultServerAddr = "0.0.0.0:19800"
+	defaultServerID   = int32(104001) // stub_login.py:64 SERVER_ID，来自客户端 server.ini 的 *104001
+	defaultPlayersDir = "players"
+	defaultLogDir     = "logs"
+)
+
+// ServerConfig 是服务端的运行参数。
+type ServerConfig struct {
+	Addr       string // 监听地址，默认 "0.0.0.0:19800"
+	ServerID   int32  // 104001，对齐 stub_login.py:64
+	PlayersDir string // 角色存档目录，默认 "players"
+	LogDir     string // 日志目录，默认 "logs"
+}
+
+// LoadConfig 读一份 ini。
+// 读不到或不是合法的 ini 都返回错误，由调用方决定是自动生成默认值还是终止。
+func LoadConfig(path string) (*ServerConfig, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("config: 读 %s: %w", path, err)
+	}
+	kv, err := parseIni(raw)
+	if err != nil {
+		return nil, err
+	}
+	cfg := DefaultConfig()
+	if v, ok := kv["addr"]; ok && v != "" {
+		cfg.Addr = v
+	}
+	if v, ok := kv["server_id"]; ok && v != "" {
+		id, err := strconv.ParseInt(v, 10, 32)
+		if err != nil {
+			return nil, fmt.Errorf("config: server_id=%q 不是整数: %w", v, err)
+		}
+		cfg.ServerID = int32(id)
+	}
+	if v, ok := kv["players_dir"]; ok && v != "" {
+		cfg.PlayersDir = v
+	}
+	if v, ok := kv["log_dir"]; ok && v != "" {
+		cfg.LogDir = v
+	}
+	return cfg, nil
+}
+
+// DefaultConfig 返回一份全默认值的配置。
+func DefaultConfig() *ServerConfig {
+	return &ServerConfig{
+		Addr:       defaultServerAddr,
+		ServerID:   defaultServerID,
+		PlayersDir: defaultPlayersDir,
+		LogDir:     defaultLogDir,
+	}
+}
+
+// SaveDefault 把默认配置写成 server.ini（首次启动自动生成，见计划文档 §7）。
+// 父目录不存在时先建。
+func (c *ServerConfig) SaveDefault(path string) error {
+	if dir := filepath.Dir(path); dir != "." && dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+	}
+	cfg := c
+	if cfg == nil {
+		cfg = DefaultConfig()
+	}
+	var b strings.Builder
+	b.WriteString("# fs2_server 服务端配置（自动生成）\n")
+	b.WriteString("# 注意：客户端那份 E:\\封神2\\server.ini 是行式格式（*104001 cn1 ...），与本文件不通用。\n")
+	b.WriteString(fmt.Sprintf("addr=%s\n", cfg.Addr))
+	b.WriteString(fmt.Sprintf("server_id=%d\n", cfg.ServerID))
+	b.WriteString(fmt.Sprintf("players_dir=%s\n", cfg.PlayersDir))
+	b.WriteString(fmt.Sprintf("log_dir=%s\n", cfg.LogDir))
+	return os.WriteFile(path, []byte(b.String()), 0o644)
+}
+
+// parseIni 解析 ini 文本：`#` / `;` 开头的行是注释，`=` / `:` 两种分隔都接受。
+func parseIni(raw []byte) (map[string]string, error) {
+	out := map[string]string{}
+	sc := bufio.NewScanner(strings.NewReader(string(raw)))
+	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
+			continue
+		}
+		k, v, ok := splitIniKV(line)
+		if !ok {
+			continue
+		}
+		out[k] = v
+	}
+	if err := sc.Err(); err != nil {
+		return nil, fmt.Errorf("config: 解析失败: %w", err)
+	}
+	return out, nil
+}
+
+// splitIniKV 在第一个 `=` 或 `:` 处分隔（哪个靠前用哪个），与 proto/rpc_cfg.go:splitKV 同策略。
+func splitIniKV(line string) (string, string, bool) {
+	ie := strings.Index(line, "=")
+	ic := strings.Index(line, ":")
+	switch {
+	case ie < 0 && ic < 0:
+		return "", "", false
+	case ie < 0:
+		ie = ic
+	case ic < 0 || ie < ic:
+		ic = ie
+	}
+	if ie <= 0 {
+		return "", "", false
+	}
+	return strings.TrimSpace(line[:ie]), strings.TrimSpace(line[ie+1:]), true
+}
