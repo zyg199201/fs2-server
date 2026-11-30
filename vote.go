@@ -84,10 +84,17 @@ func NewVoteManager(w *World, cfg interface{}) *VoteManager {
 // teamID 用来索引 vm.Sessions；brief Step 3 里那个 cfgID int32 参数是占位、
 // 从未被读取，已删掉，副本参数改由 VoteSession.CopyID 承载。
 func (vm *VoteManager) StartVote(teamID uint32, team *Team) bool {
-	if team == nil || len(team.Members) < 2 {
+	if team == nil {
 		return false
 	}
+	// 2 人下限的判定必须放在 team.mu 下：Members 由 team.mu 保护
+	// （team.go 头部并发约定 + HandleJoin/HandleLeave 都在 team.mu 下写 Members），
+	// 锁外读 len(team.Members) 与那些写路径是 data race。
 	team.mu.Lock()
+	if len(team.Members) < 2 {
+		team.mu.Unlock()
+		return false
+	}
 	members := make(map[uint32]bool, len(team.Members))
 	for uid := range team.Members {
 		members[uid] = true
@@ -125,6 +132,16 @@ func (vm *VoteManager) Confirm(uid, teamID uint32) bool {
 func (vm *VoteManager) confirmLocked(uid, teamID uint32) bool {
 	s := vm.Sessions[teamID]
 	if s == nil || s.State == VoteNotStarted {
+		return false
+	}
+	// VoteConfirmed 是终态：全员确认后成员不能再用 Confirm 改写状态。
+	// 否则客户端"点非 agree/refuse 的 confirm 按钮"会发 vote=0 撤回，
+	// 而 Confirm 只加不减、又无条件把状态拨到 VoteConfirmed——成员先确认后
+	// 反悔，服务端记录不回退，队长 Finish 照样放行，投票在该成员已表示
+	// 撤回的情况下推进。这里直接拒绝，配合 Active() 只认 VoteInProgress
+	// 的口径，"确认"与"进入副本"两个按钮的状态机才是闭合的。
+	// （撤票目前确实没有实现，见 handlers/vote.go MemberConfirm 注释。）
+	if s.State == VoteConfirmed {
 		return false
 	}
 	if _, ok := s.Members[uid]; !ok {
@@ -167,6 +184,11 @@ func (vm *VoteManager) allConfirmedLocked(s *VoteSession) bool {
 // Active 该队是否处于"投票进行中"。
 // 保持只认 VoteInProgress：进入 VoteConfirmed 后 Active 即翻 false，
 // 客户端据此把"确认"按钮换成"进入副本"，不再允许反复确认。
+//
+// 与 confirmLocked 的口径必须一致：Active 在 VoteConfirmed 下为 false，
+// 那么服务端也必须真的拒绝该状态下的 Confirm（否则二次确认被静默接受，
+// 还会让"撤回"路径把投票继续推进）。两处语义由
+// test/vote_test.go TestVoteConfirmRejectedAfterAllConfirmed 钉住。
 func (vm *VoteManager) Active(teamID uint32) bool {
 	vm.mu.Lock()
 	defer vm.mu.Unlock()

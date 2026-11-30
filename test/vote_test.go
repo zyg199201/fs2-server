@@ -92,6 +92,52 @@ func TestVoteCancel(t *testing.T) {
 	}
 }
 
+// TestVoteConfirmRejectedAfterAllConfirmed 钉住评审 finding I2（选项 B）：
+// VoteConfirmed 是终态，全员确认之后成员再 Confirm 必须被拒，且不得推进状态。
+//
+// 回归链路：客户端点"非 agree/refuse 的 confirm"会发 vote=0（撤票），
+// MemberConfirm 忽略 vote<=0 之外，VoteManager 本身也必须拒绝 VoteConfirmed
+// 下的再次确认 —— 否则二次确认会被静默接受，已表示撤回的成员投票照样推进。
+func TestVoteConfirmRejectedAfterAllConfirmed(t *testing.T) {
+	w := fs2server.NewWorld()
+	vm := fs2server.NewVoteManager(w, nil)
+	tm := fs2server.NewTeamManager(w, nil)
+	w.Register(actorOf(1, "a"))
+	w.Register(actorOf(2, "b"))
+	tm.HandleCreate(1)
+	tm.HandleJoin(2, 1)
+	team := tm.ByUID(1)
+	if team == nil {
+		t.Fatal("team nil")
+	}
+	if !vm.StartVote(team.ID, team) {
+		t.Fatal("start vote failed")
+	}
+	if !vm.Confirm(1, team.ID) || !vm.Confirm(2, team.ID) {
+		t.Fatal("both members should confirm")
+	}
+	if st := vm.State(team.ID); st != fs2server.VoteConfirmed {
+		t.Fatalf("state=%d want VoteConfirmed", st)
+	}
+	// 已确认成员在终态下再次确认（客户端 vote=0 的撤回路径）：必须被拒
+	if vm.Confirm(1, team.ID) {
+		t.Fatal("confirm after all-confirmed must be rejected")
+	}
+	if vm.Confirm(2, team.ID) {
+		t.Fatal("member 2 re-confirm after all-confirmed must be rejected")
+	}
+	if !vm.AllConfirmed(team.ID) {
+		t.Fatal("rejection must not roll back the all-confirmed record")
+	}
+	// 队长收票依然放行：拒绝二次确认只是堵状态回退，不是废掉这一轮投票
+	if !vm.Finish(1, team.ID) {
+		t.Fatal("finish after all-confirmed should still succeed")
+	}
+	if st := vm.State(team.ID); st != fs2server.VoteFinished {
+		t.Fatalf("state=%d want VoteFinished", st)
+	}
+}
+
 // TestVoteConfirmIsolatedPerTeam 钉住 brief 缺陷 B：Confirm 必须按 teamID 定位 session。
 //
 // brief 原始实现遍历所有 session、只要 Confirmed != nil 就写入 —— 而 StartVote

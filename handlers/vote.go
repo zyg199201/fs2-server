@@ -54,9 +54,15 @@ func (h ShajieLeaderSetting) Handle(a *fs2server.PlayerActor, args []interface{}
 }
 
 // MemberConfirm 处理 rpc_server_shajie_member_confirm。
-// args = (is_use_item, 0, vote)；vote 取 1（同意）/ -1（拒绝），见
-// shajie_enter_panel.on_agree_event / on_refuse_event。
-// 拒绝走"撤回自己的确认"，重新等其余成员。
+// args = (is_use_item, 0, vote)；vote 取 1（同意）/ -1（拒绝）/ 0（客户端点
+// 非 agree/refuse 按钮时的撤票），见 shajie_enter_panel 的
+// on_agree_event / on_refuse_event / on_confirm_event。
+//
+// 当前**未实现撤回路径**：vote <= 0 的分支被忽略（直接 return），既不写 Confirm
+// 也没有 Unconfirm，投票状态不变。原因是 VoteSession.Confirmed 是单向集合、
+// VoteConfirmed 已是终态（vote.go confirmLocked 在该状态下拒绝再次确认），
+// 要支持撤票需要新增 Unconfirm 并把状态回拨到 VoteInProgress，属后续任务。
+// 也就是说 vote=0 目前对服务端是**无效果**的，而不是"撤回后重新等其余成员"。
 type MemberConfirm struct {
 	VM *fs2server.VoteManager
 	TM *fs2server.TeamManager
@@ -71,9 +77,10 @@ func (h MemberConfirm) Handle(a *fs2server.PlayerActor, args []interface{}) {
 		return
 	}
 	vote, ok := argInt32(args, 2)
-	if ok && vote < 0 {
-		// 拒绝：暂按"本次确认无效"处理 —— Confirm 只加不减，
-		// 要真正回退需要撤票路径（Task 15 未覆盖，见报告 concerns）。
+	if ok && vote <= 0 {
+		// 拒绝（-1）与撤票（0）：未实现撤票路径，忽略本次包，状态不变。
+		// 要真正回退需要撤票路径（Unconfirm + 状态回拨），Task 15 未覆盖，
+		// 见报告 concerns。
 		return
 	}
 	h.VM.Confirm(a.UID, team.ID)
