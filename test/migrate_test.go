@@ -1,5 +1,11 @@
 package test
 
+// golden/migrate_test.db 丢失或想重建时，运行：
+//
+//	python test/gen_migrate_testdb.py
+//
+// 脚本在仓库内（test/gen_migrate_testdb.py），相对脚本位置输出，可再生、可审计。
+
 import (
 	"path/filepath"
 	"testing"
