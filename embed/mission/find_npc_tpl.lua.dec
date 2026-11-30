@@ -1,0 +1,54 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	find_npc_tpl1 = TEXT("上次相见距今已有些时日，你的功夫渐长啊。然而如今……我却有一心愿未了。"),
+	find_npc_tpl101 = TEXT("少侠不忙着去修炼，来我这作甚么？"),
+	find_npc_tpl102 = TEXT("多谢少侠，这时光倒流符就给你拿去~不过还是要看好哪吒点~别又闯祸了。"),
+	find_npc_tpl103 = TEXT("怎么样？杨戬大哥借给你了么？"),
+	find_npc_tpl2 = TEXT("我本是陈塘关总兵李门之子，因为一些事情，师傅助我莲花化身，虽说已无骨肉相连，然毕竟曾为家人……"),
+	find_npc_tpl3 = TEXT("那你是想？"),
+	find_npc_tpl4 = TEXT("我已经长大，当年或许是因为我还小，不了解父亲，但是有些事情我仍旧难以理解……所以想，了结当年之事。"),
+	find_npc_tpl5 = TEXT("怎么回去？"),
+	find_npc_tpl6 = TEXT("看在我曾经帮你的份上，你去帮我向那杨戬讨样法宝……时光倒流符……有了这法宝，我们就能回到过去了……只是那杨戬处处比我强，我实在不好意思去。"),
+	find_npc_tpl7 = TEXT("少侠不忙着去修炼，来我这作甚么？")
+})
+table.merge(const_task_table, {
+	find_npc_tplM001 = {
+		任务灵兽经验奖励 = 6000,
+		任务经验奖励 = 6000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("受姬发所托，劝哪吒能够早日下定决心帮助西岐，哪吒之所以犹豫的原因是因为与父亲的过结，同朝面对会有尴尬，所以哪吒想回到过去，看看能不能改过，为了西岐，帮助#cD35A0A哪吒#n了结心愿吧。（达到等级46级可领取）"),
+		任务歌词 = {},
+		任务类别 = TEXT("主线"),
+		任务描述 = {
+			TEXT("与$Target交谈（46级可领取）"),
+			"",
+			TEXT("与$Target交谈")
+		},
+		任务名 = TEXT("测试"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	},
+	find_npc_tplM002 = {
+		任务物品方式 = "",
+		任务背景 = TEXT("ID$(sys_uid)的主线任务背景。"),
+		任务歌词 = {},
+		任务类别 = TEXT("主线"),
+		任务描述 = {
+			TEXT("与$Target交谈"),
+			TEXT("将灵兽要诀交给$Target"),
+			TEXT("与$Target交谈")
+		},
+		任务名 = TEXT("测试"),
+		任务区域 = {}
+	}
+})
+
+return 

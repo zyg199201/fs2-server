@@ -1,0 +1,88 @@
+data.summer2013_award_info = {
+	{
+		itemid = "ZH00029",
+		item_price = 3,
+		price = 3,
+		name = TEXT("相生石")
+	},
+	{
+		itemid = "ZH00004",
+		item_price = 3,
+		price = 3,
+		name = TEXT("炼妖石")
+	},
+	{
+		itemid = "ZH00413",
+		item_price = 1,
+		price = 1,
+		name = TEXT("逍遥游")
+	},
+	{
+		itemid = "ZH00421",
+		item_price = 8,
+		price = 10,
+		name = TEXT("任我行")
+	},
+	{
+		itemid = "ZH00066",
+		item_price = 99,
+		price = 99,
+		name = TEXT("真元蛊")
+	},
+	{
+		itemid = "ZH00386",
+		item_price = 6,
+		price = 6,
+		name = TEXT("微真元蛊")
+	},
+	{
+		itemid = "ZH00390",
+		item_price = 20,
+		price = 20,
+		name = TEXT("心法秘录")
+	},
+	{
+		itemid = "ZH00391",
+		item_price = 50,
+		price = 50,
+		name = TEXT("高级心法秘录")
+	},
+	{
+		itemid = "FX00006",
+		item_price = 880,
+		price = 880,
+		name = TEXT("七宝铜钱")
+	},
+	{
+		itemid = "ZH00072",
+		item_price = 6,
+		price = 4,
+		name = TEXT("功德簿")
+	},
+	{
+		itemid = "ZH00134",
+		item_price = 8,
+		price = 8,
+		name = TEXT("灵气石")
+	},
+	{
+		itemid = "ZH00115",
+		item_price = 88,
+		price = 60,
+		name = TEXT("香水百合")
+	},
+	{
+		itemid = "ZH00113",
+		item_price = 88,
+		price = 60,
+		name = TEXT("蓝色妖姬")
+	},
+	{
+		itemid = "ZH00118",
+		item_price = 1,
+		price = 3,
+		name = TEXT("结晶符文")
+	}
+}
+
+return 

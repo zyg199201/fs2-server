@@ -1,0 +1,28 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	jy_bmlxM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("好友的仙缘树得了一种怪病，你需要到各处收集仙气来治愈仙缘树。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("仙缘果若干"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[仙缘树-突发事件]-病魔来袭"),
+		任务区域 = {}
+	}
+})
+
+return 

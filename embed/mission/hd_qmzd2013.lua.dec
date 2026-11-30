@@ -1,0 +1,31 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	hd_qmzd2013M001 = {
+		任务灵兽经验奖励 = 0,
+		任务经验奖励 = 0,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("清明时节，不仅生者缅怀故人，不少流连于阴阳之间的孤魂野鬼也四处游荡，他们或痴或怨，或善或恶。但无法落入六道轮回，终是可怜之人，武王号召群英组队前往超度亡魂，以示上天有好生之德。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("物品奖励、经验值"),
+		任务类别 = TEXT("【节日活动】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("【超度亡魂】"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

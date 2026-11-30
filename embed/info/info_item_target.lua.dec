@@ -1,0 +1,84 @@
+item_target_info = {
+	{
+		grade = 2,
+		grade_down = 1,
+		txt_context = TEXT("当您达到3级离开仙境便可看见更美更炫的双层地图")
+	},
+	{
+		grade = 5,
+		grade_down = 3,
+		txt_context = TEXT("当您达到6级时可获得封神之路的好伴侣——灵兽，这使你的战斗会更轻松")
+	},
+	{
+		grade = 8,
+		grade_down = 6,
+		txt_context = TEXT("当您达到9级时可获得超酷飞行器，云游天地之间不再是梦想。")
+	},
+	{
+		grade = 11,
+		grade_down = 9,
+		txt_context = TEXT("提升等级至12级，开启无极玄关，这是实力的挑战，也是勇者的考验。")
+	},
+	{
+		grade = 14,
+		grade_down = 12,
+		txt_context = TEXT("想要自己的灵兽更强吗？内丹系统在您15级时准时为您开启")
+	},
+	{
+		grade = 16,
+		grade_down = 15,
+		txt_context = TEXT("想要修仙之路有人相伴吗？快来加入家族吧！")
+	},
+	{
+		grade = 20,
+		grade_down = 17,
+		txt_context = TEXT("提升等级至21级，开启新的杀劫轩辕坟洞，通过杀劫可获得更强的装备哦！")
+	},
+	{
+		grade = 22,
+		grade_down = 21,
+		txt_context = TEXT("新境界新开始，不同类型的灵兽，变化无穷的技能等着您来探索。")
+	},
+	{
+		grade = 24,
+		grade_down = 23,
+		txt_context = TEXT("接受无极玄关的考验，验证自己实力的飞越。")
+	},
+	{
+		grade = 28,
+		grade_down = 25,
+		txt_context = TEXT("查看未完成的#O#u#c(ui://activity_view_panel?action=open)活动#c()#n，完成各项推荐任务，拿赏金换奖励")
+	},
+	{
+		grade = 30,
+		grade_down = 29,
+		txt_context = TEXT("提升至31级，完成午门法场，可获得超炫的发光珍稀武器")
+	},
+	{
+		grade = 32,
+		grade_down = 31,
+		txt_context = TEXT("提升等级至32级便可与意中人比翼双飞，共建美好家园了")
+	},
+	{
+		grade = 35,
+		grade_down = 33,
+		txt_context = TEXT("查看未完成的#O#u#c(ui://activity_view_panel?action=open)活动#c()#n，完成各项推荐任务，拿赏金换奖励")
+	},
+	{
+		grade = 40,
+		grade_down = 36,
+		txt_context = TEXT("你的灵兽够强吗？到竞技场来比比看吧！提升等级至41级，灵兽竞技场准时为你开放")
+	},
+	{
+		grade = 50,
+		grade_down = 41,
+		txt_context = TEXT("提升等级至51级，新的杀劫等着您来挑战！")
+	},
+	{
+		grade = 60,
+		grade_down = 51,
+		txt_context = TEXT("想与世界高手竞技吗？只要您达到61级便可与各服高手在英雄会中一决高低")
+	}
+}
+
+return 

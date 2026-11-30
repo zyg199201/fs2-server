@@ -1,0 +1,29 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	sb_mg1M999 = {
+		是否开启完成特效 = 1,
+		任务经验奖励 = 0,
+		任务金钱奖励 = 0,
+		任务背景 = TEXT("走到迷宫中央的红色蘑菇处，踩在图腾上面可以调整相应颜色的篱笆位置（限时30分钟）"),
+		任务歌词 = {},
+		任务类别 = TEXT("【算卜】迷宫1"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("命缘-迷宫"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

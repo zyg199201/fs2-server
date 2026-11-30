@@ -1,0 +1,36 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_daydayup1 = TEXT("恭喜你开启#cffD35A0A[天天向上]#n终极目标：领取#P金羽毛#n#90！"),
+	hd_up_daydayup2 = TEXT("快乐封神，天天向上#90看来你已经完成#cffD35A0A[天天向上]#n所有目标了吧#26"),
+	hd_up_daydayup3 = TEXT("赶快乘坐上我设计的#P金羽毛#n畅游《封神》精彩的神话世界吧#90！我期待和你一起拯救世界……")
+})
+table.merge(const_task_table, {
+	hd_up_daydayupM001 = {
+		任务灵兽经验奖励 = 8000,
+		任务经验奖励 = 8000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("领取#cffD35A0A[天天向上]#n终极大奖#P金羽毛#n#71。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[天天向上]第八章#cffD35A0A天天向上#n"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"ttxs008"
+		}
+	}
+})
+
+return 

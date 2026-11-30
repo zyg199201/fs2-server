@@ -1,0 +1,44 @@
+fabao_depend_info = {
+	F001 = {
+		yb_quick = "",
+		name = TEXT("1级灵兽培育"),
+		Btype = TEXT("进行")
+	},
+	F002 = {
+		yb_quick = "",
+		name = TEXT("2级灵兽培育"),
+		Btype = TEXT("进行")
+	},
+	F003 = {
+		yb_quick = "",
+		name = TEXT("3级灵兽培育"),
+		Btype = TEXT("进行")
+	},
+	F004 = {
+		yb_quick = "",
+		name = TEXT("4级灵兽培育"),
+		Btype = TEXT("进行")
+	},
+	F101 = {
+		yb_quick = "env[\"cnt\"]< 30 ? (env[\"cnt\"] / 3  + 1) : (env[\"cnt\"] < 33 ? 12 : 15)",
+		name = TEXT("1级法宝温养"),
+		Btype = TEXT("进行")
+	},
+	F102 = {
+		yb_quick = "env[\"cnt\"]< 30 ? (env[\"cnt\"] / 3  + 1) : (env[\"cnt\"] < 33 ? 12 : 15)",
+		name = TEXT("2级法宝温养"),
+		Btype = TEXT("进行")
+	},
+	F103 = {
+		yb_quick = "env[\"cnt\"]< 30 ? (env[\"cnt\"] / 3  + 1) : (env[\"cnt\"] < 33 ? 12 : 15)",
+		name = TEXT("3级法宝温养"),
+		Btype = TEXT("进行")
+	},
+	F104 = {
+		yb_quick = "env[\"cnt\"]< 30 ? (env[\"cnt\"] / 3  + 1) : (env[\"cnt\"] < 33 ? 12 : 15)",
+		name = TEXT("4级法宝温养"),
+		Btype = TEXT("进行")
+	}
+}
+
+return 

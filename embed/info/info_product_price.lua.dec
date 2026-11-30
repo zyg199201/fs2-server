@@ -1,0 +1,152 @@
+price_product_info = {
+	CL01017 = {
+		price = 16,
+		name = TEXT("谷穗")
+	},
+	CL01018 = {
+		price = 24,
+		name = TEXT("番豆")
+	},
+	CL01020 = {
+		price = 48,
+		name = TEXT("枣核")
+	},
+	CL01019 = {
+		price = 72,
+		name = TEXT("橘籽")
+	},
+	CL01022 = {
+		price = 128,
+		name = TEXT("瓠籽")
+	},
+	CL01021 = {
+		price = 192,
+		name = TEXT("枸杞苗")
+	},
+	CL01024 = {
+		price = 192,
+		name = TEXT("桑麻")
+	},
+	CL01023 = {
+		price = 288,
+		name = TEXT("人参")
+	},
+	CL01034 = {
+		price = 20,
+		name = TEXT("变色鳞")
+	},
+	CL01033 = {
+		price = 30,
+		name = TEXT("尾骨")
+	},
+	CL01037 = {
+		price = 40,
+		name = TEXT("厚皮")
+	},
+	CL01036 = {
+		price = 60,
+		name = TEXT("胛骨")
+	},
+	CL01040 = {
+		price = 80,
+		name = TEXT("韧皮")
+	},
+	CL01039 = {
+		price = 120,
+		name = TEXT("虎牙")
+	},
+	CL01043 = {
+		price = 120,
+		name = TEXT("鳄甲")
+	},
+	CL01042 = {
+		price = 180,
+		name = TEXT("鳄齿")
+	},
+	CL01076 = {
+		price = 20,
+		name = TEXT("鸭蛋")
+	},
+	CL01082 = {
+		price = 20,
+		name = TEXT("鱼目")
+	},
+	CL01079 = {
+		price = 40,
+		name = TEXT("羊脂")
+	},
+	CL01084 = {
+		price = 40,
+		name = TEXT("黑珍珠")
+	},
+	CL01080 = {
+		price = 80,
+		name = TEXT("龟板")
+	},
+	CL01087 = {
+		price = 80,
+		name = TEXT("萤粉")
+	},
+	CL01088 = {
+		price = 120,
+		name = TEXT("牛黄")
+	},
+	CL01090 = {
+		price = 120,
+		name = TEXT("蚕蛹")
+	},
+	CL01044 = {
+		price = 46,
+		name = TEXT("稻米")
+	},
+	CL01046 = {
+		price = 54,
+		name = TEXT("豌豆")
+	},
+	CL01051 = {
+		price = 108,
+		name = TEXT("红枣")
+	},
+	CL01048 = {
+		price = 132,
+		name = TEXT("金橘")
+	},
+	CL01054 = {
+		price = 248,
+		name = TEXT("葫芦")
+	},
+	CL01052 = {
+		price = 312,
+		name = TEXT("枸杞")
+	},
+	CL01059 = {
+		price = 372,
+		name = TEXT("桑葚子")
+	},
+	CL01056 = {
+		price = 468,
+		name = TEXT("参须")
+	},
+	CL01025 = {
+		price = 660,
+		name = TEXT("相思豆苗")
+	},
+	CL01031 = {
+		price = 180,
+		name = TEXT("狐皮")
+	},
+	CL01030 = {
+		price = 270,
+		name = TEXT("颌骨")
+	},
+	CL01060 = {
+		price = 930,
+		name = TEXT("相思豆")
+	},
+	CL01091 = {
+		price = 180,
+		name = TEXT("鹿茸")
+	}
+}
+
+return 

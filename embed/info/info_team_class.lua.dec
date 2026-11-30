@@ -1,0 +1,154 @@
+team_class_info = {
+	{
+		parentID = 0,
+		order = 5,
+		name = TEXT("不公开"),
+		ParentType = TEXT("")
+	},
+	{
+		parentID = 0,
+		order = 1,
+		name = TEXT("常规循环"),
+		ParentType = TEXT("")
+	},
+	{
+		parentID = 0,
+		order = 2,
+		name = TEXT("杀劫副本"),
+		ParentType = TEXT("")
+	},
+	{
+		parentID = 0,
+		order = 3,
+		name = TEXT("活动"),
+		ParentType = TEXT("")
+	},
+	{
+		parentID = 0,
+		order = 4,
+		name = TEXT("其他"),
+		ParentType = TEXT("")
+	},
+	{
+		parentID = 1,
+		order = 1,
+		name = TEXT("图腾"),
+		ParentType = TEXT("常规循环")
+	},
+	{
+		parentID = 1,
+		order = 2,
+		name = TEXT("斩妖"),
+		ParentType = TEXT("常规循环")
+	},
+	{
+		parentID = 1,
+		order = 3,
+		name = TEXT("魂印"),
+		ParentType = TEXT("常规循环")
+	},
+	{
+		parentID = 1,
+		order = 4,
+		name = TEXT("救世"),
+		ParentType = TEXT("常规循环")
+	},
+	{
+		parentID = 1,
+		order = 5,
+		name = TEXT("万兽之鼎"),
+		ParentType = TEXT("常规循环")
+	},
+	{
+		parentID = 2,
+		order = 1,
+		name = TEXT("赏金任务"),
+		ParentType = TEXT("杀劫副本")
+	},
+	{
+		parentID = 2,
+		order = 2,
+		name = TEXT("轩辕坟洞"),
+		ParentType = TEXT("杀劫副本")
+	},
+	{
+		parentID = 2,
+		order = 3,
+		name = TEXT("午门法场"),
+		ParentType = TEXT("杀劫副本")
+	},
+	{
+		parentID = 2,
+		order = 4,
+		name = TEXT("临潼关"),
+		ParentType = TEXT("杀劫副本")
+	},
+	{
+		parentID = 2,
+		order = 5,
+		name = TEXT("东海"),
+		ParentType = TEXT("杀劫副本")
+	},
+	{
+		parentID = 2,
+		order = 6,
+		name = TEXT("玲珑塔"),
+		ParentType = TEXT("杀劫副本")
+	},
+	{
+		parentID = 2,
+		order = 7,
+		name = TEXT("七宝乾坤"),
+		ParentType = TEXT("杀劫副本")
+	},
+	{
+		parentID = 2,
+		order = 8,
+		name = TEXT("崇城"),
+		ParentType = TEXT("杀劫副本")
+	},
+	{
+		parentID = 2,
+		order = 9,
+		name = TEXT("冰冻岐山"),
+		ParentType = TEXT("杀劫副本")
+	},
+	{
+		parentID = 3,
+		order = 1,
+		name = TEXT("星灵守护"),
+		ParentType = TEXT("活动")
+	},
+	{
+		parentID = 3,
+		order = 2,
+		name = TEXT("周末活动"),
+		ParentType = TEXT("活动")
+	},
+	{
+		parentID = 3,
+		order = 3,
+		name = TEXT("杀妖"),
+		ParentType = TEXT("活动")
+	},
+	{
+		parentID = 3,
+		order = 4,
+		name = TEXT("军粮之战"),
+		ParentType = TEXT("活动")
+	},
+	{
+		parentID = 3,
+		order = 5,
+		name = TEXT("镇压兽潮"),
+		ParentType = TEXT("活动")
+	},
+	{
+		parentID = 3,
+		order = 6,
+		name = TEXT("拯救四灵"),
+		ParentType = TEXT("活动")
+	}
+}
+
+return 

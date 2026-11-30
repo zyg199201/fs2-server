@@ -1,0 +1,204 @@
+data.marry_config = {
+	{
+		org_female_title = 4051,
+		cd = 3600,
+		qinmi = 0,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("纸婚"),
+		desc = TEXT("#B最初结合薄如纸，婚姻初缔结。#n")
+	},
+	{
+		org_female_title = 4051,
+		cd = 3600,
+		qinmi = 200,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("杨婚"),
+		desc = TEXT("#B杨树叶子随风动，婚姻起波澜。#n")
+	},
+	{
+		org_female_title = 4051,
+		cd = 3600,
+		qinmi = 500,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("丝婚"),
+		desc = TEXT("#B柔情如丝紧相缠，婚姻甚缠绵。#n")
+	},
+	{
+		org_female_title = 4051,
+		cd = 3600,
+		qinmi = 1000,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("木婚"),
+		desc = TEXT("#B情如罗木硬而坚，婚姻渐稳固。#n")
+	},
+	{
+		org_female_title = 4051,
+		cd = 3600,
+		qinmi = 2000,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("铁婚"),
+		desc = TEXT("#B夫妻感情牢如铁，婚姻渐牢固。#n")
+	},
+	{
+		org_female_title = 4051,
+		cd = 3600,
+		qinmi = 5000,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("铜婚"),
+		desc = TEXT("#B情比铁韧而无锈，婚姻纯粹无杂质。#n")
+	},
+	{
+		org_female_title = 4051,
+		cd = 3600,
+		qinmi = 10000,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("陶婚"),
+		desc = TEXT("#B坚固若陶美如瓷，婚姻纯美而坚。#n")
+	},
+	{
+		org_female_title = 4051,
+		cd = 3000,
+		qinmi = 20000,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("柳婚"),
+		desc = TEXT("#B垂柳柔韧摇摆不折，婚姻刚柔相济。#n")
+	},
+	{
+		org_female_title = 4051,
+		cd = 3000,
+		qinmi = 30000,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("链婚"),
+		desc = TEXT("#B情如链条环环扣，婚姻牢不可破而有韧性。#n")
+	},
+	{
+		org_female_title = 4051,
+		cd = 3000,
+		qinmi = 50000,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("花边婚"),
+		desc = TEXT("#B婚姻不但坚韧而且美丽。#n")
+	},
+	{
+		org_female_title = 4051,
+		cd = 3000,
+		qinmi = 100000,
+		org_male_title = 4048,
+		female_title = 4043,
+		male_title = 4042,
+		name = TEXT("牙婚"),
+		desc = TEXT("#B时间越久婚姻越晶透美丽。#n")
+	},
+	{
+		org_female_title = 4052,
+		cd = 3000,
+		qinmi = 150000,
+		org_male_title = 4049,
+		female_title = 4045,
+		male_title = 4044,
+		name = TEXT("水晶婚"),
+		desc = TEXT("#P婚姻如水晶，透明晶澈溢光彩。#n")
+	},
+	{
+		org_female_title = 4052,
+		cd = 3000,
+		qinmi = 200000,
+		org_male_title = 4049,
+		female_title = 4045,
+		male_title = 4044,
+		name = TEXT("搪瓷婚"),
+		desc = TEXT("#P婚姻光滑无瑕，但需防跌。#n")
+	},
+	{
+		org_female_title = 4052,
+		cd = 2400,
+		qinmi = 250000,
+		org_male_title = 4049,
+		female_title = 4045,
+		male_title = 4044,
+		name = TEXT("银婚"),
+		desc = TEXT("#P婚姻恒久第一大庆，银婚夫妻。#n")
+	},
+	{
+		org_female_title = 4052,
+		cd = 2400,
+		qinmi = 300000,
+		org_male_title = 4049,
+		female_title = 4045,
+		male_title = 4044,
+		name = TEXT("珍珠婚"),
+		desc = TEXT("#P婚姻如珍珠，美丽珍贵使人艳羡。#n")
+	},
+	{
+		org_female_title = 4052,
+		cd = 2400,
+		qinmi = 500000,
+		org_male_title = 4049,
+		female_title = 4045,
+		male_title = 4044,
+		name = TEXT("珊瑚婚"),
+		desc = TEXT("#P婚姻如珊瑚，嫣红而宝贵。#n")
+	},
+	{
+		org_female_title = 4052,
+		cd = 2400,
+		qinmi = 750000,
+		org_male_title = 4049,
+		female_title = 4045,
+		male_title = 4044,
+		name = TEXT("红宝石婚"),
+		desc = TEXT("#P婚姻如红宝石，名贵难得。#n")
+	},
+	{
+		org_female_title = 4052,
+		cd = 1800,
+		qinmi = 1000000,
+		org_male_title = 4049,
+		female_title = 4045,
+		male_title = 4044,
+		name = TEXT("金婚"),
+		desc = TEXT("#P婚姻恒久第二大庆，金婚夫妻。#n")
+	},
+	{
+		org_female_title = 4052,
+		cd = 1800,
+		qinmi = 1500000,
+		org_male_title = 4049,
+		female_title = 4045,
+		male_title = 4044,
+		name = TEXT("翡翠婚"),
+		desc = TEXT("#P婚姻如翡翠，乃无价之宝。#n")
+	},
+	{
+		org_female_title = 4053,
+		cd = 600,
+		qinmi = 2000000,
+		org_male_title = 4050,
+		female_title = 4047,
+		male_title = 4046,
+		name = TEXT("钻石婚"),
+		desc = TEXT("#O人生难得之隆重庆典，钻石夫妻。#n")
+	}
+}
+
+return 

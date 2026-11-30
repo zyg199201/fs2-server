@@ -1,0 +1,84 @@
+qingming_question_info7 = {
+	{
+		right_answer = 4,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("踢足球"),
+		answer2 = TEXT("打篮球"),
+		answer3 = TEXT("游泳"),
+		answer4 = TEXT("打马球")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("清明时节雨茫茫的下一句是"),
+		answer1 = TEXT("路上行人欲断魂"),
+		answer2 = TEXT("碧水云天一色长"),
+		answer3 = TEXT("劳燕分飞几许伤"),
+		answer4 = TEXT("孤坟处处锁离殇")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("秦汉律的主要内容不包括？"),
+		answer1 = TEXT("罪名与刑罚"),
+		answer2 = TEXT("文景帝废肉刑"),
+		answer3 = TEXT("折杖法"),
+		answer4 = TEXT("")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("下列哪个不是“七宝”之一？"),
+		answer1 = TEXT("金"),
+		answer2 = TEXT("银"),
+		answer3 = TEXT("琉璃"),
+		answer4 = TEXT("玉")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("下列不是“三山”之一的是？"),
+		answer1 = TEXT("安徽黄山"),
+		answer2 = TEXT("江西庐山"),
+		answer3 = TEXT("浙江雁荡山"),
+		answer4 = TEXT("湖北武当山")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("下列不是“三清”之一的是？"),
+		answer1 = TEXT("元始天尊"),
+		answer2 = TEXT("灵宝天尊"),
+		answer3 = TEXT("道德天尊"),
+		answer4 = TEXT("太上老君")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("罗马私法的基本内容不包括？"),
+		answer1 = TEXT("《动物法》"),
+		answer2 = TEXT("《人法》"),
+		answer3 = TEXT("《物法》"),
+		answer4 = TEXT("《税法》")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("敦煌莫高窟壁画描绘的绝大部分是哪一教派的宗教故事？"),
+		answer1 = TEXT("佛教"),
+		answer2 = TEXT("天主教"),
+		answer3 = TEXT("伊斯兰教"),
+		answer4 = TEXT("道教")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("若称某户人家有“弄房之喜”，则这家？"),
+		answer1 = TEXT("生了孩子"),
+		answer2 = TEXT("建造新房"),
+		answer3 = TEXT("有人发财"),
+		answer4 = TEXT("结婚")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("古尔邦节是哪个教的节日？"),
+		answer1 = TEXT("佛教"),
+		answer2 = TEXT("伊斯兰教"),
+		answer3 = TEXT("基督教 "),
+		answer4 = TEXT("道教")
+	}
+}
+
+return 

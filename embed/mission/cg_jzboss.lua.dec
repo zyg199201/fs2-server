@@ -1,0 +1,31 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	cg_jzbossM001 = {
+		任务灵兽经验奖励 = 0,
+		任务经验奖励 = 0,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("近来西岐多有妖物伤人，其中以怨灵为最。此妖以人的怨念为食，肆意夺人魂魄，残虐至极。家族总管将其引来，召集家族众人群起灭之。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验值、丝绸、布匹"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			TEXT("回到家族消灭怨灵"),
+			""
+		},
+		任务名 = TEXT("[常规-家族]家族BOSS"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

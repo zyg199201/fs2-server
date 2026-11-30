@@ -1,0 +1,37 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_searching1 = TEXT("嗨，英雄#23你也来西岐了，这里可热闹了#36！"),
+	hd_up_searching2 = TEXT("真公测，宇你一起玩大的！现在就是玩《封神》的最好时机#36我特意为你准备了好玩的庆典活动，记得每天来找我#69。"),
+	hd_up_searching3 = TEXT("公测六大活动#cffD35A0A[飙级计划]#n、#cffD35A0A[元宝总动员]#n、#cffD35A0A[马天宇的召唤]#n、#cffD35A0A[挑战马天宇]#n、#cffD35A0A[天天向上]#n、#cffD35A0A[超级大乐透]#n快乐开启#90记得多留意活动公告哟！"),
+	hd_up_searching4 = TEXT("真公测，我们一起玩大的#26！")
+})
+table.merge(const_task_table, {
+	hd_up_searchingM001 = {
+		任务灵兽经验奖励 = 800,
+		任务经验奖励 = 800,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("找#cffD35A0A#c(npc263)马天宇#c()#n了解这些好玩的公测活动奖励究竟有多丰厚#71。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("寻找马天宇"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"ttxs0011"
+		}
+	}
+})
+
+return 

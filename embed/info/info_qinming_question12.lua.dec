@@ -1,0 +1,84 @@
+qingming_question_info12 = {
+	{
+		right_answer = 4,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("荡秋千"),
+		answer2 = TEXT("踢蹴鞠"),
+		answer3 = TEXT("打马球"),
+		answer4 = TEXT("全部都是")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("放风筝"),
+		answer2 = TEXT("插柳"),
+		answer3 = TEXT("植树"),
+		answer4 = TEXT("全部都是")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("按年呑吐量算世界最大的港口是？"),
+		answer1 = TEXT("鹿特丹港"),
+		answer2 = TEXT("纽约港"),
+		answer3 = TEXT("神户港"),
+		answer4 = TEXT("香港")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("下列哪一个湖泊是在我国江西省的境内？"),
+		answer1 = TEXT("鄱阳湖"),
+		answer2 = TEXT("洞庭湖"),
+		answer3 = TEXT("太湖"),
+		answer4 = TEXT("青海湖")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("下列哪个国家被称为“袋鼠之国”？"),
+		answer1 = TEXT("澳大利亚"),
+		answer2 = TEXT("索马里"),
+		answer3 = TEXT("新西兰"),
+		answer4 = TEXT("马达加斯加")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("世界石油储量最多是哪一个国家？"),
+		answer1 = TEXT("伊朗"),
+		answer2 = TEXT("沙特阿拉伯 "),
+		answer3 = TEXT("伊拉克"),
+		answer4 = TEXT("中国")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("请问火车连续发出两声长鸣，这表示什么呢？"),
+		answer1 = TEXT("停留"),
+		answer2 = TEXT("倒退"),
+		answer3 = TEXT("前进"),
+		answer4 = TEXT("转弯")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("请问轮船发出六声短笛，这是表示什么呢？"),
+		answer1 = TEXT("避让"),
+		answer2 = TEXT("遇险"),
+		answer3 = TEXT("倒退"),
+		answer4 = TEXT("加速")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("下列著名宫殿哪个位于英国？"),
+		answer1 = TEXT("克里姆林宫 "),
+		answer2 = TEXT("故宫"),
+		answer3 = TEXT("白金汉宫"),
+		answer4 = TEXT("白宫")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("著名风景区九寨沟位于我国哪个省？"),
+		answer1 = TEXT("台湾"),
+		answer2 = TEXT("云南"),
+		answer3 = TEXT("四川"),
+		answer4 = TEXT("海南")
+	}
+}
+
+return 

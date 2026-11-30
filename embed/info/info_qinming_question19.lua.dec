@@ -1,0 +1,84 @@
+qingming_question_info19 = {
+	{
+		right_answer = 2,
+		Question = TEXT("现代清明节是融合了古代清明和哪个节日的传统习俗"),
+		answer1 = TEXT("头牙"),
+		answer2 = TEXT("寒食"),
+		answer3 = TEXT("中元"),
+		answer4 = TEXT("寒衣")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("吃汤圆"),
+		answer2 = TEXT("禁火"),
+		answer3 = TEXT("打马球"),
+		answer4 = TEXT("放风筝")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("广东省潮汕地区的潮汕方言是属于哪种方言？"),
+		answer1 = TEXT("粤方言 "),
+		answer2 = TEXT("闽北方言"),
+		answer3 = TEXT("闽南方言"),
+		answer4 = TEXT("客家方言")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("下列哪个成语中没有错别字？"),
+		answer1 = TEXT("病入膏盲"),
+		answer2 = TEXT("脍灸人口"),
+		answer3 = TEXT("草菅人命 "),
+		answer4 = TEXT("一干二尽")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("世界语的创始人是以下哪一位？"),
+		answer1 = TEXT("埃利斯"),
+		answer2 = TEXT("布拉耶"),
+		answer3 = TEXT("柴门霍夫"),
+		answer4 = TEXT("爱因斯坦")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("我国古代著名书院白鹿洞书院位于？"),
+		answer1 = TEXT("江西庐山"),
+		answer2 = TEXT("湖南长沙"),
+		answer3 = TEXT("湖南衡阳"),
+		answer4 = TEXT("云南大理")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("中国科技大学位于哪一个城市？"),
+		answer1 = TEXT("合肥"),
+		answer2 = TEXT("北京"),
+		answer3 = TEXT("上海"),
+		answer4 = TEXT("武汉")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("成语“凿壁偷光”是出自哪位古代人物的苦学故事？"),
+		answer1 = TEXT("匡衡 "),
+		answer2 = TEXT("孔子"),
+		answer3 = TEXT("孙敬"),
+		answer4 = TEXT("老子")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("我国什么时候高等教育开始实施学位制？"),
+		answer1 = TEXT("1978"),
+		answer2 = TEXT("1981"),
+		answer3 = TEXT("1979"),
+		answer4 = TEXT("1980")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("我国第一位女留学生金雅梅当时留学于何国？"),
+		answer1 = TEXT("日本"),
+		answer2 = TEXT("美国"),
+		answer3 = TEXT("英国"),
+		answer4 = TEXT("德国")
+	}
+}
+
+return 

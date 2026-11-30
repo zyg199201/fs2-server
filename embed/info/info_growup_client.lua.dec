@@ -1,0 +1,515 @@
+data.info_growup_client = {
+	zhixian_xfM001 = {
+		Target = TEXT("找#n#c147800#c(npc238)无极#c()#n挑战一层玄关,并找#n#c147800#c(npc267)风无影#c()#n了解心法,心法将在25级时开启！"),
+		Opentime = TEXT("12级"),
+		new_Opentime = TEXT("12级"),
+		reward = {
+			"nb111"
+		},
+		new_reward = {
+			"nb123"
+		},
+		Tips = TEXT("不断的挑战玄关更高层数是对自己实力的考验！"),
+		new_Tips = TEXT("不断的挑战玄关更高层数是对自己实力的考验！"),
+		name = TEXT("无极玄关")
+	},
+	zhixian_mrdtM001 = {
+		Target = TEXT("找#n#c147800#c(npc202)纪灵#c()#n完成1次每日答题"),
+		Opentime = TEXT("14级"),
+		new_Opentime = TEXT("14级"),
+		reward = {
+			"nb121"
+		},
+		new_reward = {
+			"nb121"
+		},
+		Tips = TEXT("回答纪灵的问题，不仅能获得经验，还可以学习账号安全知识"),
+		new_Tips = TEXT("回答纪灵的问题，不仅能获得经验，还可以学习账号安全知识"),
+		name = TEXT("每日答题")
+	},
+	zhixian_hsM0001 = {
+		Target = TEXT("找#n#c147800#c(npc263)灵隐#c()#n完成慧眼如炬任务"),
+		Opentime = TEXT("20级"),
+		new_Opentime = TEXT("20级"),
+		reward = {
+			"nb113"
+		},
+		new_reward = {
+			"nb113"
+		},
+		Tips = TEXT("灵隐想要考验你的眼力才能将护送的重任托付给你。"),
+		new_Tips = TEXT("灵隐想要考验你的眼力才能将护送的重任托付给你。"),
+		name = TEXT("慧眼如炬")
+	},
+	zhixian_cwM001 = {
+		Target = TEXT("找#n#c147800#c(npc279)百晓生#c()#n完成3次传闻任务"),
+		Opentime = TEXT("18级"),
+		new_Opentime = TEXT("18级"),
+		reward = {
+			"nb116"
+		},
+		new_reward = {
+			"nb124"
+		},
+		Tips = TEXT("完成百晓生发布的传闻任务可获得高额的经验奖励！每日可免费领取3次，使用元宝可增加次数！"),
+		new_Tips = TEXT("完成百晓生发布的传闻任务可获得高额的经验奖励！每日可免费领取3次，使用元宝可增加次数！"),
+		name = TEXT("江湖传闻")
+	},
+	zhixian_ttM001 = {
+		Target = TEXT("找#n#c147800#c(npc142)祭祀#c()#n完成20次图腾任务"),
+		Opentime = TEXT("21级"),
+		new_Opentime = TEXT("21级"),
+		reward = {
+			"nb110"
+		},
+		new_reward = {
+			"nb110"
+		},
+		Tips = TEXT("图腾是旋照境界的常规练级任务，次数越高可获得的经验奖励越丰厚"),
+		new_Tips = TEXT("图腾是旋照境界的常规练级任务，次数越高可获得的经验奖励越丰厚"),
+		name = TEXT("图腾")
+	},
+	zhixian_xfM002 = {
+		Target = TEXT("学习一级#c147800#c(guide100092)心法#c()#n，并找#n#c147800#c(npc267)风无影#c()#n了解心法。"),
+		Opentime = TEXT("25级"),
+		new_Opentime = TEXT("25级"),
+		reward = {
+			"nb112"
+		},
+		new_reward = {
+			"nb112"
+		},
+		Tips = TEXT("心法可以增强人物的各项属性，提升#c(ui://xinfa_main_panel?action=open)心法#c()#n所需的熟练可通过参加#c(npc238)无极玄关#c()#n、蚩尤重生获得。使用#c(itemZH00390)心法秘录#c()#n能快速获得熟练。"),
+		new_Tips = TEXT("心法可以增强人物的各项属性，提升#c(ui://xinfa_main_panel?action=open)心法#c()#n所需的熟练可通过参加#c(npc238)无极玄关#c()#n、蚩尤重生获得。使用#c(itemZH00390)心法秘录#c()#n能快速获得熟练。"),
+		name = TEXT("心法")
+	},
+	zhixian_smllM001 = {
+		Target = TEXT("找师门传功人完成20次师门历练"),
+		Opentime = TEXT("28级"),
+		new_Opentime = TEXT("28级"),
+		reward = {
+			"nb082",
+			"nb084",
+			"nb085"
+		},
+		new_reward = {
+			"nb082",
+			"nb084",
+			"nb085"
+		},
+		Tips = TEXT("师门任务每日必做的日常任务，每日完成前20个师门任务能获得双倍经验。"),
+		new_Tips = TEXT("师门任务每日必做的日常任务，每日完成前20个师门任务能获得双倍经验。"),
+		name = TEXT("师门历练")
+	},
+	zhixian_hsM001 = {
+		Target = TEXT("找#n#c147800#c(npc263)灵隐#c()#n完成2次护送任务后回复#n#c147800#c(npc263)灵隐#c()#n护送情况"),
+		Opentime = TEXT("30级"),
+		new_Opentime = TEXT("30级"),
+		reward = {
+			"nb116"
+		},
+		new_reward = {
+			"nb116"
+		},
+		Tips = TEXT("护送任务是高额经验奖励的常规任务，护送任务品质越高，经验奖励越多！"),
+		new_Tips = TEXT("护送任务是高额经验奖励的常规任务，护送任务品质越高，经验奖励越多！"),
+		name = TEXT("护送任务")
+	},
+	zhixian_wumenM001 = {
+		Target = TEXT("完成1次午门法场"),
+		Opentime = TEXT("31级"),
+		new_Opentime = TEXT("31级"),
+		reward = {
+			"nb118"
+		},
+		new_reward = {
+			"nb129",
+			"nb124"
+		},
+		Tips = TEXT("通过午门法场杀劫的考验，你可获得更多的装备！"),
+		new_Tips = TEXT("通过午门法场杀劫的考验，你可获得更多的装备！"),
+		name = TEXT("午门法场")
+	},
+	zhixian_xssM001 = {
+		Target = TEXT("找#n#c147800#c(npc184)申时#c()#n完成1轮相生石任务"),
+		Opentime = TEXT("32级"),
+		new_Opentime = TEXT("32级"),
+		reward = {
+			"nb117"
+		},
+		new_reward = {
+			"nb117"
+		},
+		Tips = TEXT("单人获取相生石的玩法，每5次任务为一轮，每天可完成5轮，每轮结束后可获得相生石。"),
+		new_Tips = TEXT("单人获取相生石的玩法，每5次任务为一轮，每天可完成5轮，每轮结束后可获得相生石。"),
+		name = TEXT("相生石")
+	},
+	zhixian_ncjsM001 = {
+		Target = TEXT("找#n#c147800#c(npc192)归农#c()#n完成10次农场建设"),
+		Opentime = TEXT("33级"),
+		new_Opentime = TEXT("33级"),
+		reward = {
+			"nb080",
+			"nb081",
+			"nb083"
+		},
+		new_reward = {
+			"nb080",
+			"nb081",
+			"nb083"
+		},
+		Tips = TEXT("每周前100次农场建设任务不但可获得用以提升生活职业技能等级的熟练度，还有大量经验奖励。"),
+		new_Tips = TEXT("每周前100次农场建设任务不但可获得用以提升生活职业技能等级的熟练度，还有大量经验奖励。"),
+		name = TEXT("农场建设")
+	},
+	zhixian_rixingM001 = {
+		Target = TEXT("找#n#c147800#c(npc321)西岐告示牌#c()#n完成1次赏金任务"),
+		Opentime = TEXT("35级"),
+		new_Opentime = TEXT("35级"),
+		reward = {
+			"nb116"
+		},
+		new_reward = {
+			"nb124"
+		},
+		Tips = TEXT("赏金任务为有趣的高额经验奖励任务，每日可完成一次，需组队进行！"),
+		new_Tips = TEXT("赏金任务为有趣的高额经验奖励任务，每日可完成一次，需组队进行！"),
+		name = TEXT("赏金任务")
+	},
+	zhixian_zjzjM001 = {
+		Target = TEXT("升级至41级"),
+		Opentime = TEXT("38级"),
+		new_Opentime = TEXT("38级"),
+		reward = {
+			"nb088"
+		},
+		new_reward = {
+			"nb131"
+		},
+		Tips = TEXT("修真路上每一次境界的提升都是实力飞跃的契机，快踏入筑基之境吧，更广阔的天地在等着你。"),
+		new_Tips = TEXT("修真路上每一次境界的提升都是实力飞跃的契机，快踏入筑基之境吧，更广阔的天地在等着你。"),
+		name = TEXT("筑基之境")
+	},
+	zhixian_dscM001 = {
+		Target = TEXT("完成3次斗兽场挑战"),
+		Opentime = TEXT("41级"),
+		new_Opentime = TEXT("41级"),
+		reward = {
+			"nb086"
+		},
+		new_reward = {
+			"nb086"
+		},
+		Tips = TEXT("斗兽场是灵兽展示实力的战场，更可在这里获得换取神兽的军功奖励。"),
+		new_Tips = TEXT("斗兽场是灵兽展示实力的战场，更可在这里获得换取神兽的军功奖励。"),
+		name = TEXT("灵兽争雄")
+	},
+	zhixian_zshbM001 = {
+		Target = TEXT("找#n#c147800#c(npc154)御灵子#c()#n了解灵兽，并驯养2只41级以上的灵兽"),
+		Opentime = TEXT("完成成长任务灵兽争雄，并拜访御灵子后"),
+		new_Opentime = TEXT("完成成长任务灵兽争雄，并拜访御灵子后"),
+		reward = {
+			"nb087"
+		},
+		new_reward = {
+			"nb087"
+		},
+		Tips = TEXT("漫漫修真路上，灵兽是值得信赖的忠实伙伴，呵护并信任它，它也会成为你最坚实的后盾。"),
+		new_Tips = TEXT("漫漫修真路上，灵兽是值得信赖的忠实伙伴，呵护并信任它，它也会成为你最坚实的后盾。"),
+		name = TEXT("忠实伙伴")
+	},
+	zhixian_ltgM001 = {
+		Target = TEXT("完成1次临潼关杀劫"),
+		Opentime = TEXT("41级"),
+		new_Opentime = TEXT("51级"),
+		reward = {
+			"nb119"
+		},
+		new_reward = {
+			"nb130"
+		},
+		Tips = TEXT("通过临潼关杀劫的考验后，你便进入了筑基境界，你将会获得更高级的装备，提升自己的能力"),
+		new_Tips = TEXT("通过临潼关杀劫的考验后，你将会获得更高级的装备，提升自己的能力"),
+		name = TEXT("临潼关")
+	},
+	zhixian_zyM001 = {
+		Target = TEXT("找#n#c147800#c(npc162)云齐正#c()#n完成20次斩妖"),
+		Opentime = TEXT("41级"),
+		new_Opentime = TEXT("41级"),
+		reward = {
+			"nb120"
+		},
+		new_reward = {
+			"nb120"
+		},
+		Tips = TEXT("斩妖任务是筑基境界的的常规练级任务，可获得经验奖励"),
+		new_Tips = TEXT("斩妖任务是筑基境界的的常规练级任务，可获得经验奖励"),
+		name = TEXT("斩妖")
+	},
+	zhixian_daxiaM001 = {
+		Target = TEXT("找#n#c147800#c(npc38)岐老#c()#n完成1次大侠风范"),
+		Opentime = TEXT("41级"),
+		new_Opentime = TEXT("41级"),
+		reward = {
+			"nb089",
+			"nb090",
+			"nb091"
+		},
+		new_reward = {
+			"nb089",
+			"nb090",
+			"nb091"
+		},
+		Tips = TEXT("每天完成1次大侠风范，可获得大量的经验奖励！"),
+		new_Tips = TEXT("每天完成1次大侠风范，可获得大量的经验奖励！"),
+		name = TEXT("大侠风范")
+	},
+	zhixian_wabaoM001 = {
+		Target = TEXT("找#n#c147800#c(npc207)战无双#c()#n完成10次四方寻宝"),
+		Opentime = TEXT("43级"),
+		new_Opentime = TEXT("43级"),
+		reward = {
+			"nb092"
+		},
+		new_reward = {
+			"nb092"
+		},
+		Tips = TEXT("四方寻宝是赚钱的主要途径。任务所需的活跃度可通过循环任务获得。"),
+		new_Tips = TEXT("四方寻宝是赚钱的主要途径。任务所需的活跃度可通过循环任务获得。"),
+		name = TEXT("四方寻宝")
+	},
+	zhixian_jzjnM001 = {
+		Target = TEXT("将任意家族技能提升至5级"),
+		Opentime = TEXT("45级"),
+		new_Opentime = TEXT("45级"),
+		reward = {
+			"nb095"
+		},
+		new_reward = {
+			"nb095"
+		},
+		Tips = TEXT("加入一个家族，升级各种家族技能便可提升自身各项属性！"),
+		new_Tips = TEXT("加入一个家族，升级各种家族技能便可提升自身各项属性！"),
+		name = TEXT("提升家族技能")
+	},
+	zhixian_shengji51M001 = {
+		Target = TEXT("升级至51级"),
+		Opentime = TEXT("48级"),
+		new_Opentime = TEXT("48级"),
+		reward = {
+			"nb093"
+		},
+		new_reward = {
+			"nb132"
+		},
+		Tips = TEXT("升至51级，可收集到更多的装备并接触到更多有趣的玩法。"),
+		new_Tips = TEXT("升至51级，可收集到更多的装备并接触到更多有趣的玩法。"),
+		name = TEXT("提升等级")
+	},
+	zhixian_dhM001 = {
+		Target = TEXT("完成1次东海杀劫"),
+		Opentime = TEXT("51级"),
+		new_Opentime = TEXT("71级"),
+		reward = {
+			"nb119"
+		},
+		new_reward = {
+			"nb119"
+		},
+		Tips = TEXT("通过东海杀劫的考验后，你将会获得更高级的装备，提升自己的能力"),
+		new_Tips = TEXT("通过东海杀劫的考验后，你将会获得更高级的装备，提升自己的能力"),
+		name = TEXT("东海")
+	},
+	zhixian_xinfaM001 = {
+		Target = TEXT("将任意心法升级至10级"),
+		Opentime = TEXT("53级"),
+		new_Opentime = TEXT("53级"),
+		reward = {
+			"nb096"
+		},
+		new_reward = {
+			"nb096"
+		},
+		Tips = TEXT("修身也要修心，心法升级可提升各项属性！"),
+		new_Tips = TEXT("修身也要修心，心法升级可提升各项属性！"),
+		name = TEXT("提升心法")
+	},
+	zhixian_baoshiM001 = {
+		Target = TEXT("在任意装备上镶嵌一个5级宝石"),
+		Opentime = TEXT("57级"),
+		new_Opentime = TEXT("57级"),
+		reward = {
+			"nb097"
+		},
+		new_reward = {
+			"nb097"
+		},
+		Tips = TEXT("在装备上镶嵌宝石可以提升人物属性，宝石的极品度越高则提升的属性越多。"),
+		new_Tips = TEXT("在装备上镶嵌宝石可以提升人物属性，宝石的极品度越高则提升的属性越多。"),
+		name = TEXT("镶嵌宝石")
+	},
+	zhixian_shengji61M001 = {
+		Target = TEXT("升级至61级"),
+		Opentime = TEXT("58级"),
+		new_Opentime = TEXT("58级"),
+		reward = {
+			"nb094"
+		},
+		new_reward = {
+			"nb133"
+		},
+		Tips = TEXT("修真路上每一次境界的提升都是实力飞跃的契机，快踏入开光之境吧，更广阔的天地在等着你。"),
+		new_Tips = TEXT("修真路上每一次境界的提升都是实力飞跃的契机，快踏入开光之境吧，更广阔的天地在等着你。"),
+		name = TEXT("开光之境")
+	},
+	zhixian_linglongtaM001 = {
+		Target = TEXT("完成1次玲珑塔杀劫"),
+		Opentime = TEXT("61级"),
+		new_Opentime = TEXT("81级"),
+		reward = {
+			"nb098",
+			"nb099",
+			"nb100"
+		},
+		new_reward = {
+			"nb098",
+			"nb099",
+			"nb100"
+		},
+		Tips = TEXT("通过玲珑塔杀劫的考验后，你便进入了开光境界，你将会获得更高级的装备，提升自己的能力。"),
+		new_Tips = TEXT("通过玲珑塔杀劫的考验后，你将会获得更高级的装备，提升自己的能力。"),
+		name = TEXT("玲珑塔")
+	},
+	zhixian_hyM001 = {
+		Target = TEXT("找#n#c147800#c(npc21)界海天#c()#n完成20次魂印任务"),
+		Opentime = TEXT("61级"),
+		new_Opentime = TEXT("61级"),
+		reward = {
+			"nb101"
+		},
+		new_reward = {
+			"nb134"
+		},
+		Tips = TEXT("魂印任务是开光境界的的常规练级任务，可获得经验奖励"),
+		new_Tips = TEXT("魂印任务是开光境界的的常规练级任务，可获得经验奖励"),
+		name = TEXT("魂印")
+	},
+	zhixian_qfM001 = {
+		Target = TEXT("找#n#c147800#c(npc325)喜宝#c()#n进入珍宝屋兑换1次物品（或祈福1次）"),
+		Opentime = TEXT("63级"),
+		new_Opentime = TEXT("63级"),
+		reward = {
+			"nb122"
+		},
+		new_reward = {
+			"nb122"
+		},
+		Tips = TEXT("珍宝屋中收藏了许多珍稀的宝贝，可找喜宝（西岐，410,278）了解详情。"),
+		new_Tips = TEXT("珍宝屋中收藏了许多珍稀的宝贝，可找喜宝（西岐，410,278）了解详情。"),
+		name = TEXT("珍宝屋")
+	},
+	zhixian_lsxlM001 = {
+		Target = TEXT("组队找#n#c147800#c(npc170)灵兽仙子#c()#n完成20次万兽鼎任务"),
+		Opentime = TEXT("65级"),
+		new_Opentime = TEXT("65级"),
+		reward = {
+			"nb102"
+		},
+		new_reward = {
+			"nb102"
+		},
+		Tips = TEXT("将灵兽放入万兽鼎中进行修炼，可使灵兽获得经验或提升灵兽的亲密度。"),
+		new_Tips = TEXT("将灵兽放入万兽鼎中进行修炼，可使灵兽获得经验或提升灵兽的亲密度。"),
+		name = TEXT("灵兽修炼")
+	},
+	zhixian_dsc15M001 = {
+		Target = TEXT("完成15次斗兽场挑战"),
+		Opentime = TEXT("70级"),
+		new_Opentime = TEXT("70级"),
+		reward = {
+			"nb103"
+		},
+		new_reward = {
+			"nb103"
+		},
+		Tips = TEXT("斗兽场是灵兽展示实力的战场，更可在这里获得换取神兽的军功奖励。"),
+		new_Tips = TEXT("斗兽场是灵兽展示实力的战场，更可在这里获得换取神兽的军功奖励。"),
+		name = TEXT("再战斗兽场")
+	},
+	zhixian_6jibaoshiM001 = {
+		Target = TEXT("在任意装备上镶嵌一个6级宝石"),
+		Opentime = TEXT("71级"),
+		new_Opentime = TEXT("90级"),
+		reward = {
+			"nb104"
+		},
+		new_reward = {
+			"nb135"
+		},
+		Tips = TEXT("在装备上镶嵌宝石可以提升人物属性，宝石的极品度越高则提升的属性越多。"),
+		new_Tips = TEXT("在装备上镶嵌宝石可以提升人物属性，宝石的极品度越高则提升的属性越多。"),
+		name = TEXT("亮晶晶的宝石")
+	},
+	zhixian_qibaoM001 = {
+		Target = TEXT("完成1次七宝乾坤杀劫"),
+		Opentime = TEXT("76级"),
+		new_Opentime = TEXT("76级"),
+		reward = {
+			"nb105",
+			"nb106",
+			"nb107"
+		},
+		new_reward = {
+			"nb105",
+			"nb106",
+			"nb107"
+		},
+		Tips = TEXT("通过七宝乾坤杀劫的考验后，你将会获得更高级的装备，提升自己的能力。"),
+		new_Tips = TEXT("通过七宝乾坤杀劫的考验后，你将会获得更高级的装备，提升自己的能力。"),
+		name = TEXT("七宝乾坤")
+	},
+	zhixian_xuanguanM001 = {
+		Target = TEXT("通过玄关60层"),
+		Opentime = TEXT("80级"),
+		new_Opentime = TEXT("80级"),
+		reward = {
+			"nb108"
+		},
+		new_reward = {
+			"nb108"
+		},
+		Tips = TEXT("进入玄关考验，突破自我，玄关中获得胜利还可获得心法熟练度奖励"),
+		new_Tips = TEXT("进入玄关考验，突破自我，玄关中获得胜利还可获得心法熟练度奖励"),
+		name = TEXT("突破自我")
+	},
+	zhixian_shlltM001 = {
+		Target = TEXT("完成1次神话玲珑塔"),
+		Opentime = TEXT("85级"),
+		new_Opentime = TEXT("85级"),
+		reward = {
+			"nb109"
+		},
+		new_reward = {
+			"nb109"
+		},
+		Tips = TEXT("完成神话难度模式的杀劫有几率获得珍稀装备宝盒。加油挑战吧！"),
+		new_Tips = TEXT("完成神话难度模式的杀劫有几率获得珍稀装备宝盒。加油挑战吧！"),
+		name = TEXT("神话玲珑塔")
+	},
+	zhixian_shengji91M001 = {
+		Target = TEXT("升级至91级后与#n#c147800#c(npc278)诛邪#c()#n了解灵虚境界任务。"),
+		Opentime = TEXT("87级"),
+		new_Opentime = TEXT("87级"),
+		reward = {
+			"nb103"
+		},
+		new_reward = {
+			"nb103"
+		},
+		Tips = TEXT("修真路上每一次境界的提升都是实力飞跃的契机，快踏入灵虚之境吧，更广阔的天地在等着你。"),
+		new_Tips = TEXT("修真路上每一次境界的提升都是实力飞跃的契机，快踏入灵虚之境吧，更广阔的天地在等着你。"),
+		name = TEXT("灵虚之境")
+	}
+}
+
+return 

@@ -1,0 +1,119 @@
+data.info_qifu_exchange = {
+	ZH00551 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("梦境朝歌")
+	},
+	ZH00552 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("轩辕坟洞")
+	},
+	ZH00553 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("午门法场")
+	},
+	ZH00554 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("临潼关")
+	},
+	ZH00555 = {
+		gongde_need = 6,
+		fuyuan_need = 2,
+		shajie = TEXT("东海")
+	},
+	ZH00556 = {
+		gongde_need = 6,
+		fuyuan_need = 2,
+		shajie = TEXT("玲珑塔")
+	},
+	ZH00557 = {
+		gongde_need = 6,
+		fuyuan_need = 2,
+		shajie = TEXT("七宝乾坤")
+	},
+	ZH00558 = {
+		gongde_need = 6,
+		fuyuan_need = 2,
+		shajie = TEXT("崇城")
+	},
+	ZH00559 = {
+		gongde_need = 6,
+		fuyuan_need = 2,
+		shajie = TEXT("冰冻岐山")
+	},
+	ZH00562 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("轩辕坟洞")
+	},
+	ZH00563 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("午门法场")
+	},
+	ZH00564 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("临潼关")
+	},
+	ZH00565 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("东海")
+	},
+	ZH00566 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("玲珑塔")
+	},
+	ZH00567 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("七宝乾坤")
+	},
+	ZH00568 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("崇城")
+	},
+	ZH00569 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("冰冻岐山")
+	},
+	ZH00574 = {
+		gongde_need = 3,
+		fuyuan_need = 1,
+		shajie = TEXT("临潼关")
+	},
+	ZH00575 = {
+		gongde_need = 6,
+		fuyuan_need = 2,
+		shajie = TEXT("东海")
+	},
+	ZH00576 = {
+		gongde_need = 6,
+		fuyuan_need = 2,
+		shajie = TEXT("玲珑塔")
+	},
+	ZH00577 = {
+		gongde_need = 6,
+		fuyuan_need = 2,
+		shajie = TEXT("七宝乾坤")
+	},
+	ZH00578 = {
+		gongde_need = 6,
+		fuyuan_need = 2,
+		shajie = TEXT("崇城")
+	},
+	ZH00579 = {
+		gongde_need = 6,
+		fuyuan_need = 2,
+		shajie = TEXT("冰冻岐山")
+	}
+}
+
+return 

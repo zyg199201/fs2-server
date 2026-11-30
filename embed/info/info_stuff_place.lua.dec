@@ -1,0 +1,74 @@
+data.stuff_place = {
+	QC01101 = {
+		position = 1,
+		jingjie = 1,
+		icon = 62006
+	},
+	QC01201 = {
+		position = 6,
+		jingjie = 1,
+		icon = 62011
+	},
+	QC02101 = {
+		position = 1,
+		jingjie = 2,
+		icon = 62016
+	},
+	QC02201 = {
+		position = 6,
+		jingjie = 2,
+		icon = 62021
+	},
+	QC02301 = {
+		position = 11,
+		jingjie = 2,
+		icon = 62026
+	},
+	QC03101 = {
+		position = 1,
+		jingjie = 3,
+		icon = 62031
+	},
+	QC03201 = {
+		position = 6,
+		jingjie = 3,
+		icon = 62036
+	},
+	QC03301 = {
+		position = 11,
+		jingjie = 3,
+		icon = 62041
+	},
+	QC04101 = {
+		position = 1,
+		jingjie = 4,
+		icon = 62046
+	},
+	QC04201 = {
+		position = 6,
+		jingjie = 4,
+		icon = 62051
+	},
+	QC04301 = {
+		position = 11,
+		jingjie = 4,
+		icon = 62056
+	},
+	QC05101 = {
+		position = 1,
+		jingjie = 5,
+		icon = 62369
+	},
+	QC05201 = {
+		position = 6,
+		jingjie = 5,
+		icon = 62370
+	},
+	QC05301 = {
+		position = 11,
+		jingjie = 5,
+		icon = 62371
+	}
+}
+
+return 

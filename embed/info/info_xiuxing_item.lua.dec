@@ -1,0 +1,59 @@
+xiuxing_item_info = {
+	{
+		require = 2000,
+		price = 500000,
+		type = "FX00009",
+		icon = {
+			"resource/ui",
+			"emote/940.fsi"
+		},
+		name = TEXT("拨浪鼓"),
+		tip = TEXT("游戏币")
+	},
+	{
+		require = 800,
+		price = 1500,
+		type = "ZH00297",
+		icon = {
+			"resource/icon1",
+			"item/62194.fsi"
+		},
+		name = TEXT("旋照后天至宝"),
+		tip = TEXT("旋照造化灵物")
+	},
+	{
+		require = 1000,
+		price = 1500,
+		type = "ZH00299",
+		icon = {
+			"resource/icon1",
+			"item/62191.fsi"
+		},
+		name = TEXT("筑基后天至宝"),
+		tip = TEXT("筑基造化灵物")
+	},
+	{
+		require = 1500,
+		price = 1500,
+		type = "ZH00301",
+		icon = {
+			"resource/icon1",
+			"item/62197.fsi"
+		},
+		name = TEXT("开光后天至宝"),
+		tip = TEXT("开光造化灵物")
+	},
+	{
+		require = 2000,
+		price = 1500,
+		type = "ZH00375",
+		icon = {
+			"resource/icon1",
+			"item/62367.fsi"
+		},
+		name = TEXT("灵虚后天至宝"),
+		tip = TEXT("灵虚造化灵物")
+	}
+}
+
+return 

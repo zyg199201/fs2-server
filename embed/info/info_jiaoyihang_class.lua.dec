@@ -1,0 +1,139 @@
+jiaoyihang_class_info = {
+	{
+		parentType = "宝石",
+		typeName = "宝石",
+		name = TEXT("所有")
+	},
+	{
+		parentType = "装备",
+		typeName = "装备",
+		name = TEXT("所有")
+	},
+	{
+		parentType = "灵兽",
+		typeName = "灵兽",
+		name = TEXT("所有")
+	},
+	{
+		parentType = "其它",
+		typeName = "其它",
+		name = TEXT("其它")
+	},
+	[101] = {
+		parentType = "宝石",
+		typeName = "红钻石",
+		name = TEXT("红钻石")
+	},
+	[102] = {
+		parentType = "宝石",
+		typeName = "紫水晶",
+		name = TEXT("紫水晶")
+	},
+	[103] = {
+		parentType = "宝石",
+		typeName = "蓝水晶",
+		name = TEXT("蓝水晶")
+	},
+	[104] = {
+		parentType = "宝石",
+		typeName = "白玉石",
+		name = TEXT("白玉石")
+	},
+	[105] = {
+		parentType = "宝石",
+		typeName = "绿松石",
+		name = TEXT("绿松石")
+	},
+	[106] = {
+		parentType = "宝石",
+		typeName = "黄翡翠",
+		name = TEXT("黄翡翠")
+	},
+	[107] = {
+		parentType = "宝石",
+		typeName = "多彩水晶",
+		name = TEXT("多彩水晶")
+	},
+	[201] = {
+		parentType = "装备",
+		typeName = "武器",
+		name = TEXT("武器")
+	},
+	[202] = {
+		parentType = "装备",
+		typeName = "衣服",
+		name = TEXT("衣服")
+	},
+	[203] = {
+		parentType = "装备",
+		typeName = "帽子",
+		name = TEXT("帽子")
+	},
+	[204] = {
+		parentType = "装备",
+		typeName = "面甲",
+		name = TEXT("面甲")
+	},
+	[205] = {
+		parentType = "装备",
+		typeName = "项链",
+		name = TEXT("项链")
+	},
+	[206] = {
+		parentType = "装备",
+		typeName = "披风",
+		name = TEXT("披风")
+	},
+	[207] = {
+		parentType = "装备",
+		typeName = "磐带",
+		name = TEXT("磐带")
+	},
+	[208] = {
+		parentType = "装备",
+		typeName = "下摆",
+		name = TEXT("下摆")
+	},
+	[209] = {
+		parentType = "装备",
+		typeName = "护腕",
+		name = TEXT("护腕")
+	},
+	[210] = {
+		parentType = "装备",
+		typeName = "戒指",
+		name = TEXT("戒指")
+	},
+	[211] = {
+		parentType = "装备",
+		typeName = "鞋子",
+		name = TEXT("鞋子")
+	},
+	[212] = {
+		parentType = "装备",
+		typeName = "挂件",
+		name = TEXT("挂件")
+	},
+	[302] = {
+		parentType = "灵兽",
+		typeName = "魔族兽笼",
+		name = TEXT("魔族兽笼")
+	},
+	[303] = {
+		parentType = "灵兽",
+		typeName = "仙灵兽笼",
+		name = TEXT("仙灵兽笼")
+	},
+	[304] = {
+		parentType = "灵兽",
+		typeName = "异物兽笼",
+		name = TEXT("异物兽笼")
+	},
+	[305] = {
+		parentType = "灵兽",
+		typeName = "精怪兽笼",
+		name = TEXT("精怪兽笼")
+	}
+}
+
+return 

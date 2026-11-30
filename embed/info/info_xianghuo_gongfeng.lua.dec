@@ -1,0 +1,190 @@
+info_xianghuo_gongfeng = {
+	3100001 = {
+		exp_require = 6000,
+		xianghuo_require = 5,
+		jingjie_require = 1,
+		level = 1
+	},
+	3100002 = {
+		exp_require = 6000,
+		xianghuo_require = 10,
+		jingjie_require = 1,
+		level = 2
+	},
+	3100003 = {
+		exp_require = 12000,
+		xianghuo_require = 20,
+		jingjie_require = 1,
+		level = 3
+	},
+	3100004 = {
+		exp_require = 12000,
+		xianghuo_require = 40,
+		jingjie_require = 1,
+		level = 4
+	},
+	3100005 = {
+		exp_require = 12000,
+		xianghuo_require = 60,
+		jingjie_require = 1,
+		level = 5
+	},
+	3100006 = {
+		exp_require = 24000,
+		xianghuo_require = 80,
+		jingjie_require = 1,
+		level = 6
+	},
+	3100007 = {
+		exp_require = 24000,
+		xianghuo_require = 100,
+		jingjie_require = 1,
+		level = 7
+	},
+	3100008 = {
+		exp_require = 24000,
+		xianghuo_require = 120,
+		jingjie_require = 1,
+		level = 8
+	},
+	3100009 = {
+		exp_require = 24000,
+		xianghuo_require = 150,
+		jingjie_require = 1,
+		level = 9
+	},
+	3100010 = {
+		exp_require = 24000,
+		xianghuo_require = 180,
+		jingjie_require = 1,
+		level = 10
+	},
+	3100011 = {
+		exp_require = 48000,
+		xianghuo_require = 210,
+		jingjie_require = 1,
+		level = 11
+	},
+	3100012 = {
+		exp_require = 48000,
+		xianghuo_require = 240,
+		jingjie_require = 1,
+		level = 12
+	},
+	3100013 = {
+		exp_require = 48000,
+		xianghuo_require = 270,
+		jingjie_require = 1,
+		level = 13
+	},
+	3100014 = {
+		exp_require = 48000,
+		xianghuo_require = 300,
+		jingjie_require = 1,
+		level = 14
+	},
+	3100015 = {
+		exp_require = 48000,
+		xianghuo_require = 300,
+		jingjie_require = 1,
+		level = 15
+	},
+	3100016 = {
+		exp_require = 48000,
+		xianghuo_require = 300,
+		jingjie_require = 1,
+		level = 16
+	},
+	3100017 = {
+		exp_require = 48000,
+		xianghuo_require = 300,
+		jingjie_require = 1,
+		level = 17
+	},
+	3100018 = {
+		exp_require = 48000,
+		xianghuo_require = 300,
+		jingjie_require = 1,
+		level = 18
+	},
+	3100019 = {
+		exp_require = 48000,
+		xianghuo_require = 300,
+		jingjie_require = 1,
+		level = 19
+	},
+	3100020 = {
+		exp_require = 48000,
+		xianghuo_require = 300,
+		jingjie_require = 1,
+		level = 20
+	},
+	3100021 = {
+		exp_require = 0,
+		xianghuo_require = 500,
+		jingjie_require = 5,
+		level = 21
+	},
+	3100022 = {
+		exp_require = 0,
+		xianghuo_require = 500,
+		jingjie_require = 5,
+		level = 22
+	},
+	3100023 = {
+		exp_require = 0,
+		xianghuo_require = 500,
+		jingjie_require = 5,
+		level = 23
+	},
+	3100024 = {
+		exp_require = 0,
+		xianghuo_require = 500,
+		jingjie_require = 5,
+		level = 24
+	},
+	3100025 = {
+		exp_require = 0,
+		xianghuo_require = 500,
+		jingjie_require = 5,
+		level = 25
+	},
+	3100026 = {
+		exp_require = 0,
+		xianghuo_require = 500,
+		jingjie_require = 5,
+		level = 26
+	},
+	3100027 = {
+		exp_require = 0,
+		xianghuo_require = 500,
+		jingjie_require = 5,
+		level = 27
+	},
+	3100028 = {
+		exp_require = 0,
+		xianghuo_require = 500,
+		jingjie_require = 5,
+		level = 28
+	},
+	3100029 = {
+		exp_require = 0,
+		xianghuo_require = 500,
+		jingjie_require = 5,
+		level = 29
+	},
+	3100030 = {
+		exp_require = 0,
+		xianghuo_require = 500,
+		jingjie_require = 5,
+		level = 30
+	},
+	3100031 = {
+		exp_require = 0,
+		xianghuo_require = 600,
+		jingjie_require = 6,
+		level = 31
+	}
+}
+
+return 

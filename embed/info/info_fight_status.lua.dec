@@ -1,0 +1,2155 @@
+data.fight_status_config = {
+	die = {
+		desc_corner = "",
+		icon = "",
+		effect_list = {},
+		name = TEXT(""),
+		prop = TEXT(""),
+		desc = TEXT(""),
+		desc_ex = TEXT("")
+	},
+	xuli = {
+		desc_corner = "",
+		icon = "",
+		effect_list = {
+			1
+		},
+		name = TEXT("蓄力"),
+		prop = TEXT("增益"),
+		desc = TEXT("该目标正在蓄力中"),
+		desc_ex = TEXT("")
+	},
+	cd = {
+		desc_corner = "",
+		icon = "",
+		effect_list = {},
+		name = TEXT(""),
+		prop = TEXT(""),
+		desc = TEXT(""),
+		desc_ex = TEXT("")
+	},
+	huojian = {
+		desc_corner = "",
+		icon = "1430401",
+		effect_list = {
+			12
+		},
+		name = TEXT("火箭"),
+		prop = TEXT("减益"),
+		desc = TEXT("该目标身中火箭，将持续受到伤害"),
+		desc_ex = TEXT("")
+	},
+	dujian = {
+		desc_corner = "#G%s",
+		icon = "1430601",
+		effect_list = {
+			13
+		},
+		name = TEXT("毒箭"),
+		prop = TEXT("减益"),
+		desc = TEXT("该目标身中毒箭，将持续受到伤害"),
+		desc_ex = TEXT("毒箭叠加层数：%s")
+	},
+	liannu = {
+		desc_corner = "",
+		icon = "1430501",
+		effect_list = {},
+		name = TEXT("连弩"),
+		prop = TEXT("增益"),
+		desc = TEXT("处于连弩状态下的单位在使用见血封喉技能时可进行多次攻击，释放后该状态消失"),
+		desc_ex = TEXT("")
+	},
+	shuijing = {
+		desc_corner = "",
+		icon = "1210201",
+		effect_list = {
+			18
+		},
+		name = TEXT("水镜"),
+		prop = TEXT("增益"),
+		desc = TEXT("处于水镜状态下的单位会减少所受到的伤害"),
+		desc_ex = TEXT("")
+	},
+	suyuan = {
+		desc_corner = "",
+		icon = "1210401",
+		effect_list = {
+			8
+		},
+		name = TEXT("溯源"),
+		prop = TEXT("增益"),
+		desc = TEXT("此状态下的目标下回合开始时会再次回复气血，如果第二次回血成功则己方除该单位之外血量百分比最少的单位回复相同气血。"),
+		desc_ex = TEXT("")
+	},
+	zebeicangsheng = {
+		desc_corner = "",
+		icon = "",
+		effect_list = {
+			7
+		},
+		name = TEXT("泽被苍生"),
+		prop = TEXT("增益"),
+		desc = TEXT(""),
+		desc_ex = TEXT("星图效果：全抗增加%s")
+	},
+	qingming_self = {
+		desc_corner = "",
+		icon = "1210601",
+		effect_list = {},
+		name = TEXT("清明"),
+		prop = TEXT("增益"),
+		desc = TEXT("处于该状态下使用法术不消耗法力，该状态在施法后消失"),
+		desc_ex = TEXT("星图效果：额外增加%s全攻，施法后消失")
+	},
+	tongyou = {
+		desc_corner = "",
+		icon = "1210801",
+		effect_list = {
+			10
+		},
+		name = TEXT("通幽"),
+		prop = TEXT("减益"),
+		desc = TEXT("此状态下的单位会持续受到水伤害，扣除的血量直接转化为施法者的血量"),
+		desc_ex = TEXT("")
+	},
+	tianshui_skill = {
+		desc_corner = "#R%s",
+		icon = "1210901",
+		effect_list = {},
+		name = TEXT("天水"),
+		prop = TEXT("增益"),
+		desc = TEXT("死亡后有几率自动复活"),
+		desc_ex = TEXT("冷却回合数：%s#r星图效果：受到治疗效果提升%s")
+	},
+	rumengling_self = {
+		desc_corner = "",
+		icon = "",
+		effect_list = {},
+		name = TEXT("如梦令_道标"),
+		prop = TEXT(""),
+		desc = TEXT(""),
+		desc_ex = TEXT("")
+	},
+	rumengling = {
+		desc_corner = "",
+		icon = "1211001",
+		effect_list = {
+			11
+		},
+		name = TEXT("如梦令"),
+		prop = TEXT("增益"),
+		desc = TEXT("当施法者的妙手回春技能产生效果时该状态的施法者获得相同的气血"),
+		desc_ex = TEXT("")
+	},
+	zhongxie = {
+		desc_corner = "",
+		icon = "1230101",
+		effect_list = {
+			14
+		},
+		name = TEXT("中邪"),
+		prop = TEXT("减益"),
+		desc = TEXT("该单体目标处于中邪状态，中邪状态的目标会随机做如下动作：释放随意法术，自伤气血"),
+		desc_ex = TEXT("")
+	},
+	wuwang_qiangfeng = {
+		desc_corner = "#G%s",
+		icon = "1230301",
+		effect_list = {},
+		name = TEXT("无妄"),
+		prop = TEXT("增益"),
+		desc = TEXT("该单位获得强风属性增强"),
+		desc_ex = TEXT("无妄叠加层数：%s，强风增加：%s")
+	},
+	fengsheng = {
+		desc_corner = "",
+		icon = "1230501",
+		effect_list = {},
+		name = TEXT("风生"),
+		prop = TEXT("增益"),
+		desc = TEXT("有几率在使用技能时回复自身的法力，回复数量与强风有关"),
+		desc_ex = TEXT("")
+	},
+	cuncaobusheng = {
+		desc_corner = "",
+		icon = "1230601",
+		effect_list = {},
+		name = TEXT("寸草不生"),
+		prop = TEXT("减益"),
+		desc = TEXT("此状态阻止该单位的下1次回血效果(如果此次回血效果是持续的，则持续效果无效)"),
+		desc_ex = TEXT("星图效果：阻止回血时有%s几率使目标中邪1回合")
+	},
+	mihuo = {
+		desc_corner = "",
+		icon = "1230701",
+		effect_list = {
+			30
+		},
+		name = TEXT("迷惑"),
+		prop = TEXT("减益"),
+		desc = TEXT("该单位每次受到非持续伤害该状态释放一次，每次释放都会给该单位造成风伤害"),
+		desc_ex = TEXT("星图效果：受到非持续伤害会降低抗风%s")
+	},
+	yinshen = {
+		desc_corner = "",
+		icon = "1231001",
+		effect_list = {},
+		name = TEXT("隐身"),
+		prop = TEXT("增益"),
+		desc = TEXT("该目标处于隐身状态"),
+		desc_ex = TEXT("")
+	},
+	jiemeng = {
+		desc_corner = "",
+		icon = "1231101",
+		effect_list = {
+			15
+		},
+		name = TEXT("解梦"),
+		prop = TEXT("增益"),
+		desc = TEXT("该状态下免疫所有控制系法术"),
+		desc_ex = TEXT("")
+	},
+	lianji = {
+		desc_corner = "",
+		icon = "1110301",
+		effect_list = {
+			2
+		},
+		name = TEXT("祭剑"),
+		prop = TEXT("增益"),
+		desc = TEXT("该目标的暴击等级和连击次数增加"),
+		desc_ex = TEXT("")
+	},
+	pojia = {
+		desc_corner = "#G%s",
+		icon = "1110401",
+		effect_list = {},
+		name = TEXT("破甲"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的攻击力增加了"),
+		desc_ex = TEXT("破甲叠加%s层，攻击力增加%s")
+	},
+	jieze = {
+		desc_corner = "",
+		icon = "1110601",
+		effect_list = {},
+		name = TEXT("竭泽"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的所有非持续回血效果减少"),
+		desc_ex = TEXT("")
+	},
+	jieze_skill = {
+		desc_corner = "",
+		icon = "1110601",
+		effect_list = {},
+		name = TEXT("竭泽"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的致命系技能命中目标后有几率使目标处于竭泽状态，使其受到的所有非持续回血效果减少"),
+		desc_ex = TEXT("")
+	},
+	yuxue = {
+		desc_corner = "",
+		icon = "1110901",
+		effect_list = {},
+		name = TEXT("浴血"),
+		prop = TEXT("增益"),
+		desc = TEXT("使用致命系技能攻击目标时，如果目标剩余血量低于30%则有几率额外攻击一次"),
+		desc_ex = TEXT("")
+	},
+	fengshi = {
+		desc_corner = "",
+		icon = "1120101",
+		effect_list = {},
+		name = TEXT("风噬"),
+		prop = TEXT("减益"),
+		desc = TEXT("使用技能时消耗魔法提高，同时反馈气血伤害，耗法量越高伤害越高"),
+		desc_ex = TEXT("星图效果：耗魔量增加%s")
+	},
+	podan = {
+		desc_corner = "",
+		icon = "1120201",
+		effect_list = {
+			53
+		},
+		name = TEXT("破胆"),
+		prop = TEXT("减益"),
+		desc = TEXT("无法使用物理系技能"),
+		desc_ex = TEXT("")
+	},
+	nijing = {
+		desc_corner = "",
+		icon = "1120301",
+		effect_list = {
+			4
+		},
+		name = TEXT("逆境"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的法力被全部吞噬掉，此状态消失时会回复所吞噬法力的一半"),
+		desc_ex = TEXT("星图效果：法力上限降低%s")
+	},
+	shipo_skill = {
+		desc_corner = "",
+		icon = "1120701",
+		effect_list = {},
+		name = TEXT("识破"),
+		prop = TEXT("被动"),
+		desc = TEXT("此目标受到物理技能攻击时有几率使施法者无法使用物理技能"),
+		desc_ex = TEXT("星图效果：增加%s几率使攻击者破胆")
+	},
+	jianzhiwanghun = {
+		desc_corner = "",
+		icon = "1120801",
+		effect_list = {},
+		name = TEXT("亡魂"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标处于亡魂状态，无法行动"),
+		desc_ex = TEXT("")
+	},
+	buqu = {
+		desc_corner = "#R%s",
+		icon = "1130201",
+		effect_list = {},
+		name = TEXT("不屈"),
+		prop = TEXT(""),
+		desc = TEXT("此目标可以承受一次致命伤害"),
+		desc_ex = TEXT("冷却回合数：%s#r星图效果：回复效果为强火*%s")
+	},
+	chaofeng = {
+		desc_corner = "",
+		icon = "1130301",
+		effect_list = {
+			5
+		},
+		name = TEXT("仇视"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的攻击必须指向此状态的施法者"),
+		desc_ex = TEXT("攻击将指向#B%s")
+	},
+	xushi = {
+		desc_corner = "",
+		icon = "1130401",
+		effect_list = {},
+		name = TEXT("蓄势"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标所受伤害会被记录"),
+		desc_ex = TEXT("当前激怒值：%s")
+	},
+	zhenhun = {
+		desc_corner = "",
+		icon = "1130601",
+		effect_list = {},
+		name = TEXT("镇魂"),
+		prop = TEXT("增益"),
+		desc = TEXT("当受到嘲讽对象的有害技能攻击时，则立即恢复气血，强火属性越高恢复气血越多"),
+		desc_ex = TEXT("星图效果：回复效果增加%s")
+	},
+	nandouxingguan = {
+		desc_corner = "",
+		icon = "1130901",
+		effect_list = {},
+		name = TEXT("南斗星官"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标正处于变身状态"),
+		desc_ex = TEXT("星图效果：此目标强火增加%s,全抗增加%s")
+	},
+	gangyi = {
+		desc_corner = "",
+		icon = "1131101",
+		effect_list = {},
+		name = TEXT("刚毅"),
+		prop = TEXT("增益"),
+		desc = TEXT("有几率将对方对自己造成伤害的30%反馈给对方，强火属性越高几率越高"),
+		desc_ex = TEXT("星图效果：扣除目标相当于反馈伤害%s的法力值")
+	},
+	fenyi_self = {
+		desc_corner = "#G%s",
+		icon = "1220201",
+		effect_list = {
+			22
+		},
+		name = TEXT("奋翼"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标获得增加自身攻击力和暴击率状态，命中的目标越多叠加越多层，最多可叠加10层"),
+		desc_ex = TEXT("奋翼叠加层数：%s，攻击力增加%s")
+	},
+	pozhen = {
+		desc_corner = "",
+		icon = "1220301",
+		effect_list = {},
+		name = TEXT("破阵"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的防御降低"),
+		desc_ex = TEXT("星图效果：额外降低目标防御%s，血系灵兽效果提升1.5倍")
+	},
+	xuanming = {
+		desc_corner = "",
+		icon = "1220801",
+		effect_list = {},
+		name = TEXT("悬命"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标处于悬命状态，施放所有法术不需要蓄力"),
+		desc_ex = TEXT("")
+	},
+	xiezigu = {
+		desc_corner = "",
+		icon = "1310101",
+		effect_list = {
+			13
+		},
+		name = TEXT("蝎子蛊"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标持续受到地属性伤害"),
+		desc_ex = TEXT("星图效果：减少治疗效果%s")
+	},
+	xixuegu = {
+		desc_corner = "",
+		icon = "1310301",
+		effect_list = {},
+		name = TEXT("吸血蛊"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标所受到的所有非持续伤害增加最多20%"),
+		desc_ex = TEXT("星图效果：回合结束时回复的血量会再扣除%s")
+	},
+	zhuanxingu = {
+		desc_corner = "",
+		icon = "1310401",
+		effect_list = {
+			13
+		},
+		name = TEXT("钻心蛊"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标持续受到伤害"),
+		desc_ex = TEXT("星图效果：受到攻击降低当前气血%s的气血")
+	},
+	kulou = {
+		desc_corner = "",
+		icon = "1310601",
+		effect_list = {},
+		name = TEXT("掠骨"),
+		prop = TEXT(""),
+		desc = TEXT("每当战场上有人死去，此目标可以获得一个骷髅标记"),
+		desc_ex = TEXT("")
+	},
+	shibao = {
+		desc_corner = "",
+		icon = "1311001",
+		effect_list = {
+			16
+		},
+		name = TEXT("尸爆"),
+		prop = TEXT("减益"),
+		desc = TEXT("尸爆状态下死亡会对周围3*3范围所有单位造成伤害，此状态下无法被复活"),
+		desc_ex = TEXT("星图效果：下一次回血将变成伤害，伤害为回血数值的%s")
+	},
+	chongjie = {
+		desc_corner = "",
+		icon = "1311101",
+		effect_list = {},
+		name = TEXT("重劫"),
+		prop = TEXT("减益"),
+		desc = TEXT("统计此目标被释放此状态直至此回合结束受到的所有伤害，在回合结束时该此目标会最多再次受到这些伤害的30%"),
+		desc_ex = TEXT("")
+	},
+	shuimingjue = {
+		desc_corner = "",
+		icon = "1320101",
+		effect_list = {},
+		name = TEXT("水明决"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的水系抗性增加"),
+		desc_ex = TEXT("")
+	},
+	nioushu = {
+		desc_corner = "",
+		icon = "1320201",
+		effect_list = {
+			8
+		},
+		name = TEXT("泥偶术"),
+		prop = TEXT("增益"),
+		desc = TEXT("目标正在持续回复气血"),
+		desc_ex = TEXT("星图效果：全抗增加%s")
+	},
+	yuzezhou = {
+		desc_corner = "",
+		icon = "1320301",
+		effect_list = {
+			8
+		},
+		name = TEXT("雨泽咒"),
+		prop = TEXT("增益"),
+		desc = TEXT("目标正在持续回复气血"),
+		desc_ex = TEXT("")
+	},
+	qingyuanzhou = {
+		desc_corner = "",
+		icon = "1320401",
+		effect_list = {
+			35
+		},
+		name = TEXT("清源咒"),
+		prop = TEXT("增益"),
+		desc = TEXT("目标正在持续回复法力"),
+		desc_ex = TEXT("")
+	},
+	luhuayin = {
+		desc_corner = "",
+		icon = "1320501",
+		effect_list = {
+			8
+		},
+		name = TEXT("露华引"),
+		prop = TEXT("增益"),
+		desc = TEXT("目标正在持续回复气血"),
+		desc_ex = TEXT("")
+	},
+	linghun = {
+		desc_corner = "",
+		icon = "1320801",
+		effect_list = {},
+		name = TEXT("化魄"),
+		prop = TEXT(""),
+		desc = TEXT("当下列2个条件满足其一时，目标将获得一个灵魂标记：1，用本系技能复活一个单位；2，有效治疗每累积到X点（会随境界增多）"),
+		desc_ex = TEXT("")
+	},
+	kulou = {
+		desc_corner = "#Y%s",
+		icon = "1310601",
+		effect_list = {},
+		name = TEXT("骷髅"),
+		prop = TEXT("被动"),
+		desc = TEXT(""),
+		desc_ex = TEXT("当前骷髅数：%s")
+	},
+	linghun = {
+		desc_corner = "#Y%s",
+		icon = "1320801",
+		effect_list = {},
+		name = TEXT("灵魂"),
+		prop = TEXT("被动"),
+		desc = TEXT(""),
+		desc_ex = TEXT("当前灵魂数：%s")
+	},
+	shengwu = {
+		desc_corner = "",
+		icon = "1320901",
+		effect_list = {},
+		name = TEXT("圣巫"),
+		prop = TEXT(""),
+		desc = TEXT("目标正处于变身状态"),
+		desc_ex = TEXT("")
+	},
+	shengwu_wudi = {
+		desc_corner = "",
+		icon = "1320901",
+		effect_list = {
+			13307
+		},
+		name = TEXT("圣巫无敌"),
+		prop = TEXT("增益"),
+		desc = TEXT("目标处于无敌状态"),
+		desc_ex = TEXT("")
+	},
+	zhanshen_skill = {
+		desc_corner = "",
+		icon = "1330101",
+		effect_list = {},
+		name = TEXT("战神"),
+		prop = TEXT(""),
+		desc = TEXT("当此目标受到伤害超过自身血量上限50%的伤害时会自己回复气血"),
+		desc_ex = TEXT("星图效果：回复的血量增加强风*%s")
+	},
+	zhanshen = {
+		desc_corner = "",
+		icon = "",
+		effect_list = {},
+		name = TEXT("战神_技能"),
+		prop = TEXT(""),
+		desc = TEXT(""),
+		desc_ex = TEXT("")
+	},
+	kuangxue = {
+		desc_corner = "",
+		icon = "1330101",
+		effect_list = {},
+		name = TEXT("狂血"),
+		prop = TEXT(""),
+		desc = TEXT("每次此目标被暴击，则立即回复气血并提高气血上限"),
+		desc_ex = TEXT("星图效果：被暴击时降低攻击方全攻%s")
+	},
+	tongpao = {
+		desc_corner = "",
+		icon = "1330201",
+		effect_list = {
+			6
+		},
+		name = TEXT("同袍"),
+		prop = TEXT(""),
+		desc = TEXT(""),
+		desc_ex = TEXT("")
+	},
+	kuxing = {
+		desc_corner = "",
+		icon = "1330301",
+		effect_list = {
+			13307
+		},
+		name = TEXT("苦行"),
+		prop = TEXT("增益"),
+		desc = TEXT("苦行状态下自身免伤90%，灵兽免伤30%"),
+		desc_ex = TEXT("免疫伤害量剩余：%s#r星图效果：灵兽免伤增加%s")
+	},
+	huchi = {
+		desc_corner = "",
+		icon = "1330701",
+		effect_list = {
+			17
+		},
+		name = TEXT("护持"),
+		prop = TEXT("增益"),
+		desc = TEXT("目标减免部分所受伤害，减免伤害会转化为此状态施法者的气血"),
+		desc_ex = TEXT("")
+	},
+	juejing = {
+		desc_corner = "#R%s",
+		icon = "1330801",
+		effect_list = {},
+		name = TEXT("绝境"),
+		prop = TEXT(""),
+		desc = TEXT("使一个会让此目标血量下降到20%的伤害失效"),
+		desc_ex = TEXT("冷却回合数：%s")
+	},
+	chiyouzhili = {
+		desc_corner = "",
+		icon = "1331001",
+		effect_list = {},
+		name = TEXT("蚩尤之力"),
+		prop = TEXT("增益"),
+		desc = TEXT("集体免物理伤害"),
+		desc_ex = TEXT("星图效果：免伤上限增加%s")
+	},
+	shenming = {
+		desc_corner = "",
+		icon = "1331101",
+		effect_list = {},
+		name = TEXT("神明"),
+		prop = TEXT(""),
+		desc = TEXT("减免25%所受伤害"),
+		desc_ex = TEXT("")
+	},
+	drug_hp = {
+		desc_corner = "",
+		icon = "1000001",
+		effect_list = {
+			8
+		},
+		name = TEXT("药品回血"),
+		prop = TEXT("增益"),
+		desc = TEXT("目标正在回复气血"),
+		desc_ex = TEXT("")
+	},
+	drug_mp = {
+		desc_corner = "",
+		icon = "1000002",
+		effect_list = {
+			35
+		},
+		name = TEXT("药品回法"),
+		prop = TEXT("增益"),
+		desc = TEXT("目标正在回复法力"),
+		desc_ex = TEXT("")
+	},
+	tongchoudikai = {
+		desc_corner = "",
+		icon = "381",
+		effect_list = {},
+		name = TEXT("同仇敌忾"),
+		prop = TEXT(""),
+		desc = TEXT("死亡后下一个宝宝将按技能几率自动出场"),
+		desc_ex = TEXT("")
+	},
+	tiebi = {
+		desc_corner = "",
+		icon = "471",
+		effect_list = {},
+		name = TEXT("铁壁"),
+		prop = TEXT(""),
+		desc = TEXT("被物理攻击时将有几率提高防御一回合"),
+		desc_ex = TEXT("")
+	},
+	daoqu = {
+		desc_corner = "",
+		icon = "481",
+		effect_list = {},
+		name = TEXT("道躯"),
+		prop = TEXT(""),
+		desc = TEXT("被法术攻击时将有几率提高法抗一回合"),
+		desc_ex = TEXT("")
+	},
+	chongsheng = {
+		desc_corner = "",
+		icon = "491",
+		effect_list = {},
+		name = TEXT("重生"),
+		prop = TEXT(""),
+		desc = TEXT("死亡时将有几率复活"),
+		desc_ex = TEXT("")
+	},
+	hualing = {
+		desc_corner = "",
+		icon = "541",
+		effect_list = {},
+		name = TEXT("化灵"),
+		prop = TEXT(""),
+		desc = TEXT("被攻击时将有几率以蓝代血"),
+		desc_ex = TEXT("")
+	},
+	konghe = {
+		desc_corner = "",
+		icon = "3171",
+		effect_list = {
+			14
+		},
+		name = TEXT("恐吓"),
+		prop = TEXT("减益"),
+		desc = TEXT("你是被吓大的，只能防御了"),
+		desc_ex = TEXT("")
+	},
+	yangsheng = {
+		desc_corner = "",
+		icon = "3281",
+		effect_list = {},
+		name = TEXT("仰生"),
+		prop = TEXT(""),
+		desc = TEXT("此目标受到治疗时效果增加"),
+		desc_ex = TEXT("")
+	},
+	shuilao = {
+		desc_corner = "",
+		icon = "3411",
+		effect_list = {
+			20
+		},
+		name = TEXT("水牢"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的速度被降低"),
+		desc_ex = TEXT("")
+	},
+	bilin = {
+		desc_corner = "",
+		icon = "3461",
+		effect_list = {
+			13
+		},
+		name = TEXT("碧磷"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标持续受到伤害"),
+		desc_ex = TEXT("")
+	},
+	fanzhen = {
+		desc_corner = "",
+		icon = "3301",
+		effect_list = {},
+		name = TEXT("反震"),
+		prop = TEXT(""),
+		desc = TEXT("受到伤害将反震"),
+		desc_ex = TEXT("")
+	},
+	luanyan = {
+		desc_corner = "",
+		icon = "3611",
+		effect_list = {
+			5
+		},
+		name = TEXT("乱眼"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标已经完全被一只精怪吸引了"),
+		desc_ex = TEXT("")
+	},
+	fuchou = {
+		desc_corner = "",
+		icon = "1671",
+		effect_list = {},
+		name = TEXT("复仇"),
+		prop = TEXT(""),
+		desc = TEXT("受到物理伤害时将反击"),
+		desc_ex = TEXT("")
+	},
+	huijie = {
+		desc_corner = "",
+		icon = "1711",
+		effect_list = {
+			16
+		},
+		name = TEXT("毁劫"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标无法复活"),
+		desc_ex = TEXT("")
+	},
+	zuisheng = {
+		desc_corner = "",
+		icon = "1731",
+		effect_list = {},
+		name = TEXT("醉生"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标受到治疗时效果降低"),
+		desc_ex = TEXT("")
+	},
+	xueying = {
+		desc_corner = "",
+		icon = "1761",
+		effect_list = {},
+		name = TEXT("血影"),
+		prop = TEXT("增益"),
+		desc = TEXT("下一次沸血将不消耗血量"),
+		desc_ex = TEXT("")
+	},
+	yehuo = {
+		desc_corner = "",
+		icon = "1911",
+		effect_list = {},
+		name = TEXT("业火"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的业火攻击目标火抗降低2回合，并下一次焚魄有几率不消耗血量"),
+		desc_ex = TEXT("")
+	},
+	xuezhou = {
+		desc_corner = "",
+		icon = "1951",
+		effect_list = {
+			13
+		},
+		name = TEXT("血咒"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标持续受到伤害"),
+		desc_ex = TEXT("")
+	},
+	mengyan = {
+		desc_corner = "",
+		icon = "4611",
+		effect_list = {},
+		name = TEXT("梦魇"),
+		prop = TEXT(""),
+		desc = TEXT("此目标获得了梦魇状态"),
+		desc_ex = TEXT("")
+	},
+	chenmeng = {
+		desc_corner = "",
+		icon = "4761",
+		effect_list = {},
+		name = TEXT("沉梦"),
+		prop = TEXT(""),
+		desc = TEXT("使用生兆,易灵技能时有几率重新进入梦魇状态"),
+		desc_ex = TEXT("")
+	},
+	suoming = {
+		desc_corner = "",
+		icon = "4791",
+		effect_list = {},
+		name = TEXT("索命"),
+		prop = TEXT(""),
+		desc = TEXT("当自己死亡时，身上如果有梦魇状态，会对敌方最脆弱的一个单位造成水伤害"),
+		desc_ex = TEXT("")
+	},
+	xieshi = {
+		desc_corner = "",
+		icon = "4801",
+		effect_list = {
+			13
+		},
+		name = TEXT("邪视"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标被对方凝视住，无法行动，持续受到伤害"),
+		desc_ex = TEXT("")
+	},
+	canjing = {
+		desc_corner = "",
+		icon = "4811",
+		effect_list = {},
+		name = TEXT("残景"),
+		prop = TEXT("减益"),
+		desc = TEXT("2个主动法术技能进入cd"),
+		desc_ex = TEXT("")
+	},
+	sihun = {
+		desc_corner = "",
+		icon = "4821",
+		effect_list = {},
+		name = TEXT("逝魂"),
+		prop = TEXT("减益"),
+		desc = TEXT("2个主动法术技能进入cd"),
+		desc_ex = TEXT("")
+	},
+	hunshang = {
+		desc_corner = "",
+		icon = "4851",
+		effect_list = {},
+		name = TEXT("魂殇"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的物理暴击增加"),
+		desc_ex = TEXT("")
+	},
+	huange = {
+		desc_corner = "",
+		icon = "4871",
+		effect_list = {},
+		name = TEXT("荒歌"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的法术暴击增加"),
+		desc_ex = TEXT("")
+	},
+	shengsha = {
+		desc_corner = "",
+		icon = "4891",
+		effect_list = {},
+		name = TEXT("生杀"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的破防增加"),
+		desc_ex = TEXT("")
+	},
+	moce = {
+		desc_corner = "",
+		icon = "4911",
+		effect_list = {},
+		name = TEXT("莫测"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的法术穿透增加"),
+		desc_ex = TEXT("")
+	},
+	huimeng = {
+		desc_corner = "",
+		icon = "4931",
+		effect_list = {},
+		name = TEXT("悔梦"),
+		prop = TEXT(""),
+		desc = TEXT("使用魂殇、荒歌、生杀、莫测技能时，有几率再次获得一个梦魇状态"),
+		desc_ex = TEXT("")
+	},
+	fuhun = {
+		desc_corner = "",
+		icon = "5091",
+		effect_list = {
+			23
+		},
+		name = TEXT("缚魂"),
+		prop = TEXT("减益"),
+		desc = TEXT("被附身，无法行动"),
+		desc_ex = TEXT("")
+	},
+	jingmeng = {
+		desc_corner = "",
+		icon = "5121",
+		effect_list = {},
+		name = TEXT("惊梦"),
+		prop = TEXT("减益"),
+		desc = TEXT("无法隐身"),
+		desc_ex = TEXT("")
+	},
+	canhun = {
+		desc_corner = "",
+		icon = "5105",
+		effect_list = {},
+		name = TEXT("残魂"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的攻击、强法降低了。"),
+		desc_ex = TEXT("攻击、强法降低：%s")
+	},
+	lvepo = {
+		desc_corner = "",
+		icon = "5111",
+		effect_list = {},
+		name = TEXT("掠魄"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的防御、抗法降低了。"),
+		desc_ex = TEXT("防御、抗法降低：%s")
+	},
+	zhumu = {
+		desc_corner = "",
+		icon = "6111",
+		effect_list = {},
+		name = TEXT("瞩目"),
+		prop = TEXT(""),
+		desc = TEXT("刚刚参与战斗，物理与法术攻击提升"),
+		desc_ex = TEXT("")
+	},
+	mingjian = {
+		desc_corner = "",
+		icon = "6381",
+		effect_list = {},
+		name = TEXT("明鉴"),
+		prop = TEXT("减益"),
+		desc = TEXT("无法隐身"),
+		desc_ex = TEXT("")
+	},
+	baoyou = {
+		desc_corner = "",
+		icon = "6181",
+		effect_list = {},
+		name = TEXT("保佑"),
+		prop = TEXT("增益"),
+		desc = TEXT("可抵御一次致死伤害"),
+		desc_ex = TEXT("")
+	},
+	tianwei = {
+		desc_corner = "",
+		icon = "6221",
+		effect_list = {
+			23
+		},
+		name = TEXT("天威"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标被天威所震慑"),
+		desc_ex = TEXT("")
+	},
+	zhenshe = {
+		desc_corner = "",
+		icon = "6581",
+		effect_list = {},
+		name = TEXT("震慑"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标速度降低了"),
+		desc_ex = TEXT("速度降低：%s")
+	},
+	chuhui = {
+		desc_corner = "",
+		icon = "6291",
+		effect_list = {},
+		name = TEXT("除秽"),
+		prop = TEXT("增益"),
+		desc = TEXT("每回合有几率驱除一个减益状态"),
+		desc_ex = TEXT("")
+	},
+	xiansheng = {
+		desc_corner = "",
+		icon = "6361",
+		effect_list = {},
+		name = TEXT("显圣"),
+		prop = TEXT(""),
+		desc = TEXT("每回合有几率去除自身所有状态，并随机触发自身的威慑或保佑"),
+		desc_ex = TEXT("")
+	},
+	kuilei_skill = {
+		desc_corner = "",
+		icon = "7611",
+		effect_list = {},
+		name = TEXT("傀儡"),
+		prop = TEXT(""),
+		desc = TEXT("当主人血量大于0，则免疫控制，当主人血量小于0，则属性下降，并且无法免疫控制。使用药品时效果增加25%。"),
+		desc_ex = TEXT("")
+	},
+	yiyan = {
+		desc_corner = "",
+		icon = "7621",
+		effect_list = {},
+		name = TEXT("遗言"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标被沉默了"),
+		desc_ex = TEXT("")
+	},
+	huzhu = {
+		desc_corner = "",
+		icon = "7711",
+		effect_list = {
+			17
+		},
+		name = TEXT("护主"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标被傀儡宠物保护，在此期间它代替目标承受部分伤害"),
+		desc_ex = TEXT("")
+	},
+	hudun = {
+		desc_corner = "",
+		icon = "7731",
+		effect_list = {},
+		name = TEXT("护盾"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的双防增加，蓄力技能无法打断"),
+		desc_ex = TEXT("")
+	},
+	fankui = {
+		desc_corner = "",
+		icon = "8011",
+		effect_list = {
+			17
+		},
+		name = TEXT("反馈"),
+		prop = TEXT("增益"),
+		desc = TEXT("异物为主人创造的保护盾，可以为此目标吸收伤害。"),
+		desc_ex = TEXT("吸收伤害上限：%s")
+	},
+	baichuanguihai = {
+		desc_corner = "",
+		icon = "8021",
+		effect_list = {
+			17
+		},
+		name = TEXT("百川归海"),
+		prop = TEXT("增益"),
+		desc = TEXT("异物为主人创造的保护盾，可以为此目标吸收伤害。"),
+		desc_ex = TEXT("吸收伤害上限：%s")
+	},
+	yinhou = {
+		desc_corner = "",
+		icon = "7741",
+		effect_list = {},
+		name = TEXT("殷厚"),
+		prop = TEXT(""),
+		desc = TEXT("气血提升，死亡时候提升的气血将转移给主人"),
+		desc_ex = TEXT("")
+	},
+	lingxing = {
+		desc_corner = "",
+		icon = "7761",
+		effect_list = {},
+		name = TEXT("灵性"),
+		prop = TEXT(""),
+		desc = TEXT("强法提升，死亡时候提升的强法将转移给主人"),
+		desc_ex = TEXT("")
+	},
+	gongjian = {
+		desc_corner = "",
+		icon = "7781",
+		effect_list = {},
+		name = TEXT("攻坚"),
+		prop = TEXT(""),
+		desc = TEXT("攻击提升，死亡时候提升的攻击将转移给主人"),
+		desc_ex = TEXT("")
+	},
+	chouhen = {
+		desc_corner = "",
+		icon = "7921",
+		effect_list = {},
+		name = TEXT("仇恨"),
+		prop = TEXT(""),
+		desc = TEXT("每次攻击将额外攻击上回合对主人造成伤害的敌人"),
+		desc_ex = TEXT("")
+	},
+	jiansu = {
+		desc_corner = "",
+		icon = "7991",
+		effect_list = {},
+		name = TEXT("减速"),
+		prop = TEXT(""),
+		desc = TEXT("此目标的攻击有几率使得目标速度降低。"),
+		desc_ex = TEXT("")
+	},
+	leiji = {
+		desc_corner = "",
+		icon = "6501",
+		effect_list = {
+			23
+		},
+		name = TEXT("雷击"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标晕眩了，分不清东南西北"),
+		desc_ex = TEXT("")
+	},
+	huozhong_skill = {
+		desc_corner = "",
+		icon = "1510101",
+		effect_list = {},
+		name = TEXT("火种技能"),
+		prop = TEXT(""),
+		desc = TEXT("此目标的火系伤害有几率在目标身上留下一粒火种"),
+		desc_ex = TEXT("")
+	},
+	huozhong = {
+		desc_corner = "",
+		icon = "1510101",
+		effect_list = {
+			28
+		},
+		name = TEXT("火种"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标身上留下了一粒火种"),
+		desc_ex = TEXT("星图效果：降低火抗%s")
+	},
+	huohaiwuya = {
+		desc_corner = "",
+		icon = "1510101",
+		effect_list = {
+			12
+		},
+		name = TEXT("火海无涯"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标将持续受到火伤害"),
+		desc_ex = TEXT("")
+	},
+	shunxifenglei_skill = {
+		desc_corner = "",
+		icon = "1510501",
+		effect_list = {},
+		name = TEXT("瞬息风雷技能"),
+		prop = TEXT(""),
+		desc = TEXT("被动技能，此目标每次造成暴击，自己和一个随机己方单位获得暴击等级提高状态，持续5回合，此状态在产生一个暴击后消失。"),
+		desc_ex = TEXT("")
+	},
+	shunxifenglei = {
+		desc_corner = "",
+		icon = "1510501",
+		effect_list = {},
+		name = TEXT("瞬息风雷"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的暴击等级提高了"),
+		desc_ex = TEXT("")
+	},
+	jingangzhi = {
+		desc_corner = "",
+		icon = "1520501",
+		effect_list = {
+			5
+		},
+		name = TEXT("金刚指"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的攻击降低了，此目标的有害法术必须指向此状态的施放者"),
+		desc_ex = TEXT("攻击将指向#B%s#r星图效果：额外降低攻击%s")
+	},
+	nuleizhi = {
+		desc_corner = "",
+		icon = "1520801",
+		effect_list = {
+			5
+		},
+		name = TEXT("怒雷指"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的强地、强水、强风、强火属性降低了，此目标的有害法术必须指向此状态的施放者"),
+		desc_ex = TEXT("攻击将指向#B%s#r星图效果：额外降低法攻%s")
+	},
+	shenmu = {
+		desc_corner = "",
+		icon = "1520901",
+		effect_list = {
+			5
+		},
+		name = TEXT("神目"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的有害法术必须指向此状态的施放者"),
+		desc_ex = TEXT("攻击将指向#B%s")
+	},
+	jinguangshendun = {
+		desc_corner = "",
+		icon = "1520401",
+		effect_list = {
+			17
+		},
+		name = TEXT("金光神盾"),
+		prop = TEXT("增益"),
+		desc = TEXT("保护盾，可以为此目标吸收伤害，盾消失时回复50%所吸收的伤害"),
+		desc_ex = TEXT("吸收伤害上限：%s#r星图效果：吸收伤害上限增加%s")
+	},
+	tianleishifa = {
+		desc_corner = "",
+		icon = "1520701",
+		effect_list = {
+			13307
+		},
+		name = TEXT("天雷噬法"),
+		prop = TEXT(""),
+		desc = TEXT("免疫1次攻击或者负面技能"),
+		desc_ex = TEXT("")
+	},
+	tianleishifa_skill = {
+		desc_corner = "#R%s",
+		icon = "1520701",
+		effect_list = {},
+		name = TEXT("天雷噬法技能"),
+		prop = TEXT(""),
+		desc = TEXT("被动技能，此目标每4回合可以获得一个金光神盾状态"),
+		desc_ex = TEXT("冷却回合数：%s")
+	},
+	riyuenixing = {
+		desc_corner = "",
+		icon = "1520101",
+		effect_list = {
+			24
+		},
+		name = TEXT("日月逆行"),
+		prop = TEXT(""),
+		desc = TEXT("对方所受伤害会转嫁给此目标"),
+		desc_ex = TEXT("")
+	},
+	riyuenixing_self = {
+		desc_corner = "",
+		icon = "1520101",
+		effect_list = {
+			24
+		},
+		name = TEXT("日月逆行技能"),
+		prop = TEXT(""),
+		desc = TEXT("此目标所受伤害会被转移"),
+		desc_ex = TEXT("")
+	},
+	xianshengzhenshen = {
+		desc_corner = "",
+		icon = "1520301",
+		effect_list = {},
+		name = TEXT("显圣真身"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标所受的治疗量提高50%"),
+		desc_ex = TEXT("")
+	},
+	jiuzhuanxuangong = {
+		desc_corner = "#R%s",
+		icon = "1521101",
+		effect_list = {},
+		name = TEXT("九转玄功"),
+		prop = TEXT(""),
+		desc = TEXT("被动技能，当此目标的血量降低到10%时，此目标受到伤害会为此目标回血，每8回合发动一次"),
+		desc_ex = TEXT("冷却回合数：%s#r星图效果：受到伤害的%s将会回复灵兽气血")
+	},
+	canfei = {
+		desc_corner = "",
+		icon = "1530401",
+		effect_list = {
+			53
+		},
+		name = TEXT("残废"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标无法使用攻击或物理系技能"),
+		desc_ex = TEXT("")
+	},
+	shihun = {
+		desc_corner = "",
+		icon = "1530601",
+		effect_list = {
+			54
+		},
+		name = TEXT("失魂"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标无法使用法术技能"),
+		desc_ex = TEXT("星图效果：降低全抗%s")
+	},
+	luopo = {
+		desc_corner = "",
+		icon = "1530501",
+		effect_list = {
+			27
+		},
+		name = TEXT("落魄"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标无法行动"),
+		desc_ex = TEXT("")
+	},
+	rumeng = {
+		desc_corner = "",
+		icon = "1530701",
+		effect_list = {
+			23
+		},
+		name = TEXT("请君入梦"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标昏睡了"),
+		desc_ex = TEXT("")
+	},
+	xingyun = {
+		desc_corner = "",
+		icon = "1530901",
+		effect_list = {},
+		name = TEXT("幸运"),
+		prop = TEXT(""),
+		desc = TEXT("此目标控制法术未命中的目标会被记录"),
+		desc_ex = TEXT("被记录的目标：%s")
+	},
+	yiwang = {
+		desc_corner = "",
+		icon = "1531101",
+		effect_list = {
+			12303
+		},
+		name = TEXT("遗忘"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的部分技能被遗忘了"),
+		desc_ex = TEXT("")
+	},
+	chongying = {
+		desc_corner = "#G%s",
+		icon = "1610301",
+		effect_list = {},
+		name = TEXT("冲盈"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的法术耗蓝量增加，法术伤害增加"),
+		desc_ex = TEXT("冲盈叠加层数：%s")
+	},
+	chongying_skill = {
+		desc_corner = "",
+		icon = "1610301",
+		effect_list = {},
+		name = TEXT("冲盈技能"),
+		prop = TEXT(""),
+		desc = TEXT("当此目标使用碎镜、无为技能时，法术耗蓝量和伤害会增加"),
+		desc_ex = TEXT("")
+	},
+	qingjing = {
+		desc_corner = "",
+		icon = "1610101",
+		effect_list = {},
+		name = TEXT("清净"),
+		prop = TEXT(""),
+		desc = TEXT("在回合结束时如果此目标处在蓄力、隐身、封印、中邪状态中，则自己回复法力值"),
+		desc_ex = TEXT("星图效果：处在蓄力、隐身、封印、中邪状态中，增加全抗%s")
+	},
+	xurui = {
+		desc_corner = "",
+		icon = "1610201",
+		effect_list = {},
+		name = TEXT("蓄锐"),
+		prop = TEXT(""),
+		desc = TEXT("从进入战斗开始，此目标所消耗的法力值会被统计，直到此目标使用玄牝之门技能，该统计会被重置。"),
+		desc_ex = TEXT("当前蓄锐值：%s")
+	},
+	ximie = {
+		desc_corner = "",
+		icon = "1610701",
+		effect_list = {},
+		name = TEXT("熄灭"),
+		prop = TEXT(""),
+		desc = TEXT("此目标处于变身中，受到攻击只掉法不掉血，直到法力消耗完，所损耗的法力值纳入蓄锐统计中"),
+		desc_ex = TEXT("星图效果：使用熄灭时，会增加回复法力%s的气血")
+	},
+	daoshengyi = {
+		desc_corner = "",
+		icon = "1610801",
+		effect_list = {},
+		name = TEXT("道生一"),
+		prop = TEXT("增益"),
+		desc = TEXT("隐身，道生一状态下每回合获得一层充盈"),
+		desc_ex = TEXT("")
+	},
+	fanshi = {
+		desc_corner = "",
+		icon = "1620101",
+		effect_list = {},
+		name = TEXT("反噬"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标每回合受到伤害，使用法术会加深此伤害"),
+		desc_ex = TEXT("")
+	},
+	chihuan = {
+		desc_corner = "",
+		icon = "1620401",
+		effect_list = {},
+		name = TEXT("迟缓"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标施法蓄力延时+1"),
+		desc_ex = TEXT("")
+	},
+	bingqiangzemie = {
+		desc_corner = "",
+		icon = "1620101",
+		effect_list = {
+			31
+		},
+		name = TEXT("兵强则灭"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标每次施放技能都会获得一层反噬状态"),
+		desc_ex = TEXT("星图效果：反噬伤害提升%s")
+	},
+	muqiangzezhe = {
+		desc_corner = "",
+		icon = "1620401",
+		effect_list = {
+			32
+		},
+		name = TEXT("木强则折"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标每次施放技能都会获得迟缓状态"),
+		desc_ex = TEXT("星图效果：降低全抗%s")
+	},
+	xuanzhiyouxuan = {
+		desc_corner = "",
+		icon = "1620501",
+		effect_list = {},
+		name = TEXT("玄之又玄"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的所有主动法术CD+2"),
+		desc_ex = TEXT("")
+	},
+	mengdie = {
+		desc_corner = "",
+		icon = "1620601",
+		effect_list = {
+			23
+		},
+		name = TEXT("梦蝶"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标昏睡了"),
+		desc_ex = TEXT("")
+	},
+	qingtan = {
+		desc_corner = "",
+		icon = "1620701",
+		effect_list = {
+			33
+		},
+		name = TEXT("清谈"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标受到持续伤害，此伤害每回合增加，直到此目标使用技能"),
+		desc_ex = TEXT("星图效果：降低抗火%s")
+	},
+	zhongmiaozhimen = {
+		desc_corner = "",
+		icon = "1620801",
+		effect_list = {
+			13204
+		},
+		name = TEXT("众妙之门"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标免疫破胆、中邪、封印、迟缓、复归无物、昏睡、残废、失魂"),
+		desc_ex = TEXT("星图效果：受到的攻击减少%s")
+	},
+	fuguiwuwu = {
+		desc_corner = "",
+		icon = "1620901",
+		effect_list = {
+			10
+		},
+		name = TEXT("复归无物"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标无法使用物品"),
+		desc_ex = TEXT("星图效果：降低治疗效果%s")
+	},
+	xuantongshu = {
+		desc_corner = "",
+		icon = "1621001",
+		effect_list = {},
+		name = TEXT("玄通术"),
+		prop = TEXT(""),
+		desc = TEXT("被动技能，此目标的控制技能未命中时，会降低未命中目标的火系抗性。"),
+		desc_ex = TEXT("")
+	},
+	yushu = {
+		desc_corner = "",
+		icon = "1630201",
+		effect_list = {
+			8
+		},
+		name = TEXT("玉枢"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标持续回复气血"),
+		desc_ex = TEXT("")
+	},
+	yuanqingsan = {
+		desc_corner = "",
+		icon = "1630401",
+		effect_list = {},
+		name = TEXT("元清散"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标每次施放技能或者受击都可以回复气血，受击回血效果每回合最多发动3次"),
+		desc_ex = TEXT("")
+	},
+	xuanhuozhen = {
+		desc_corner = "",
+		icon = "1630501",
+		effect_list = {
+			11205
+		},
+		name = TEXT("玄火针"),
+		prop = TEXT("增益"),
+		desc = TEXT("在玄火针状态下死亡会自动复活"),
+		desc_ex = TEXT("星图效果：死亡时与状态消失时增加回血量")
+	},
+	changshengsan = {
+		desc_corner = "",
+		icon = "1631101",
+		effect_list = {
+			13309
+		},
+		name = TEXT("长生散"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标免疫所有伤害"),
+		desc_ex = TEXT("星图效果：吸收伤害上限增加%s")
+	},
+	fenghan = {
+		desc_corner = "#G%s",
+		icon = "1410101",
+		effect_list = {
+			52
+		},
+		name = TEXT("风寒"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标正持续受到伤害"),
+		desc_ex = TEXT("风寒叠加层数：%s")
+	},
+	xingluo = {
+		desc_corner = "#G%s",
+		icon = "1410201",
+		effect_list = {
+			52
+		},
+		name = TEXT("星落"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标正持续受到伤害"),
+		desc_ex = TEXT("星落叠加层数：%s#r星图效果：降低抗风%s")
+	},
+	fenghun = {
+		desc_corner = "#G%s",
+		icon = "1410301",
+		effect_list = {
+			52
+		},
+		name = TEXT("风魂"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标正持续受到伤害，此状态持续回合数降低为0时将感染敌方场上随机一个单位"),
+		desc_ex = TEXT("风魂叠加层数：%s#r星图效果：使风寒、星落的持续伤害提高%s")
+	},
+	fengnu_skill = {
+		desc_corner = "",
+		icon = "1410701",
+		effect_list = {},
+		name = TEXT("风怒技能"),
+		prop = TEXT(""),
+		desc = TEXT("当此目标使用西风烈时，此目标会获得风怒状态"),
+		desc_ex = TEXT("")
+	},
+	fengnu = {
+		desc_corner = "#G%s",
+		icon = "1410701",
+		effect_list = {},
+		name = TEXT("风怒"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的强风属性提高了"),
+		desc_ex = TEXT("风怒叠加层数：%s,强风增加%s")
+	},
+	seal = {
+		desc_corner = "",
+		icon = "1420101",
+		effect_list = {
+			19
+		},
+		name = TEXT("封印"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标被封印，无法行动，也无法被攻击到"),
+		desc_ex = TEXT("")
+	},
+	shanghan = {
+		desc_corner = "",
+		icon = "1420401",
+		effect_list = {
+			13201
+		},
+		name = TEXT("伤寒"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标正持续受到伤害，如果此目标带此状态死亡，伤寒有几率会传染给此目标周围的单位"),
+		desc_ex = TEXT("星图效果：气血上限降低%s")
+	},
+	shengshengman = {
+		desc_corner = "",
+		icon = "1420501",
+		effect_list = {
+			20
+		},
+		name = TEXT("声声慢"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标的速度降低了"),
+		desc_ex = TEXT("星图效果：速度再降低%s")
+	},
+	linggong = {
+		desc_corner = "",
+		icon = "1121101",
+		effect_list = {},
+		name = TEXT("灵公显圣"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的攻击力，强地水风火增加了"),
+		desc_ex = TEXT("")
+	},
+	gumai = {
+		desc_corner = "",
+		icon = "1231201",
+		effect_list = {},
+		name = TEXT("固脉"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的气血上限增加了"),
+		desc_ex = TEXT("")
+	},
+	wuji = {
+		desc_corner = "",
+		icon = "1621101",
+		effect_list = {},
+		name = TEXT("无极"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的速度增加了"),
+		desc_ex = TEXT("星图效果：对玩家目标效果提升%s")
+	},
+	jinxianzhen = {
+		desc_corner = "",
+		icon = "1531301",
+		effect_list = {},
+		name = TEXT("金仙阵"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的防御，抗地水风火增加了"),
+		desc_ex = TEXT("星图效果：全抗效果增加%s")
+	},
+	mianyikongzhi = {
+		desc_corner = "",
+		icon = "1420501",
+		effect_list = {},
+		name = TEXT("免疫"),
+		prop = TEXT(""),
+		desc = TEXT("免疫所有控制"),
+		desc_ex = TEXT("")
+	},
+	huitian = {
+		desc_corner = "",
+		icon = "11101",
+		effect_list = {},
+		name = TEXT("回天"),
+		prop = TEXT(""),
+		desc = TEXT("每次施法都有几率不消耗魔法"),
+		desc_ex = TEXT("")
+	},
+	yeshounuhuo = {
+		desc_corner = "",
+		icon = "12101",
+		effect_list = {},
+		name = TEXT("野兽怒火"),
+		prop = TEXT("增益"),
+		desc = TEXT("出战灵兽爆击后增加自身爆击等级。"),
+		desc_ex = TEXT("增加物理及法术爆击等级：%s")
+	},
+	wudi = {
+		desc_corner = "",
+		icon = "2000023",
+		effect_list = {
+			13307
+		},
+		name = TEXT("无敌"),
+		prop = TEXT(""),
+		desc = TEXT("无法被攻击到"),
+		desc_ex = TEXT("")
+	},
+	fengchi = {
+		desc_corner = "",
+		icon = "1621101",
+		effect_list = {},
+		name = TEXT("风驰"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的速度增加200"),
+		desc_ex = TEXT("")
+	},
+	shentongxiangmo = {
+		desc_corner = "",
+		icon = "1810101",
+		effect_list = {
+			20
+		},
+		name = TEXT("神通降魔"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标速度降低了"),
+		desc_ex = TEXT("")
+	},
+	diyunwudu = {
+		desc_corner = "",
+		icon = "1810301",
+		effect_list = {
+			13
+		},
+		name = TEXT("地蕴五毒"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标正在持续受到地属性伤害"),
+		desc_ex = TEXT("")
+	},
+	wanyaoxiangfu = {
+		desc_corner = "",
+		icon = "1811001",
+		effect_list = {},
+		name = TEXT("万妖降服"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的攻击、强地水风火属性提高了"),
+		desc_ex = TEXT("")
+	},
+	qingbijinjian = {
+		desc_corner = "",
+		icon = "1000101",
+		effect_list = {
+			101
+		},
+		name = TEXT("情比金坚"),
+		prop = TEXT("增益"),
+		desc = TEXT("夫妻情深，不惧强敌！防御/抗法提高15%"),
+		desc_ex = TEXT("")
+	},
+	lianglechadao_jifa = {
+		desc_corner = "",
+		icon = "1000201",
+		effect_list = {
+			100
+		},
+		name = TEXT("两肋插刀"),
+		prop = TEXT("增益"),
+		desc = TEXT("兄弟死去后群情激扬，存活兄弟将恢复最大气血的15%！"),
+		desc_ex = TEXT("")
+	},
+	jiasu = {
+		desc_corner = "",
+		icon = "7991",
+		effect_list = {},
+		name = TEXT("加速"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标速度增加了"),
+		desc_ex = TEXT("速度增加%s")
+	},
+	qiankunqingding = {
+		desc_corner = "",
+		icon = "1420501",
+		effect_list = {},
+		name = TEXT("乾坤清定"),
+		prop = TEXT("增益"),
+		desc = TEXT("免疫所有控制"),
+		desc_ex = TEXT("")
+	},
+	fengchidianche = {
+		desc_corner = "",
+		icon = "1811101",
+		effect_list = {},
+		name = TEXT("风驰电掣"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标的速度增加"),
+		desc_ex = TEXT("速度增加%s")
+	},
+	bukeqinfan = {
+		desc_corner = "",
+		icon = "1811201",
+		effect_list = {},
+		name = TEXT("不可侵犯"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标受攻击时将反弹伤害"),
+		desc_ex = TEXT("伤害反弹%s")
+	},
+	wanjiebufu = {
+		desc_corner = "",
+		icon = "62446",
+		effect_list = {
+			16
+		},
+		name = TEXT("万劫不复"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标无法复活"),
+		desc_ex = TEXT("")
+	},
+	tianmofuti = {
+		desc_corner = "",
+		icon = "9301",
+		effect_list = {
+			4000
+		},
+		name = TEXT("天魔附体"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标全抗提升了"),
+		desc_ex = TEXT("")
+	},
+	shengsijie = {
+		desc_corner = "",
+		icon = "9601",
+		effect_list = {
+			1711
+		},
+		name = TEXT("生死劫"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标全抗降低了"),
+		desc_ex = TEXT("")
+	},
+	linghunchandou = {
+		desc_corner = "",
+		icon = "9401",
+		effect_list = {
+			71
+		},
+		name = TEXT("灵魂颤抖"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标气血上限降低了"),
+		desc_ex = TEXT("")
+	},
+	qianzong = {
+		desc_corner = "#G%s",
+		icon = "3601",
+		effect_list = {},
+		name = TEXT("潜踪"),
+		prop = TEXT("增益"),
+		desc = TEXT("法术技能未暴击时有几率进入隐身"),
+		desc_ex = TEXT("再次触发需施放法术技能（不暴击）次数：%s")
+	},
+	pojia_hp = {
+		desc_corner = "",
+		icon = "1110401",
+		effect_list = {
+			71
+		},
+		name = TEXT("破甲_气血"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标气血上限降低了"),
+		desc_ex = TEXT("气血上限降低：%s")
+	},
+	chushengrusi_jiagong = {
+		desc_corner = "",
+		icon = "1110801",
+		effect_list = {
+			22
+		},
+		name = TEXT("出生入死_加攻"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标物理攻击增加了"),
+		desc_ex = TEXT("物理攻击增加：%s")
+	},
+	jinghong_jianggong = {
+		desc_corner = "",
+		icon = "1220501",
+		effect_list = {},
+		name = TEXT("惊鸿_降攻"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标物理攻击降低了"),
+		desc_ex = TEXT("物理攻击降低：%s")
+	},
+	xueyu_huixue = {
+		desc_corner = "",
+		icon = "1220701",
+		effect_list = {},
+		name = TEXT("血羽_回血"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标正在持续回血"),
+		desc_ex = TEXT("")
+	},
+	fenghuo_jiagong = {
+		desc_corner = "",
+		icon = "1510701",
+		effect_list = {
+			22
+		},
+		name = TEXT("烽火_加攻"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标强火增加了"),
+		desc_ex = TEXT("烽火_加攻叠加层数：%s，攻击力增加%s")
+	},
+	yeyan_hudun = {
+		desc_corner = "",
+		icon = "1510901",
+		effect_list = {
+			17
+		},
+		name = TEXT("夜焰_护盾"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标被护盾保护着"),
+		desc_ex = TEXT("护盾值：%s")
+	},
+	suijing_jiagong = {
+		desc_corner = "",
+		icon = "1610401",
+		effect_list = {
+			22
+		},
+		name = TEXT("碎镜_加攻"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标强水增加了"),
+		desc_ex = TEXT("强水增加：%s")
+	},
+	suijing_jiangsu = {
+		desc_corner = "",
+		icon = "1610401",
+		effect_list = {},
+		name = TEXT("碎镜_降速"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标速度减少了"),
+		desc_ex = TEXT("速度减少：%s")
+	},
+	wuwei_jianggong = {
+		desc_corner = "",
+		icon = "1610901",
+		effect_list = {},
+		name = TEXT("无为_降抗"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标抗水减少了"),
+		desc_ex = TEXT("抗水减少：%s")
+	},
+	yindushu_jiagong = {
+		desc_corner = "",
+		icon = "1310201",
+		effect_list = {
+			22
+		},
+		name = TEXT("引毒术_加攻"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标强地增加了"),
+		desc_ex = TEXT("强地增加：%s")
+	},
+	jujing_jiangzhiliao = {
+		desc_corner = "",
+		icon = "1430501",
+		effect_list = {},
+		name = TEXT("聚劲_降治疗"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标治疗效果降低了"),
+		desc_ex = TEXT("治疗效果降低：%s")
+	},
+	zheguiling_jiangzhiliao = {
+		desc_corner = "",
+		icon = "1430201",
+		effect_list = {},
+		name = TEXT("折桂令_降治疗"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标治疗效果降低了"),
+		desc_ex = TEXT("治疗效果降低：%s")
+	},
+	qishiruhong_jiasu = {
+		desc_corner = "",
+		icon = "1120901",
+		effect_list = {},
+		name = TEXT("气势如虹_加速"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标速度增加了"),
+		desc_ex = TEXT("速度增加%s")
+	},
+	huichun_qixue = {
+		desc_corner = "",
+		icon = "1210101",
+		effect_list = {},
+		name = TEXT("妙手回春_气血"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标气血上限增加了"),
+		desc_ex = TEXT("气血上限增加%s")
+	},
+	yanyuhuanhun_jiagong = {
+		desc_corner = "",
+		icon = "1210301",
+		effect_list = {
+			22
+		},
+		name = TEXT("烟雨还魂_加攻"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标强水增加了"),
+		desc_ex = TEXT("强水增加%s")
+	},
+	huihundan_baoji = {
+		desc_corner = "",
+		icon = "1630301",
+		effect_list = {},
+		name = TEXT("回魂丹_暴击等级"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标暴击等级增加了"),
+		desc_ex = TEXT("暴击等级增加%s")
+	},
+	liangyisan_jianggong = {
+		desc_corner = "",
+		icon = "1631001",
+		effect_list = {},
+		name = TEXT("两仪散_降攻"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标全攻降低了"),
+		desc_ex = TEXT("全攻降低%s")
+	},
+	liangyisan_jiagong = {
+		desc_corner = "",
+		icon = "1631001",
+		effect_list = {
+			22
+		},
+		name = TEXT("两仪散_加攻"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标全攻增加了"),
+		desc_ex = TEXT("全攻增加%s")
+	},
+	chunbingzhou_baoji = {
+		desc_corner = "",
+		icon = "1320601",
+		effect_list = {},
+		name = TEXT("春冰咒_抗暴击程度"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标抗暴击程度增加了"),
+		desc_ex = TEXT("抗暴击程度增加%s")
+	},
+	konglingjue_jiagong = {
+		desc_corner = "",
+		icon = "1320701",
+		effect_list = {
+			22
+		},
+		name = TEXT("空灵决_加攻"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标全攻增加了"),
+		desc_ex = TEXT("全攻增加%s")
+	},
+	huihunzhou_jiazhiliao = {
+		desc_corner = "",
+		icon = "1321001",
+		effect_list = {},
+		name = TEXT("回魂咒_加治疗"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标受到的治疗效果增加了"),
+		desc_ex = TEXT("治疗效果增加%s")
+	},
+	zebeicangsheng_jiakang = {
+		desc_corner = "",
+		icon = "1210501",
+		effect_list = {},
+		name = TEXT("泽被苍生_加抗"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标全抗增加了"),
+		desc_ex = TEXT("全抗增加%s")
+	},
+	shenmu_jiakang = {
+		desc_corner = "",
+		icon = "1520901",
+		effect_list = {},
+		name = TEXT("神目_加抗"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标全抗增加了"),
+		desc_ex = TEXT("全抗增加%s")
+	},
+	kuangxue_jianggong = {
+		desc_corner = "",
+		icon = "1330201",
+		effect_list = {},
+		name = TEXT("狂血_降攻"),
+		prop = TEXT("增益"),
+		desc = TEXT("当自己被暴击时，对方的全攻将降低"),
+		desc_ex = TEXT("当自己被暴击时，对方的全攻将降低%s")
+	},
+	yixianzhan_jianggong = {
+		desc_corner = "",
+		icon = "1330401",
+		effect_list = {},
+		name = TEXT("一线斩_降攻"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标攻击降低了"),
+		desc_ex = TEXT("攻击降低%s")
+	},
+	bingfengshu_jiagong = {
+		desc_corner = "",
+		icon = "1420101",
+		effect_list = {
+			22
+		},
+		name = TEXT("冰封术_加攻"),
+		prop = TEXT("增益"),
+		desc = TEXT("此目标强水增加了"),
+		desc_ex = TEXT("强水增加%s")
+	},
+	muqiangzezhe_jiangkang = {
+		desc_corner = "",
+		icon = "1620401",
+		effect_list = {},
+		name = TEXT("木强则折_降抗"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标全抗降低了"),
+		desc_ex = TEXT("此目标全抗降低%s")
+	},
+	ranxue_jianggong = {
+		desc_corner = "",
+		icon = "1130101",
+		effect_list = {},
+		name = TEXT("燃血_降攻"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标攻击降低了"),
+		desc_ex = TEXT("此目标攻击降低%s")
+	},
+	tiaoxin_jianggong = {
+		desc_corner = "",
+		icon = "1330801",
+		effect_list = {},
+		name = TEXT("挑衅_降攻"),
+		prop = TEXT("减益"),
+		desc = TEXT("此目标攻击降低了"),
+		desc_ex = TEXT("此目标攻击降低%s")
+	}
+}
+
+return 

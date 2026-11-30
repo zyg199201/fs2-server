@@ -1,0 +1,30 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_hszi1 = TEXT("英雄！我们天狼国有着神奇的月祭力量，我们可以帮助这位美丽的少女，请把她交给我吧！")
+})
+table.merge(const_task_table, {
+	cg_hsziM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("千年美狐小唯因救人自毁妖灵，被打入寒冰地狱冰封500年，痛不欲生，请安全护送她到首阳山，看看那里是否有让她重生的办法吧！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("大量经验奖励"),
+		任务类别 = TEXT("【日常任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[护送]千年美狐小唯"),
+		任务区域 = {}
+	}
+})
+
+return 

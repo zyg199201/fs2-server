@@ -1,0 +1,33 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_zbdz1 = TEXT("眼下纣王无道，西周与商朝的战争已迫在眉睫，作为西岐的一份子，你需要提高自身的装备才能让自己在战场上多一份活命的机会，帮我找一些装备元胎回来打造成装备。"),
+	cg_zbdz101 = TEXT("道友请留步，此物与我有缘！"),
+	cg_zbdz2 = TEXT("听说某地有装备元胚的消息，赶快前去找来。"),
+	cg_zbdz201 = TEXT("我将自己托付与你，可不要负了我啊……")
+})
+table.merge(const_task_table, {
+	cg_zbdzM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("纣王无道，天下纷扰叛离，西岐大治，英雄群起景从，双方之战已迫在眉睫，而若征战甲具不修则何以讨叛伐逆？作为西岐的一份子，每一个人都迫切需要提高自身的装备！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验值、装备、材料包"),
+		任务类别 = TEXT("【常规任务】装备收集任务"),
+		任务描述 = {
+			"",
+			TEXT("建议最低3人组队前往。"),
+			""
+		},
+		任务名 = TEXT("[常规]装备打造"),
+		任务区域 = {}
+	}
+})
+
+return 

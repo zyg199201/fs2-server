@@ -1,0 +1,76 @@
+data.festival_reward = {
+	{
+		item_type = "ZH00030",
+		item_count = 1,
+		item_need = 2,
+		item_name = TEXT("缘生普通材料包")
+	},
+	{
+		item_type = "ZH00031",
+		item_count = 1,
+		item_need = 20,
+		item_name = TEXT("缘生精良材料包")
+	},
+	{
+		item_type = "ZH00033",
+		item_count = 1,
+		item_need = 2,
+		item_name = TEXT("旋照普通材料包")
+	},
+	{
+		item_type = "ZH00034",
+		item_count = 1,
+		item_need = 20,
+		item_name = TEXT("旋照精良材料包")
+	},
+	{
+		item_type = "ZH00036",
+		item_count = 1,
+		item_need = 2,
+		item_name = TEXT("筑基普通材料包")
+	},
+	{
+		item_type = "ZH00037",
+		item_count = 1,
+		item_need = 20,
+		item_name = TEXT("筑基精良材料包")
+	},
+	{
+		item_type = "ZH00050",
+		item_count = 1,
+		item_need = 6,
+		item_name = TEXT("千里传音符")
+	},
+	{
+		item_type = "ZH00052",
+		item_count = 1,
+		item_need = 12,
+		item_name = TEXT("小凝气丹")
+	},
+	{
+		item_type = "ZH00029",
+		item_count = 3,
+		item_need = 6,
+		item_name = TEXT("相生石")
+	},
+	{
+		item_type = "ZH00004",
+		item_count = 1,
+		item_need = 2,
+		item_name = TEXT("炼妖石")
+	},
+	{
+		item_type = "ZH00058",
+		item_count = 1,
+		item_need = 2,
+		item_name = TEXT("千里土行符")
+	},
+	{
+		item_type = "ZH00059",
+		item_count = 1,
+		item_need = 12,
+		item_name = TEXT("真元瓶")
+	}
+}
+
+return 

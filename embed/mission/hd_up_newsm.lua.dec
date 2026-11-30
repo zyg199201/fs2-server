@@ -1,0 +1,36 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_newsm1 = TEXT("嗨！你真有潜力，升级速度真快#26！身为你的同门我真开心呀#17想知道公测期间怎样才能玩得更爽，升级更快么#90？"),
+	hd_up_newsm2 = TEXT("现在完成#cffD35A0A[主线剧情]#n#cffD35A0A[师门历练]#n#cffD35A0A[梦境朝歌杀劫]#n#cffD35A0A[镇魂]#n都能让你的升级速度翻倍再翻倍#88！（用Alt+2打开任务提示吧）"),
+	hd_up_newsm3 = TEXT("对了#17#cffD35A0A马天宇#n为你准备了很多奖励丰厚的公测活动，快去找他吧#90！")
+})
+table.merge(const_task_table, {
+	hd_up_newsmM001 = {
+		任务灵兽经验奖励 = 800,
+		任务经验奖励 = 800,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("升到#cffD35A0A10级#n后，#cffD35A0A师门传功人#n会告诉你公测期间如何更快速升级#90。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("师傅领进门，修行靠个人"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"ttxs0012"
+		}
+	}
+})
+
+return 

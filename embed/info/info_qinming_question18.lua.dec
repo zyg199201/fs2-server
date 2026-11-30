@@ -1,0 +1,84 @@
+qingming_question_info18 = {
+	{
+		right_answer = 1,
+		Question = TEXT("相传寒食节是为了纪念哪位历史人物"),
+		answer1 = TEXT("介之推"),
+		answer2 = TEXT("重耳"),
+		answer3 = TEXT("孔子"),
+		answer4 = TEXT("荆轲")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("登高"),
+		answer2 = TEXT("踢蹴鞠"),
+		answer3 = TEXT("插柳"),
+		answer4 = TEXT("禁火")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("下列地貌单元，位于板块消亡边界的是？"),
+		answer1 = TEXT("东非大裂谷"),
+		answer2 = TEXT("塔里木盆地"),
+		answer3 = TEXT("冰岛"),
+		answer4 = TEXT("日本群岛")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("晴朗的夜空中，人们肉眼能看到最多的天体是？"),
+		answer1 = TEXT("行星"),
+		answer2 = TEXT("卫星"),
+		answer3 = TEXT("彗星"),
+		answer4 = TEXT("恒星")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("我国古代“十恶不赦”中的首恶是？"),
+		answer1 = TEXT("不义"),
+		answer2 = TEXT("谋反 "),
+		answer3 = TEXT("内乱 "),
+		answer4 = TEXT("弑人")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("下列古代盛世哪个是李世民统治的时期？"),
+		answer1 = TEXT("文景之治"),
+		answer2 = TEXT("贞观之治"),
+		answer3 = TEXT("成康之治"),
+		answer4 = TEXT("康乾之治")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("陆地上的淡水资源主要是？"),
+		answer1 = TEXT("河流水"),
+		answer2 = TEXT("湖泊水"),
+		answer3 = TEXT("地下水"),
+		answer4 = TEXT("冰川水")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("马拉松长跑来源于马拉松战役,它的爆发地是？"),
+		answer1 = TEXT("古代希腊"),
+		answer2 = TEXT("古代罗马 "),
+		answer3 = TEXT("中国"),
+		answer4 = TEXT("古代巴比伦")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("甲骨文是属于哪一类文字？"),
+		answer1 = TEXT("表意文字"),
+		answer2 = TEXT("表音文字"),
+		answer3 = TEXT("象形文字"),
+		answer4 = TEXT("抽象文字")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("下列哪部是我国第一部词典？"),
+		answer1 = TEXT("《说文解字》"),
+		answer2 = TEXT("《切韵》"),
+		answer3 = TEXT("《尔雅》"),
+		answer4 = TEXT("《方言》")
+	}
+}
+
+return 

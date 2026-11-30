@@ -1,0 +1,34 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_grade211 = TEXT("快乐封神，天天向上#88恭喜你达成目标#cffD35A0A[提升境界]#n#71！#r（天天向上共计七章目标，完成后可获得珍稀飞行器#P金羽毛#n）")
+})
+table.merge(const_task_table, {
+	hd_up_grade21M001 = {
+		任务灵兽经验奖励 = 800,
+		任务经验奖励 = 800,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("21级即可提升至#cffD35A0A旋照境界#n。境界提升后人物的能力将得到极大提升#90。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("提升境界"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"ttxs001"
+		}
+	}
+})
+
+return 

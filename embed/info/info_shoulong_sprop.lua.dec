@@ -1,0 +1,436 @@
+shoulong_sprop_info = {
+	LS01011 = {
+		jingjie = 1
+	},
+	LS01011S = {
+		jingjie = 1
+	},
+	LS01012 = {
+		jingjie = 1
+	},
+	LS01012S = {
+		jingjie = 1
+	},
+	LS01021 = {
+		jingjie = 2
+	},
+	LS01021S = {
+		jingjie = 2
+	},
+	LS01022 = {
+		jingjie = 2
+	},
+	LS01022S = {
+		jingjie = 2
+	},
+	LS01023 = {
+		jingjie = 2
+	},
+	LS01023S = {
+		jingjie = 2
+	},
+	LS01024 = {
+		jingjie = 2
+	},
+	LS01024S = {
+		jingjie = 2
+	},
+	LS01025 = {
+		jingjie = 2
+	},
+	LS01025S = {
+		jingjie = 2
+	},
+	LS01031 = {
+		jingjie = 3
+	},
+	LS01031S = {
+		jingjie = 3
+	},
+	LS01032 = {
+		jingjie = 3
+	},
+	LS01032S = {
+		jingjie = 3
+	},
+	LS01033 = {
+		jingjie = 3
+	},
+	LS01033S = {
+		jingjie = 3
+	},
+	LS01034 = {
+		jingjie = 3
+	},
+	LS01034S = {
+		jingjie = 3
+	},
+	LS01035 = {
+		jingjie = 3
+	},
+	LS01035S = {
+		jingjie = 3
+	},
+	LS01041 = {
+		jingjie = 4
+	},
+	LS01041S = {
+		jingjie = 4
+	},
+	LS01042 = {
+		jingjie = 4
+	},
+	LS01042S = {
+		jingjie = 4
+	},
+	LS01043 = {
+		jingjie = 4
+	},
+	LS01043S = {
+		jingjie = 4
+	},
+	LS01044 = {
+		jingjie = 4
+	},
+	LS01044S = {
+		jingjie = 4
+	},
+	LS01045 = {
+		jingjie = 4
+	},
+	LS01045S = {
+		jingjie = 4
+	},
+	LS01051 = {
+		jingjie = 5
+	},
+	LS01051S = {
+		jingjie = 5
+	},
+	LS01052 = {
+		jingjie = 5
+	},
+	LS01052S = {
+		jingjie = 5
+	},
+	LS01052A = {
+		jingjie = 5
+	},
+	LS01052AS = {
+		jingjie = 5
+	},
+	LS01053 = {
+		jingjie = 5
+	},
+	LS01053S = {
+		jingjie = 5
+	},
+	LS01054 = {
+		jingjie = 5
+	},
+	LS01054S = {
+		jingjie = 5
+	},
+	LS01054A = {
+		jingjie = 5
+	},
+	LS01054AS = {
+		jingjie = 5
+	},
+	LS01055 = {
+		jingjie = 5
+	},
+	LS01055S = {
+		jingjie = 5
+	},
+	LS02011 = {
+		jingjie = 1
+	},
+	LS02011S = {
+		jingjie = 1
+	},
+	LS02012 = {
+		jingjie = 1
+	},
+	LS02012S = {
+		jingjie = 1
+	},
+	LS02021 = {
+		jingjie = 2
+	},
+	LS02021S = {
+		jingjie = 2
+	},
+	LS02022 = {
+		jingjie = 2
+	},
+	LS02022S = {
+		jingjie = 2
+	},
+	LS02023 = {
+		jingjie = 2
+	},
+	LS02023S = {
+		jingjie = 2
+	},
+	LS02024 = {
+		jingjie = 2
+	},
+	LS02024S = {
+		jingjie = 2
+	},
+	LS02025 = {
+		jingjie = 2
+	},
+	LS02025S = {
+		jingjie = 2
+	},
+	LS02031 = {
+		jingjie = 3
+	},
+	LS02031S = {
+		jingjie = 3
+	},
+	LS02032 = {
+		jingjie = 3
+	},
+	LS02032S = {
+		jingjie = 3
+	},
+	LS02033 = {
+		jingjie = 3
+	},
+	LS02033S = {
+		jingjie = 3
+	},
+	LS02034 = {
+		jingjie = 3
+	},
+	LS02034S = {
+		jingjie = 3
+	},
+	LS02035 = {
+		jingjie = 3
+	},
+	LS02035S = {
+		jingjie = 3
+	},
+	LS02041 = {
+		jingjie = 4
+	},
+	LS02041S = {
+		jingjie = 4
+	},
+	LS02042 = {
+		jingjie = 4
+	},
+	LS02042S = {
+		jingjie = 4
+	},
+	LS02043 = {
+		jingjie = 4
+	},
+	LS02043S = {
+		jingjie = 4
+	},
+	LS02044 = {
+		jingjie = 4
+	},
+	LS02044S = {
+		jingjie = 4
+	},
+	LS02045 = {
+		jingjie = 4
+	},
+	LS02045S = {
+		jingjie = 4
+	},
+	LS02051 = {
+		jingjie = 5
+	},
+	LS02051S = {
+		jingjie = 5
+	},
+	LS02052 = {
+		jingjie = 5
+	},
+	LS02052S = {
+		jingjie = 5
+	},
+	LS02052A = {
+		jingjie = 5
+	},
+	LS02052AS = {
+		jingjie = 5
+	},
+	LS02053 = {
+		jingjie = 5
+	},
+	LS02053S = {
+		jingjie = 5
+	},
+	LS02054 = {
+		jingjie = 5
+	},
+	LS02054S = {
+		jingjie = 5
+	},
+	LS02054A = {
+		jingjie = 5
+	},
+	LS02054AS = {
+		jingjie = 5
+	},
+	LS02055 = {
+		jingjie = 5
+	},
+	LS02055S = {
+		jingjie = 5
+	},
+	LS03011 = {
+		jingjie = 1
+	},
+	LS03011S = {
+		jingjie = 1
+	},
+	LS03012 = {
+		jingjie = 1
+	},
+	LS03012S = {
+		jingjie = 1
+	},
+	LS03021 = {
+		jingjie = 2
+	},
+	LS03021S = {
+		jingjie = 2
+	},
+	LS03022 = {
+		jingjie = 2
+	},
+	LS03022S = {
+		jingjie = 2
+	},
+	LS03023 = {
+		jingjie = 2
+	},
+	LS03023S = {
+		jingjie = 2
+	},
+	LS03024 = {
+		jingjie = 2
+	},
+	LS03024S = {
+		jingjie = 2
+	},
+	LS03025 = {
+		jingjie = 2
+	},
+	LS03025S = {
+		jingjie = 2
+	},
+	LS03031 = {
+		jingjie = 3
+	},
+	LS03031S = {
+		jingjie = 3
+	},
+	LS03032 = {
+		jingjie = 3
+	},
+	LS03032S = {
+		jingjie = 3
+	},
+	LS03033 = {
+		jingjie = 3
+	},
+	LS03033S = {
+		jingjie = 3
+	},
+	LS03034 = {
+		jingjie = 3
+	},
+	LS03034S = {
+		jingjie = 3
+	},
+	LS03035 = {
+		jingjie = 3
+	},
+	LS03035S = {
+		jingjie = 3
+	},
+	LS03041 = {
+		jingjie = 4
+	},
+	LS03041S = {
+		jingjie = 4
+	},
+	LS03042 = {
+		jingjie = 4
+	},
+	LS03042S = {
+		jingjie = 4
+	},
+	LS03043 = {
+		jingjie = 4
+	},
+	LS03043S = {
+		jingjie = 4
+	},
+	LS03044 = {
+		jingjie = 4
+	},
+	LS03044S = {
+		jingjie = 4
+	},
+	LS03045 = {
+		jingjie = 4
+	},
+	LS03045S = {
+		jingjie = 4
+	},
+	LS03051 = {
+		jingjie = 5
+	},
+	LS03051S = {
+		jingjie = 5
+	},
+	LS03052 = {
+		jingjie = 5
+	},
+	LS03052S = {
+		jingjie = 5
+	},
+	LS03052A = {
+		jingjie = 5
+	},
+	LS03052AS = {
+		jingjie = 5
+	},
+	LS03053 = {
+		jingjie = 5
+	},
+	LS03053S = {
+		jingjie = 5
+	},
+	LS03054 = {
+		jingjie = 5
+	},
+	LS03054S = {
+		jingjie = 5
+	},
+	LS03054A = {
+		jingjie = 5
+	},
+	LS03054AS = {
+		jingjie = 5
+	},
+	LS03055 = {
+		jingjie = 5
+	},
+	LS03055S = {
+		jingjie = 5
+	}
+}
+
+return 

@@ -1,0 +1,84 @@
+qingming_question_info25 = {
+	{
+		right_answer = 1,
+		Question = TEXT("以下哪些不属于清明节的习俗"),
+		answer1 = TEXT("划龙舟"),
+		answer2 = TEXT("放风筝"),
+		answer3 = TEXT("扫墓"),
+		answer4 = TEXT("以上都是")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("农历有多少个节气"),
+		answer1 = TEXT("12"),
+		answer2 = TEXT("24"),
+		answer3 = TEXT("28"),
+		answer4 = TEXT("36")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("世界上最早出现纸币的国家是？"),
+		answer1 = TEXT("瑞典"),
+		answer2 = TEXT("中国"),
+		answer3 = TEXT("美国"),
+		answer4 = TEXT("英国")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("世界上最早发明钟表的人是我国哪个朝代的？"),
+		answer1 = TEXT("东汉"),
+		answer2 = TEXT("东周"),
+		answer3 = TEXT("西汉"),
+		answer4 = TEXT("西周")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("世界上发明和使用麻醉剂最早的是我国哪个朝代的杰出医学家？"),
+		answer1 = TEXT("东汉"),
+		answer2 = TEXT("西汉"),
+		answer3 = TEXT("秦朝"),
+		answer4 = TEXT("周朝")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("“将相和”这个故事说的两人是谁?"),
+		answer1 = TEXT("秦琼和秦国丞相"),
+		answer2 = TEXT("吕不韦和嬴政"),
+		answer3 = TEXT("廉颇和蔺相如"),
+		answer4 = TEXT("岳飞和秦侩")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("军师刘伯温是哪个朝代的？"),
+		answer1 = TEXT("明朝"),
+		answer2 = TEXT("汉朝"),
+		answer3 = TEXT("宋朝"),
+		answer4 = TEXT("元朝")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("日本宣布无条件投降的时间是？"),
+		answer1 = TEXT("1945年"),
+		answer2 = TEXT("1943年"),
+		answer3 = TEXT("1944年"),
+		answer4 = TEXT("1946年")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("商朝的最后一个国王是："),
+		answer1 = TEXT("厉王"),
+		answer2 = TEXT("汤"),
+		answer3 = TEXT("纣"),
+		answer4 = TEXT("武")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("“日照香炉生紫烟，遥看瀑布挂前川”描写的是哪座名山的景色？"),
+		answer1 = TEXT("五台山"),
+		answer2 = TEXT("黄山"),
+		answer3 = TEXT("五指山"),
+		answer4 = TEXT("庐山")
+	}
+}
+
+return 

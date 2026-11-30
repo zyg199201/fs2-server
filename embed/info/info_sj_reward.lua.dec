@@ -1,0 +1,244 @@
+sj_reward_info = {
+	{
+		kn_reward = "ZH00598,ZH00591",
+		alpha_kn_reward = "ZH00137,ZH00148",
+		sh_reward = "ZH00598,ZH00591",
+		type = 1,
+		alpha_sh_reward = "ZH00137,ZH00148",
+		pt_reward = "ZH00591",
+		alpha_pt_reward = "ZH00137",
+		name = TEXT("午门法场")
+	},
+	{
+		kn_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		alpha_kn_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		sh_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		type = 2,
+		alpha_sh_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		pt_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		alpha_pt_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		name = TEXT("午门法场")
+	},
+	{
+		kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		type = 3,
+		alpha_sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		name = TEXT("午门法场")
+	},
+	{
+		kn_reward = "ZH00599,ZH00592",
+		alpha_kn_reward = "ZH00138,ZH00139,ZH00140,ZH00141",
+		sh_reward = "ZH00599,ZH00592",
+		type = 1,
+		alpha_sh_reward = "ZH00138,ZH00139,ZH00140,ZH00141",
+		pt_reward = "ZH00592",
+		alpha_pt_reward = "ZH00138,ZH00139",
+		name = TEXT("临潼关")
+	},
+	{
+		kn_reward = "LS01031,LS01032,LS01033,LS01034,LS01035",
+		alpha_kn_reward = "LS01031,LS01032,LS01033,LS01034,LS01035",
+		sh_reward = "LS01031,LS01032,LS01033,LS01034,LS01035",
+		type = 2,
+		alpha_sh_reward = "LS01031,LS01032,LS01033,LS01034,LS01035",
+		pt_reward = "LS01031,LS01032,LS01033,LS01034,LS01035",
+		alpha_pt_reward = "LS01031,LS01032,LS01033,LS01034,LS01035",
+		name = TEXT("临潼关")
+	},
+	{
+		kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		type = 3,
+		alpha_sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		name = TEXT("临潼关")
+	},
+	{
+		kn_reward = "ZH00600,ZH00593",
+		alpha_kn_reward = "ZH00138,ZH00139,ZH00140,ZH00141",
+		sh_reward = "ZH00600,ZH00593",
+		type = 1,
+		alpha_sh_reward = "ZH00138,ZH00139,ZH00140,ZH00141",
+		pt_reward = "ZH00593",
+		alpha_pt_reward = "ZH00138,ZH00139",
+		name = TEXT("东海")
+	},
+	{
+		kn_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		alpha_kn_reward = "LS01031,LS01032,LS01033,LS01034,LS01035",
+		sh_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		type = 2,
+		alpha_sh_reward = "LS01031,LS01032,LS01033,LS01034,LS01035",
+		pt_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		alpha_pt_reward = "LS01031,LS01032,LS01033,LS01034,LS01035",
+		name = TEXT("东海")
+	},
+	{
+		kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		type = 3,
+		alpha_sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		name = TEXT("东海")
+	},
+	{
+		kn_reward = "ZH00601,ZH00594",
+		alpha_kn_reward = "ZH00142,ZH00143,ZH00144,ZH00145",
+		sh_reward = "ZH00601,ZH00594",
+		type = 1,
+		alpha_sh_reward = "ZH00142,ZH00143,ZH00144,ZH00145",
+		pt_reward = "ZH00594",
+		alpha_pt_reward = "ZH00142,ZH00143",
+		name = TEXT("玲珑塔")
+	},
+	{
+		kn_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		alpha_kn_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		sh_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		type = 2,
+		alpha_sh_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		pt_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		alpha_pt_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		name = TEXT("玲珑塔")
+	},
+	{
+		kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		type = 3,
+		alpha_sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		name = TEXT("玲珑塔")
+	},
+	{
+		kn_reward = "ZH00602,ZH00595",
+		alpha_kn_reward = "ZH00142,ZH00143,ZH00144,ZH00145",
+		sh_reward = "ZH00602,ZH00595",
+		type = 1,
+		alpha_sh_reward = "ZH00142,ZH00143,ZH00144,ZH00145",
+		pt_reward = "ZH00595",
+		alpha_pt_reward = "ZH00142,ZH00143",
+		name = TEXT("七宝乾坤")
+	},
+	{
+		kn_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		alpha_kn_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		sh_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		type = 2,
+		alpha_sh_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		pt_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		alpha_pt_reward = "LS01041,LS01042,LS01043,LS01044,LS01045",
+		name = TEXT("七宝乾坤")
+	},
+	{
+		kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		type = 3,
+		alpha_sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		name = TEXT("七宝乾坤")
+	},
+	{
+		kn_reward = "ZH00603,ZH00596",
+		alpha_kn_reward = "ZH00393,ZH00394,ZH00395,ZH00396",
+		sh_reward = "ZH00603,ZH00596",
+		type = 1,
+		alpha_sh_reward = "ZH00393,ZH00394,ZH00395,ZH00396",
+		pt_reward = "ZH00596",
+		alpha_pt_reward = "ZH00393,ZH00394",
+		name = TEXT("崇城")
+	},
+	{
+		kn_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		alpha_kn_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		sh_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		type = 2,
+		alpha_sh_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		pt_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		alpha_pt_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		name = TEXT("崇城")
+	},
+	{
+		kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		type = 3,
+		alpha_sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		name = TEXT("崇城")
+	},
+	{
+		kn_reward = "ZH00604,ZH00597",
+		alpha_kn_reward = "ZH00393,ZH00394,ZH00395,ZH00396",
+		sh_reward = "ZH00604,ZH00597",
+		type = 1,
+		alpha_sh_reward = "ZH00393,ZH00394,ZH00395,ZH00396",
+		pt_reward = "ZH00597",
+		alpha_pt_reward = "ZH00393,ZH00394",
+		name = TEXT("冰冻岐山")
+	},
+	{
+		kn_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		alpha_kn_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		sh_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		type = 2,
+		alpha_sh_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		pt_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		alpha_pt_reward = "LS01051,LS01052,LS01053,LS01054,LS01055",
+		name = TEXT("冰冻岐山")
+	},
+	{
+		kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		type = 3,
+		alpha_sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		name = TEXT("冰冻岐山")
+	},
+	{
+		kn_reward = "ZH00598,ZH00591",
+		alpha_kn_reward = "ZH00137,ZH00148",
+		sh_reward = "ZH00598,ZH00591",
+		type = 1,
+		alpha_sh_reward = "ZH00137,ZH00148",
+		pt_reward = "ZH00591",
+		alpha_pt_reward = "ZH00137",
+		name = TEXT("轩辕坟洞")
+	},
+	{
+		kn_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		alpha_kn_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		sh_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		type = 2,
+		alpha_sh_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		pt_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		alpha_pt_reward = "LS01021,LS01022,LS01023,LS01024,LS01025",
+		name = TEXT("轩辕坟洞")
+	},
+	{
+		kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_kn_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		type = 3,
+		alpha_sh_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		alpha_pt_reward = "ZH00004,ZH00005,ZH00006,ZH00008,ZH00009,ZH00029",
+		name = TEXT("轩辕坟洞")
+	}
+}
+
+return 

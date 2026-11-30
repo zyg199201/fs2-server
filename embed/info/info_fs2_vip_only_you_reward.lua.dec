@@ -1,0 +1,64 @@
+data.info_fs2_vip_only_you_reward = {
+	{
+		item_icon = "LH00092",
+		item_tips = TEXT("VIP1级专属奖励")
+	},
+	{
+		item_icon = "LH00070",
+		item_tips = TEXT("VIP2级专属奖励")
+	},
+	{
+		item_icon = "LH00071",
+		item_tips = TEXT("VIP3级专属奖励")
+	},
+	{
+		item_icon = "LH00072",
+		item_tips = TEXT("VIP4级专属奖励")
+	},
+	{
+		item_icon = "LH00073",
+		item_tips = TEXT("VIP5级专属奖励")
+	},
+	{
+		item_icon = "LH00074",
+		item_tips = TEXT("VIP6级专属奖励")
+	},
+	{
+		item_icon = "LH00075",
+		item_tips = TEXT("VIP7级专属奖励")
+	},
+	{
+		item_icon = "LH00076",
+		item_tips = TEXT("VIP8级专属奖励")
+	},
+	{
+		item_icon = "LH00077",
+		item_tips = TEXT("VIP9级专属奖励")
+	},
+	{
+		item_icon = "LH00078",
+		item_tips = TEXT("VIP10级专属奖励")
+	},
+	{
+		item_icon = "LH00079",
+		item_tips = TEXT("VIP11级专属奖励")
+	},
+	{
+		item_icon = "LH00080",
+		item_tips = TEXT("VIP12级专属奖励")
+	},
+	{
+		item_icon = "LH00081",
+		item_tips = TEXT("VIP13级专属奖励")
+	},
+	{
+		item_icon = "LH00082",
+		item_tips = TEXT("VIP14级专属奖励")
+	},
+	{
+		item_icon = "LH00083",
+		item_tips = TEXT("VIP15级专属奖励")
+	}
+}
+
+return 

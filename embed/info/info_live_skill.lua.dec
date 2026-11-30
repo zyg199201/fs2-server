@@ -1,0 +1,1487 @@
+live_skill_info = {
+	[10] = {
+		show_svr = 0,
+		icon = "88001",
+		level = 0,
+		name = TEXT("采集"),
+		desc = TEXT("可在灌草丛中采集到自然作物。长期进行采集能提高采集的技能和效率，还能对装备进行简单的维护以减少耐久损耗。"),
+		sub_skill = {
+			101,
+			103,
+			102,
+			104,
+			105
+		},
+		new_sub_skill = {
+			101,
+			103,
+			102,
+			104,
+			105
+		},
+		pos = {}
+	},
+	[11] = {
+		show_svr = 0,
+		icon = "88002",
+		level = 0,
+		name = TEXT("狩猎"),
+		desc = TEXT("可在野外狩猎大型野兽。长期与灵兽进行狩猎不但能提高狩猎和切割技巧，还能获得各种灵兽兽笼。"),
+		sub_skill = {
+			111,
+			112,
+			113,
+			114
+		},
+		new_sub_skill = {
+			111,
+			112,
+			113,
+			114
+		},
+		pos = {}
+	},
+	[12] = {
+		show_svr = 0,
+		icon = "88003",
+		level = 0,
+		name = TEXT("养殖"),
+		desc = TEXT("可养殖大量已被驯服的动物。长期进行动物养殖不但能提高养殖的技能和效率，还能提高人体活力，使自身获取活力更多。"),
+		sub_skill = {
+			121,
+			122,
+			123,
+			124
+		},
+		new_sub_skill = {
+			121,
+			122,
+			123,
+			124
+		},
+		pos = {}
+	},
+	[13] = {
+		show_svr = 0,
+		icon = "88004",
+		level = 0,
+		name = TEXT("耕种"),
+		desc = TEXT("利用采集到的自然作物进行耕种以获得更多果实。长期进行耕种不但能提高技能和效率，还能使战斗外使用药品的恢复效果更强。"),
+		sub_skill = {
+			131,
+			133,
+			134,
+			132
+		},
+		new_sub_skill = {
+			131,
+			133,
+			134,
+			132
+		},
+		pos = {}
+	},
+	[20] = {
+		show_svr = 0,
+		icon = "88006",
+		level = 0,
+		name = TEXT("医药"),
+		desc = TEXT("可制作恢复气血和法力的药物，还有几率可制作出复活药和解封药。精通医理之后还能提高自身的抗性，领悟到治疗友方气血的技能。"),
+		sub_skill = {
+			201,
+			202,
+			203,
+			204,
+			205
+		},
+		new_sub_skill = {
+			201,
+			202,
+			203,
+			204
+		},
+		pos = {}
+	},
+	[21] = {
+		show_svr = 0,
+		icon = "88007",
+		level = 0,
+		name = TEXT("巫术"),
+		desc = TEXT("可制作提高提升人物属性的苦修符，并可获得额外的结晶符文。精通巫术之后能提高自身的抗性，领悟到释放法术不消耗法力的技能。"),
+		sub_skill = {
+			211,
+			212,
+			213,
+			214,
+			215
+		},
+		new_sub_skill = {
+			211,
+			212,
+			213,
+			214
+		},
+		pos = {}
+	},
+	[22] = {
+		show_svr = 0,
+		icon = "88010",
+		level = 0,
+		name = TEXT("驯兽"),
+		desc = TEXT("可制作灵兽佩戴的图饰提高灵兽能力。驯兽高手能更快驯养灵兽，还能提高自身抗性与法力上限，通过灵兽爆击来提升自己的攻击效果。"),
+		sub_skill = {
+			221,
+			223,
+			222,
+			224,
+			225
+		},
+		new_sub_skill = {
+			221,
+			223,
+			222,
+			224
+		},
+		pos = {}
+	},
+	[23] = {
+		show_svr = 0,
+		icon = "88011",
+		level = 0,
+		name = TEXT("占卜"),
+		desc = TEXT("通过占卜测算时刻将自身处在最佳的状态。占卜需要消耗大量材料进行卜算以获得先机，因此是#n#B唯一需要消耗金钱来提升#n的生活职业。"),
+		sub_skill = {
+			231,
+			232,
+			233,
+			234
+		},
+		new_sub_skill = {
+			231,
+			232,
+			233,
+			234
+		},
+		pos = {}
+	},
+	[1011] = {
+		show_svr = 0,
+		icon = "88107",
+		level = 1,
+		name = TEXT("采集"),
+		desc = TEXT("#cFFFFFF采集基础，学习到采集二级后可获得采集野生作物的果实和种苗的能力。#r#n#cFFFFFF采集二级需要等级：#B2"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1012] = {
+		show_svr = 0,
+		icon = "88107",
+		level = 2,
+		name = TEXT("采集"),
+		desc = TEXT("#cFFFFFF可在西岐城北的#n#c5B9A4F#c(pos1002,601,336)灌草丛#c()#n#cFFFFFF中采集到谷穗和番豆。#r#n#cFFFFFF采集三级需要等级：#B20"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			601,
+			336
+		}
+	},
+	[1013] = {
+		show_svr = 0,
+		icon = "88107",
+		level = 20,
+		name = TEXT("采集"),
+		desc = TEXT("#cFFFFFF有几率在西岐城北的#n#c5B9A4F#c(pos1002,601,336)灌草丛#c()#n#cFFFFFF中采集到橘籽和枣核。#r#n#cFFFFFF采集四级需要等级：#B40"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			601,
+			336
+		}
+	},
+	[1014] = {
+		show_svr = 0,
+		icon = "88107",
+		level = 40,
+		name = TEXT("采集"),
+		desc = TEXT("#cFFFFFF有几率在西岐城北的#n#c5B9A4F#c(pos1002,601,336)灌草丛#c()#n#cFFFFFF中采集到瓠籽和枸杞苗。#r#n#cFFFFFF采集五级需要等级：#B60"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			601,
+			336
+		}
+	},
+	[1015] = {
+		show_svr = 0,
+		icon = "88107",
+		level = 60,
+		name = TEXT("采集"),
+		desc = TEXT("#cFFFFFF有几率在西岐城北的#n#c5B9A4F#c(pos1002,601,336)灌草丛#c()#n#cFFFFFF中采集到人参和桑麻。#r#n#cFFFFFF采集六级需要等级：#B91"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			601,
+			336
+		}
+	},
+	[1016] = {
+		show_svr = 0,
+		icon = "88107",
+		level = 91,
+		name = TEXT("采集"),
+		desc = TEXT("#cFFFFFF有几率在西岐城北的#n#c5B9A4F#c(pos1002,601,336)灌草丛#c()#n#cFFFFFF中采集到相思豆苗。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			601,
+			336
+		}
+	},
+	[1021] = {
+		show_svr = 0,
+		icon = "88106",
+		level = 30,
+		name = TEXT("顺手"),
+		desc = TEXT("#cFFFFFF可对装备进行简单的维护，减少20%的装备修理费用，采集#B30#n级领悟。#r#n#cFFFFFF顺手二级需要等级：#B50"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1022] = {
+		show_svr = 0,
+		icon = "88106",
+		level = 50,
+		name = TEXT("顺手"),
+		desc = TEXT("#cFFFFFF可对装备进行简单的维护，减少40%的装备修理费用。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1031] = {
+		show_svr = 0,
+		icon = "88507",
+		level = 10,
+		name = TEXT("挖掘"),
+		desc = TEXT("#cFFFFFF挖掘获得更多的采集物，有10%几率获得额外采集物，采集#B10#n级领悟。#r#n#cFFFFFF挖掘二级需要等级：#B55"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1032] = {
+		show_svr = 0,
+		icon = "88507",
+		level = 55,
+		name = TEXT("挖掘"),
+		desc = TEXT("#cFFFFFF挖掘获得更多的采集物，有20%几率获得额外采集物。#r#n#cFFFFFF挖掘三级需要等级：#B110"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1033] = {
+		show_svr = 0,
+		icon = "88507",
+		level = 110,
+		name = TEXT("挖掘"),
+		desc = TEXT("#cFFFFFF挖掘获得更多的采集物，有30%几率获得额外采集物。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1041] = {
+		show_svr = 0,
+		icon = "88406",
+		level = 35,
+		name = TEXT("果实"),
+		desc = TEXT("#cFFFFFF直接采集到高级作物，有7%几率获得采集物的果实，采集#B35#n级领悟。#r#n#cFFFFFF果实二级需要等级：#B80"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1042] = {
+		show_svr = 0,
+		icon = "88406",
+		level = 80,
+		name = TEXT("果实"),
+		desc = TEXT("#cFFFFFF直接采集到高级作物，有14%几率获得采集物的果实。#r#n#cFFFFFF果实三级需要等级：#B120"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1043] = {
+		show_svr = 0,
+		icon = "88406",
+		level = 120,
+		name = TEXT("果实"),
+		desc = TEXT("#cFFFFFF直接采集到高级作物，有21%几率获得采集物的果实。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1051] = {
+		show_svr = 0,
+		icon = "88507",
+		level = 70,
+		name = TEXT("采石"),
+		desc = TEXT("#cFFFFFF可在安阳采石场的#n#c5B9A4F#c(pos1001,246,49)矿石#c()#n#cFFFFFF中采集到一级宝石，采集#B70#n级领悟。#r#n#cFFFFFF采石二级需要等级：#B100"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1001,
+			246,
+			49
+		}
+	},
+	[1052] = {
+		show_svr = 0,
+		icon = "88507",
+		level = 100,
+		name = TEXT("采石"),
+		desc = TEXT("#cFFFFFF可在安阳采石场的#n#c5B9A4F#c(pos1001,254,45)矿石#c()#n#cFFFFFF中采集到更多一级宝石。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1001,
+			254,
+			45
+		}
+	},
+	[1111] = {
+		show_svr = 0,
+		icon = "88209",
+		level = 1,
+		name = TEXT("猎袭"),
+		desc = TEXT("#cFFFFFF狩猎基础，学习到猎袭二级后可获得狩猎野兽的能力。#r#n#cFFFFFF猎袭二级需要等级：#B2"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1112] = {
+		show_svr = 0,
+		icon = "88209",
+		level = 2,
+		name = TEXT("猎袭"),
+		desc = TEXT("#cFFFFFF可在黄花山（27,8）猎袭#n#c5B9A4F#c(pos1009,27,8)大蜥蜴#c()#n#cFFFFFF获得变色鳞和尾骨。#r#n#cFFFFFF猎袭三级需要等级：#B20"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1009,
+			27,
+			8
+		}
+	},
+	[1113] = {
+		show_svr = 0,
+		icon = "88209",
+		level = 20,
+		name = TEXT("猎袭"),
+		desc = TEXT("#cFFFFFF可在首阳山（191,31）猎袭#n#c5B9A4F#c(pos1007,187,29)棕熊#c()#n#cFFFFFF获得厚皮和胛骨。#r#n#cFFFFFF猎袭四级需要等级：#B40"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1007,
+			187,
+			29
+		}
+	},
+	[1114] = {
+		show_svr = 0,
+		icon = "88209",
+		level = 40,
+		name = TEXT("猎袭"),
+		desc = TEXT("#cFFFFFF可在黄花山（125,128）猎袭#n#c5B9A4F#c(pos1009,125,128)猛虎#c()#n#cFFFFFF获得韧皮和虎牙。#r#n#cFFFFFF猎袭五级需要等级：#B60"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1009,
+			125,
+			128
+		}
+	},
+	[1115] = {
+		show_svr = 0,
+		icon = "88209",
+		level = 60,
+		name = TEXT("猎袭"),
+		desc = TEXT("#cFFFFFF可在首阳山（272,81）猎袭#n#c5B9A4F#c(pos1007,272,81)鳄鱼#c()#n#cFFFFFF获得鳄甲和鳄齿。#r#n#cFFFFFF猎袭六级需要等级：#B91"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1007,
+			272,
+			81
+		}
+	},
+	[1116] = {
+		show_svr = 0,
+		icon = "88209",
+		level = 91,
+		name = TEXT("猎袭"),
+		desc = TEXT("#cFFFFFF可在金鸡岭（34,215）猎袭#n#c5B9A4F#c(pos1006,34,215)灵狐#c()#n#cFFFFFF获得狐皮和颌骨。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1006,
+			34,
+			215
+		}
+	},
+	[1121] = {
+		show_svr = 0,
+		icon = "88212",
+		level = 10,
+		name = TEXT("切割"),
+		desc = TEXT("#cFFFFFF提高切割猎物的技术，有10%几率获取到兽骨，狩猎#B10#n级领悟。#r#n#cFFFFFF切割二级需要等级：#B55"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1122] = {
+		show_svr = 0,
+		icon = "88212",
+		level = 55,
+		name = TEXT("切割"),
+		desc = TEXT("#cFFFFFF提高切割猎物的技术，有20%几率获取到兽骨。#r#n#cFFFFFF切割三级需要等级：#B110"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1123] = {
+		show_svr = 0,
+		icon = "88212",
+		level = 110,
+		name = TEXT("切割"),
+		desc = TEXT("#cFFFFFF提高切割猎物的技术，有30%几率获取到兽骨。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1131] = {
+		show_svr = 0,
+		icon = "88213",
+		level = 30,
+		name = TEXT("引诱"),
+		desc = TEXT("#cFFFFFF在狩猎的时候有几率会抓捕到灵兽宝宝得到兽笼，狩猎#B30#n级领悟。#r#n#cFFFFFF引诱二级需要等级：#B50"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1132] = {
+		show_svr = 0,
+		icon = "88213",
+		level = 50,
+		name = TEXT("引诱"),
+		desc = TEXT("#cFFFFFF在狩猎的时候有几率会抓捕到灵兽宝宝得到兽笼，可能得到筑基境界兽笼。#r#n#cFFFFFF引诱三级需要等级：#B70"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1133] = {
+		show_svr = 0,
+		icon = "88213",
+		level = 70,
+		name = TEXT("引诱"),
+		desc = TEXT("#cFFFFFF在狩猎的时候有几率会抓捕到灵兽宝宝得到兽笼，可能得到开光境界兽笼。#r#n#cFFFFFF引诱四级需要等级：#B100"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1134] = {
+		show_svr = 0,
+		icon = "88213",
+		level = 100,
+		name = TEXT("引诱"),
+		desc = TEXT("#cFFFFFF在狩猎的时候有几率会抓捕到灵兽宝宝得到兽笼，可能得到灵虚境界兽笼。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1141] = {
+		show_svr = 0,
+		icon = "88210",
+		level = 35,
+		name = TEXT("围猎"),
+		desc = TEXT("#cFFFFFF可同时对付多个猎物，有10%几率猎取双倍猎物，狩猎#B35#n级领悟。#r#n#cFFFFFF围猎二级需要等级：#B80"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1142] = {
+		show_svr = 0,
+		icon = "88210",
+		level = 80,
+		name = TEXT("围猎"),
+		desc = TEXT("#cFFFFFF可同时对付多个猎物，有20%几率猎取双倍猎物。#r#n#cFFFFFF围猎三级需要等级：#B120"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1143] = {
+		show_svr = 0,
+		icon = "88210",
+		level = 120,
+		name = TEXT("围猎"),
+		desc = TEXT("#cFFFFFF可同时对付多个猎物，有30%几率猎取双倍猎物。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1211] = {
+		show_svr = 0,
+		icon = "88201",
+		level = 1,
+		name = TEXT("养殖"),
+		desc = TEXT("#cFFFFFF养殖基础，学习到养殖二级后可获得牧场养殖的能力。#r#n#cFFFFFF养殖二级需要等级：#B2"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1212] = {
+		show_svr = 0,
+		icon = "88201",
+		level = 2,
+		name = TEXT("养殖"),
+		desc = TEXT("#cFFFFFF可在西岐城北的养殖场养殖#n#c5B9A4F#c(pos1002,589,370)鸭子#c()#n#cFFFFFF和#n#c5B9A4F#c(pos1002,558,381)鲤鱼#c()#n#cFFFFFF。#r#n#cFFFFFF养殖三级需要等级：#B20"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			589,
+			370
+		}
+	},
+	[1213] = {
+		show_svr = 0,
+		icon = "88201",
+		level = 20,
+		name = TEXT("养殖"),
+		desc = TEXT("#cFFFFFF可在西岐城北的养殖场养殖#n#c5B9A4F#c(pos1002,601,381)羊#c()#n#cFFFFFF和#n#c5B9A4F#c(pos1002,523,399)蚌#c()#n#cFFFFFF。#r#n#cFFFFFF养殖四级需要等级：#B40"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			601,
+			381
+		}
+	},
+	[1214] = {
+		show_svr = 0,
+		icon = "88201",
+		level = 40,
+		name = TEXT("养殖"),
+		desc = TEXT("#cFFFFFF可在西岐城北的养殖场养殖#n#c5B9A4F#c(pos1002,560,397)乌龟#c()#n#cFFFFFF和#n#c5B9A4F#c(pos1002,635,401)萤火虫#c()#n#cFFFFFF。#r#n#cFFFFFF养殖五级需要等级：#B60"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			560,
+			397
+		}
+	},
+	[1215] = {
+		show_svr = 0,
+		icon = "88201",
+		level = 60,
+		name = TEXT("养殖"),
+		desc = TEXT("#cFFFFFF可在西岐城北的养殖场养殖#n#c5B9A4F#c(pos1002,598,394)牦牛#c()#n#cFFFFFF和#n#c5B9A4F#c(pos1002,581,410)桑蚕#c()#n#cFFFFFF。#r#n#cFFFFFF养殖六级需要等级：#B91"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			598,
+			394
+		}
+	},
+	[1216] = {
+		show_svr = 0,
+		icon = "88201",
+		level = 91,
+		name = TEXT("养殖"),
+		desc = TEXT("#cFFFFFF可在西岐城北的养殖场养殖#n#c5B9A4F#c(pos1002,629,374)梅花鹿#c()#n#cFFFFFF。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			629,
+			374
+		}
+	},
+	[1221] = {
+		show_svr = 0,
+		icon = "88307",
+		level = 10,
+		name = TEXT("畜牧"),
+		desc = TEXT("#cFFFFFF提高养殖技巧，有10%几率获得双倍产量，养殖#B10#n级领悟。#r#n#cFFFFFF畜牧二级需要等级：#B55"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1222] = {
+		show_svr = 0,
+		icon = "88307",
+		level = 55,
+		name = TEXT("畜牧"),
+		desc = TEXT("#cFFFFFF提高养殖技巧，有20%几率获得双倍产量。#r#n#cFFFFFF畜牧三级需要等级：#B110"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1223] = {
+		show_svr = 0,
+		icon = "88307",
+		level = 110,
+		name = TEXT("畜牧"),
+		desc = TEXT("#cFFFFFF提高养殖技巧，有30%几率获得双倍产量。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1231] = {
+		show_svr = 0,
+		icon = "88204",
+		level = 30,
+		name = TEXT("饲养"),
+		desc = TEXT("#cFFFFFF精通养殖技巧，出战的灵兽有20%几率不消耗寿命，养殖#B30#n级领悟。#r#n#cFFFFFF饲养二级需要等级：#B50"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1232] = {
+		show_svr = 0,
+		icon = "88204",
+		level = 50,
+		name = TEXT("饲养"),
+		desc = TEXT("#cFFFFFF精通养殖技巧，出战的灵兽有40%几率不消耗寿命。#r#n#cFFFFFF饲养三级需要等级：#B70"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1233] = {
+		show_svr = 0,
+		icon = "88204",
+		level = 70,
+		name = TEXT("饲养"),
+		desc = TEXT("#cFFFFFF精通养殖技巧，出战的灵兽有60%几率不消耗寿命。#r#n#cFFFFFF饲养四级需要等级：#B100"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1234] = {
+		show_svr = 0,
+		icon = "88204",
+		level = 100,
+		name = TEXT("饲养"),
+		desc = TEXT("#cFFFFFF精通养殖技巧，出战的灵兽有60%几率不消耗寿命,且每次养殖有25%几率获得长寿丹。#r#n#cFFFFFF饲养四级需要等级：#B100"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1241] = {
+		show_svr = 0,
+		icon = "88309",
+		level = 35,
+		name = TEXT("产量"),
+		desc = TEXT("#cFFFFFF养殖动物提高自身活力，有10%几率额外获得1点活力，养殖#B35#n级领悟。#r#n#cFFFFFF产量二级需要等级：#B80"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1242] = {
+		show_svr = 0,
+		icon = "88309",
+		level = 80,
+		name = TEXT("产量"),
+		desc = TEXT("#cFFFFFF养殖动物提高自身活力，有20%几率额外获得1点活力。#r#n#cFFFFFF产量三级需要等级：#B120"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1243] = {
+		show_svr = 0,
+		icon = "88309",
+		level = 120,
+		name = TEXT("产量"),
+		desc = TEXT("#cFFFFFF养殖动物提高自身活力，有30%几率额外获得1点活力。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1311] = {
+		show_svr = 0,
+		icon = "88101",
+		level = 1,
+		name = TEXT("耕种"),
+		desc = TEXT("#cFFFFFF耕种基础，学习到耕种二级后可获得农场种植的能力。#r#n#cFFFFFF耕种二级需要等级：#B2"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1312] = {
+		show_svr = 0,
+		icon = "88101",
+		level = 2,
+		name = TEXT("耕种"),
+		desc = TEXT("#cFFFFFF可在西岐城北的田地耕种#n#c5B9A4F#c(pos1002,676,293)稻谷#c()#n#cFFFFFF和#n#c5B9A4F#c(pos1002,629,325)豌豆#c()#n#cFFFFFF。#r#n#cFFFFFF耕种三级需要等级：#B20"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			676,
+			293
+		}
+	},
+	[1313] = {
+		show_svr = 0,
+		icon = "88101",
+		level = 20,
+		name = TEXT("耕种"),
+		desc = TEXT("#cFFFFFF可在西岐城北的田地耕种#n#c5B9A4F#c(pos1002,649,305)橘子#c()#n#cFFFFFF和#n#c5B9A4F#c(pos1002,672,312)枣子#c()#n#cFFFFFF。#r#n#cFFFFFF耕种四级需要等级：#B40"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			649,
+			305
+		}
+	},
+	[1314] = {
+		show_svr = 0,
+		icon = "88101",
+		level = 40,
+		name = TEXT("耕种"),
+		desc = TEXT("#cFFFFFF可在西岐城北的田地耕种#n#c5B9A4F#c(pos1002,663,355)葫芦#c()#n#cFFFFFF和#n#c5B9A4F#c(pos1002,656,341)枸杞#c()#n#cFFFFFF。#r#n#cFFFFFF耕种五级需要等级：#B60"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			663,
+			355
+		}
+	},
+	[1315] = {
+		show_svr = 0,
+		icon = "88101",
+		level = 60,
+		name = TEXT("耕种"),
+		desc = TEXT("#cFFFFFF可在西岐城北的田地耕种#n#c5B9A4F#c(pos1002,670,326)人参#c()#n#cFFFFFF和#n#c5B9A4F#c(pos1002,591,349)桑树#c()#n#cFFFFFF。#r#n#cFFFFFF耕种六级需要等级：#B91"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			670,
+			326
+		}
+	},
+	[1316] = {
+		show_svr = 0,
+		icon = "88101",
+		level = 91,
+		name = TEXT("耕种"),
+		desc = TEXT("#cFFFFFF可在西岐城北的田地耕种#n#c5B9A4F#c(pos1002,582,348)相思豆#c()#n#cFFFFFF。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {
+			1002,
+			582,
+			348
+		}
+	},
+	[1321] = {
+		show_svr = 0,
+		icon = "88407",
+		level = 35,
+		name = TEXT("丰年"),
+		desc = TEXT("#cFFFFFF提高耕种技巧，有10%几率得到更多的作物，耕种#B35#n级领悟。#r#n#cFFFFFF丰年二级需要等级：#B80"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1322] = {
+		show_svr = 0,
+		icon = "88407",
+		level = 80,
+		name = TEXT("丰年"),
+		desc = TEXT("#cFFFFFF提高耕种技巧，有20%几率得到更多的作物。#r#n#cFFFFFF丰年三级需要等级：#B120"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1323] = {
+		show_svr = 0,
+		icon = "88407",
+		level = 120,
+		name = TEXT("丰年"),
+		desc = TEXT("#cFFFFFF提高耕种技巧，有30%几率得到更多的作物。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1331] = {
+		show_svr = 0,
+		icon = "88404",
+		level = 10,
+		name = TEXT("种苗"),
+		desc = TEXT("#cFFFFFF提高耕种技巧，有10%几率在采摘作物时获得可种植的种子，耕种#B10#n级领悟。#r#n#cFFFFFF种苗二级需要等级：#B55"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1332] = {
+		show_svr = 0,
+		icon = "88404",
+		level = 55,
+		name = TEXT("种苗"),
+		desc = TEXT("#cFFFFFF提高耕种技巧，有20%几率在采摘作物时获得可种植的种子。#r#n#cFFFFFF种苗三级需要等级：#B110"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1333] = {
+		show_svr = 0,
+		icon = "88404",
+		level = 110,
+		name = TEXT("种苗"),
+		desc = TEXT("#cFFFFFF提高耕种技巧，有30%几率在采摘作物时获得可种植的种子。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1341] = {
+		show_svr = 0,
+		icon = "88110",
+		level = 30,
+		name = TEXT("木灵"),
+		desc = TEXT("#cFFFFFF与草木为伴，自身受药物效果提高5%，耕种#B30#n级领悟。#r#n#cFFFFFF木灵二级需要等级：#B50"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1342] = {
+		show_svr = 0,
+		icon = "88110",
+		level = 50,
+		name = TEXT("木灵"),
+		desc = TEXT("#cFFFFFF与草木为伴，自身受药物效果提高10%。#r#n#cFFFFFF木灵三级需要等级：#B70"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1343] = {
+		show_svr = 0,
+		icon = "88110",
+		level = 70,
+		name = TEXT("木灵"),
+		desc = TEXT("#cFFFFFF与草木为伴，自身受药物效果提高15%。#r#n#cFFFFFF木灵四级需要等级：#B100"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[1344] = {
+		show_svr = 0,
+		icon = "88110",
+		level = 100,
+		name = TEXT("木灵"),
+		desc = TEXT("#cFFFFFF与草木为伴，自身受药物效果提高20%。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2011] = {
+		show_svr = 0,
+		icon = "88604",
+		level = 10,
+		name = TEXT("制药"),
+		desc = TEXT("#cFFFFFF可学习制作缘生境界所能使用的回复药物，需要医药等级#B10#n级。#r#n#cFFFFFF制药二级需要等级：#B20"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2012] = {
+		show_svr = 0,
+		icon = "88604",
+		level = 20,
+		name = TEXT("制药"),
+		desc = TEXT("#cFFFFFF可学习制作旋照境界所能使用的回复药物。#r#n#cFFFFFF制药三级需要等级：#B40"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2013] = {
+		show_svr = 0,
+		icon = "88604",
+		level = 40,
+		name = TEXT("制药"),
+		desc = TEXT("#cFFFFFF可学习制作筑基境界所能使用的回复药物。#r#n#cFFFFFF制药四级需要等级：#B60"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2014] = {
+		show_svr = 0,
+		icon = "88604",
+		level = 60,
+		name = TEXT("制药"),
+		desc = TEXT("#cFFFFFF可学习制作开光境界所能使用的回复药物。#r#n#cFFFFFF制药五级需要等级：#B91"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2015] = {
+		show_svr = 0,
+		icon = "88604",
+		level = 91,
+		name = TEXT("制药"),
+		desc = TEXT("#cFFFFFF可学习制作灵虚境界所能使用的回复药物。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2021] = {
+		show_svr = 0,
+		icon = "88605",
+		level = 15,
+		name = TEXT("秘方"),
+		desc = TEXT("#cFFFFFF领悟旋照境界所用的复活药配方，并有几率在制药时炼制出解封药，医药#B15#n级领悟。#r#n#cFFFFFF秘方二级需要等级：#B50"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2022] = {
+		show_svr = 0,
+		icon = "88605",
+		level = 50,
+		name = TEXT("秘方"),
+		desc = TEXT("#cFFFFFF领悟筑基境界所用的复活药配方，并有几率在制药时炼制出解封药。#r#n#cFFFFFF秘方三级需要等级：#B70"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2023] = {
+		show_svr = 0,
+		icon = "88605",
+		level = 70,
+		name = TEXT("秘方"),
+		desc = TEXT("#cFFFFFF领悟开光境界所用的复活药配方，并有几率在制药时炼制出解封药。#r#n#cFFFFFF秘方四级需要等级：#B100"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2024] = {
+		show_svr = 0,
+		icon = "88605",
+		level = 100,
+		name = TEXT("秘方"),
+		desc = TEXT("#cFFFFFF领悟灵虚境界所用的复活药配方，并有几率在制药时炼制出解封药。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2031] = {
+		show_svr = 0,
+		icon = "88606",
+		level = 30,
+		name = TEXT("水润"),
+		desc = TEXT("#cFFFFFF抗水/风值+100，医药#B30#n级领悟。#r#n#cFFFFFF水润二级：抗水/风值+300，需要等级：#B55"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2032] = {
+		show_svr = 0,
+		icon = "88606",
+		level = 55,
+		name = TEXT("水润"),
+		desc = TEXT("#cFFFFFF抗水/风值+300。#r#n#cFFFFFF水润三级：抗水/风值+800，需要等级：#B80"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2033] = {
+		show_svr = 0,
+		icon = "88606",
+		level = 80,
+		name = TEXT("水润"),
+		desc = TEXT("#cFFFFFF抗水/风值+800。#r#n#cFFFFFF水润四级：抗水/风值+2400，需要等级：#B120"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2034] = {
+		show_svr = 0,
+		icon = "88606",
+		level = 120,
+		name = TEXT("水润"),
+		desc = TEXT("#cFFFFFF抗水/风值+2400。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2041] = {
+		show_svr = 0,
+		icon = "88608",
+		level = 65,
+		name = TEXT("急救"),
+		desc = TEXT("#cFFFFFF主动技能，回复己方单体目标气血，回复气血量与自身等级有关，医药#B65#n级领悟。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2051] = {
+		show_svr = 1,
+		icon = "88301",
+		level = 110,
+		name = TEXT("护心"),
+		desc = TEXT("#cFFFFFF可制作灵虚境界医药职业专属的珍稀披风宝盒，医药#B110#n级领悟。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2111] = {
+		show_svr = 0,
+		icon = "88705",
+		level = 10,
+		name = TEXT("转化"),
+		desc = TEXT("#cFFFFFF可学习制作缘生境界提升人物属性的苦修符，巫术#B10#n级领悟。#r#n#cFFFFFF转化二级需要等级：#B20"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2112] = {
+		show_svr = 0,
+		icon = "88705",
+		level = 20,
+		name = TEXT("转化"),
+		desc = TEXT("#cFFFFFF可学习制作旋照境界提升人物属性的苦修符。#r#n#cFFFFFF转化三级需要等级：#B40"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2113] = {
+		show_svr = 0,
+		icon = "88705",
+		level = 40,
+		name = TEXT("转化"),
+		desc = TEXT("#cFFFFFF可学习制作筑基境界提升人物属性的苦修符。#r#n#cFFFFFF转化四级需要等级：#B60"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2114] = {
+		show_svr = 0,
+		icon = "88705",
+		level = 60,
+		name = TEXT("转化"),
+		desc = TEXT("#cFFFFFF可学习制作开光境界提升人物属性的苦修符。#r#n#cFFFFFF转化五级需要等级：#B91"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2115] = {
+		show_svr = 0,
+		icon = "88705",
+		level = 91,
+		name = TEXT("转化"),
+		desc = TEXT("#cFFFFFF可学习制作灵虚境界提升人物属性的苦修符。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2121] = {
+		show_svr = 0,
+		icon = "88706",
+		level = 15,
+		name = TEXT("流转"),
+		desc = TEXT("#cFFFFFF在炼符的同时，有一定几率额外获得结晶符文，巫术#B15#n级领悟。#r#n#cFFFFFF流转二级需要等级：#B50"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2122] = {
+		show_svr = 0,
+		icon = "88706",
+		level = 50,
+		name = TEXT("流转"),
+		desc = TEXT("#cFFFFFF在炼符的同时，有一定几率额外获得结晶符文。#r#n#cFFFFFF流转三级需要等级：#B70"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2123] = {
+		show_svr = 0,
+		icon = "88706",
+		level = 70,
+		name = TEXT("流转"),
+		desc = TEXT("#cFFFFFF在炼符的同时，有一定几率额外获得结晶符文。#r#n#cFFFFFF流转四级需要等级：#B100"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2124] = {
+		show_svr = 0,
+		icon = "88706",
+		level = 100,
+		name = TEXT("流转"),
+		desc = TEXT("#cFFFFFF在炼符的同时，有一定几率额外获得结晶符文。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2131] = {
+		show_svr = 0,
+		icon = "88707",
+		level = 30,
+		name = TEXT("厚土"),
+		desc = TEXT("#cFFFFFF抗地/火值+100，巫术#B30#n级领悟。#r#n#cFFFFFF厚土二级：抗地/火值+300，需要等级：#B55"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2132] = {
+		show_svr = 0,
+		icon = "88707",
+		level = 55,
+		name = TEXT("厚土"),
+		desc = TEXT("#cFFFFFF抗地/火值+300。#r#n#cFFFFFF厚土三级：抗地/火值+800，需要等级：#B80"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2133] = {
+		show_svr = 0,
+		icon = "88707",
+		level = 80,
+		name = TEXT("厚土"),
+		desc = TEXT("#cFFFFFF抗地/火值+800。#r#n#cFFFFFF厚土四级：抗地/火值+2400，需要等级：#B120"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2134] = {
+		show_svr = 0,
+		icon = "88707",
+		level = 120,
+		name = TEXT("厚土"),
+		desc = TEXT("#cFFFFFF抗地/火值+2400"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2141] = {
+		show_svr = 0,
+		icon = "88709",
+		level = 65,
+		name = TEXT("回天"),
+		desc = TEXT("#cFFFFFF被动技能，每次施法时有10%几率无任何消耗，包括法力、灵魂、激怒值、骷髅等，巫术#B65#n级领悟。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2151] = {
+		show_svr = 1,
+		icon = "89005",
+		level = 110,
+		name = TEXT("灵巫"),
+		desc = TEXT("#cFFFFFF可制作灵虚境界巫术职业专属的珍稀护腕宝盒，制符#B110#n级领悟。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2211] = {
+		show_svr = 0,
+		icon = "89004",
+		level = 10,
+		name = TEXT("图饰"),
+		desc = TEXT("#cFFFFFF可学习制作缘生境界的灵兽能佩戴的图饰，驯兽#B10#n级领悟。#r#n#cFFFFFF图饰二级需要等级：#B20"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2212] = {
+		show_svr = 0,
+		icon = "89004",
+		level = 20,
+		name = TEXT("图饰"),
+		desc = TEXT("#cFFFFFF可学习制作旋照境界的灵兽能佩戴的图饰。#r#n#cFFFFFF图饰三级需要等级：#B40"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2213] = {
+		show_svr = 0,
+		icon = "89004",
+		level = 40,
+		name = TEXT("图饰"),
+		desc = TEXT("#cFFFFFF可学习制作筑基境界的灵兽能佩戴的图饰。#r#n#cFFFFFF图饰四级需要等级：#B60"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2214] = {
+		show_svr = 0,
+		icon = "89004",
+		level = 60,
+		name = TEXT("图饰"),
+		desc = TEXT("#cFFFFFF可学习制作开光境界的灵兽能佩戴的图饰。#r#n#cFFFFFF图饰五级需要等级：#B91"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2215] = {
+		show_svr = 0,
+		icon = "89004",
+		level = 91,
+		name = TEXT("图饰"),
+		desc = TEXT("#cFFFFFF可学习制作灵虚境界的灵兽能佩戴的图饰。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2221] = {
+		show_svr = 0,
+		icon = "89007",
+		level = 50,
+		name = TEXT("驯兽"),
+		desc = TEXT("#cFFFFFF更快驯养灵兽的技巧，出战召唤兽额外获得10%经验，驯兽#B50#n级领悟。#r#n#cFFFFFF驯兽二级需要等级：#B70"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2222] = {
+		show_svr = 0,
+		icon = "89007",
+		level = 70,
+		name = TEXT("驯兽"),
+		desc = TEXT("#cFFFFFF更快驯养灵兽的技巧，出战召唤兽额外获得20%经验。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2231] = {
+		show_svr = 0,
+		icon = "89008",
+		level = 30,
+		name = TEXT("狂野"),
+		desc = TEXT("#cFFFFFF防御+100，法力+300，驯兽#B30#n级领悟。#r#n#cFFFFFF狂野二级：防御+300，法力+700，需要等级：#B55"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2232] = {
+		show_svr = 0,
+		icon = "89008",
+		level = 55,
+		name = TEXT("狂野"),
+		desc = TEXT("#cFFFFFF防御+300，法力+700。#r#n#cFFFFFF狂野三级：防御+800，法力+2400，需要等级：#B80"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2233] = {
+		show_svr = 0,
+		icon = "89008",
+		level = 80,
+		name = TEXT("狂野"),
+		desc = TEXT("#cFFFFFF防御+800，法力+2400。#r#n#cFFFFFF狂野四级：防御+2400，法力+3600，需要等级：#B120"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2234] = {
+		show_svr = 0,
+		icon = "89008",
+		level = 120,
+		name = TEXT("狂野"),
+		desc = TEXT("#cFFFFFF防御+2400，法力+3600。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2241] = {
+		show_svr = 0,
+		icon = "89010",
+		level = 65,
+		name = TEXT("野兽怒火"),
+		desc = TEXT("#cFFFFFF被动技，灵兽爆击时提高主人当前驯兽等级的物理法术爆击等级，持续3回合，驯兽#B65#n级领悟。#r#n#cFFFFFF野兽怒火二级需要等级：#B100"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2242] = {
+		show_svr = 0,
+		icon = "89010",
+		level = 100,
+		name = TEXT("野兽怒火"),
+		desc = TEXT("#cFFFFFF被动技，灵兽爆击时提高主人当前驯兽等级*1.2的物理和法术爆击等级，持续3回合。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2251] = {
+		show_svr = 1,
+		icon = "89003",
+		level = 110,
+		name = TEXT("兽威"),
+		desc = TEXT("#cFFFFFF可制作灵虚境界驯兽职业专属的珍稀面甲宝盒，驯兽#B110#n级领悟。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2311] = {
+		show_svr = 0,
+		icon = "89109",
+		level = 10,
+		name = TEXT("易数"),
+		desc = TEXT("#cFFFFFF破防等级/穿透等级+4，占卜#B10#n级领悟。#r#n#cFFFFFF易数二级：破防等级/穿透等级+15，需要等级：#B45"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2312] = {
+		show_svr = 0,
+		icon = "89109",
+		level = 45,
+		name = TEXT("易数"),
+		desc = TEXT("#cFFFFFF破防等级/穿透等级+15。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2321] = {
+		show_svr = 0,
+		icon = "89110",
+		level = 20,
+		name = TEXT("天授"),
+		desc = TEXT("#cFFFFFF强火/风/水/地/物理+50，占卜#B20#n级领悟。#r#n#cFFFFFF天授二级：强火/风/水/地/物理+400，需要等级：#B50"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2322] = {
+		show_svr = 0,
+		icon = "89110",
+		level = 50,
+		name = TEXT("天授"),
+		desc = TEXT("#cFFFFFF强火/风/水/地/物理+400。#r#n#cFFFFFF天授三级：强火/风/水/地/物理+800，需要等级：#B65"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2323] = {
+		show_svr = 0,
+		icon = "89110",
+		level = 65,
+		name = TEXT("天授"),
+		desc = TEXT("#cFFFFFF强火/风/水/地/物理+800。#r#n#cFFFFFF天授四级：强火/风/水/地/物理+1600，需要等级：#B90"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2324] = {
+		show_svr = 0,
+		icon = "89110",
+		level = 90,
+		name = TEXT("天授"),
+		desc = TEXT("#cFFFFFF强火/风/水/地/物理+1600。#r#n#cFFFFFF天授五级：强火/风/水/地/物理+3200，需要等级：#B120"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2325] = {
+		show_svr = 0,
+		icon = "89110",
+		level = 120,
+		name = TEXT("天授"),
+		desc = TEXT("#cFFFFFF强火/风/水/地/物理+3200。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2331] = {
+		show_svr = 0,
+		icon = "89107",
+		level = 30,
+		name = TEXT("汇通"),
+		desc = TEXT("#cFFFFFF气血+300，占卜#B30#n级领悟。#r#n#cFFFFFF汇通二级：气血+1200，需要等级：#B55"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2332] = {
+		show_svr = 0,
+		icon = "89107",
+		level = 55,
+		name = TEXT("汇通"),
+		desc = TEXT("#cFFFFFF气血+1200。#r#n#cFFFFFF汇通三级：气血+2400，需要等级：#B70"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2333] = {
+		show_svr = 0,
+		icon = "89107",
+		level = 70,
+		name = TEXT("汇通"),
+		desc = TEXT("#cFFFFFF气血+2400。#r#n#cFFFFFF汇通四级：气血+6400，需要等级：#B100"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2334] = {
+		show_svr = 0,
+		icon = "89107",
+		level = 100,
+		name = TEXT("汇通"),
+		desc = TEXT("#cFFFFFF气血+6400。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2341] = {
+		show_svr = 0,
+		icon = "89101",
+		level = 40,
+		name = TEXT("疾行"),
+		desc = TEXT("#cFFFFFF速度+12，占卜#B40#n级领悟。#r#n#cFFFFFF疾行二级：速度+36，需要等级：#B60"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2342] = {
+		show_svr = 0,
+		icon = "89101",
+		level = 60,
+		name = TEXT("疾行"),
+		desc = TEXT("#cFFFFFF速度+36。#r#n#cFFFFFF疾行三级：速度+72，需要等级：#B80"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2343] = {
+		show_svr = 0,
+		icon = "89101",
+		level = 80,
+		name = TEXT("疾行"),
+		desc = TEXT("#cFFFFFF速度+72。#r#n#cFFFFFF疾行四级：速度+108，需要等级：#B110"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	},
+	[2344] = {
+		show_svr = 0,
+		icon = "89101",
+		level = 110,
+		name = TEXT("疾行"),
+		desc = TEXT("#cFFFFFF速度+108。"),
+		sub_skill = {},
+		new_sub_skill = {},
+		pos = {}
+	}
+}
+
+return 

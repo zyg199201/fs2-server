@@ -1,0 +1,128 @@
+zhifu_info = {
+	p001 = {
+		date = "今天",
+		name = TEXT("")
+	},
+	husong001 = {
+		date = "",
+		name = TEXT("")
+	},
+	husong002 = {
+		date = "",
+		name = TEXT("")
+	},
+	husong003 = {
+		date = "永久",
+		name = TEXT("顶级护送")
+	},
+	husong004 = {
+		date = "永久",
+		name = TEXT("护送加开")
+	},
+	husong005 = {
+		date = "",
+		name = TEXT("")
+	},
+	husong006 = {
+		date = "",
+		name = TEXT("")
+	},
+	husong007 = {
+		date = "",
+		name = TEXT("")
+	},
+	husong008 = {
+		date = "",
+		name = TEXT("")
+	},
+	husong009 = {
+		date = "",
+		name = TEXT("")
+	},
+	fly001 = {
+		date = "今天",
+		name = TEXT("")
+	},
+	shajie_search = {
+		date = "今天",
+		name = TEXT("")
+	},
+	merge_neidan = {
+		date = "今天",
+		name = TEXT("")
+	},
+	add_lianhua = {
+		date = "今天",
+		name = TEXT("")
+	},
+	chuanwen001 = {
+		date = "今天",
+		name = TEXT("")
+	},
+	chuanwen002 = {
+		date = "今天",
+		name = TEXT("")
+	},
+	chuanwen003 = {
+		date = "",
+		name = TEXT("")
+	},
+	wuyi001 = {
+		date = "今天",
+		name = TEXT("")
+	},
+	xinfa_cunfang = {
+		date = "今天",
+		name = TEXT("")
+	},
+	fabao_quicken = {
+		date = "永久",
+		name = TEXT("法宝加速")
+	},
+	jianzhu_quicken = {
+		date = "今天",
+		name = TEXT("")
+	},
+	yaopu_quicken = {
+		date = "今天",
+		name = TEXT("")
+	},
+	keji_quicken = {
+		date = "今天",
+		name = TEXT("")
+	},
+	lingcai_quicken = {
+		date = "永久",
+		name = TEXT("灵材加速")
+	},
+	summ_arena_quicken = {
+		date = "永久",
+		name = TEXT("斗兽场冷却")
+	},
+	summ_arena_add = {
+		date = "",
+		name = TEXT("")
+	},
+	alllingcai_quicken = {
+		date = "永久",
+		name = TEXT("全部灵材加速")
+	},
+	up_jingjie_hint = {
+		date = "永久",
+		name = TEXT("")
+	},
+	org_fulicangku = {
+		date = "今天",
+		name = TEXT("")
+	},
+	buy_neidan = {
+		date = "永久",
+		name = TEXT("内丹召唤")
+	},
+	buy_qifu = {
+		date = "今天",
+		name = TEXT("")
+	}
+}
+
+return 

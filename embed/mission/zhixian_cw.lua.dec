@@ -1,0 +1,32 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	zhixian_cw1 = TEXT("少侠，在下这里有些江湖小道消息，不知少侠可有兴趣知晓？")
+})
+table.merge(const_task_table, {
+	zhixian_cwM001 = {
+		任务灵兽经验奖励 = 1800,
+		任务经验奖励 = 4000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("从百晓生那里常能听到许多江湖中的传闻，也不知是真是假，不过若是追循着他的故事，或许会有一段不凡的精力。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【支线剧情】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[成长]江湖传闻"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

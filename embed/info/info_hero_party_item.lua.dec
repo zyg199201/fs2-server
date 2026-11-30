@@ -1,0 +1,40 @@
+data.hero_party_item = {
+	{
+		item_type = "ZH00532",
+		item_count = 1,
+		item_need = 1,
+		item_name = TEXT("军功册")
+	},
+	{
+		item_type = "ZH00413",
+		item_count = 1,
+		item_need = 5,
+		item_name = TEXT("逍遥游")
+	},
+	{
+		item_type = "ZH00004",
+		item_count = 1,
+		item_need = 15,
+		item_name = TEXT("炼妖石")
+	},
+	{
+		item_type = "ZH00386",
+		item_count = 1,
+		item_need = 30,
+		item_name = TEXT("微真元蛊")
+	},
+	{
+		item_type = "ZH00499",
+		item_count = 1,
+		item_need = 50,
+		item_name = TEXT("内丹召唤符")
+	},
+	{
+		item_type = "ZH00390",
+		item_count = 1,
+		item_need = 100,
+		item_name = TEXT("心法秘录")
+	}
+}
+
+return 

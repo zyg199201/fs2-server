@@ -1,0 +1,35 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_yy1 = TEXT("你是预约账号，可以在我这里领取一份奖励，你准备领取了吗？"),
+	hd_yy2 = TEXT("恭喜你获得了1个#R一级鞭策图饰#n，1个#R一级放任图饰#n，5个#R缘生普通材料包#n，2个#R缘生精良材料包#n，3个#R相生石#n，3个#R遁甲五行旗#n。")
+})
+table.merge(const_task_table, {
+	hd_yyM001 = {
+		任务灵兽经验奖励 = 0,
+		任务经验奖励 = 0,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("您的账号为预约ID，恭喜您获得了预约奖励，请前往寻找#R柏鉴之魂#n领取。"),
+		任务歌词 = {},
+		任务类别 = TEXT("预约ID奖励"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("领取奖励"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"yyfwq01"
+		}
+	}
+})
+
+return 

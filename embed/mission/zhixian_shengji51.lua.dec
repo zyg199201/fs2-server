@@ -1,0 +1,30 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	zhixian_shengji51M001 = {
+		任务灵兽经验奖励 = 4500,
+		任务经验奖励 = 10000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("升至51级，可收集到更多的装备"),
+		任务歌词 = {},
+		任务类别 = TEXT("【支线剧情】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[成长]提升等级"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

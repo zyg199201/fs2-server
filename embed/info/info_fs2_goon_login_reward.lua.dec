@@ -1,0 +1,60 @@
+data.info_fs2_goon_login_reward = {
+	{
+		item_type = "ZH00424",
+		ex_item_type = {
+			"ZH00315",
+			"ZH00390"
+		},
+		day = TEXT("第一天")
+	},
+	{
+		item_type = "ZH00029",
+		ex_item_type = {
+			"ZH00315",
+			"ZH00390"
+		},
+		day = TEXT("第二天")
+	},
+	{
+		item_type = "ZH00413",
+		ex_item_type = {
+			"ZH00315",
+			"ZH00390"
+		},
+		day = TEXT("第三天")
+	},
+	{
+		item_type = "ZH00386",
+		ex_item_type = {
+			"ZH00315",
+			"ZH00390"
+		},
+		day = TEXT("第四天")
+	},
+	{
+		item_type = "ZH00421",
+		ex_item_type = {
+			"ZH00315",
+			"ZH00390"
+		},
+		day = TEXT("第五天")
+	},
+	{
+		item_type = "ZH00390",
+		ex_item_type = {
+			"ZH00315",
+			"ZH00390"
+		},
+		day = TEXT("第六天")
+	},
+	{
+		item_type = "ZH00315",
+		ex_item_type = {
+			"ZH00315",
+			"ZH00390"
+		},
+		day = TEXT("第七天")
+	}
+}
+
+return 

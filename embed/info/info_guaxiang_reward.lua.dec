@@ -1,0 +1,740 @@
+data.guaxiang_reward = {
+	{
+		item_type = "ZH00029",
+		desc = "",
+		item_count = 6,
+		item_need = 40,
+		item_name = TEXT("相生石"),
+		type = TEXT("常规物品")
+	},
+	{
+		item_type = "ZH00386",
+		desc = "",
+		item_count = 1,
+		item_need = 40,
+		item_name = TEXT("微真元蛊"),
+		type = TEXT("常规物品")
+	},
+	{
+		item_type = "ZH00050",
+		desc = "",
+		item_count = 1,
+		item_need = 20,
+		item_name = TEXT("千里传音符"),
+		type = TEXT("常规物品")
+	},
+	{
+		item_type = "ZH00414",
+		desc = "",
+		item_count = 1,
+		item_need = 10,
+		item_name = TEXT("千里土行符"),
+		type = TEXT("常规物品")
+	},
+	{
+		item_type = "ZH00063",
+		desc = "",
+		item_count = 1,
+		item_need = 150,
+		item_name = TEXT("凤凰之羽"),
+		type = TEXT("常规物品")
+	},
+	{
+		item_type = "ZH00064",
+		desc = "",
+		item_count = 1,
+		item_need = 600,
+		item_name = TEXT("火凤之羽"),
+		type = TEXT("常规物品")
+	},
+	{
+		item_type = "ZH00118",
+		desc = "",
+		item_count = 1,
+		item_need = 2,
+		item_name = TEXT("结晶符文"),
+		type = TEXT("常规物品")
+	},
+	{
+		item_type = "DH00103",
+		desc = "24级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀武器宝盒"),
+		type = TEXT("轩辕坟洞装备宝盒")
+	},
+	{
+		item_type = "DH00903",
+		desc = "33级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀磐带宝盒"),
+		type = TEXT("午门法场装备宝盒")
+	},
+	{
+		item_type = "DH01203",
+		desc = "29级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀护腕宝盒"),
+		type = TEXT("午门法场装备宝盒")
+	},
+	{
+		item_type = "DT00502",
+		desc = "51级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装衣服宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DT00602",
+		desc = "52级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装下摆宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DT00702",
+		desc = "55级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装鞋子宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DT01002",
+		desc = "47级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装项链宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DT01102",
+		desc = "48级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装戒指宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DH00503",
+		desc = "41级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀衣服宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DH00603",
+		desc = "42级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀下摆宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DH00903",
+		desc = "43级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀磐带宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DH00403",
+		desc = "45级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀面甲宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DH01103",
+		desc = "48级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀戒指宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DH01203",
+		desc = "49级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀护腕宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DH00803",
+		desc = "46级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀挂件宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DH01003",
+		desc = "47级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀项链宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DH00103",
+		desc = "44级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀武器宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DH00303",
+		desc = "42级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀披风宝盒"),
+		type = TEXT("临潼关装备宝盒")
+	},
+	{
+		item_type = "DT00502",
+		desc = "51级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装衣服宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DT00602",
+		desc = "52级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装下摆宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DT00702",
+		desc = "55级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装鞋子宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DT01002",
+		desc = "47级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装项链宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DT01102",
+		desc = "48级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装戒指宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH00203",
+		desc = "51级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀帽子宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH00303",
+		desc = "52级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀披风宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH00103",
+		desc = "54级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀武器宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH00403",
+		desc = "55级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀面甲宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH00703",
+		desc = "55级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀鞋子宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH00803",
+		desc = "56级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀挂件宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH01003",
+		desc = "57级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀项链宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH10303",
+		desc = "53级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀披风宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH00903",
+		desc = "53级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀磐带宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH01103",
+		desc = "58级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀戒指宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH01203",
+		desc = "59级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀护腕宝盒"),
+		type = TEXT("东海装备宝盒")
+	},
+	{
+		item_type = "DH00103",
+		desc = "64级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀武器宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH00203",
+		desc = "71级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀帽子宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH00303",
+		desc = "62级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀披风宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH00403",
+		desc = "67级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀面甲宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH00503",
+		desc = "61级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀衣服宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH00603",
+		desc = "74级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀下摆宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH00703",
+		desc = "65级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀鞋子宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH00803",
+		desc = "66级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀挂件宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH00903",
+		desc = "63级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀磐带宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH01003",
+		desc = "72级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀项链宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH01103",
+		desc = "68级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀戒指宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH01203",
+		desc = "69级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀护腕宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DT00202",
+		desc = "73级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装帽子宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DT00502",
+		desc = "63级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装衣服宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DT00602",
+		desc = "76级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装下摆宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DT00902",
+		desc = "65级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装磐带宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DT00702",
+		desc = "67级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装鞋子宝盒"),
+		type = TEXT("玲珑塔装备宝盒")
+	},
+	{
+		item_type = "DH00103",
+		desc = "79级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀武器宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH00203",
+		desc = "86级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀帽子宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH00303",
+		desc = "77级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀披风宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH00403",
+		desc = "82级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀面甲宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH00503",
+		desc = "76级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀衣服宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH00603",
+		desc = "89级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀下摆宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH00703",
+		desc = "80级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀鞋子宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH00803",
+		desc = "81级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀挂件宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH00903",
+		desc = "78级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀磐带宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH01003",
+		desc = "87级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀项链宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH01103",
+		desc = "83级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀戒指宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH01203",
+		desc = "84级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀护腕宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DT00202",
+		desc = "73级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装帽子宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DT00502",
+		desc = "63级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装衣服宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DT00602",
+		desc = "76级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装下摆宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DT00902",
+		desc = "65级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装磐带宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DT00702",
+		desc = "67级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装鞋子宝盒"),
+		type = TEXT("七宝乾坤装备宝盒")
+	},
+	{
+		item_type = "DH00103",
+		desc = "94级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀武器宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH00203",
+		desc = "101级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀帽子宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH00303",
+		desc = "92级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀披风宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH00403",
+		desc = "97级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀面甲宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH00503",
+		desc = "91级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀衣服宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH00603",
+		desc = "104级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀下摆宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH00703",
+		desc = "95级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀鞋子宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH00803",
+		desc = "96级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀挂件宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH00903",
+		desc = "93级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀磐带宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH01003",
+		desc = "102级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀项链宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH01103",
+		desc = "98级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀戒指宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DH01203",
+		desc = "99级",
+		item_count = 1,
+		item_need = 3000,
+		item_name = TEXT("珍稀护腕宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DT00202",
+		desc = "103级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装帽子宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DT00502",
+		desc = "93级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装衣服宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DT00602",
+		desc = "106级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装下摆宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DT00902",
+		desc = "95级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装磐带宝盒"),
+		type = TEXT("崇城装备宝盒")
+	},
+	{
+		item_type = "DT00702",
+		desc = "97级",
+		item_count = 1,
+		item_need = 1500,
+		item_name = TEXT("精良套装鞋子宝盒"),
+		type = TEXT("崇城装备宝盒")
+	}
+}
+
+return 

@@ -1,0 +1,148 @@
+data.hero_party_result_desc = {
+	{
+		ablity_delta = 0,
+		ablity_flag = 2,
+		score_flag = 2,
+		result_flag = 1,
+		score_delta = 0,
+		result_desc = TEXT("双方实力旗鼓相当，您和队员配合超凡，霸气侧漏！")
+	},
+	{
+		ablity_delta = 0,
+		ablity_flag = 2,
+		score_flag = 2,
+		result_flag = 0,
+		score_delta = 0,
+		result_desc = TEXT("高手对决，胜负往往就在一念之间……")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 1,
+		score_flag = 1,
+		result_flag = 1,
+		score_delta = 1,
+		result_desc = TEXT("手拿菜刀砍电线，一路火花带闪电……")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 0,
+		score_flag = 0,
+		result_flag = 0,
+		score_delta = 1,
+		result_desc = TEXT("人生自古谁无死，早死晚死都得死！")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 1,
+		score_flag = 0,
+		result_flag = 1,
+		score_delta = 1,
+		result_desc = TEXT("双方实力旗鼓相当，您和队员配合超凡，霸气侧漏！")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 0,
+		score_flag = 1,
+		result_flag = 0,
+		score_delta = 1,
+		result_desc = TEXT("高手对决，胜负往往就在一念之间……")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 0,
+		score_flag = 1,
+		result_flag = 1,
+		score_delta = 1,
+		result_desc = TEXT("双方实力旗鼓相当，您和队员配合超凡，霸气侧漏！")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 1,
+		score_flag = 0,
+		result_flag = 0,
+		score_delta = 1,
+		result_desc = TEXT("高手对决，胜负往往就在一念之间……")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 0,
+		score_flag = 0,
+		result_flag = 1,
+		score_delta = 1,
+		result_desc = TEXT("以弱胜强一直是个传说，却在你身上发生了……")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 1,
+		score_flag = 1,
+		result_flag = 0,
+		score_delta = 1,
+		result_desc = TEXT("在优势明显的情况下输了，是配合的问题么？")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 1,
+		score_flag = 2,
+		result_flag = 1,
+		score_delta = 0,
+		result_desc = TEXT("剑指英雄会，谁与争锋？赢的漂亮！")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 0,
+		score_flag = 2,
+		result_flag = 0,
+		score_delta = 0,
+		result_desc = TEXT("人家开宝马你骑自行车，生活就是这样，生出来活下去，别的都是浮云#39")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 0,
+		score_flag = 2,
+		result_flag = 1,
+		score_delta = 0,
+		result_desc = TEXT("以弱胜强一直是个传说，却在你身上发生了……")
+	},
+	{
+		ablity_delta = 1,
+		ablity_flag = 1,
+		score_flag = 2,
+		result_flag = 0,
+		score_delta = 0,
+		result_desc = TEXT("在优势明显的情况下输了，是配合的问题么？")
+	},
+	{
+		ablity_delta = 0,
+		ablity_flag = 2,
+		score_flag = 1,
+		result_flag = 1,
+		score_delta = 1,
+		result_desc = TEXT("彪悍的人生不需要解释！#37")
+	},
+	{
+		ablity_delta = 0,
+		ablity_flag = 2,
+		score_flag = 0,
+		result_flag = 0,
+		score_delta = 1,
+		result_desc = TEXT("再认真些，离胜利只差一步了！")
+	},
+	{
+		ablity_delta = 0,
+		ablity_flag = 2,
+		score_flag = 0,
+		result_flag = 1,
+		score_delta = 1,
+		result_desc = TEXT("剑指英雄会，谁与争锋？赢的漂亮！")
+	},
+	{
+		ablity_delta = 0,
+		ablity_flag = 2,
+		score_flag = 1,
+		result_flag = 0,
+		score_delta = 1,
+		result_desc = TEXT("胜利总会到来，不要气馁。")
+	}
+}
+
+return 

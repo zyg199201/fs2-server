@@ -1,0 +1,29 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	hd_europeancupM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("姜太公预见未来异疆各国将举行盛大的蹴鞠大赛，特令组织与各路神仙道友共享绿茵盛事。活动期间每天16：00—22：00期间，可以领取属性加成和参与冠军竞猜大抽奖哦#36"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("免费获得球迷称谓，以及属性加成~"),
+		任务类别 = TEXT("【节日活动】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[活动]激爽欧洲杯"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

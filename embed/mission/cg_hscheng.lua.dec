@@ -1,0 +1,30 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_hscheng1 = TEXT("我就是你们要找的人，在此等候靖公主多时了！")
+})
+table.merge(const_task_table, {
+	cg_hschengM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("经过施法，靖公主被换上了小唯的皮肤，重新恢复了美貌，请将重生的靖公主护送去崇城吧！天狼国的迎亲仪仗在等她！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("大量经验奖励"),
+		任务类别 = TEXT("【日常任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[护送]重生后的靖公主"),
+		任务区域 = {}
+	}
+})
+
+return 

@@ -1,0 +1,184 @@
+data.summon_gang_info = {
+	{
+		level_14 = 447,
+		jingjie = 1,
+		level_13 = 179,
+		level_12 = 45,
+		level_11 = 18,
+		type = TEXT("攻"),
+		prop_name = TEXT("攻击")
+	},
+	{
+		level_14 = 1129,
+		jingjie = 2,
+		level_13 = 452,
+		level_12 = 226,
+		level_11 = 90,
+		type = TEXT("攻"),
+		prop_name = TEXT("攻击")
+	},
+	{
+		level_14 = 2317,
+		jingjie = 3,
+		level_13 = 927,
+		level_12 = 232,
+		level_11 = 93,
+		type = TEXT("攻"),
+		prop_name = TEXT("攻击")
+	},
+	{
+		level_14 = 4317,
+		jingjie = 4,
+		level_13 = 1727,
+		level_12 = 432,
+		level_11 = 173,
+		type = TEXT("攻"),
+		prop_name = TEXT("攻击")
+	},
+	{
+		level_14 = 8099,
+		jingjie = 5,
+		level_13 = 3239,
+		level_12 = 810,
+		level_11 = 324,
+		type = TEXT("攻"),
+		prop_name = TEXT("攻击")
+	},
+	{
+		level_14 = 1180,
+		jingjie = 1,
+		level_13 = 629,
+		level_12 = 236,
+		level_11 = 79,
+		type = TEXT("血"),
+		prop_name = TEXT("气血")
+	},
+	{
+		level_14 = 3306,
+		jingjie = 2,
+		level_13 = 1763,
+		level_12 = 661,
+		level_11 = 220,
+		type = TEXT("血"),
+		prop_name = TEXT("气血")
+	},
+	{
+		level_14 = 7389,
+		jingjie = 3,
+		level_13 = 3941,
+		level_12 = 1478,
+		level_11 = 493,
+		type = TEXT("血"),
+		prop_name = TEXT("气血")
+	},
+	{
+		level_14 = 13268,
+		jingjie = 4,
+		level_13 = 7076,
+		level_12 = 2654,
+		level_11 = 885,
+		type = TEXT("血"),
+		prop_name = TEXT("气血")
+	},
+	{
+		level_14 = 25593,
+		jingjie = 5,
+		level_13 = 13649,
+		level_12 = 5119,
+		level_11 = 1706,
+		type = TEXT("血"),
+		prop_name = TEXT("气血")
+	},
+	{
+		level_14 = 447,
+		jingjie = 1,
+		level_13 = 179,
+		level_12 = 45,
+		level_11 = 18,
+		type = TEXT("法"),
+		prop_name = TEXT("强法")
+	},
+	{
+		level_14 = 1129,
+		jingjie = 2,
+		level_13 = 452,
+		level_12 = 226,
+		level_11 = 90,
+		type = TEXT("法"),
+		prop_name = TEXT("强法")
+	},
+	{
+		level_14 = 2317,
+		jingjie = 3,
+		level_13 = 927,
+		level_12 = 232,
+		level_11 = 93,
+		type = TEXT("法"),
+		prop_name = TEXT("强法")
+	},
+	{
+		level_14 = 4317,
+		jingjie = 4,
+		level_13 = 1727,
+		level_12 = 432,
+		level_11 = 173,
+		type = TEXT("法"),
+		prop_name = TEXT("强法")
+	},
+	{
+		level_14 = 8099,
+		jingjie = 5,
+		level_13 = 3239,
+		level_12 = 810,
+		level_11 = 324,
+		type = TEXT("法"),
+		prop_name = TEXT("强法")
+	},
+	{
+		level_14 = 50,
+		jingjie = 1,
+		level_13 = 27,
+		level_12 = 10,
+		level_11 = 3,
+		type = TEXT("敏"),
+		prop_name = TEXT("速度")
+	},
+	{
+		level_14 = 96,
+		jingjie = 2,
+		level_13 = 51,
+		level_12 = 19,
+		level_11 = 6,
+		type = TEXT("敏"),
+		prop_name = TEXT("速度")
+	},
+	{
+		level_14 = 176,
+		jingjie = 3,
+		level_13 = 94,
+		level_12 = 35,
+		level_11 = 12,
+		type = TEXT("敏"),
+		prop_name = TEXT("速度")
+	},
+	{
+		level_14 = 351,
+		jingjie = 4,
+		level_13 = 187,
+		level_12 = 70,
+		level_11 = 23,
+		type = TEXT("敏"),
+		prop_name = TEXT("速度")
+	},
+	{
+		level_14 = 525,
+		jingjie = 5,
+		level_13 = 280,
+		level_12 = 105,
+		level_11 = 35,
+		type = TEXT("敏"),
+		prop_name = TEXT("速度")
+	}
+}
+
+return 

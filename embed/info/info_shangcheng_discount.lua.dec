@@ -1,0 +1,22 @@
+data.shangcheng_discount = {
+	ZH00436 = {
+		Index = 1,
+		Price = 680,
+		PromotionsType = "不限",
+		Name = TEXT("精良灵兽蛋")
+	},
+	ZH00512 = {
+		Index = 2,
+		Price = 5,
+		PromotionsType = "每小时数量限购",
+		Name = TEXT("超值生活包")
+	},
+	ZH00513 = {
+		Index = 3,
+		Price = 20,
+		PromotionsType = "每小时数量限购",
+		Name = TEXT("超值小康包")
+	}
+}
+
+return 

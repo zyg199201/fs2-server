@@ -1,0 +1,35 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_happy1 = TEXT("恭喜你开启天天向上第五章#71！今日将首次开启任务#cffD35A0A[自己动手，丰衣足食]#n#104。"),
+	hd_up_happy2 = TEXT("恭喜你完成天天向上第五章#26这根#G凤凰之羽#n就奖励给你了！第六章#cffD35A0A[武装到牙齿]#n将于明天开启#90。（完成全部七章将获得终极大奖#P金羽毛#n）")
+})
+table.merge(const_task_table, {
+	hd_up_happyM001 = {
+		任务灵兽经验奖励 = 5000,
+		任务经验奖励 = 5000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("达成目标#cffD35A0A[自己动手，丰衣足食]#n#cffD35A0A[快乐升级，天天向上]#n#cffD35A0A[我有好帮手]#n#cffD35A0A[来自师门的召唤]#n#cffD35A0A[磨砺]#n。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[天天向上]第五章#cffD35A0A开心农场#n"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"ttxs005"
+		}
+	}
+})
+
+return 

@@ -1,0 +1,84 @@
+qingming_question_info4 = {
+	{
+		right_answer = 1,
+		Question = TEXT("清明节前一个节气是"),
+		answer1 = TEXT("春分"),
+		answer2 = TEXT("春节"),
+		answer3 = TEXT("元宵"),
+		answer4 = TEXT("端午")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("清明节是在每年的"),
+		answer1 = TEXT("第一季度"),
+		answer2 = TEXT("第二季度"),
+		answer3 = TEXT("第三季度"),
+		answer4 = TEXT("第四季度")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("道教创始于哪个时代？"),
+		answer1 = TEXT("西周"),
+		answer2 = TEXT("隋"),
+		answer3 = TEXT("东汉"),
+		answer4 = TEXT("唐")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("以下不是古代祭祀常用牲畜的是？"),
+		answer1 = TEXT("牛"),
+		answer2 = TEXT("羊"),
+		answer3 = TEXT("兔"),
+		answer4 = TEXT("猪")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("以下不是古代“祭祀”准备活动的是？"),
+		answer1 = TEXT("沐浴"),
+		answer2 = TEXT("斋戒"),
+		answer3 = TEXT("赏灯"),
+		answer4 = TEXT("准备祭品")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("佛教所称“圆寂”是指？"),
+		answer1 = TEXT("斋戒沐浴"),
+		answer2 = TEXT("面壁思过"),
+		answer3 = TEXT("佛门中人去世"),
+		answer4 = TEXT("诵经祈福")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("古代所称“先考”是一种尊敬的称法，指的是？"),
+		answer1 = TEXT("已逝世的母亲"),
+		answer2 = TEXT("已逝世恩师"),
+		answer3 = TEXT("已逝世的父亲"),
+		answer4 = TEXT("已逝世的爷爷")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("甲与乙是连襟，则甲的女儿称乙的岳丈为？"),
+		answer1 = TEXT("外公"),
+		answer2 = TEXT("舅老爷"),
+		answer3 = TEXT("太叔公"),
+		answer4 = TEXT("爷爷")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("宣纸得名于它的："),
+		answer1 = TEXT("用途"),
+		answer2 = TEXT("产地"),
+		answer3 = TEXT("材质"),
+		answer4 = TEXT("使用人群")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("下面哪个是农历五月的别称？"),
+		answer1 = TEXT("桃月"),
+		answer2 = TEXT("荷月"),
+		answer3 = TEXT("杏月"),
+		answer4 = TEXT("榴月")
+	}
+}
+
+return 

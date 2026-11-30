@@ -1,0 +1,32 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_jzrw1 = TEXT("有个小偷偷走了我们农场不少物资现在正潜逃在外，我看你熟习道术武艺，就拜托你前往将其缉拿归案吧"),
+	cg_jzrw2 = TEXT("逃到这里还被你追到，我和你拼了#16"),
+	cg_jzrw3 = TEXT("你可将盗贼缉拿归案？"),
+	cg_jzrw4 = TEXT("做得很好，这是给你的奖励。")
+})
+table.merge(const_task_table, {
+	cg_jzrwM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("有个小贼偷走了我们家族不少物资，现在潜逃在外，拜托你前往将其缉拿归案。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("追缉盗贼"),
+		任务区域 = {}
+	}
+})
+
+return 

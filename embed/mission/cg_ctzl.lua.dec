@@ -1,0 +1,29 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_ctzl1 = TEXT("又有不知死活的家伙送上门来了！")
+})
+table.merge(const_task_table, {
+	cg_ctzlM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("成汤之乱"),
+		任务歌词 = {},
+		任务类别 = TEXT("[突发事件]成汤之乱"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[突发]成汤之乱"),
+		任务区域 = {}
+	}
+})
+
+return 

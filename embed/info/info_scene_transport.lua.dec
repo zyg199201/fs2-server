@@ -1,0 +1,452 @@
+scene_transport_info = {
+	{
+		cash = 0,
+		start = "1001,142,21",
+		freegrade = 40,
+		type = "npc",
+		grade = 5,
+		dest = "1005,35,134"
+	},
+	{
+		cash = 0,
+		start = "1002,49,347",
+		freegrade = 40,
+		type = "npc",
+		grade = 8,
+		dest = "1004,53,70"
+	},
+	{
+		cash = 0,
+		start = "1002,549,195",
+		freegrade = 40,
+		type = "npc",
+		grade = 6,
+		dest = "1005,90,89"
+	},
+	{
+		cash = 0,
+		start = "1002,549,195",
+		freegrade = 40,
+		type = "npc",
+		grade = 20,
+		dest = "1008,32,45"
+	},
+	{
+		cash = 0,
+		start = "1004,59,71",
+		freegrade = 40,
+		type = "npc",
+		grade = 8,
+		dest = "1002,53,350"
+	},
+	{
+		cash = 0,
+		start = "1004,59,71",
+		freegrade = 40,
+		type = "npc",
+		grade = 8,
+		dest = "1002,549,195"
+	},
+	{
+		cash = 0,
+		start = "1005,91,96",
+		freegrade = 40,
+		type = "npc",
+		grade = 6,
+		dest = "1002,544,201"
+	},
+	{
+		cash = 4,
+		start = "1006,221,135",
+		freegrade = 40,
+		type = "npc",
+		grade = 15,
+		dest = "1005,96,97"
+	},
+	{
+		cash = 0,
+		start = "1008,42,43",
+		freegrade = 40,
+		type = "npc",
+		grade = 20,
+		dest = "1002,544,201"
+	},
+	{
+		cash = 0,
+		start = "1005,11,148",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1001,144,13"
+	},
+	{
+		cash = 0,
+		start = "1005,174,133",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1003,32,12"
+	},
+	{
+		cash = 0,
+		start = "1003,12,5",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1005,165,116"
+	},
+	{
+		cash = 0,
+		start = "1006,31,238",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1007,252,14"
+	},
+	{
+		cash = 0,
+		start = "1009,31,200",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,17,36"
+	},
+	{
+		cash = 0,
+		start = "1007,8,161",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,669,25"
+	},
+	{
+		cash = 0,
+		start = "1007,237,4",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1006,39,232"
+	},
+	{
+		cash = 0,
+		start = "1002,8,31",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1009,43,185"
+	},
+	{
+		cash = 0,
+		start = "1002,682,16",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1007,25,145"
+	},
+	{
+		cash = 0,
+		start = "1002,420,231",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5001,36,22"
+	},
+	{
+		cash = 0,
+		start = "1002,538,300",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5003,27,19"
+	},
+	{
+		cash = 0,
+		start = "1002,434,353",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5004,27,19"
+	},
+	{
+		cash = 0,
+		start = "5001,31,20",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,414,230"
+	},
+	{
+		cash = 0,
+		start = "5003,23,16",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,534,296"
+	},
+	{
+		cash = 0,
+		start = "5004,23,16",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,430,349"
+	},
+	{
+		cash = 0,
+		start = "1003,5,4",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1005,165,116"
+	},
+	{
+		cash = 0,
+		start = "1006,24,240",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1007,252,14"
+	},
+	{
+		cash = 0,
+		start = "1009,11,213",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,17,36"
+	},
+	{
+		cash = 0,
+		start = "1009,21,207",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,17,36"
+	},
+	{
+		cash = 0,
+		start = "1007,238,4",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1006,39,232"
+	},
+	{
+		cash = 0,
+		start = "1007,258,4",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1006,39,232"
+	},
+	{
+		cash = 0,
+		start = "1007,270,4",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1006,39,232"
+	},
+	{
+		cash = 0,
+		start = "1002,8,19",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1009,43,185"
+	},
+	{
+		cash = 0,
+		start = "1002,692,7",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1007,25,145"
+	},
+	{
+		cash = 0,
+		start = "1002,679,4",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1007,25,145"
+	},
+	{
+		cash = 0,
+		start = "1002,699,21",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1007,25,145"
+	},
+	{
+		cash = 0,
+		start = "1002,614,227",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5018,41,10"
+	},
+	{
+		cash = 0,
+		start = "1002,506,194",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5019,54,15"
+	},
+	{
+		cash = 0,
+		start = "1002,474,161",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5020,38,10"
+	},
+	{
+		cash = 0,
+		start = "5018,47,6",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,620,219"
+	},
+	{
+		cash = 0,
+		start = "5019,59,11",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,512,188"
+	},
+	{
+		cash = 0,
+		start = "5020,43,6",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,475,155"
+	},
+	{
+		cash = 0,
+		start = "1011,32,7",
+		freegrade = 40,
+		type = "npc",
+		grade = 25,
+		dest = "1002,320,397"
+	},
+	{
+		cash = 0,
+		start = "1002,320,397",
+		freegrade = 40,
+		type = "npc",
+		grade = 25,
+		dest = "1011,32,7"
+	},
+	{
+		cash = 4,
+		start = "1002,550,194",
+		freegrade = 40,
+		type = "npc",
+		grade = 8,
+		dest = "1002,320,397"
+	},
+	{
+		cash = 0,
+		start = "5026,40,7",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1011,83,51"
+	},
+	{
+		cash = 0,
+		start = "1011,76,55",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5026,34,10"
+	},
+	{
+		cash = 0,
+		start = "5022,82,10",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5013,61,107"
+	},
+	{
+		cash = 0,
+		start = "5023,43,20",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5013,97,123"
+	},
+	{
+		cash = 0,
+		start = "5024,40,18",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5013,101,96"
+	},
+	{
+		cash = 0,
+		start = "5013,57,109",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5022,76,14"
+	},
+	{
+		cash = 0,
+		start = "5013,97,126",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5023,48,22"
+	},
+	{
+		cash = 0,
+		start = "5013,101,100",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "5024,45,22"
+	},
+	{
+		cash = 0,
+		start = "5013,215,10",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,196,34"
+	},
+	{
+		cash = 0,
+		start = "5025,149,7",
+		freegrade = 0,
+		type = "场景",
+		grade = 0,
+		dest = "1002,637,245"
+	},
+	{
+		cash = 0,
+		start = "1013,86,47",
+		freegrade = 0,
+		type = "npc",
+		grade = 0,
+		dest = "1001,34,245"
+	},
+	{
+		cash = 0,
+		start = "1001,10,247",
+		freegrade = 0,
+		type = "npc",
+		grade = 0,
+		dest = "1013,56,53"
+	}
+}
+
+return 

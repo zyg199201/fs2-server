@@ -1,0 +1,34 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_nextstation1 = TEXT("恭喜你完成[天天向上]今日目标#26这#P真元瓶#n可是好东西，你要收好哟！#r完成明天的目标以后，我还有更好的奖励送给你呢#36。（完成全部七章可获得终极大奖#P金羽毛#n）")
+})
+table.merge(const_task_table, {
+	hd_up_nextstationM001 = {
+		任务灵兽经验奖励 = 1000,
+		任务经验奖励 = 1000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("达成目标#cffD35A0A[走出安阳]#n#cffD35A0A[师傅领进门，修行靠个人]#n#cffD35A0A[寻找马天宇]#n#cffD35A0A[小马，我来了]#n#cffD35A0A[提升境界]#n。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[庆典]天天向上第一章"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"ttxs001"
+		}
+	}
+})
+
+return 

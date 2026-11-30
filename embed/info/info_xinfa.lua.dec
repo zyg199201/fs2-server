@@ -1,0 +1,144 @@
+xinfa_info = {
+	[10001] = {
+		skill_id = "1830101",
+		type = 1,
+		name = TEXT("乾坤"),
+		dyn_tips = TEXT("攻击"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10002] = {
+		skill_id = "1830201",
+		type = 1,
+		name = TEXT("烈火"),
+		dyn_tips = TEXT("强火"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10003] = {
+		skill_id = "1830301",
+		type = 1,
+		name = TEXT("地怒"),
+		dyn_tips = TEXT("强地"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10004] = {
+		skill_id = "1830401",
+		type = 1,
+		name = TEXT("风魂"),
+		dyn_tips = TEXT("强风"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10005] = {
+		skill_id = "1830501",
+		type = 1,
+		name = TEXT("水明"),
+		dyn_tips = TEXT("强水"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10006] = {
+		skill_id = "1830601",
+		type = 2,
+		name = TEXT("刚毅"),
+		dyn_tips = TEXT("防御"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10007] = {
+		skill_id = "1830701",
+		type = 2,
+		name = TEXT("赤焰"),
+		dyn_tips = TEXT("抗火"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10008] = {
+		skill_id = "1830801",
+		type = 2,
+		name = TEXT("地灵"),
+		dyn_tips = TEXT("抗地"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10009] = {
+		skill_id = "1830901",
+		type = 2,
+		name = TEXT("风雅"),
+		dyn_tips = TEXT("抗风"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10010] = {
+		skill_id = "1831001",
+		type = 2,
+		name = TEXT("水调"),
+		dyn_tips = TEXT("抗水"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10011] = {
+		skill_id = "1831101",
+		type = 1,
+		name = TEXT("紫薇"),
+		dyn_tips = TEXT("气血"),
+		dyn_tips_2 = TEXT("法力")
+	},
+	[10012] = {
+		skill_id = "1831201",
+		type = 1,
+		name = TEXT("凌波"),
+		dyn_tips = TEXT("速度"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10013] = {
+		skill_id = "1831301",
+		type = 3,
+		name = TEXT("器定"),
+		dyn_tips = TEXT("物理暴击等级"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10014] = {
+		skill_id = "1831401",
+		type = 3,
+		name = TEXT("寸芒"),
+		dyn_tips = TEXT("物理暴击程度"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10015] = {
+		skill_id = "1831501",
+		type = 3,
+		name = TEXT("破军"),
+		dyn_tips = TEXT("物理破防等级"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10016] = {
+		skill_id = "1831601",
+		type = 3,
+		name = TEXT("神佑"),
+		dyn_tips = TEXT("物理免疫等级"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10017] = {
+		skill_id = "1831701",
+		type = 3,
+		name = TEXT("飞霜"),
+		dyn_tips = TEXT("法术暴击等级"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10018] = {
+		skill_id = "1831801",
+		type = 3,
+		name = TEXT("乘风"),
+		dyn_tips = TEXT("法术暴击程度"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10019] = {
+		skill_id = "1831901",
+		type = 3,
+		name = TEXT("残月"),
+		dyn_tips = TEXT("法术穿透等级"),
+		dyn_tips_2 = TEXT("")
+	},
+	[10020] = {
+		skill_id = "1832001",
+		type = 3,
+		name = TEXT("两仪"),
+		dyn_tips = TEXT("法术抗性等级"),
+		dyn_tips_2 = TEXT("")
+	}
+}
+
+return 

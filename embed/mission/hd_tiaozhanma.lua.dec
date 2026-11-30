@@ -1,0 +1,34 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_tiaozhanma1 = TEXT("#R5分钟计时开始#n#12赶快去找#R马天宇影分身1号#n进行挑战吧#90"),
+	hd_tiaozhanma2 = TEXT("你准备好接受我的挑战了么，题目很简单哟#26#R回答正确倒计时将延长5秒#12"),
+	hd_tiaozhanma3 = TEXT("公测庆典活动“挑战马天宇”开始啦#1快去找#cffD35A0A#c(npc263)马天宇#c()#n开始挑战吧，奖励丰厚哟#23"),
+	hd_tiaozhanma4 = TEXT("恭喜#R答完全部20题#n#93今日挑战成功#90！这些经验就送给你了#69！"),
+	hd_tiaozhanma5 = TEXT("计时结束#12今日挑战完成#93这些经验就送给你了#23偷偷告诉你，#R答完全部20题奖励可不止这点经验#69#n！")
+})
+table.merge(const_task_table, {
+	hd_tiaozhanmaM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("公测庆典系列活动。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励（限时5分钟#23答对一题延长5秒#23）"),
+		任务类别 = TEXT("【公测庆典】挑战马天宇"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[挑战马天宇]智慧的对决"),
+		任务区域 = {}
+	}
+})
+
+return 

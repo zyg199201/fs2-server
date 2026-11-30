@@ -1,0 +1,34 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_yanhua1 = TEXT("“晓华姐姐”邀您共度欢乐时光，您可以前往#G西岐城#n（325，218）领取烟花奖励，燃放烟花会获得经验奖励哦！"),
+	hd_yanhua2 = TEXT("烟花的璀璨，更能呈现快乐。快去西岐城燃放烟花分享您的快乐吧，也会获得经验哦~#23")
+})
+table.merge(const_task_table, {
+	hd_yanhuaM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("晓华姐姐”邀您共度欢乐时光，您可以前往#G西岐城#n（325，218）领取烟花奖励，燃放烟花会获得经验奖励哦！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验值"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[活动]欢乐开服奖励"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"xfhd_yanhua"
+		}
+	}
+})
+
+return 

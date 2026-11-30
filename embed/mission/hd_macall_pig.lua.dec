@@ -1,0 +1,58 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_macall_pig1 = TEXT("归农最近被麻烦事缠上了#14他掌管西岐农场的建设，关系民生，你快去助他！"),
+	hd_macall_pig101 = TEXT("亲~你咋和我长得一样#35肯定是同类#110咱们一起去农场搞破坏吧~"),
+	hd_macall_pig102 = TEXT("你为啥打我#15我不是猪#15我是高贵的青葱#15你不能打我…"),
+	hd_macall_pig103 = TEXT("管你是啥，以后都不准来农场搞破坏！"),
+	hd_macall_pig104 = TEXT("是…是……"),
+	hd_macall_pig105 = TEXT("啊！破坏农场的聪明猪又来了#43还是在光天化日之下，来的这么明目张胆#64快~来~人~啊~"),
+	hd_macall_pig106 = TEXT("啊！英雄，看你这得意的笑#20一定是搞定那只猪了#36"),
+	hd_macall_pig2 = TEXT("这可是大事啊！"),
+	hd_macall_pig3 = TEXT("归农大人听说你被麻烦缠上了…有啥我能出力的么#11"),
+	hd_macall_pig4 = TEXT("最近有只可恶的猪经常来我们农场搞破坏#4偷吃不说，还经常把整块田弄得乱七八糟……"),
+	hd_macall_pig5 = TEXT("你咋不发个#R农场建设任务#n收了这猪啊#3"),
+	hd_macall_pig6 = TEXT("农场任务又是#R奖励经验#n，又是#R奖励生活职业熟练#n，大家肯定争着去啊#3"),
+	hd_macall_pig7 = TEXT("这只猪可聪明了#15一见不是他的同类，立马拔腿就跑…围剿几次都给他跑了…"),
+	hd_macall_pig8 = TEXT("难为你了，孩子#66！")
+})
+table.merge(const_task_table, {
+	hd_macall_pigM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("归农最近似乎被麻烦事缠上了，百晓生请你去帮助他。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_pigM002 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("去赶跑那只破坏西岐农场建设的小猪。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	}
+})
+
+return 

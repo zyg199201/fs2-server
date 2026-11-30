@@ -1,0 +1,84 @@
+qingming_question_info24 = {
+	{
+		right_answer = 3,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("登高"),
+		answer2 = TEXT("吃饺子"),
+		answer3 = TEXT("扫墓"),
+		answer4 = TEXT("喝菊花酒")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("中国有多少个民族过清明节"),
+		answer1 = TEXT("21"),
+		answer2 = TEXT("24"),
+		answer3 = TEXT("1"),
+		answer4 = TEXT("25")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("公元581年，哪个朝代建立？"),
+		answer1 = TEXT("隋朝"),
+		answer2 = TEXT("宋朝"),
+		answer3 = TEXT("元朝"),
+		answer4 = TEXT("明朝")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("中国古代最著名的两大商业帮派是？"),
+		answer1 = TEXT("徽商、晋商"),
+		answer2 = TEXT("沪商、京商"),
+		answer3 = TEXT("粤商、晋商"),
+		answer4 = TEXT("闽商、粤商")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("古印度曾将人分为四等，在我国哪个朝代也曾将人分为四个等级？"),
+		answer1 = TEXT("清朝"),
+		answer2 = TEXT("元朝"),
+		answer3 = TEXT("唐朝"),
+		answer4 = TEXT("明朝")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("自1995年起，我国哪家银行开始参与港币发行业务？"),
+		answer1 = TEXT("工商银行"),
+		answer2 = TEXT("中国银行"),
+		answer3 = TEXT("商业银行"),
+		answer4 = TEXT("农业银行")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("三国时期有一位立志学医的青年，他可以学到哪些医学著作呢？"),
+		answer1 = TEXT("《本草纲目》"),
+		answer2 = TEXT("《黄帝内经》"),
+		answer3 = TEXT("《伤寒杂病论》"),
+		answer4 = TEXT("《千金方》")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("中国第一部综合性大型年鉴是什么？"),
+		answer1 = TEXT("《中国历史年鉴》"),
+		answer2 = TEXT("《中国中医年鉴》"),
+		answer3 = TEXT("《中国百科年鉴》"),
+		answer4 = TEXT("《资治通鉴》")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("世界最长的人工运河是我国哪个时期始修的？"),
+		answer1 = TEXT("春秋"),
+		answer2 = TEXT("西汉"),
+		answer3 = TEXT("东汉"),
+		answer4 = TEXT("唐朝")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("世界上发行最早，时间最长的报纸是我国哪个时代的？"),
+		answer1 = TEXT("宋朝"),
+		answer2 = TEXT("汉朝"),
+		answer3 = TEXT("清朝"),
+		answer4 = TEXT("元朝")
+	}
+}
+
+return 

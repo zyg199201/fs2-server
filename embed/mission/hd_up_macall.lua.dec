@@ -1,0 +1,34 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_macall1 = TEXT("恭喜你达成今日目标#cffD35A0A[小马，我来了]#n#71。")
+})
+table.merge(const_task_table, {
+	hd_up_macallM001 = {
+		任务灵兽经验奖励 = 1000,
+		任务经验奖励 = 1000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("参加公测活动#cffD35A0A[马天宇的召唤]#n，每天完成3个简单的小任务就能获得丰厚的经验奖励！"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("小马，我来了！"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"ttxs0013"
+		}
+	}
+})
+
+return 

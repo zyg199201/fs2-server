@@ -1,0 +1,84 @@
+qingming_question_info22 = {
+	{
+		right_answer = 4,
+		Question = TEXT("清明节前后在农业方面适合"),
+		answer1 = TEXT("收割"),
+		answer2 = TEXT("烧荒"),
+		answer3 = TEXT("晒谷"),
+		answer4 = TEXT("耕种")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("荡秋千"),
+		answer2 = TEXT("踢蹴鞠"),
+		answer3 = TEXT("打马球"),
+		answer4 = TEXT("俯卧撑")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("徐志摩、胡适等作家是属于哪一个文学流派的？"),
+		answer1 = TEXT("新月派 "),
+		answer2 = TEXT("江湖派 "),
+		answer3 = TEXT("桐城派 "),
+		answer4 = TEXT("浮云派")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("著名琴曲歌辞《胡笳十八拍》是谁的作品？"),
+		answer1 = TEXT("蔡琰"),
+		answer2 = TEXT("左芬 "),
+		answer3 = TEXT("李清照 "),
+		answer4 = TEXT("马致远")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("下列哪位武术家是迷踪拳的创始人？"),
+		answer1 = TEXT("张长兴"),
+		answer2 = TEXT("霍元甲"),
+		answer3 = TEXT("董海川"),
+		answer4 = TEXT("叶问")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("禹的儿子启继承王位，建立了第一个王朝是什么朝？"),
+		answer1 = TEXT("汉朝"),
+		answer2 = TEXT("夏朝"),
+		answer3 = TEXT("秦朝"),
+		answer4 = TEXT("周朝")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("相传在4000多年前的夏朝，就开始有了历法，所以人们都把中国古老的传统历法叫做什么？"),
+		answer1 = TEXT("秦历"),
+		answer2 = TEXT("夏历"),
+		answer3 = TEXT("农历"),
+		answer4 = TEXT("华历")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("春秋中后期，哪两国交恶？"),
+		answer1 = TEXT("秦越"),
+		answer2 = TEXT("秦汉"),
+		answer3 = TEXT("吴越"),
+		answer4 = TEXT("汉吴")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("约2500年前，中国出了一位伟大的思想家，请问他是谁？"),
+		answer1 = TEXT("道子"),
+		answer2 = TEXT("孔子"),
+		answer3 = TEXT("老子"),
+		answer4 = TEXT("墨子")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("谁是道家学派的创始人？"),
+		answer1 = TEXT("孔子"),
+		answer2 = TEXT("孙子"),
+		answer3 = TEXT("老子"),
+		answer4 = TEXT("墨子")
+	}
+}
+
+return 

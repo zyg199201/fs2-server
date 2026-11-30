@@ -1,0 +1,1054 @@
+other_gift_info = {
+	LH00001 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62428,
+		iMaxAmount = 1,
+		name = TEXT("首充礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获#P变身卡、任我行(自动带队)、逍遥游(自动战斗)、金羽毛(珍稀飞行器)、真元盅(飞行不耗真元)")
+	},
+	LH00002 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("50元礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得丰厚奖励。")
+	},
+	LH00003 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("200元礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得丰厚奖励。")
+	},
+	LH00004 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("500元礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得丰厚奖励。")
+	},
+	LH00005 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("1000元礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得丰厚奖励。")
+	},
+	LH00006 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("10级成长礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得10级成长大礼。")
+	},
+	LH00007 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("20级成长礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得20级成长大礼。")
+	},
+	LH00008 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("30级成长礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得30级成长大礼。")
+	},
+	LH00009 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("40级成长礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得40级成长大礼。")
+	},
+	LH00010 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("团购特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 团购特权码激活获得，每个ID限购1次，内含：蓝色妖姬3个、香水百合3个、千里传音符3个、逍遥游3个、任我行3个、绑定元宝10个。")
+	},
+	LH00011 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("飞仙传产品包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00012 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("智冠《电玩双周刊》礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00013 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("游戏库行销礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00014 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("除虫大作战1等奖"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00015 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("除虫大作战2等奖"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00016 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("除虫大作战3等奖"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00017 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("参与ccb，ob回锅送礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00018 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("参与cb，ob回锅送礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00019 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("参与ccb让你练免惊礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00020 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("参与cb让你练免惊礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00021 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("充值送虚宝礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00022 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("充值送虚宝礼盒"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00023 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("飞仙传虚拟物品礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00024 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("伯邑考变身礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00025 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("精良灵兽蛋礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00026 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("活力十足礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00027 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 99,
+		name = TEXT("欧洲杯大礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】欧洲杯活动#r#G超值性价比大礼包，开启后可获得：祈福香20个、结晶符文88个、炼妖石88个、相生石20个、高级心法秘录2本，额外获得10张球票。")
+	},
+	LH00028 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("炼妖石礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00029 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("相生石礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00030 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("金元宝礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00031 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("珍稀灵兽蛋礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00032 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 100,
+		name = TEXT("礼包·纵横绿茵"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 商城#r#G打开后可获得结晶符文#P1000个#n，额外获得赠品：球票#P10张#n。")
+	},
+	LH00033 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 100,
+		name = TEXT("礼包·帽子戏法"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 商城#r#G打开后可获得祈福香#P50根#n，额外获得赠品：球票#P10张#n。")
+	},
+	LH00034 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 100,
+		name = TEXT("礼包·上帝之手"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 商城#r#G打开后可获得炼妖石#P180个#n，额外获得赠品：球票#P5张#n。")
+	},
+	LH00035 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 46605,
+		iMaxAmount = 1,
+		name = TEXT("经验礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00036 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 46605,
+		iMaxAmount = 1,
+		name = TEXT("补血礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00037 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 46605,
+		iMaxAmount = 1,
+		name = TEXT("变身礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00038 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 46605,
+		iMaxAmount = 1,
+		name = TEXT("坐骑礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00039 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 46605,
+		iMaxAmount = 1,
+		name = TEXT("逍遥任我行礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00040 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 46605,
+		iMaxAmount = 1,
+		name = TEXT("豪华礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00041 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 46605,
+		iMaxAmount = 1,
+		name = TEXT("灵兽蛋礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00042 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 100,
+		name = TEXT("礼包·恋人花语"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 商城#r#G打开后可获得香水百合#P1#n枝，蓝色妖姬#P1#n枝，额外获得赠品：小哪吒时效变身卡#P1#n张。")
+	},
+	LH00043 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 10,
+		name = TEXT("礼包·天长地久"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 商城#r#G打开后可获得#P七夕情人草#n(七夕定制花束，收到花后对方可增加#R12000#n点人气。如送给好友，双方还可增加#R12000#n点亲密度），额外获得赠品：雪兔时效变身卡#P1#n张，墨麒麟时效变身卡#P1#n张，鲛美人时效变身卡#P1#n张。")
+	},
+	LH00044 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62478,
+		iMaxAmount = 100,
+		name = TEXT("宝石袋"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 商城#r#G打开后可获得随机颜色随机属性的#B三级宝石#n，获得的宝石不可交易。")
+	},
+	LH00045 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 46605,
+		iMaxAmount = 1,
+		name = TEXT("随机变身卡礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 商城#r#G打开后可随机获得变身卡一张。")
+	},
+	LH00046 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 10,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("官网专属特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#B10级、20级、30级可打开#r#G打开后可获得高级飞行旗20个、#G灵兽要诀#n2个、小哪吒变身卡1个")
+	},
+	LH00047 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 10,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("叶子猪专属特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#B10级、20级、30级可打开#r#G打开后可获得高级飞行旗20个、#G灵兽要诀#n2个、夜弦变身卡1个")
+	},
+	LH00048 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 10,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("新浪专属特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#B10级、20级、30级可打开#r#G打开后可获得高级飞行旗20个、#G灵兽要诀#n2个、雪兔变身卡1个")
+	},
+	LH00049 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 10,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("17173专属特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#B10级、20级、30级可打开#r#G打开后可获得高级飞行旗20个、#G灵兽要诀#n2个、画姬变身卡1个")
+	},
+	LH00050 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 20,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("20级特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#G打开后可获得合香散20个、跌打酒20个、#G凤凰之羽#n3个、#G灵兽要诀#n4个、#G炼妖石#n10个")
+	},
+	LH00051 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 30,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("30级特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#G打开后可获得#B强效要诀#n2个、#B兽诀秘录#n1个、#G相生石#n20个、还魂丹10个")
+	},
+	LH00052 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 20,
+		iCanTrade = 0,
+		icon = 46605,
+		iMaxAmount = 1,
+		name = TEXT("神兵大礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#G打开后可获得#P木甲神兵#n1个、#P龙腾四海#n1个、#P随机30级珍稀装备#n2件、20个#996")
+	},
+	LH00053 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("回访奖励礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 回访奖励#r#G打开后可获得#B蓝色妖姬#n3个、#B香水百合#n3个、#B逍遥游#n30个、#B清心丹#n5个、#B真元蛊#n3个、羽然变身卡#P3#n张")
+	},
+	LH00054 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 30,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("预约礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 30级后右键使用#r【物品出处】 预约奖励礼包#r#G打开后可获得#G相生石#n10个、#G灵兽要诀#n5个、随机变身卡#P2#n张")
+	},
+	LH00055 = {
+		iCanSale = 0,
+		grow = 0,
+		grade_limit = 10,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("老战友冲级礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得微真元蛊2个、高级飞行旗100个、长寿丹2个、回光返照10个。")
+	},
+	LH00056 = {
+		iCanSale = 0,
+		grow = 1,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62428,
+		iMaxAmount = 1,
+		name = TEXT("战友呼唤礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得相生石15个、灵兽要诀10个。")
+	},
+	LH00057 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("战友期待礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得兽诀秘录5个、强效要诀3个。")
+	},
+	LH00058 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("战友回归礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得凤凰之羽15个。")
+	},
+	LH00059 = {
+		iCanSale = 0,
+		grow = 4,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("战友重燃礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得火凤之羽10个。")
+	},
+	LH00060 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 10,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("网吧专属特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#B10级、20级、30级可打开#r#G打开后可获得高级飞行旗20个、#G灵兽要诀#n2个、小哪吒变身卡1个，30级可额外获得10元宝。")
+	},
+	LH00061 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 30,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("30级特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#G打开后可获得#B强效要诀#n2个、#B兽诀秘录#n1个、#G相生石#n20个、还魂丹10个、元宝10个")
+	},
+	LH00062 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 10,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("迅雷专属特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#B10级、20级、30级可打开#r#G打开后可获得高级飞行旗20个、#G灵兽要诀#n2个、小哪吒变身卡1个")
+	},
+	LH00063 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 1,
+		icon = 62478,
+		iMaxAmount = 100,
+		name = TEXT("宝石袋"),
+		desc = TEXT("【使用方式】 右键使用#r【物品出处】 商城#r#G打开后可获得随机颜色随机属性的#B三级宝石#n。")
+	},
+	LH00064 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("2000元礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得丰厚奖励。")
+	},
+	LH00065 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("50元礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得丰厚奖励。")
+	},
+	LH00066 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("200元礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得丰厚奖励。")
+	},
+	LH00067 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("500元礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得丰厚奖励。")
+	},
+	LH00068 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("1000元礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得丰厚奖励。")
+	},
+	LH00069 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("2000元礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 充值活动#r#G打开后可获得丰厚奖励。")
+	},
+	LH00070 = {
+		iCanSale = 0,
+		grow = 1,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("VIP2级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到2级获得#r#G打开后可获得元宝2个")
+	},
+	LH00071 = {
+		iCanSale = 0,
+		grow = 1,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("VIP3级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到3级获得#r#G打开后可获得元宝4个、循环三倍令牌1个")
+	},
+	LH00072 = {
+		iCanSale = 0,
+		grow = 1,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("VIP4级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到4级获得#r#G打开后可获得元宝8个、循环三倍令牌3个")
+	},
+	LH00073 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("VIP5级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到5级获得#r#G打开后可获得元宝15个、循环三倍令牌6个、红包1个")
+	},
+	LH00074 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("VIP6级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到6级获得#r#G打开后可获得元宝25个、循环三倍令牌10个、红包2个")
+	},
+	LH00075 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("VIP7级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到7级获得#r#G打开后可获得元宝50个、循环三倍令牌20个、红包4个")
+	},
+	LH00076 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("VIP8级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到8级获得#r#G打开后可获得元宝150个、循环三倍令牌60个、红包12个")
+	},
+	LH00077 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("VIP9级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到9级获得#r#G打开后可获得元宝250个、循环三倍令牌100个、红包20个")
+	},
+	LH00078 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("VIP10级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到10级获得#r#G打开后可获得元宝500个、循环三倍令牌200个、红包40个")
+	},
+	LH00079 = {
+		iCanSale = 0,
+		grow = 4,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("VIP11级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到11级获得#r#G打开后可获得元宝1500个、循环三倍令牌600个、红包120个")
+	},
+	LH00080 = {
+		iCanSale = 0,
+		grow = 4,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("VIP12级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到12级获得#r#G打开后可获得元宝2500个、循环三倍令牌1000个、红包200个")
+	},
+	LH00081 = {
+		iCanSale = 0,
+		grow = 4,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("VIP13级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到13级获得#r#G打开后可获得元宝5000个、循环三倍令牌2000个、红包400个")
+	},
+	LH00082 = {
+		iCanSale = 0,
+		grow = 4,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("VIP14级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到14级获得#r#G打开后可获得元宝15000个、循环三倍令牌6000个、红包1200个")
+	},
+	LH00083 = {
+		iCanSale = 0,
+		grow = 4,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("VIP15级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到15级获得#r#G打开后可获得元宝25000个、循环三倍令牌10000个、红包2000个")
+	},
+	LH00084 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 20,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("20级特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 活动#r#G打开后可获得合香散20个、跌打酒20个、#G凤凰之羽#n3个、#G灵兽要诀#n4个、#G炼妖石#n10个")
+	},
+	LH00090 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("火凤之羽礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得#B火凤之羽#n5个。#B火凤之羽#n可以将#B精良#n品质灵兽涅槃为#P珍稀#n灵兽。")
+	},
+	LH00091 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("年末回馈大礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r#G打开后可获得丰厚奖励。")
+	},
+	LH00092 = {
+		iCanSale = 0,
+		grow = 4,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("VIP1级专属奖励"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 VIP等级奖励#rVIP等级达到1级获得#r#G首次充值超值回馈：逍遥游2个、任我行3个、微真元蛊1个")
+	},
+	LH00093 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 10,
+		iCanTrade = 0,
+		icon = 62429,
+		iMaxAmount = 1,
+		name = TEXT("10等新手禮包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右鍵使用#r#G達到10等可打開獲得豐厚獎勵。")
+	},
+	LH00094 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 21,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("21等新手禮包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右鍵使用#r#G達到21等可打開獲得豐厚獎勵。")
+	},
+	LH00095 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 41,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("41等新手禮包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右鍵使用#r#G達到41等可打開獲得豐厚獎勵。")
+	},
+	LH00096 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 61,
+		iCanTrade = 0,
+		icon = 62432,
+		iMaxAmount = 1,
+		name = TEXT("61等新手禮包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右鍵使用#r#G達到61等可打開獲得豐厚獎勵。")
+	},
+	LH00097 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("春节冲级礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 春节商城特卖#r#G打开后可获得逍遥游20个、任我行10个、真元蛊1个#r#R额外赠送逍遥游19个#r#O每天限购1个")
+	},
+	LH00098 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("春节灵兽礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 春节商城特卖#r#G打开后可获得炼妖石50个、凤凰之羽10个、内丹召唤符5个#r#R额外赠送炼妖石16个#r#O每天限购1个")
+	},
+	LH00099 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("春节人物礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 春节商城特卖#r#G打开后可获得相生石50个、高级心法秘录7个#r#R额外赠送相生石16个#r#O每天限购1个")
+	},
+	LH00100 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("春节法宝礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 春节商城特卖#r#G打开后可获得杨枝玉露50个、先天灵葫30个、灵气石10个#r#R额外赠送杨枝玉露31个#r#O每天限购1个")
+	},
+	LH00101 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("春节炎凤礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 春节商城特卖#r#G打开后可获得#O炎凤之血#n10个#r#O每天限购1个")
+	},
+	LH00102 = {
+		iCanSale = 0,
+		grow = 3,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 1,
+		name = TEXT("春节火凤礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 春节商城特卖#r#G打开后可获得#B火凤之羽#n10个#r#O每天限购1个")
+	},
+	LH00103 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 21,
+		iCanTrade = 0,
+		icon = 62151,
+		iMaxAmount = 100,
+		name = TEXT("新春大拜年红包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 新春大拜年#r#G新春大拜年所派送的大红包，洋溢着满满的新春祝福呢！")
+	},
+	LH00104 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 10,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("合并飞行礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 合并活动#r#G合并好礼大方送，打开礼包可获得随机飞行器一个！")
+	},
+	LH00677 = {
+		iCanSale = 0,
+		grow = 0,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62280,
+		iMaxAmount = 100,
+		name = TEXT("功德密令"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 商城#r#G打开后可获得#R25#n本功德簿。")
+	},
+	LH00678 = {
+		iCanSale = 0,
+		grow = 0,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62431,
+		iMaxAmount = 1,
+		name = TEXT("黄金特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r使用后获得黄金特权奖励")
+	},
+	LH00679 = {
+		iCanSale = 0,
+		grow = 0,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("白金特权礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r使用后获得白金特权奖励")
+	},
+	LH00680 = {
+		iCanSale = 0,
+		grow = 0,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62332,
+		iMaxAmount = 100,
+		name = TEXT("家族宝箱"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 家族#r#G家族族长分发给族众的宝箱，打开后可获得丰厚奖励。#n")
+	},
+	LH00681 = {
+		iCanSale = 0,
+		grow = 2,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62143,
+		iMaxAmount = 10,
+		name = TEXT("国庆功德礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r【物品出处】 国庆商城特卖#r#G打开后可获得#R75#n本#B功德簿#n#r#O每天限购5个")
+	},
+	LH00682 = {
+		iCanSale = 0,
+		grow = 0,
+		grade_limit = 0,
+		iCanTrade = 0,
+		icon = 62430,
+		iMaxAmount = 1,
+		name = TEXT("钻石公会礼包"),
+		desc = TEXT("#R禁止交易#r#n【使用方式】 右键使用#r使用后尊享钻石特权奖励")
+	}
+}
+
+return 

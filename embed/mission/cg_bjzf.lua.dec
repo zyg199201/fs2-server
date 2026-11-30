@@ -1,0 +1,34 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_bjzf1 = TEXT("欲修我八景阵法，且去四方寻我八景门人请教吧。"),
+	cg_bjzf101 = TEXT("阵法的关键之处就是阵眼！"),
+	cg_bjzf2 = TEXT("我八景府门人遍布天下，你去找到一位请教阵法吧。"),
+	cg_bjzf3 = TEXT("找到我八景的门人了么？"),
+	cg_bjzf4 = TEXT("做的好，吾辈后继有人……")
+})
+table.merge(const_task_table, {
+	cg_bjzfM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("阵法之道，在乎万众一心。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("少量经验值、阵法熟练度"),
+		任务类别 = TEXT("【常规任务】阵法修炼"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[常规]阵法修炼"),
+		任务区域 = {}
+	}
+})
+
+return 

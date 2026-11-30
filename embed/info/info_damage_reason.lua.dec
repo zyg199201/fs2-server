@@ -1,0 +1,646 @@
+data.damage_reason = {
+	[TEXT("日月逆行")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("钻心蛊")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("自燃")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("自焚")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("诛邪")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("追杀")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("追击")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("重劫")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("中邪")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("镇魂")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("战击")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("泽被苍生")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("羽殇_跳斩")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("羽殇")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("幽击")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("引毒术")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("一线斩")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("一夫当关")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("扬威")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("烟雨还魂")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("血咒")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("天祭")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("天祭消耗")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("血羽")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("血影")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("血瀑")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("邪视")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("蝎子蛊")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("翔击")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("吸血蛊")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("西风烈_溅射")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("万虫蛊")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("通幽")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("天水")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("太上回阳")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("溯源")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("使用报恩")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("十字斩")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("施法消耗")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("尸爆")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("生兆")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("摄灵")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("殇阳祭_附加")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("山崩")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("入梦")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("如梦令")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("驱鬼")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("巧击")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("泣血")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("气势如虹")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("普通攻击")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("普渡")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("破阵")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("破障溅射")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("破障")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("破势")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("睥睨天下")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("怒血消耗")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("怒血暴发")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("怒发冲冠")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("逆境")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("南斗星官")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("冥咒")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("明鉴")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("迷惑")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("六棱飞霜_冰暴")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("灵诱")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("猎命")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("连击")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("雷击")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("狂血")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("狂滔溅射")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("狂滔")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("恐吓")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("巨灵")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("镜天")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("惊鸿")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("剑荡四方")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("见血封喉")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("汲命")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("火箭")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("毁劫")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("回魂丹")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("还阳")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("化魄")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("护主分摊伤血")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("护持对象加血")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("蝴蝶蛊")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("后羿射日")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("高级幽击")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("高级冥咒")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("高级毁劫")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("高级还阳")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("高级暗渡")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("风雨交加")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("风噬")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("风刺")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("奋翼")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("焚魄消耗")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("焚魄暴发_水")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("焚魄暴发_风")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("焚魄暴发_地")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("反噬")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("断喝")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("毒箭")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("电光石火")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("寸草不生")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("出生入死")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("嘲讽")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("残景")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("裁决")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("不共戴天")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("碧磷")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("报恩")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("百步穿杨")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("暗渡")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("妙手回春")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("水镜")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("清明_自身")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("如梦令_道标")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("无妄_强风")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("风生")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("隐身")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("解梦")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("破甲")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("破胆")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("剑指亡魂")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("奋翼_自身")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("悬命")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("重劫")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("水明决")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("泥偶术")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("雨泽咒")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("清源咒")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("露华引")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("圣巫")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("战神")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("战神_技能")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("同袍")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("护持")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("绝境")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("蚩尤之力")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("药品回血")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("药品回蓝")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("仰生")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("水牢")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("醉生")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("业火")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("索命")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("缚魂")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("下凡")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("瞩目")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("保佑")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("天威")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("除秽")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("显圣")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("傀儡")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("傀儡触发")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("遗言")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("护主")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("护盾")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("殷厚")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("灵性")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("攻坚")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("仇恨")] = {
+		prop = TEXT("物")
+	},
+	[TEXT("减速")] = {
+		prop = TEXT("无")
+	},
+	[TEXT("火海无涯")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("万里长焚")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("火种技能")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("火种")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("瞬息风雷技能")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("瞬息风雷")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("金刚指")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("怒雷指")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("神目")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("因循果报")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("金光神盾")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("天雷噬法")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("天雷噬法技能")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("显圣真身")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("九转玄功")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("残废")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("失魂")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("请君入梦")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("幸运")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("遗忘")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("冲盈")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("冲盈技能")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("清净")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("蓄锐")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("熄灭")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("道生一")] = {
+		prop = TEXT("水")
+	},
+	[TEXT("迟缓")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("兵强则灭")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("木强则折")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("玄之又玄")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("梦蝶")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("清谈")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("众妙之门")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("复归无物")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("玄通术")] = {
+		prop = TEXT("火")
+	},
+	[TEXT("玉枢")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("元清散")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("玄火针")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("相忘江湖")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("长生散")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("风寒")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("星落")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("风魂")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("风怒技能")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("风怒")] = {
+		prop = TEXT("风")
+	},
+	[TEXT("封印")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("伤寒")] = {
+		prop = TEXT("地")
+	},
+	[TEXT("声声慢")] = {
+		prop = TEXT("地")
+	}
+}
+
+return 

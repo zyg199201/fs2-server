@@ -1,0 +1,32 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_sm1 = TEXT("恭喜你达成目标#cffD35A0A[来自师门的召唤]#n。#71")
+})
+table.merge(const_task_table, {
+	hd_up_smM001 = {
+		任务灵兽经验奖励 = 1000,
+		任务经验奖励 = 1000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("每日前20次师门历练有3倍经验加成！今日目标：完成5次#cffD35A0A[师门历练]#n。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("来自师门的召唤"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

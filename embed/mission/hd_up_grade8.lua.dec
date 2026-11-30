@@ -1,0 +1,34 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_grade81 = TEXT("真不错，这么快就8级了#26！这些#R谷神丸#n就送给你啦！记得10级以后去找师门传功人，他会给你惊喜哟#90！#r（打开左上庆典面板查看更多天天向上活动奖励）")
+})
+table.merge(const_task_table, {
+	hd_up_grade8M001 = {
+		任务灵兽经验奖励 = 500,
+		任务经验奖励 = 500,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("跟随#cffD35A0A[主线任务]#n提升至8级，进入主城西岐后领奖。#104"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("走出安阳"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"ttxs0011"
+		}
+	}
+})
+
+return 

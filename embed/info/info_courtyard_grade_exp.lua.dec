@@ -1,0 +1,379 @@
+courtyard_grade_exp_info = {
+	{
+		ZBuildingUpLimit = 40,
+		GradeLmt = 15,
+		desc = TEXT("建设妖仆之屋，灵兽训练室，世界树之屋。")
+	},
+	{
+		ZBuildingUpLimit = 42,
+		GradeLmt = 15,
+		desc = TEXT("建设妖仆酒家；在世界树之屋内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 44,
+		GradeLmt = 20,
+		desc = TEXT("建设祈灵石之池；在妖仆酒家内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 46,
+		GradeLmt = 25,
+		desc = TEXT("无")
+	},
+	{
+		ZBuildingUpLimit = 48,
+		GradeLmt = 25,
+		desc = TEXT("在祈灵石之池内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 50,
+		GradeLmt = 30,
+		desc = TEXT("在妖仆酒家内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 52,
+		GradeLmt = 30,
+		desc = TEXT("建设法宝祭炼阵，法宝温养炉。")
+	},
+	{
+		ZBuildingUpLimit = 54,
+		GradeLmt = 30,
+		desc = TEXT("无")
+	},
+	{
+		ZBuildingUpLimit = 56,
+		GradeLmt = 35,
+		desc = TEXT("无")
+	},
+	{
+		ZBuildingUpLimit = 58,
+		GradeLmt = 35,
+		desc = TEXT("在世界树之屋内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 60,
+		GradeLmt = 35,
+		desc = TEXT("在祈灵石之池内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 62,
+		GradeLmt = 35,
+		desc = TEXT("无")
+	},
+	{
+		ZBuildingUpLimit = 64,
+		GradeLmt = 35,
+		desc = TEXT("建设宠物房。")
+	},
+	{
+		ZBuildingUpLimit = 66,
+		GradeLmt = 40,
+		desc = TEXT("建设建筑研究院。")
+	},
+	{
+		ZBuildingUpLimit = 68,
+		GradeLmt = 40,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 70,
+		GradeLmt = 40,
+		desc = TEXT("升级妖仆之屋")
+	},
+	{
+		ZBuildingUpLimit = 72,
+		GradeLmt = 40,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 74,
+		GradeLmt = 40,
+		desc = TEXT("升级世界树之屋")
+	},
+	{
+		ZBuildingUpLimit = 76,
+		GradeLmt = 45,
+		desc = TEXT("在建筑研究院，世界树之屋内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 78,
+		GradeLmt = 45,
+		desc = TEXT("升级法宝祭练阵")
+	},
+	{
+		ZBuildingUpLimit = 80,
+		GradeLmt = 45,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 82,
+		GradeLmt = 45,
+		desc = TEXT("升级妖仆酒家")
+	},
+	{
+		ZBuildingUpLimit = 84,
+		GradeLmt = 45,
+		desc = TEXT("在建筑研究院，妖仆酒家内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 86,
+		GradeLmt = 50,
+		desc = TEXT("升级祈灵石之池")
+	},
+	{
+		ZBuildingUpLimit = 88,
+		GradeLmt = 50,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 90,
+		GradeLmt = 50,
+		desc = TEXT("升级灵兽训练室")
+	},
+	{
+		ZBuildingUpLimit = 92,
+		GradeLmt = 50,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 94,
+		GradeLmt = 50,
+		desc = TEXT("升级法宝温养炉")
+	},
+	{
+		ZBuildingUpLimit = 96,
+		GradeLmt = 55,
+		desc = TEXT("在世界树之屋内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 98,
+		GradeLmt = 55,
+		desc = TEXT("在祈灵石之池内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 100,
+		GradeLmt = 55,
+		desc = TEXT("在妖仆酒家内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 102,
+		GradeLmt = 55,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 104,
+		GradeLmt = 55,
+		desc = TEXT("升级宠物房")
+	},
+	{
+		ZBuildingUpLimit = 106,
+		GradeLmt = 60,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 108,
+		GradeLmt = 60,
+		desc = TEXT("升级建筑研究院")
+	},
+	{
+		ZBuildingUpLimit = 110,
+		GradeLmt = 60,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 112,
+		GradeLmt = 60,
+		desc = TEXT("升级妖仆之屋")
+	},
+	{
+		ZBuildingUpLimit = 114,
+		GradeLmt = 65,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 116,
+		GradeLmt = 65,
+		desc = TEXT("升级世界树之屋")
+	},
+	{
+		ZBuildingUpLimit = 118,
+		GradeLmt = 65,
+		desc = TEXT("在建筑研究院，世界树之屋内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 120,
+		GradeLmt = 70,
+		desc = TEXT("升级法宝祭练阵")
+	},
+	{
+		ZBuildingUpLimit = 122,
+		GradeLmt = 70,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 124,
+		GradeLmt = 70,
+		desc = TEXT("升级妖仆酒家")
+	},
+	{
+		ZBuildingUpLimit = 126,
+		GradeLmt = 75,
+		desc = TEXT("在建筑研究院，妖仆酒家内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 128,
+		GradeLmt = 75,
+		desc = TEXT("升级祈灵石之池")
+	},
+	{
+		ZBuildingUpLimit = 130,
+		GradeLmt = 75,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 132,
+		GradeLmt = 80,
+		desc = TEXT("升级灵兽训练室")
+	},
+	{
+		ZBuildingUpLimit = 134,
+		GradeLmt = 80,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 136,
+		GradeLmt = 80,
+		desc = TEXT("升级法宝温养炉")
+	},
+	{
+		ZBuildingUpLimit = 138,
+		GradeLmt = 80,
+		desc = TEXT("在世界树之屋内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 140,
+		GradeLmt = 85,
+		desc = TEXT("在祈灵石之池内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 142,
+		GradeLmt = 85,
+		desc = TEXT("在妖仆酒家内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 144,
+		GradeLmt = 85,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 146,
+		GradeLmt = 90,
+		desc = TEXT("在建筑研究院内进行科技研究,升级宠物房")
+	},
+	{
+		ZBuildingUpLimit = 148,
+		GradeLmt = 90,
+		desc = TEXT("升级建筑研究院")
+	},
+	{
+		ZBuildingUpLimit = 150,
+		GradeLmt = 90,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 152,
+		GradeLmt = 90,
+		desc = TEXT("升级妖仆之屋")
+	},
+	{
+		ZBuildingUpLimit = 154,
+		GradeLmt = 95,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 156,
+		GradeLmt = 95,
+		desc = TEXT("升级世界树之屋")
+	},
+	{
+		ZBuildingUpLimit = 158,
+		GradeLmt = 95,
+		desc = TEXT("在建筑研究院，世界树之屋内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 160,
+		GradeLmt = 100,
+		desc = TEXT("升级法宝祭练阵")
+	},
+	{
+		ZBuildingUpLimit = 162,
+		GradeLmt = 100,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 164,
+		GradeLmt = 100,
+		desc = TEXT("升级妖仆酒家")
+	},
+	{
+		ZBuildingUpLimit = 166,
+		GradeLmt = 105,
+		desc = TEXT("在建筑研究院，妖仆酒家内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 168,
+		GradeLmt = 105,
+		desc = TEXT("升级祈灵石之池")
+	},
+	{
+		ZBuildingUpLimit = 170,
+		GradeLmt = 105,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 172,
+		GradeLmt = 110,
+		desc = TEXT("升级灵兽训练室")
+	},
+	{
+		ZBuildingUpLimit = 174,
+		GradeLmt = 110,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 176,
+		GradeLmt = 110,
+		desc = TEXT("升级法宝温养炉")
+	},
+	{
+		ZBuildingUpLimit = 178,
+		GradeLmt = 110,
+		desc = TEXT("在世界树之屋内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 180,
+		GradeLmt = 115,
+		desc = TEXT("在祈灵石之池内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 182,
+		GradeLmt = 115,
+		desc = TEXT("在妖仆酒家内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 184,
+		GradeLmt = 115,
+		desc = TEXT("在建筑研究院内进行科技研究。")
+	},
+	{
+		ZBuildingUpLimit = 186,
+		GradeLmt = 120,
+		desc = TEXT("升级宠物房")
+	},
+	{
+		ZBuildingUpLimit = 188,
+		GradeLmt = 120,
+		desc = TEXT("无")
+	}
+}
+
+return 

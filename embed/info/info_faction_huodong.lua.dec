@@ -1,0 +1,52 @@
+data.info_faction_houdong = {
+	{
+		name = TEXT("家族竞赛"),
+		desc = TEXT("全家族成员共同参与，攻占据点获得积分的PVP玩法"),
+		time = TEXT("#G活动时间：#n周五-周日晚 20:00-21:00"),
+		level = TEXT("1级家族开启")
+	},
+	{
+		name = TEXT("家族建设"),
+		desc = TEXT("完成建设任务可获得#R家族建设度、家族资金及个人贡献度#n"),
+		time = TEXT("#G活动时间：#n全天"),
+		level = TEXT("1级家族开启")
+	},
+	{
+		name = TEXT("家族跑商"),
+		desc = TEXT("完成跑商任务可获得#R家族资金、个人贡献度及大量经验#n"),
+		time = TEXT("#G活动时间：#n全天"),
+		level = TEXT("2级家族开启")
+	},
+	{
+		name = TEXT("家族戏法"),
+		desc = TEXT("每周每关前3次可获得#R经验奖励#n，每周排名前五的玩家可以获得#R物品奖励#n"),
+		time = TEXT("#G活动时间：#n全天"),
+		level = TEXT("3级家族开启")
+	},
+	{
+		name = TEXT("家族强盗"),
+		desc = TEXT("由族长决定开启的家族强盗玩法，打败强盗可以获得#R大量个人贡献度#n，#r需要消耗#R2200000#n家族资金开启活动"),
+		time = TEXT("#G活动时间：#n族长未设置"),
+		level = TEXT("3级家族开启")
+	},
+	{
+		name = TEXT("家族筵席"),
+		desc = TEXT("由族长决定开启的家族宴席玩法，享用筵席可以获得#R大量经验值#n，#r需要消耗#R3400000#n家族资金开启活动#n"),
+		time = TEXT("#G活动时间：#n族长未设置"),
+		level = TEXT("4级家族开启")
+	},
+	{
+		name = TEXT("家族BOSS"),
+		desc = TEXT("由族长决定开启的家族BOSS玩法，击杀BOSS可以获得#R大量经验值#n，#r需要消耗#R4100000#n家族资金开启活动#n"),
+		time = TEXT("#G活动时间：#n族长未设置"),
+		level = TEXT("5级家族开启")
+	},
+	{
+		name = TEXT("十二宫挑战"),
+		desc = TEXT("一周内成功挑战并收集齐灵虚境界全部十二种守护，家族#r全部成员可领取对应的#R游戏币奖励、经验奖励#n。"),
+		time = TEXT("#G活动时间：#n每天12:30、15:30、21:30刷新"),
+		level = TEXT("1级家族开启")
+	}
+}
+
+return 

@@ -1,0 +1,76 @@
+data.info_fs2_recharge_reward = {
+	{
+		pack_point = 500,
+		award_item_num1 = "10,1,2,5,10,10,5,1",
+		award_item_num2 = "10,2,5,5,1",
+		item_type_2 = "LH00001",
+		item_type = "LH00001",
+		award_item1 = "ZH00097,ZH00086,ZH00421,ZH00413,ZH00029,ZH00004,ZH00135,ZH00134",
+		award_item2 = "ZH00097,ZH00086,ZH00029,ZH00004,LH00044",
+		item_title = TEXT("50元礼包"),
+		item_desc = TEXT("#P#c(itemFX00014)珍稀飞行器金羽毛#c()#n、#O#c(itemZH00460)终身VIP资格#c()#n、#O#c(itemZH00494)羽然变身卡#c()#n、#B#c(itemZH00066)真元蛊#c()#n、#B#c(itemZH00421)任我行#c()#n×3、#B#c(itemZH00413)逍遥游#c()#n×3"),
+		item_desc_2 = TEXT("#P#c(itemFX00014)珍稀飞行器金羽毛#c()#n、#O#c(itemZH00460)终身VIP资格#c()#n、#O#c(itemZH00494)羽然变身卡#c()#n、#B#c(itemZH00066)真元蛊#c()#n、#B#c(itemZH00421)任我行#c()#n×3、#B#c(itemZH00413)逍遥游#c()#n×3")
+	},
+	{
+		pack_point = 1000,
+		award_item_num1 = "10,2,5,5,10,10,10,2",
+		award_item_num2 = "10,3,10,10,1",
+		item_type_2 = "LH00065",
+		item_type = "LH00002",
+		award_item1 = "ZH00097,ZH00086,ZH00421,ZH00413,ZH00029,ZH00004,ZH00135,ZH00134",
+		award_item2 = "ZH00097,ZH00086,ZH00029,ZH00004,TZ05005",
+		item_title = TEXT("100元礼包"),
+		item_desc = TEXT("#G#c(itemZH00097)灵兽要诀#c()#n×3、#B#c(itemZH00086)强效要诀#c()#n×1、#B#c(itemZH00421)任我行#c()#n×1、#B#c(itemZH00413)逍遥游#c()#n×1"),
+		item_desc_2 = TEXT("#G#c(itemZH00097)灵兽要诀#c()#n×5、#B#c(itemZH00086)强效要诀#c()#n×1")
+	},
+	{
+		pack_point = 2000,
+		award_item_num1 = "20,5,5,5,15,15,2,2",
+		award_item_num2 = "15,5,15,15,1",
+		item_type_2 = "LH00066",
+		item_type = "LH00003",
+		award_item1 = "ZH00097,ZH00086,ZH00421,ZH00413,ZH00029,ZH00004,ZH00134,ZH00499",
+		award_item2 = "ZH00097,ZH00086,ZH00029,ZH00004,TZ05001",
+		item_title = TEXT("200元礼包"),
+		item_desc = TEXT("#G#c(itemZH00097)灵兽要诀#c()#n×8、#B#c(itemZH00086)强效要诀#c()#n×4、#B#c(itemZH00421)任我行#c()#n×4、#B#c(itemZH00413)逍遥游#c()#n×4、#G#c(itemZH00063)凤凰之羽#c()#n×1"),
+		item_desc_2 = TEXT("#G#c(itemZH00097)灵兽要诀#c()#n×8、#B#c(itemZH00086)强效要诀#c()#n×2、#B#c(itemZH00064)火凤之羽#c()#n×2")
+	},
+	{
+		pack_point = 5000,
+		award_item_num1 = "20,5,10,10,30,30,2,1",
+		award_item_num2 = "5,20,20,10,3",
+		item_type_2 = "LH00067",
+		item_type = "LH00004",
+		award_item1 = "ZH00097,ZH00086,ZH00421,ZH00413,ZH00029,ZH00004,ZH00499,ZH00436",
+		award_item2 = "ZH00063,ZH00029,ZH00004,ZH00064,LH00044",
+		item_title = TEXT("500元礼包"),
+		item_desc = TEXT("#G#c(itemZH00097)灵兽要诀#c()#n×15、#B#c(itemZH00086)强效要诀#c()#n×10、#B#c(itemZH00421)任我行#c()#n×10、#B#c(itemZH00413)逍遥游#c()#n×10、#G#c(itemZH00063)凤凰之羽#c()#n×3"),
+		item_desc_2 = TEXT("#G#c(itemZH00097)灵兽要诀#c()#n×15、#B#c(itemZH00086)强效要诀#c()#n×5、#B#c(itemZH00064)火凤之羽#c()#n×5")
+	},
+	{
+		pack_point = 10000,
+		award_item_num1 = "10,20,20,40,40,5,10,2",
+		award_item_num2 = "10,5,10,5,1",
+		item_type_2 = "LH00068",
+		item_type = "LH00005",
+		award_item1 = "ZH00086,ZH00421,ZH00413,ZH00029,ZH00004,ZH00499,ZH00063,LH00044",
+		award_item2 = "ZH00063,ZH00580,ZH00064,LH00044,FX00006",
+		item_title = TEXT("1000元礼包"),
+		item_desc = TEXT("#G#c(itemZH00097)灵兽要诀#c()#n×30、#B#c(itemZH00086)强效要诀#c()#n×20、#B#c(itemZH00421)任我行#c()#n×20、#B#c(itemZH00413)逍遥游#c()#n×20、#G#c(itemZH00063)凤凰之羽#c()#n×6"),
+		item_desc_2 = TEXT("#G#c(itemZH00097)灵兽要诀#c()#n×30、#B#c(itemZH00086)强效要诀#c()#n×10、#B#c(itemZH00064)火凤之羽#c()#n×10")
+	},
+	{
+		pack_point = 20000,
+		award_item_num1 = "10,20,20,50,50,10,20,1",
+		award_item_num2 = "10,10,10,20,10",
+		item_type_2 = "LH00069",
+		item_type = "LH00064",
+		award_item1 = "ZH00086,ZH00421,ZH00413,ZH00029,ZH00004,ZH00499,ZH00063,FX00025",
+		award_item2 = "ZH00063,ZH00134,ZH00580,ZH00064,LH00044",
+		item_title = TEXT("2000元礼包"),
+		item_desc = TEXT("#G#c(itemZH00097)灵兽要诀#c()#n×60、#B#c(itemZH00086)强效要诀#c()#n×40、#B#c(itemZH00421)任我行#c()#n×40、#B#c(itemZH00413)逍遥游#c()#n×40、#G#c(itemZH00063)凤凰之羽#c()#n×14"),
+		item_desc_2 = TEXT("#G#c(itemZH00097)灵兽要诀#c()#n×60、#B#c(itemZH00086)强效要诀#c()#n×20、#B#c(itemZH00064)火凤之羽#c()#n×20")
+	}
+}
+
+return 

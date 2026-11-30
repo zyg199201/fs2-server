@@ -1,0 +1,40 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	jq_xfzy1 = TEXT("强化装备可以永久提升装备属性，同时强化消耗的金钱，可以在卖店时按80%返还哦。#97"),
+	jq_xfzy2 = TEXT("真的吗？#36"),
+	jq_xfzy3 = TEXT("是的，当你学会强化装备后，还可以找我领取一份奖励~"),
+	jq_xfzy4 = TEXT("哈哈！做得不错！这点奖励就送给你了！"),
+	jq_xfzy5 = TEXT("学会装备强化了？真棒！以后都可以通过准备强化来提升你的能力。"),
+	jq_xfzy6 = TEXT("我知道了~"),
+	jq_xfzy7 = TEXT("这颗#cD35A0A相生石#n就送给你了！相生石以后可用来强化紫装#93")
+})
+table.merge(const_task_table, {
+	jq_xfzyM001 = {
+		任务灵兽经验奖励 = 0,
+		任务经验奖励 = 1000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("飞仙的路上，只有懂得飞仙诀窍，才能更加得心应手！强化装备可以永久提升装备属性，同时强化消耗的金钱，会在卖店时按80%退还。"),
+		任务歌词 = {},
+		任务类别 = TEXT("新手指引"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[指引]装备强化"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"nb045"
+		}
+	}
+})
+
+return 

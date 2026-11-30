@@ -1,0 +1,108 @@
+daily_progress_info = {
+	hd_up_nextstationM001 = {
+		accept_desc = TEXT("【开启时机】#r#30进入《封神》#cffD35A0A第一天自动开启#n"),
+		tips_desc = TEXT("【任务提示】#r跟随主线任务，进入西岐城！开启你的神话修真之旅……")
+	},
+	hd_up_grade8M001 = {
+		accept_desc = TEXT("【开启时机】#r#30进入《封神》#cffD35A0A第一天自动开启#n"),
+		tips_desc = TEXT("【任务提示】#r跟随任务追踪完成#cffD35A0A[主线任务]#n就能迅速升到8级达成目标。")
+	},
+	hd_up_newsmM001 = {
+		accept_desc = TEXT("【开启时机】#r#30达成目标#cffD35A0A[走出安阳]#n后开启"),
+		tips_desc = TEXT("【任务提示】#r每日前20次#cffD35A0A[师门历练]#n享有获得3倍经验加成。")
+	},
+	hd_up_dreamM001 = {
+		accept_desc = TEXT("【开启时机】#r#30达成目标#cffD35A0A[师傅领进门，修行靠个人]#n后开启"),
+		tips_desc = TEXT("【任务提示】#r#cffD35A0A[梦境朝歌]#n是《封神》的首个机关杀劫！10级后组队可找#cffD35A0A#c(npc7)周公旦#c()#n进入。")
+	},
+	hd_up_searchingM001 = {
+		accept_desc = TEXT("【开启时机】#r#30达成目标#cffD35A0A[师傅领进门，修行靠个人]#n后开启"),
+		tips_desc = TEXT("【任务提示】#r公测期间玉虚大弟子#cffD35A0A#c(npc263)马天宇#c()#n为你准备了好玩的活动，记得每天找他领任务。")
+	},
+	hd_up_grade21M001 = {
+		accept_desc = TEXT("【开启时机】#r#30达成目标#cffD35A0A[小马，我来了]#n后开启"),
+		tips_desc = TEXT("【任务提示】#r《封神》中共有#cffD35A0A缘生、#cffD35A0A旋照#n、#cffD35A0A筑基#n、#cffD35A0A开光#n四个不同的人物境界。")
+	},
+	hd_up_beautyM001 = {
+		accept_desc = TEXT("【开启时机】#r#30完成第一章#cffD35A0A[下一站，西岐]#n后一天"),
+		tips_desc = TEXT("【任务提示】#r今日将首次开启任务#cffD35A0A[天天做好事，每日好心情]#n。")
+	},
+	hd_up_riM001 = {
+		accept_desc = TEXT("【开启时机】#r#30在第二章#cffD35A0A[美丽心情]#n中首次开启"),
+		tips_desc = TEXT("【任务提示】#r每日任务#cffD35A0A#c(npc194)[日行一善]#c()#n是现在所有常规活动中单次经验奖励最高的。")
+	},
+	hd_up_gradeM001 = {
+		accept_desc = TEXT("【开启时机】#r#30快乐升级，天天向上！#cffD35A0A每日开启#n"),
+		tips_desc = TEXT("【任务提示】#r#cffD35A0A提升人物等级#n能穿上更多强力新装备，体验更多新玩法！")
+	},
+	hd_up_bbgradeM001 = {
+		accept_desc = TEXT("【开启时机】#r#30快乐升级，天天向上！#cffD35A0A每日开启#n"),
+		tips_desc = TEXT("【任务提示】#r《封神》共有#cffD35A0A精怪#n、#cffD35A0A魔#n、#cffD35A0A魂#n、#cffD35A0A仙灵#n、#cffD35A0A异物#n共五系灵兽。")
+	},
+	hd_up_furtureM001 = {
+		accept_desc = TEXT("【开启时机】#r#30完成第二章#cffD35A0A[美丽心情]#n后一天"),
+		tips_desc = TEXT("【任务提示】#r缘生-#cffD35A0A[镇魂]#n、旋照-#cffD35A0A[图腾]#n、筑基-#cffD35A0A[斩妖]#n、开光-#cffD35A0A[魂印]#n是各境界最具效率的升级途径。")
+	},
+	hd_up_tutengM001 = {
+		accept_desc = TEXT("【开启时机】#r#30在第三章#cffD35A0A[我的未来不是梦]#n中首次开启"),
+		tips_desc = TEXT("【任务提示】#r#cffD35A0A[图腾]#n是旋照境界的常规组队升级任务！赶快找#cffD35A0A#c(npc142)祭祀#c()#n了解详情吧（当队长能独享20%经验加成）。")
+	},
+	hd_up_zhanyaoM001 = {
+		accept_desc = TEXT("【开启时机】#r#30在第三章#cffD35A0A[我的未来不是梦]#n中首次开启"),
+		tips_desc = TEXT("【任务提示】#r#cffD35A0A[斩妖]#n是筑基境界的常规组队升级任务！赶快找#cffD35A0A#c(npc162)云齐正#c()#n参与任务吧（通过自动寻队能获得10%额外经验加成）。")
+	},
+	hd_up_hunyinM001 = {
+		accept_desc = TEXT("【开启时机】#r#30在第三章#cffD35A0A[我的未来不是梦]#n中首次开启"),
+		tips_desc = TEXT("【任务提示】#r#cffD35A0A[魂印]#n是开光境界的常规组队升级任务！赶快找#cffD35A0A#c(npc21)界海天#cffD35A0A#c()#n完成任务吧（VIP系统对灵兽获取经验时的加成随VIP等级提升而增加）。")
+	},
+	hd_up_millionM001 = {
+		accept_desc = TEXT("【开启时机】#r#30完成第三章#cffD35A0A[我的未来不是梦]#n后一天"),
+		tips_desc = TEXT("【任务提示】#r在本章中首次开启的#cffD35A0A[四方寻宝]#n是现有物品奖励最为丰厚的任务之一。")
+	},
+	hd_up_happyM001 = {
+		accept_desc = TEXT("【开启时机】#r#30完成第四章#cffD35A0A[西岐城的百万富翁]#n后一天"),
+		tips_desc = TEXT("【任务提示】#r在本章中首次开启的#cffD35A0A[自己动手，丰衣足食]#n是最具性价比的任务，奖励生活职业熟练度！")
+	},
+	hd_up_toothM001 = {
+		accept_desc = TEXT("【开启时机】#r#30完成第五章#cffD35A0A[开心农场]#n后一天"),
+		tips_desc = TEXT("【任务提示】#r行走在江湖，装备不好可不行！多多参与今日开启的#cffD35A0A装备元胚#n任务就能轻松得装备。")
+	},
+	hd_up_bigM001 = {
+		accept_desc = TEXT("【开启时机】#r#30完成第六章#cffD35A0A[武装到牙齿]#n后一天"),
+		tips_desc = TEXT("【任务提示】#r#cffD35A0A[下杀劫]#n可是你在《封神》中的大事件，杀劫共有#G普通#n、#B困难#n、#P神话#n三个难度！")
+	},
+	hd_up_daydayupM001 = {
+		accept_desc = TEXT("【开启时机】#r#30完成第七章#cffD35A0A[大事件]#n后一天"),
+		tips_desc = TEXT("【任务提示】#r快乐封神，天天向上！恭喜你即将完成#cffD35A0A[天天向上]#n所有任务！赶快找#cffD35A0A#c(npc263)马天宇#c()#n领取#P金羽毛#n吧#69。")
+	},
+	hd_up_smM001 = {
+		accept_desc = TEXT("【开启时机】#r#30达成目标#cffD35A0A[走出安阳]#n后开启"),
+		tips_desc = TEXT("【任务提示】#r#cffD35A0A[师门历练]#n是每日必修的任务之一，前20次师门任务可获得3倍经验加成。")
+	},
+	hd_up_macallM001 = {
+		accept_desc = TEXT("【开启时机】#r#30在第一章#cffD35A0A[下一站，西岐]#n中首次开启"),
+		tips_desc = TEXT("【任务提示】#r优质偶像#cffD35A0A#c(npc263)马天宇#c()#n化身为玉虚大弟子现身西岐，每日3次的#cffD35A0A[马天宇的召唤]#n任务简单奖励丰厚。")
+	},
+	hd_up_shajieM001 = {
+		accept_desc = TEXT("【开启时机】#r#30在第七章#cffD35A0A[大事件]#n首次中开启"),
+		tips_desc = TEXT("【任务提示】#r完成杀劫后能获得高额的经验奖励及装备宝鉴，更有机会获得#P珍稀装备#n、#P火凤之羽#n等高价值奖励。")
+	},
+	hd_up_yuantaiM001 = {
+		accept_desc = TEXT("【开启时机】#r#30在第六章#cffD35A0A[武装到牙齿]#n中首次开启"),
+		tips_desc = TEXT("【任务提示】#r组队参加#cffD35A0A[装备元胚]#n任务，能快速收集到大量的装备。赶快找#cffD35A0A#c(npc193)申刻#c()#n了解详情吧。")
+	},
+	hd_up_wabaoM001 = {
+		accept_desc = TEXT("【开启时机】#r#30在第四章#cffD35A0A[西岐城的百万富翁]#n中首次开启"),
+		tips_desc = TEXT("【任务提示】#r#cffD35A0A[四方寻宝]#n俗称挖宝！赶快找#cffD35A0A#c(npc207)战无双#c()#n了解如何参与任务吧。")
+	},
+	hd_up_nongchangM001 = {
+		accept_desc = TEXT("【开启时机】#r#30在第三章#cffD35A0A[我的未来不是梦]#n中首次开启"),
+		tips_desc = TEXT("【任务提示】#r#cffD35A0A[农场建设任务]#n奖励生活职业熟练度，每周前100次还有额外经验奖励。赶快找#c(npc192)归农#c()参与任务吧。")
+	},
+	hd_up_up80M001 = {
+		accept_desc = TEXT("【开启时机】#r#30快乐升级，天天向上！#cffD35A0A每日开启#n"),
+		tips_desc = TEXT("【任务提示】#r#cffD35A0A快乐升级，天天向上#n！提升等级能穿上更多强力新装备，体验更多新玩法。")
+	}
+}
+
+return 

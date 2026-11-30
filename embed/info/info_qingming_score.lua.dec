@@ -1,0 +1,58 @@
+qingming_score_info = {
+	ZH00029 = {
+		score = 100,
+		id = 1,
+		cnt = 1,
+		name = TEXT("相生石")
+	},
+	ZH00004 = {
+		score = 100,
+		id = 2,
+		cnt = 1,
+		name = TEXT("炼妖石")
+	},
+	ZH00063 = {
+		score = 633,
+		id = 3,
+		cnt = 1,
+		name = TEXT("凤凰之羽")
+	},
+	ZH00135 = {
+		score = 33,
+		id = 4,
+		cnt = 1,
+		name = TEXT("杨枝玉露")
+	},
+	ZH00134 = {
+		score = 267,
+		id = 5,
+		cnt = 1,
+		name = TEXT("灵气石")
+	},
+	ZH00390 = {
+		score = 666,
+		id = 6,
+		cnt = 1,
+		name = TEXT("心法秘录")
+	},
+	ZH00386 = {
+		score = 200,
+		id = 7,
+		cnt = 1,
+		name = TEXT("微真元蛊")
+	},
+	ZH00315 = {
+		score = 1300,
+		id = 8,
+		cnt = 1,
+		name = TEXT("迷你真元蛊")
+	},
+	ZH00517 = {
+		score = 3300,
+		id = 9,
+		cnt = 1,
+		name = TEXT("真元蛊")
+	}
+}
+
+return 

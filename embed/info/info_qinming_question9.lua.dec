@@ -1,0 +1,84 @@
+qingming_question_info9 = {
+	{
+		right_answer = 2,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("占卜"),
+		answer2 = TEXT("踢蹴鞠"),
+		answer3 = TEXT("跳皮筋"),
+		answer4 = TEXT("打麻将")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("唱山歌"),
+		answer2 = TEXT("吹唢呐"),
+		answer3 = TEXT("放风筝"),
+		answer4 = TEXT("折纸船")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("《三十六计》是体现我国古代卓越军事思想的一部兵书，下列不属于《三十六计》的是？"),
+		answer1 = TEXT("浑水摸鱼"),
+		answer2 = TEXT("笑里藏刀"),
+		answer3 = TEXT("反客为主"),
+		answer4 = TEXT("反戈一击")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("“凭崖望八极，目尽长空间”是指哪座名山的景色？"),
+		answer1 = TEXT("五台山"),
+		answer2 = TEXT("黄山"),
+		answer3 = TEXT("庐山"),
+		answer4 = TEXT("泰山")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("有“糖缸”之称的是哪个国家？"),
+		answer1 = TEXT("巴西"),
+		answer2 = TEXT("美国"),
+		answer3 = TEXT("中国"),
+		answer4 = TEXT("古巴")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("法国干邑白兰地酒的“X.O”标志表示什么意思？"),
+		answer1 = TEXT("贮藏期"),
+		answer2 = TEXT("出产地"),
+		answer3 = TEXT("酒精度数"),
+		answer4 = TEXT("香型")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("“祸起萧墙”的“萧墙”是家中的哪一堵墙？"),
+		answer1 = TEXT("后院墙"),
+		answer2 = TEXT("东墙"),
+		answer3 = TEXT("门墙"),
+		answer4 = TEXT("西墙")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("据《不列颠百科全书》所载，迄今为止世界上最大的百科全书是？"),
+		answer1 = TEXT("《美国百科全书》"),
+		answer2 = TEXT("《不列颠百科全书》"),
+		answer3 = TEXT("《永乐大典》"),
+		answer4 = TEXT("《资治通鉴》")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("“九宫格”的创始人是？"),
+		answer1 = TEXT("智永"),
+		answer2 = TEXT("欧阳洵"),
+		answer3 = TEXT("虞世南"),
+		answer4 = TEXT("华罗庚")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("“六畜兴旺”中的“六畜”是指猪、牛、马、羊、狗、鸡六种,其中人工驯化最早的是？"),
+		answer1 = TEXT("牛"),
+		answer2 = TEXT("狗"),
+		answer3 = TEXT("羊"),
+		answer4 = TEXT("猪")
+	}
+}
+
+return 

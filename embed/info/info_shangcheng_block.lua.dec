@@ -1,0 +1,94 @@
+data.shangcheng_block = {
+	{
+		version = 10001,
+		PayType = 1,
+		Highlight = 0,
+		IsHide = 1,
+		DictTable = "shangcheng_recommend",
+		DynamicUpdate = 0,
+		Name = TEXT("热卖")
+	},
+	{
+		version = 10001,
+		PayType = 1,
+		Highlight = 0,
+		IsHide = 0,
+		DictTable = "shangcheng_grade",
+		DynamicUpdate = 0,
+		Name = TEXT("练级")
+	},
+	{
+		version = 10001,
+		PayType = 1,
+		Highlight = 0,
+		IsHide = 0,
+		DictTable = "shangcheng_equip",
+		DynamicUpdate = 0,
+		Name = TEXT("人物")
+	},
+	{
+		version = 10001,
+		PayType = 1,
+		Highlight = 0,
+		IsHide = 0,
+		DictTable = "shangcheng_summon",
+		DynamicUpdate = 0,
+		Name = TEXT("灵兽")
+	},
+	{
+		version = 10001,
+		PayType = 1,
+		Highlight = 0,
+		IsHide = 0,
+		DictTable = "shangcheng_assist",
+		DynamicUpdate = 0,
+		Name = TEXT("辅助")
+	},
+	{
+		version = 10001,
+		PayType = 2,
+		Highlight = 0,
+		IsHide = 0,
+		DictTable = "shangcheng_tradeYB",
+		DynamicUpdate = 0,
+		Name = TEXT("非绑元宝区")
+	},
+	{
+		version = 10001,
+		PayType = 1,
+		Highlight = 0,
+		IsHide = 1,
+		DictTable = "shangcheng_item_virtual",
+		DynamicUpdate = 0,
+		Name = TEXT("virtual")
+	},
+	{
+		version = 10001,
+		PayType = 1,
+		Highlight = 0,
+		IsHide = 1,
+		DictTable = "info_shangcheng_festival",
+		DynamicUpdate = 0,
+		Name = TEXT("元旦专区")
+	},
+	{
+		version = 10001,
+		PayType = 1,
+		Highlight = 0,
+		IsHide = 1,
+		DictTable = "shangcheng_discount",
+		DynamicUpdate = 0,
+		Name = TEXT("优惠专区")
+	},
+	{
+		version = 10001,
+		PayType = 2,
+		Highlight = 0,
+		IsHide = 1,
+		DictTable = "shangcheng_discount_trade",
+		DynamicUpdate = 0,
+		Name = TEXT("优惠专区-交易元宝")
+	}
+}
+
+return 

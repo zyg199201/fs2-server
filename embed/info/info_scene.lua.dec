@@ -1,0 +1,564 @@
+scene_info = {
+	[1001] = {
+		resid = 1001,
+		desc = "这是一个测试场景",
+		h = 274,
+		has_night = 0,
+		w = 262,
+		smap_h = 500,
+		samp_w = 505,
+		name = TEXT("安阳")
+	},
+	[1002] = {
+		resid = 1002,
+		desc = "",
+		h = 431,
+		has_night = 1,
+		w = 706,
+		smap_h = 427,
+		samp_w = 700,
+		name = TEXT("西岐")
+	},
+	[1003] = {
+		resid = 1003,
+		desc = "",
+		h = 187,
+		has_night = 1,
+		w = 304,
+		smap_h = 429,
+		samp_w = 700,
+		name = TEXT("陈塘关")
+	},
+	[1004] = {
+		resid = 1004,
+		desc = "",
+		h = 95,
+		has_night = 0,
+		w = 104,
+		smap_h = 500,
+		samp_w = 547,
+		name = TEXT("封神台")
+	},
+	[1005] = {
+		resid = 1005,
+		desc = "",
+		h = 150,
+		has_night = 1,
+		w = 200,
+		smap_h = 500,
+		samp_w = 665,
+		name = TEXT("轩辕坟")
+	},
+	[1006] = {
+		resid = 1006,
+		desc = "",
+		h = 262,
+		has_night = 1,
+		w = 449,
+		smap_h = 408,
+		samp_w = 700,
+		name = TEXT("金鸡岭")
+	},
+	[1007] = {
+		resid = 1007,
+		desc = "",
+		h = 187,
+		has_night = 1,
+		w = 444,
+		smap_h = 297,
+		samp_w = 700,
+		name = TEXT("首阳山")
+	},
+	[1008] = {
+		resid = 1008,
+		desc = "",
+		h = 305,
+		has_night = 1,
+		w = 186,
+		smap_h = 500,
+		samp_w = 307,
+		name = TEXT("昆仑山")
+	},
+	[1009] = {
+		resid = 1009,
+		desc = "",
+		h = 254,
+		has_night = 1,
+		w = 238,
+		smap_h = 500,
+		samp_w = 468,
+		name = TEXT("黄花山")
+	},
+	[1010] = {
+		resid = 1010,
+		desc = "",
+		h = 406,
+		has_night = 1,
+		w = 274,
+		smap_h = 500,
+		samp_w = 338,
+		name = TEXT("岐山")
+	},
+	[1011] = {
+		resid = 1011,
+		desc = "",
+		h = 371,
+		has_night = 1,
+		w = 250,
+		smap_h = 500,
+		samp_w = 338,
+		name = TEXT("崇州")
+	},
+	[2101] = {
+		resid = 2101,
+		desc = "",
+		h = 187,
+		has_night = 0,
+		w = 152,
+		smap_h = 500,
+		samp_w = 407,
+		name = TEXT("轩辕坟洞")
+	},
+	[2201] = {
+		resid = 2201,
+		desc = "",
+		h = 226,
+		has_night = 0,
+		w = 159,
+		smap_h = 500,
+		samp_w = 351,
+		name = TEXT("梦境朝歌")
+	},
+	[2202] = {
+		resid = 2202,
+		desc = "",
+		h = 174,
+		has_night = 1,
+		w = 234,
+		smap_h = 500,
+		samp_w = 671,
+		name = TEXT("午门法场")
+	},
+	[2203] = {
+		resid = 2203,
+		desc = "",
+		h = 192,
+		has_night = 0,
+		w = 154,
+		smap_h = 500,
+		samp_w = 400,
+		name = TEXT("临潼关")
+	},
+	[2301] = {
+		resid = 2301,
+		desc = "",
+		h = 143,
+		has_night = 0,
+		w = 197,
+		smap_h = 500,
+		samp_w = 688,
+		name = TEXT("东海")
+	},
+	[2302] = {
+		resid = 2302,
+		desc = "",
+		h = 424,
+		has_night = 0,
+		w = 230,
+		smap_h = 500,
+		samp_w = 271,
+		name = TEXT("玲珑塔")
+	},
+	[5001] = {
+		resid = 5001,
+		desc = "",
+		h = 0,
+		has_night = 1,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("议事厅")
+	},
+	[5002] = {
+		resid = 5002,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("禁地")
+	},
+	[5005] = {
+		resid = 5005,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("静心殿")
+	},
+	[5006] = {
+		resid = 5001,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("潜龙殿")
+	},
+	[5007] = {
+		resid = 5001,
+		desc = "",
+		h = 0,
+		has_night = 1,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("明鉴阁")
+	},
+	[5008] = {
+		resid = 5001,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("悟道")
+	},
+	[5009] = {
+		resid = 5002,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("幽境")
+	},
+	[5010] = {
+		resid = 5002,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("净神台")
+	},
+	[5011] = {
+		resid = 5002,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("修心境")
+	},
+	[5012] = {
+		resid = 5002,
+		desc = "",
+		h = 0,
+		has_night = 1,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("监牢禁地")
+	},
+	[5021] = {
+		resid = 5021,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("演武场")
+	},
+	[2102] = {
+		resid = 2101,
+		desc = "",
+		h = 187,
+		has_night = 0,
+		w = 152,
+		smap_h = 500,
+		samp_w = 407,
+		name = TEXT("轩辕坟洞")
+	},
+	[2103] = {
+		resid = 2201,
+		desc = "",
+		h = 226,
+		has_night = 0,
+		w = 159,
+		smap_h = 500,
+		samp_w = 351,
+		name = TEXT("梦境朝歌")
+	},
+	[5018] = {
+		resid = 5018,
+		desc = "",
+		h = 0,
+		has_night = 1,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("杂货店")
+	},
+	[5019] = {
+		resid = 5019,
+		desc = "",
+		h = 0,
+		has_night = 1,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("药店")
+	},
+	[5020] = {
+		resid = 5020,
+		desc = "",
+		h = 0,
+		has_night = 1,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("钱庄")
+	},
+	[5026] = {
+		resid = 5005,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("军帐")
+	},
+	[5014] = {
+		resid = 1004,
+		desc = "",
+		h = 0,
+		has_night = 1,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("思过崖")
+	},
+	[5013] = {
+		resid = 5013,
+		desc = "",
+		h = 149,
+		has_night = 1,
+		w = 223,
+		smap_h = 462,
+		samp_w = 700,
+		name = TEXT("家族")
+	},
+	[5022] = {
+		resid = 5022,
+		desc = "",
+		h = 0,
+		has_night = 1,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("家族议事厅")
+	},
+	[5023] = {
+		resid = 5023,
+		desc = "",
+		h = 0,
+		has_night = 1,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("书房")
+	},
+	[5024] = {
+		resid = 5024,
+		desc = "",
+		h = 0,
+		has_night = 1,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("账房")
+	},
+	[5025] = {
+		resid = 5025,
+		desc = "",
+		h = 150,
+		has_night = 0,
+		w = 500,
+		smap_h = 211,
+		samp_w = 700,
+		name = TEXT("家园")
+	},
+	[5027] = {
+		resid = 5025,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("家园")
+	},
+	[2104] = {
+		resid = 2202,
+		desc = "",
+		h = 174,
+		has_night = 1,
+		w = 234,
+		smap_h = 500,
+		samp_w = 671,
+		name = TEXT("午门法场")
+	},
+	[2105] = {
+		resid = 2203,
+		desc = "",
+		h = 192,
+		has_night = 0,
+		w = 154,
+		smap_h = 500,
+		samp_w = 400,
+		name = TEXT("临潼关")
+	},
+	[2106] = {
+		resid = 2301,
+		desc = "",
+		h = 143,
+		has_night = 0,
+		w = 197,
+		smap_h = 500,
+		samp_w = 688,
+		name = TEXT("东海")
+	},
+	[2107] = {
+		resid = 2302,
+		desc = "",
+		h = 424,
+		has_night = 0,
+		w = 230,
+		smap_h = 500,
+		samp_w = 271,
+		name = TEXT("玲珑塔")
+	},
+	[5028] = {
+		resid = 5028,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("地底迷宫")
+	},
+	[5029] = {
+		resid = 5029,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("地底迷宫")
+	},
+	[2303] = {
+		resid = 2303,
+		desc = "",
+		h = 219,
+		has_night = 0,
+		w = 337,
+		smap_h = 455,
+		samp_w = 700,
+		name = TEXT("崇城")
+	},
+	[2304] = {
+		resid = 2304,
+		desc = "",
+		h = 300,
+		has_night = 0,
+		w = 241,
+		smap_h = 500,
+		samp_w = 397,
+		name = TEXT("冰冻岐山")
+	},
+	[2] = {
+		resid = 2302,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("玲珑塔战斗底图")
+	},
+	[5030] = {
+		resid = 5025,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("家园")
+	},
+	[5031] = {
+		resid = 5031,
+		desc = "",
+		h = 118,
+		has_night = 1,
+		w = 181,
+		smap_h = 462,
+		samp_w = 700,
+		name = TEXT("英雄会")
+	},
+	[1013] = {
+		resid = 1013,
+		desc = "",
+		h = 191,
+		has_night = 0,
+		w = 127,
+		smap_h = 465,
+		samp_w = 307,
+		name = TEXT("莲花仙境")
+	},
+	[5032] = {
+		resid = 5032,
+		desc = "",
+		h = 79,
+		has_night = 0,
+		w = 192,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("海底世界")
+	},
+	[1014] = {
+		resid = 1008,
+		desc = "",
+		h = 305,
+		has_night = 1,
+		w = 186,
+		smap_h = 500,
+		samp_w = 307,
+		name = TEXT("昆仑之巅")
+	},
+	[5033] = {
+		resid = 5033,
+		desc = "",
+		h = 0,
+		has_night = 0,
+		w = 0,
+		smap_h = 0,
+		samp_w = 0,
+		name = TEXT("十绝阵")
+	}
+}
+
+return 

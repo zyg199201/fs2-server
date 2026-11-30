@@ -1,0 +1,84 @@
+qingming_question_info15 = {
+	{
+		right_answer = 3,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("扫墓"),
+		answer2 = TEXT("踏青"),
+		answer3 = TEXT("放孔明灯"),
+		answer4 = TEXT("插柳")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("荡秋千"),
+		answer2 = TEXT("全部都是"),
+		answer3 = TEXT("插柳"),
+		answer4 = TEXT("踏青")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("我国古代“三十六计”中第36计是？"),
+		answer1 = TEXT("走为上计"),
+		answer2 = TEXT("美人计 "),
+		answer3 = TEXT("空城计"),
+		answer4 = TEXT("反间计")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("享有“奇险天下第一山”之誉的名山是？"),
+		answer1 = TEXT("泰山"),
+		answer2 = TEXT("衡山"),
+		answer3 = TEXT("黄山"),
+		answer4 = TEXT("华山")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("信号弹白天也可以发射,只是要用什么样的信号颜色？"),
+		answer1 = TEXT("红色"),
+		answer2 = TEXT("绿色"),
+		answer3 = TEXT("黄色"),
+		answer4 = TEXT("蓝色")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("成语“闻鸡起舞”“中流击楫”是出自哪们古代将领的故事？"),
+		answer1 = TEXT("祖逖"),
+		answer2 = TEXT("岳飞"),
+		answer3 = TEXT("戚继光"),
+		answer4 = TEXT("袁崇焕")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("目前世界纪元(公元前后的划分)的方法是以什么为标准？"),
+		answer1 = TEXT("耶稣基督教"),
+		answer2 = TEXT("伊斯兰教 "),
+		answer3 = TEXT("佛教"),
+		answer4 = TEXT("儒教")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("下列世界奇迹哪个位于伊拉克？"),
+		answer1 = TEXT("宙斯神像"),
+		answer2 = TEXT("空中花园"),
+		answer3 = TEXT("金字塔"),
+		answer4 = TEXT("万里长城")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("下列哪个尊称是对古代太子的尊称？"),
+		answer1 = TEXT("阁下"),
+		answer2 = TEXT("殿下"),
+		answer3 = TEXT("陛下"),
+		answer4 = TEXT("在下")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("下列四个著名代号哪个是二战时日本偷袭珍珠港的代号？"),
+		answer1 = TEXT("巴巴罗沙"),
+		answer2 = TEXT("霸王"),
+		answer3 = TEXT("托拉"),
+		answer4 = TEXT("胡蜂")
+	}
+}
+
+return 

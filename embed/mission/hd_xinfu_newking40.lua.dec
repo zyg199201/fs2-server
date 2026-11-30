@@ -1,0 +1,28 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	hd_xinfu_newking40M001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务奖励描述 = "",
+		任务背景 = "",
+		任务歌词 = {},
+		任务类别 = TEXT("[新手]升级"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[新手]升级"),
+		任务区域 = {}
+	}
+})
+
+return 

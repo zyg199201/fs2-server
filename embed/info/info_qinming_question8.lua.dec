@@ -1,0 +1,84 @@
+qingming_question_info8 = {
+	{
+		right_answer = 3,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("赏月"),
+		answer2 = TEXT("插花"),
+		answer3 = TEXT("插柳"),
+		answer4 = TEXT("喝茶")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("施肥"),
+		answer2 = TEXT("砍柴"),
+		answer3 = TEXT("浇水"),
+		answer4 = TEXT("植树")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("以下哪一项不是端午节的民俗礼仪？"),
+		answer1 = TEXT("舞火龙"),
+		answer2 = TEXT("吃粽子"),
+		answer3 = TEXT("赛龙舟"),
+		answer4 = TEXT("纪念屈原")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("“爆竹声中一岁除，春风送暖入屠苏”，这里的“屠苏”指的是？"),
+		answer1 = TEXT("苏州"),
+		answer2 = TEXT("庄稼"),
+		answer3 = TEXT("房屋"),
+		answer4 = TEXT("酒")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("人类起源的研究主要是依据人类化石，迄今为止最古老的人类化石出土于？"),
+		answer1 = TEXT("非洲"),
+		answer2 = TEXT("亚洲"),
+		answer3 = TEXT("美洲"),
+		answer4 = TEXT("欧洲")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("“金字塔”的国度是指？"),
+		answer1 = TEXT("古代埃及"),
+		answer2 = TEXT("古代中国"),
+		answer3 = TEXT("古代巴比伦"),
+		answer4 = TEXT("古代秘鲁")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("现存的古代第一部比较完备的成文法典是？"),
+		answer1 = TEXT("汉谟拉比法典"),
+		answer2 = TEXT("婆罗门法典"),
+		answer3 = TEXT("民法典"),
+		answer4 = TEXT("君法典")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("阿拉伯数字的发明者是？"),
+		answer1 = TEXT("古代巴比伦人"),
+		answer2 = TEXT("古代印度人"),
+		answer3 = TEXT("古代中国人"),
+		answer4 = TEXT("古代阿拉伯人")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("密切了世界各大陆之间的联系，使世界逐渐连续为一体的事件是："),
+		answer1 = TEXT("英资产阶级革命"),
+		answer2 = TEXT("新航路的开辟"),
+		answer3 = TEXT("尼德兰革命"),
+		answer4 = TEXT("飞机的发明")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("望远镜是哪国人发明的？"),
+		answer1 = TEXT("英国人"),
+		answer2 = TEXT("荷兰人"),
+		answer3 = TEXT("葡萄牙人"),
+		answer4 = TEXT("中国人")
+	}
+}
+
+return 

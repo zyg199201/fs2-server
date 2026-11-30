@@ -1,0 +1,30 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	zhixian_ltgM001 = {
+		任务灵兽经验奖励 = 4500,
+		任务经验奖励 = 10000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("通过临潼关杀劫的考验后，你便进入了筑基境界，你将会获得更高级的装备，提升自己的能力"),
+		任务歌词 = {},
+		任务类别 = TEXT("【支线剧情】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[成长]临潼关"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

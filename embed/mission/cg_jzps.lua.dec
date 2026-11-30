@@ -1,0 +1,32 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_jzps1 = TEXT("你领取了跑商任务，现在可以用银票上的银两去#R西岐、黄花山、崇城、首阳山、轩辕坟、安阳、陈塘关#n等地找商人买卖商品了，记得在60分钟内完成任务哦。"),
+	cg_jzps2 = TEXT("我交给你的事情做得怎么样了？"),
+	cg_jzps3 = TEXT("做得很好，这是给你的奖励。")
+})
+table.merge(const_task_table, {
+	cg_jzpsM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("家族要发展壮大，资金再多也是不够用的，我们要养成囤钱的习惯以备不时之需，持续的收支平衡才是硬道理。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验值、家族资金、家族个人贡献度"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[常规-家族]家族跑商"),
+		任务区域 = {}
+	}
+})
+
+return 

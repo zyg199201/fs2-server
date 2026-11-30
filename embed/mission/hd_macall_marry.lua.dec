@@ -1,0 +1,57 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_macall_marry1 = TEXT("把耳朵凑过来#95告诉你一个消息#31姜子牙要是知道一定很兴奋~~"),
+	hd_macall_marry101 = TEXT("都怪宋异人这个死鬼介绍姜子牙给老娘#4害得老娘落下个剩女的坏名声#4还好抢了套房子来养老……"),
+	hd_macall_marry102 = TEXT("什么#4？！那个连面都不会卖的老家伙，凭什么拿回这房子#4这房子婚前是他的，现在离了可是老娘我的了#4"),
+	hd_macall_marry103 = TEXT("他说新《婚姻法》颁布了……"),
+	hd_macall_marry104 = TEXT("什么？！#3新《婚姻法》……#*&@%#*&@%……"),
+	hd_macall_marry2 = TEXT("啥消息#97"),
+	hd_macall_marry3 = TEXT("#*&@%#*&@%……"),
+	hd_macall_marry4 = TEXT("这样啊#35那必须赶紧告诉姜道长啊"),
+	hd_macall_marry5 = TEXT("最近左眼皮总是跳啊#65难道我这老树又要开花了#62？"),
+	hd_macall_marry6 = TEXT("百晓生说新《婚姻法》已经颁布了，说你……"),
+	hd_macall_marry7 = TEXT("什么#23#24#23你说新《婚姻法》颁布了#72苍天啊！我终于等到这天了……"),
+	hd_macall_marry8 = TEXT("您不是已经离了么#35咋这么激动啊……"),
+	hd_macall_marry9 = TEXT("我~我~我激动得有点头晕#3你腿脚快，帮我去安阳通知马氏那个恶妇！就说新《婚姻法》颁布了#43我要找她拿回属于我的房子！快~~")
+})
+table.merge(const_task_table, {
+	hd_macall_marryM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("百晓生偷偷告诉你一个消息，还说姜子牙要是知道这消息一定会超兴奋。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_marryM002 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("百晓生偷偷告诉你了一个消息，说只要姜子牙知道了这个消息一定会很开心。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	}
+})
+
+return 

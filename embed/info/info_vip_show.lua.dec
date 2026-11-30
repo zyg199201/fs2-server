@@ -1,0 +1,224 @@
+vip_show_info = {
+	item_bag = {
+		sort_idx = 1,
+		filter_level = "7,8,9,10,11,12,13,14,15",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 0,
+		format = "+%s",
+		name = TEXT("包裹容量"),
+		tips = TEXT("")
+	},
+	story_move = {
+		sort_idx = 2,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 0,
+		format = "icon",
+		name = TEXT("终身剧情任务传送"),
+		tips = TEXT("")
+	},
+	follow_shop = {
+		sort_idx = 3,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 0,
+		format = "icon",
+		name = TEXT("随身杂货店药店"),
+		tips = TEXT("")
+	},
+	search_item = {
+		sort_idx = 4,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 2,
+		format = "icon",
+		name = TEXT("搜索摆摊物品"),
+		tips = TEXT("")
+	},
+	login_welfare = {
+		sort_idx = 5,
+		filter_level = "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 0,
+		format = "icon",
+		name = TEXT("前7天登录福利"),
+		tips = TEXT("")
+	},
+	free_escort = {
+		sort_idx = 6,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 0,
+		format = "+%s",
+		name = TEXT("护送每日免费刷新"),
+		tips = TEXT("")
+	},
+	summon_exp = {
+		sort_idx = 7,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 0,
+		format = "+%s%%",
+		name = TEXT("灵兽经验"),
+		tips = TEXT("")
+	},
+	fabao_exp = {
+		sort_idx = 8,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 32,
+		fs_edition = 0,
+		format = "+%s%%",
+		name = TEXT("法宝经验"),
+		tips = TEXT("")
+	},
+	home_lingqi = {
+		sort_idx = 9,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 32,
+		fs_edition = 0,
+		format = "+%s%%",
+		name = TEXT("家园灵气"),
+		tips = TEXT("")
+	},
+	sb_tianji = {
+		sort_idx = 10,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 10,
+		fs_edition = 0,
+		format = "+%s",
+		name = TEXT("算卜天机值"),
+		tips = TEXT("")
+	},
+	shengwang_shangxian = {
+		sort_idx = 11,
+		filter_level = "0,1,2,3",
+		hide_flag = 0,
+		filter_grade = 12,
+		fs_edition = 0,
+		format = "+%s",
+		name = TEXT("声望上限(基础为205点)"),
+		tips = TEXT("")
+	},
+	milu_cunfang = {
+		sort_idx = 12,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 12,
+		fs_edition = 0,
+		format = "+%s",
+		name = TEXT("心法秘录存放"),
+		tips = TEXT("")
+	},
+	zhengyuan = {
+		sort_idx = 13,
+		filter_level = "3,4,5,6,7,8,9,10,11,12,13,14,15",
+		hide_flag = 0,
+		filter_grade = 8,
+		fs_edition = 0,
+		format = "+%s",
+		name = TEXT("每日赠送真元"),
+		tips = TEXT("")
+	},
+	summon_take = {
+		sort_idx = 14,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 0,
+		format = "+%s",
+		name = TEXT("携带灵兽增加"),
+		tips = TEXT("")
+	},
+	qifu = {
+		sort_idx = 15,
+		filter_level = "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 0,
+		format = "icon",
+		name = TEXT("祈福"),
+		tips = TEXT("")
+	},
+	qiyuan = {
+		sort_idx = 16,
+		filter_level = "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 1,
+		format = "icon",
+		name = TEXT("祈愿"),
+		tips = TEXT("")
+	},
+	zhiye_shulian = {
+		sort_idx = 17,
+		filter_level = "0,1,2,3,",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 0,
+		format = "+%s%%",
+		name = TEXT("农场职业熟练"),
+		tips = TEXT("")
+	},
+	zhenfa_shulian = {
+		sort_idx = 18,
+		filter_level = "0,1,2,3,4,",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 0,
+		format = "+%s%%",
+		name = TEXT("常规阵法熟练"),
+		tips = TEXT("")
+	},
+	qingxindang_cnt = {
+		sort_idx = 19,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 12,
+		fs_edition = 0,
+		format = "+%s",
+		name = TEXT("清心丹使用次数"),
+		tips = TEXT("")
+	},
+	dazuohourdaily = {
+		sort_idx = 20,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 20,
+		fs_edition = 0,
+		format = "+%s",
+		name = TEXT("每日可打坐时间(小时)"),
+		tips = TEXT("")
+	},
+	qifu_mibao = {
+		sort_idx = 21,
+		filter_level = "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15",
+		hide_flag = 0,
+		filter_grade = 0,
+		fs_edition = 2,
+		format = "icon",
+		name = TEXT("祈福增加秘宝"),
+		tips = TEXT("")
+	},
+	longyu_cuilian_cnt = {
+		sort_idx = 22,
+		filter_level = "",
+		hide_flag = 0,
+		filter_grade = 61,
+		fs_edition = 0,
+		format = "+%s",
+		name = TEXT("淬炼龙玉次数"),
+		tips = TEXT("")
+	}
+}
+
+return 

@@ -1,0 +1,33 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_hlxqc1 = TEXT("周一至周四20:30-21:30，周五至周日21:00——22:00是“轩辕剑”主题活动时间。到时要来找我噢！"),
+	cg_hlxqc2 = TEXT("独孤宁珂竟是魔界之女的化身，在魔界使者的掩护下四处残害生灵，吸取经验，快去把她手中的经验葫芦夺回来，阻止她变强大。"),
+	cg_hlxqc3 = TEXT("凡夫俗子也想和我们魔界斗，没门！"),
+	cg_hlxqc4 = TEXT("#G陈靖仇#n那小子整天张罗着人来找我们，真烦！")
+})
+table.merge(const_task_table, {
+	cg_hlxqcM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("独孤宁珂竟是魔界之女的化身，她四处残害生灵，吸取经验，快去把她手中的经验葫芦夺回来，阻止她变强大。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验值"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			TEXT("魔界使者正在四处残害生灵，快去阻止他们！"),
+			""
+		},
+		任务名 = TEXT("[常规]追击独孤宁珂"),
+		任务区域 = {}
+	}
+})
+
+return 

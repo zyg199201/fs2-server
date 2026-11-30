@@ -1,0 +1,88 @@
+paypoint_exchange_item_info = {
+	ZH00413 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 50,
+		sort = 2
+	},
+	ZH00066 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 4950,
+		sort = 3
+	},
+	ZH00050 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 450,
+		sort = 4
+	},
+	ZH00115 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 4400,
+		sort = 5
+	},
+	ZH00113 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 4400,
+		sort = 6
+	},
+	ZH00029 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 150,
+		sort = 8
+	},
+	ZH00100 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 300,
+		sort = 9
+	},
+	ZH00135 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 50,
+		sort = 10
+	},
+	ZH00118 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 50,
+		sort = 11
+	},
+	ZH00004 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 150,
+		sort = 12
+	},
+	ZH00063 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 1000,
+		sort = 13
+	},
+	ZH00414 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 50,
+		sort = 14
+	},
+	ZH00390 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 1000,
+		sort = 15
+	},
+	ZH00391 = {
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		point = 2500,
+		sort = 16
+	}
+}
+
+return 

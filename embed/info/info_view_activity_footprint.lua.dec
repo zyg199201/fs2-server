@@ -1,0 +1,52 @@
+data.info_view_activity_footprint = {
+	{
+		value_limit = 20,
+		item_icon = "",
+		foot_str_tips = TEXT("20点赏金即可点亮这里！"),
+		item_str_tips = TEXT("")
+	},
+	{
+		value_limit = 40,
+		item_icon = "62112",
+		foot_str_tips = TEXT("40点赏金即可点亮这里！"),
+		item_str_tips = TEXT("获得40点赏金即可领取2点活力、1张千里土行符、1个炼妖石、1本功德簿。")
+	},
+	{
+		value_limit = 60,
+		item_icon = "",
+		foot_str_tips = TEXT("60点赏金即可点亮这里！"),
+		item_str_tips = TEXT("")
+	},
+	{
+		value_limit = 80,
+		item_icon = "62113",
+		foot_str_tips = TEXT("80点赏金即可点亮这里！"),
+		item_str_tips = TEXT("获得80点赏金即可领取4点活力、1个逍遥游、2个炼妖石、1本功德簿。")
+	},
+	{
+		value_limit = 100,
+		item_icon = "",
+		foot_str_tips = TEXT("100点赏金即可点亮这里！"),
+		item_str_tips = TEXT("")
+	},
+	{
+		value_limit = 120,
+		item_icon = "62382",
+		foot_str_tips = TEXT("120点赏金即可点亮这里！"),
+		item_str_tips = TEXT("获得120点赏金即可领取3个相生石、1个微真元蛊、3个炼妖石、1本功德簿。")
+	},
+	{
+		value_limit = 140,
+		item_icon = "",
+		foot_str_tips = TEXT("140点赏金即可点亮这里！"),
+		item_str_tips = TEXT("")
+	},
+	{
+		value_limit = 160,
+		item_icon = "62382",
+		foot_str_tips = TEXT("160点赏金即可点亮这里！"),
+		item_str_tips = TEXT("获得160点赏金即可领取6个相生石、4个炼妖石、1点活力、2本功德簿。")
+	}
+}
+
+return 

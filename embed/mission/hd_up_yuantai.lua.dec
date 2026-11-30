@@ -1,0 +1,32 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_yuantai1 = TEXT("恭喜你达成目标#cffD35A0A[装备元胚]#n。#71")
+})
+table.merge(const_task_table, {
+	hd_up_yuantaiM001 = {
+		任务灵兽经验奖励 = 8000,
+		任务经验奖励 = 8000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("参与#cffD35A0A[装备元胚]#n任务能快速收集到大量装备。今日目标：找#cffD35A0A#c(npc193)申刻#c()#n完成1次装备元胚任务。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("装备元胚"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

@@ -1,0 +1,64 @@
+offline_question_list_info = {
+	{
+		question = TEXT("正常下线")
+	},
+	{
+		question = TEXT("交不到朋友")
+	},
+	{
+		question = TEXT("组队有困难")
+	},
+	{
+		question = TEXT("练级太枯燥，速度慢")
+	},
+	{
+		question = TEXT("玩法太复杂，不会玩")
+	},
+	{
+		question = TEXT("有点茫然不知道该干什么")
+	},
+	{
+		question = TEXT("正常下线，目前没有疑问")
+	},
+	{
+		question = TEXT("游戏画面不好看，不喜欢")
+	},
+	{
+		question = TEXT("任务太枯燥，不好玩")
+	},
+	{
+		question = TEXT("不喜欢2D回合的游戏")
+	},
+	{
+		question = TEXT("游戏运行不流畅，卡机")
+	},
+	{
+		question = TEXT("游戏操作不顺手，不习惯")
+	},
+	{
+		question = TEXT("使用装备集")
+	},
+	{
+		question = TEXT("灵兽技能与技囊")
+	},
+	{
+		question = TEXT("体力设定")
+	},
+	{
+		question = TEXT("精力设定")
+	},
+	{
+		question = TEXT("装备收集与强化")
+	},
+	{
+		question = TEXT("灵兽资质提升")
+	},
+	{
+		question = TEXT("人物的三个派系")
+	},
+	{
+		question = TEXT("生活职业")
+	}
+}
+
+return 

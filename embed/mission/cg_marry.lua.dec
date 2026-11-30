@@ -1,0 +1,29 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	cg_marryM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("恭喜你在茫茫人海中找到了自己的另一半，并在月老的见证下结为夫妻。新婚燕尔，穿上新郎新娘服约会去吧！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("持续12小时穿着新郎/新娘衣。#R[参与游戏其他任务，变化为其他造型后将失去新装]#n"),
+		任务类别 = TEXT("【婚姻】新婚燕尔"),
+		任务描述 = {
+			"",
+			TEXT("新婚燕尔，无比甜蜜。蜜月期两人身着盛装可四处约会，在本任务有效期内均可向亲友派发红包。#R[参与游戏其他任务，变化为其他造型后将失去新装]#n"),
+			""
+		},
+		任务名 = TEXT("新婚燕尔"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

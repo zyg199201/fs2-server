@@ -1,0 +1,270 @@
+data.waigua_process_list = {
+	"regdll.dll",
+	"cfgdll.dll",
+	"qdisp.dll",
+	"按键精灵",
+	"syntconv.dll",
+	"plugin\\window.dll",
+	"plugin\\msg.dll",
+	"jdyou.ocx",
+	"大漠答题器.exe",
+	"EThread.fne",
+	"BmpOperate.fnr",
+	"SkinH_EL.dll"
+}
+data.waigua_wndframe_list = {
+	{
+		app_name = "爱国者",
+		wndinfo_list = {
+			class_name = "WTWindow",
+			child_list = {
+				{
+					class_name = "Afx:10000000:b:10011:1900015:0",
+					window_text = "快捷键"
+				},
+				{
+					class_name = "Button",
+					window_text = "游戏8",
+					child_list = {}
+				},
+				{
+					class_name = "Button",
+					window_text = "游戏7",
+					child_list = {}
+				},
+				{
+					class_name = "Button",
+					window_text = "游戏6",
+					child_list = {}
+				},
+				{
+					class_name = "Button",
+					window_text = "游戏5",
+					child_list = {}
+				},
+				{
+					class_name = "Button",
+					window_text = "游戏4",
+					child_list = {}
+				},
+				{
+					class_name = "Button",
+					window_text = "卡密管理"
+				},
+				{
+					class_name = "Button",
+					window_text = "正反面答题",
+					child_list = {}
+				},
+				{
+					class_name = "Button",
+					window_text = "任务选择",
+					child_list = {}
+				},
+				{
+					class_name = "Button",
+					window_text = "手动更新"
+				},
+				{
+					class_name = "Button",
+					window_text = "快捷键"
+				},
+				{
+					class_name = "Afx:10000000:8:10011:1900015:0",
+					window_text = ""
+				},
+				{
+					class_name = "Afx:10000000:8:10011:1900015:0",
+					window_text = ""
+				},
+				{
+					class_name = "Afx:10000000:b:10011:1900015:0",
+					window_text = "信息"
+				},
+				{
+					class_name = "Button",
+					window_text = "游戏3",
+					child_list = {}
+				},
+				{
+					class_name = "Button",
+					window_text = "游戏2",
+					child_list = {}
+				},
+				{
+					class_name = "Button",
+					window_text = "游戏1",
+					child_list = {}
+				},
+				{
+					class_name = "msctls_statusbar32",
+					window_text = "下载速度"
+				},
+				{
+					class_name = "Afx:2040000:b:10011:1900015:0",
+					window_text = "正在获取更新信息"
+				},
+				{
+					class_name = "msctls_progress32",
+					window_text = ""
+				},
+				{
+					class_name = "Button",
+					window_text = "行动方式",
+					child_list = {}
+				},
+				{
+					class_name = "Button",
+					window_text = "队长选择",
+					child_list = {}
+				}
+			}
+		}
+	},
+	{
+		app_name = "大漠答题器 v22.0",
+		wndinfo_list = {
+			class_name = "Afx:400000",
+			child_list = {
+				{
+					class_name = "AfxFrameOrView42u",
+					window_text = "",
+					child_list = {
+						{
+							class_name = "#32770",
+							window_text = "",
+							child_list = {}
+						},
+						{
+							class_name = "#32770",
+							window_text = ""
+						},
+						{
+							class_name = "#32770",
+							window_text = "",
+							child_list = {}
+						},
+						{
+							class_name = "#32770",
+							window_text = "",
+							child_list = {}
+						}
+					}
+				},
+				{
+					class_name = "#32770",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "#32770",
+					window_text = ""
+				},
+				{
+					class_name = "#32770",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "#32770",
+					window_text = "",
+					child_list = {}
+				}
+			}
+		}
+	},
+	{
+		app_name = "专用简单游",
+		wndinfo_list = {
+			class_name = "Afx:400000",
+			child_list = {
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = ""
+				},
+				{
+					class_name = "ReBarWindow32",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "ReBarWindow32",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "ReBarWindow32",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "AfxFrameOrView42",
+					window_text = "",
+					child_list = {}
+				},
+				{
+					class_name = "#32770",
+					window_text = "",
+					child_list = {}
+				}
+			}
+		}
+	}
+}
+
+return 

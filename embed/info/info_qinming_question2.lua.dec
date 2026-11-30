@@ -1,0 +1,84 @@
+qingming_question_info2 = {
+	{
+		right_answer = 2,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("荡秋千"),
+		answer2 = TEXT("赏月"),
+		answer3 = TEXT("插柳"),
+		answer4 = TEXT("踏青")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("传统的清明节大约始于哪个朝代"),
+		answer1 = TEXT("周"),
+		answer2 = TEXT("唐"),
+		answer3 = TEXT("汉"),
+		answer4 = TEXT("明")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("像鱼不是鱼，终生住海里。远看是喷泉，近看像岛屿（打一动物名）"),
+		answer1 = TEXT("乌贼"),
+		answer2 = TEXT("青蛙"),
+		answer3 = TEXT("鲸"),
+		answer4 = TEXT("鲨鱼")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("掌声经久不息（打一地名）"),
+		answer1 = TEXT("郭公庄"),
+		answer2 = TEXT("和平"),
+		answer3 = TEXT("延庆"),
+		answer4 = TEXT("深圳")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("山舞银蛇景（接一下联）"),
+		answer1 = TEXT("紫燕报新春"),
+		answer2 = TEXT("桃花正盛开"),
+		answer3 = TEXT("梅香瑞雪春"),
+		answer4 = TEXT("海阔凭鱼跃")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("龙骧盛世（接一下联）"),
+		answer1 = TEXT("国泰民安"),
+		answer2 = TEXT("五谷丰登"),
+		answer3 = TEXT("蛇报佳春"),
+		answer4 = TEXT("虎威太岁")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("山水之间，一方独立（打一地名）"),
+		answer1 = TEXT("延庆"),
+		answer2 = TEXT("郭公庄"),
+		answer3 = TEXT("涪陵"),
+		answer4 = TEXT("延安")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("空中霹雳(打一人名)"),
+		answer1 = TEXT("凌震"),
+		answer2 = TEXT("施恩"),
+		answer3 = TEXT("关胜"),
+		answer4 = TEXT("林冲")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("处处红花红处处（接一下联）"),
+		answer1 = TEXT("重重绿树绿重重"),
+		answer2 = TEXT("静泉山上山泉静"),
+		answer3 = TEXT("清水塘里塘水清"),
+		answer4 = TEXT("风风火火下九州")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("东施（打一字）"),
+		answer1 = TEXT("日"),
+		answer2 = TEXT("妞"),
+		answer3 = TEXT("诘"),
+		answer4 = TEXT("嫌")
+	}
+}
+
+return 

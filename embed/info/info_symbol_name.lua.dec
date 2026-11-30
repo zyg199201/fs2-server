@@ -1,0 +1,304 @@
+info_symbol_name = {
+	{
+		symbol = "』"
+	},
+	{
+		symbol = "『"
+	},
+	{
+		symbol = "﹋"
+	},
+	{
+		symbol = "て"
+	},
+	{
+		symbol = "の"
+	},
+	{
+		symbol = "あ"
+	},
+	{
+		symbol = "ぅ"
+	},
+	{
+		symbol = "ゐ"
+	},
+	{
+		symbol = "や"
+	},
+	{
+		symbol = "◆"
+	},
+	{
+		symbol = "★"
+	},
+	{
+		symbol = "▲"
+	},
+	{
+		symbol = "⊕"
+	},
+	{
+		symbol = "§"
+	},
+	{
+		symbol = "∮"
+	},
+	{
+		symbol = "Ψ"
+	},
+	{
+		symbol = "、"
+	},
+	{
+		symbol = "〕"
+	},
+	{
+		symbol = "︴"
+	},
+	{
+		symbol = "〔"
+	},
+	{
+		symbol = "〞"
+	},
+	{
+		symbol = "〝"
+	},
+	{
+		symbol = "℃"
+	},
+	{
+		symbol = "￡"
+	},
+	{
+		symbol = "Σ"
+	},
+	{
+		symbol = "τ"
+	},
+	{
+		symbol = "ν"
+	},
+	{
+		symbol = "φ"
+	},
+	{
+		symbol = "χ"
+	},
+	{
+		symbol = "ω"
+	},
+	{
+		symbol = "λ"
+	},
+	{
+		symbol = "θ"
+	},
+	{
+		symbol = "ㄛ"
+	},
+	{
+		symbol = "―"
+	},
+	{
+		symbol = "￣"
+	},
+	{
+		symbol = "∵"
+	},
+	{
+		symbol = "∽"
+	},
+	{
+		symbol = "￠"
+	},
+	{
+		symbol = "θ"
+	},
+	{
+		symbol = "ミ"
+	},
+	{
+		symbol = "゛"
+	},
+	{
+		symbol = "マ"
+	},
+	{
+		symbol = "ヤ"
+	},
+	{
+		symbol = "ラ"
+	},
+	{
+		symbol = "ワ"
+	},
+	{
+		symbol = "カ"
+	},
+	{
+		symbol = "サ"
+	},
+	{
+		symbol = "ナ"
+	},
+	{
+		symbol = "チ"
+	},
+	{
+		symbol = "ク"
+	},
+	{
+		symbol = "ウ"
+	},
+	{
+		symbol = "ス"
+	},
+	{
+		symbol = "ヌ"
+	},
+	{
+		symbol = "ヘ"
+	},
+	{
+		symbol = "モ"
+	},
+	{
+		symbol = "ホ"
+	},
+	{
+		symbol = "ダ"
+	},
+	{
+		symbol = "ブ"
+	},
+	{
+		symbol = "プ"
+	},
+	{
+		symbol = "ポ"
+	},
+	{
+		symbol = "デ"
+	},
+	{
+		symbol = "ジ"
+	},
+	{
+		symbol = "ギ"
+	},
+	{
+		symbol = "ゴ"
+	},
+	{
+		symbol = "フ"
+	},
+	{
+		symbol = "ヱ"
+	},
+	{
+		symbol = "ヅ"
+	},
+	{
+		symbol = "ザ"
+	},
+	{
+		symbol = "ヅ"
+	},
+	{
+		symbol = "ボ"
+	},
+	{
+		symbol = "ゼ"
+	},
+	{
+		symbol = "プ"
+	},
+	{
+		symbol = "デ"
+	},
+	{
+		symbol = "コ"
+	},
+	{
+		symbol = "ス"
+	},
+	{
+		symbol = "シ"
+	},
+	{
+		symbol = "キ"
+	},
+	{
+		symbol = "エ"
+	},
+	{
+		symbol = "ネ"
+	},
+	{
+		symbol = "ヂ"
+	},
+	{
+		symbol = "ダ"
+	},
+	{
+		symbol = "〣"
+	},
+	{
+		symbol = "〢"
+	},
+	{
+		symbol = "甴"
+	},
+	{
+		symbol = "〤"
+	},
+	{
+		symbol = "〆"
+	},
+	{
+		symbol = "ω"
+	},
+	{
+		symbol = "π"
+	},
+	{
+		symbol = "χ"
+	},
+	{
+		symbol = "τ"
+	},
+	{
+		symbol = "φ"
+	},
+	{
+		symbol = "ξ"
+	},
+	{
+		symbol = "γ"
+	},
+	{
+		symbol = "δ"
+	},
+	{
+		symbol = "ε"
+	},
+	{
+		symbol = "卍"
+	},
+	{
+		symbol = "※"
+	},
+	{
+		symbol = "♂"
+	},
+	{
+		symbol = "♀"
+	},
+	{
+		symbol = "∷"
+	}
+}
+
+return 

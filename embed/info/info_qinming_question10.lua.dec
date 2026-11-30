@@ -1,0 +1,84 @@
+qingming_question_info10 = {
+	{
+		right_answer = 1,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("踏青"),
+		answer2 = TEXT("秋游"),
+		answer3 = TEXT("爬山"),
+		answer4 = TEXT("划船")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("跳绳"),
+		answer2 = TEXT("荡秋千"),
+		answer3 = TEXT("丢手帕"),
+		answer4 = TEXT("踩高跷")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("“琴棋书画”中的“棋”指？"),
+		answer1 = TEXT("象棋"),
+		answer2 = TEXT("古代象棋"),
+		answer3 = TEXT("围棋"),
+		answer4 = TEXT("国际象棋")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("神话《白蛇传》中“白娘娘盗仙草”盗的是？"),
+		answer1 = TEXT("冬虫夏草"),
+		answer2 = TEXT("人参"),
+		answer3 = TEXT("灵芝"),
+		answer4 = TEXT("天山雪莲")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("邮票的发明者是？"),
+		answer1 = TEXT("爱迪生"),
+		answer2 = TEXT("拜伦"),
+		answer3 = TEXT("罗兰希尔"),
+		answer4 = TEXT("伊丽莎白")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("下列成语中哪个有错别字？"),
+		answer1 = TEXT("万马齐喑"),
+		answer2 = TEXT("不骄不躁"),
+		answer3 = TEXT("按步就班"),
+		answer4 = TEXT("千山万水")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("我国收入的字最多的字典是哪一部？"),
+		answer1 = TEXT("《方言》"),
+		answer2 = TEXT("《说文解字》"),
+		answer3 = TEXT("《康熙字典》"),
+		answer4 = TEXT("《辞海》")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("著名通讯社路透社是哪一个国家的通讯社？"),
+		answer1 = TEXT("英国"),
+		answer2 = TEXT("中国"),
+		answer3 = TEXT("美国"),
+		answer4 = TEXT("日本")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("我国植树节定在每年的3月12日，这也是为纪念哪位人物而定的？"),
+		answer1 = TEXT("孙中山"),
+		answer2 = TEXT("屈原"),
+		answer3 = TEXT("白求恩"),
+		answer4 = TEXT("詹天佑")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("世界三大人种中哪一种就是黑色人种？"),
+		answer1 = TEXT("蒙古利亚人种"),
+		answer2 = TEXT("尼格罗人种"),
+		answer3 = TEXT("欧罗巴人种"),
+		answer4 = TEXT("非洲人种")
+	}
+}
+
+return 

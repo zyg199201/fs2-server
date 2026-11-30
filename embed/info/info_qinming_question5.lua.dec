@@ -1,0 +1,84 @@
+qingming_question_info5 = {
+	{
+		right_answer = 4,
+		Question = TEXT("十年生死两茫茫的下一句是"),
+		answer1 = TEXT("无处话凄凉"),
+		answer2 = TEXT("夜来幽梦忽还乡"),
+		answer3 = TEXT("惟有泪千行"),
+		answer4 = TEXT("不思量，自难忘")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("清明节是在每年的阳历"),
+		answer1 = TEXT("三月"),
+		answer2 = TEXT("四月"),
+		answer3 = TEXT("五月"),
+		answer4 = TEXT("六月")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("古时人称“情谊契合、亲如兄弟”的朋友为？"),
+		answer1 = TEXT("金兰之交"),
+		answer2 = TEXT("刎颈之交"),
+		answer3 = TEXT("患难之交"),
+		answer4 = TEXT("君子之交")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("佛门中主持“水陆法会”需要几天时间”？"),
+		answer1 = TEXT("7天"),
+		answer2 = TEXT("3天"),
+		answer3 = TEXT("5天"),
+		answer4 = TEXT("9天")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("“皈依三宝”是成为正信佛教徒的第一课，其中三宝是指？"),
+		answer1 = TEXT("佛、法、僧"),
+		answer2 = TEXT("金银、珍珠、玛瑙"),
+		answer3 = TEXT("同修、同解、同悦"),
+		answer4 = TEXT("经书、袈裟、木鱼")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("佛门戒律中“三聚净戒”是指？"),
+		answer1 = TEXT("菩萨戒"),
+		answer2 = TEXT("佛陀戒"),
+		answer3 = TEXT("僧伽戒"),
+		answer4 = TEXT("金刚戒")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("拜佛时香客送上的“香火钱、香油钱”是用来？"),
+		answer1 = TEXT("作为拜师费用"),
+		answer2 = TEXT("捐赠给寺庙"),
+		answer3 = TEXT("购买灯油"),
+		answer4 = TEXT("门票")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("在寺庙里总管各项事务的一位僧人称为？"),
+		answer1 = TEXT("护法禅师"),
+		answer2 = TEXT("主持方丈"),
+		answer3 = TEXT("方丈总管"),
+		answer4 = TEXT("扫地僧")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("“五台山”是中国佛教四大名山之一，它位于哪个省？"),
+		answer1 = TEXT("浙江"),
+		answer2 = TEXT("四川"),
+		answer3 = TEXT("山西"),
+		answer4 = TEXT("安徽")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("佛教中人所用的“钵”是一种什么器具？"),
+		answer1 = TEXT("乐器"),
+		answer2 = TEXT("装饰品"),
+		answer3 = TEXT("餐具"),
+		answer4 = TEXT("武器")
+	}
+}
+
+return 

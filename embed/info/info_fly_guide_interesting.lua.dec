@@ -1,0 +1,88 @@
+fly_guide_interesting_info = {
+	{
+		guide_school = 0,
+		guide_translate = 0,
+		guide_level = 10,
+		guide_level2 = 0,
+		guide_icon = "62384",
+		npc_id = 0,
+		guide_jingjie = 0,
+		guide_name = TEXT("禳星"),
+		guide_npc = TEXT(""),
+		guide_desc = TEXT("【活动奖励】：#n人物经验、灵兽经验或法宝经验。#r【活动简介】：#n当你等级达#R10#n级后，可通过#c147800#c(ui://zhanbu_main_panel?action=main)算卜#c()#n进入#c147800#c(ui://zhanbu_main_panel?action=rangxin)禳星#c()#n界面，点击开始禳星即可在1小时内持续获得经验奖励，灵兽和法宝只可选择其一获得经验，每次禳星需消耗天机值，天机值通过累积在线时间获得。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 0,
+		guide_level = 30,
+		guide_level2 = 0,
+		guide_icon = "62267",
+		npc_id = 0,
+		guide_jingjie = 0,
+		guide_name = TEXT("卦象"),
+		guide_npc = TEXT(""),
+		guide_desc = TEXT("【活动奖励】：#n卦象值#r【活动简介】：#n当你等级达#R30#n级后，通过#c147800#c(ui://zhanbu_main_panel?action=main)算卜#c()#n进入#c147800#c(ui://zhanbu_main_panel?action=guaxiang)卦象#c()#n界面，玩家可对系统下一次幸运宝箱（挖宝任务中的突发事件）的出现地点进行预测，预测能获得一定的卦象值，连续正确次数越高获得的卦象越多，卦象值可在算卦界面兑换物品。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 197,
+		guide_level = 10,
+		guide_level2 = 0,
+		guide_icon = "62255",
+		npc_id = 0,
+		guide_jingjie = 0,
+		guide_name = TEXT("游乐场"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc197)周公日#c()#n"),
+		guide_desc = TEXT("【活动奖励】：#n经验、兽笼、物品奖励。#r【活动简介】：#n单人模式：交纳2个本境界兽笼，结束后获得物品奖励。竞技模式：每人交纳1个本境界兽笼，结束后胜者获得物品奖励。对决模式：对决双方自行定义所交纳物品，结束后胜者获得败者定义的全部物资。游乐场开启时间为每日10:00-22:00。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 242,
+		guide_level = 15,
+		guide_level2 = 0,
+		guide_icon = "62157",
+		npc_id = 242,
+		guide_jingjie = 0,
+		guide_name = TEXT("争妍园"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc242)争妍#c()#n"),
+		guide_desc = TEXT("【活动奖励】：#n鲜花。#r【活动简介】：#n当你等级达#R15#n级后，可找#n#c147800#c(npc242)争妍#c()#n进入花园采摘花朵。花朵可通过玩家信息界面的#R送花#n送给好友，增加对方人气和双方亲密度。也可在商城中购买#c147800#c(itemZH00115)香水百合#c()#n、#c147800#c(itemZH00113)蓝色妖姬#c()#n送给好友增加对方人气和双方亲密度。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 0,
+		guide_level = 16,
+		guide_level2 = 0,
+		guide_icon = "6208",
+		npc_id = 0,
+		guide_jingjie = 0,
+		guide_name = TEXT("农场戏法"),
+		guide_npc = TEXT(""),
+		guide_desc = TEXT("【活动奖励】：#n每周每关前3次可获得经验奖励。#r【活动简介】：#n加入家族后，在#c147800#c(ui://faction_main_panel?action=open)家族界面#c()#n点击#c147800家族戏法#n，每周每关前3次可获得经验奖励，每周排名前五的玩家还可获得额外的物品奖励。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 0,
+		guide_level = 10,
+		guide_level2 = 0,
+		guide_icon = "62266",
+		npc_id = 0,
+		guide_jingjie = 0,
+		guide_name = TEXT("上古谜题"),
+		guide_npc = TEXT(""),
+		guide_desc = TEXT("【活动奖励】：#n经验、物品奖励#r【活动简介】：#n每天10点至20点，系统会不定时出题，玩家在世界频道进行抢答，抢答成功的前#R50#n名玩家可获得经验奖励，以第#R1#n名抢答成功的玩家将有几率获得#c147800#c(itemZH00391)高级心法秘录#c()#n、#c147800#c(itemZH00315)迷你真元蛊#c()#n等物品奖励。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 0,
+		guide_level = 20,
+		guide_level2 = 0,
+		guide_icon = "62261",
+		npc_id = 0,
+		guide_jingjie = 0,
+		guide_name = TEXT("修行系统"),
+		guide_npc = TEXT(""),
+		guide_desc = TEXT("【系统介绍】：#n修行是玩家在游戏中做过的某些标志性事件，#c147800#c(ui://achieve_panel?action=open)打开修行界面#c()#n可查看到自己可以达成或已经达成了的修行，某些特定的修行会给予称谓奖励，获得每一个修行都会为玩家增加修行点，修行点达到特定数后可到修行商人#n#c147800#c(npc200)博良#c()#n处购买一些特殊的道具")
+	}
+}
+
+return 

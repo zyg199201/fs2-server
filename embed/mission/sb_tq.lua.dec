@@ -1,0 +1,28 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	sb_tqM999 = {
+		任务类别 = "【算卜】踢球",
+		任务名 = "命缘-洗澡",
+		任务金钱奖励 = 0,
+		是否开启完成特效 = 1,
+		任务经验奖励 = 0,
+		任务背景 = "点击鲤鱼水枪把那些脏兮兮的小羊洗干净，注意时刻补给水分",
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

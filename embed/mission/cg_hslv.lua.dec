@@ -1,0 +1,30 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_hslv1 = TEXT("本女王在此等候多时了！多谢小英雄你把我们天狼国的未来皇后送回来，我们会用月祭的力量为公主恢复容貌的！")
+})
+table.merge(const_task_table, {
+	cg_hslvM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("7年前，因白城守将霍心将军护送不力，导致靖公主被黑熊毁容，要想使靖公主恢复美貌，请将毁容的靖公主护送去安阳寻找一张全新的皮肤吧！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("大量经验奖励"),
+		任务类别 = TEXT("【日常任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[护送]被毁容的靖公主"),
+		任务区域 = {}
+	}
+})
+
+return 

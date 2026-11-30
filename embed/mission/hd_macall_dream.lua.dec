@@ -1,0 +1,71 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_macall_dream1 = TEXT("武王最近好像因失眠而导致严重神经衰弱，你能不能想点办法#23"),
+	hd_macall_dream101 = TEXT("早知道是这样，如梦一场#3我才不会把爱都放在同一个地方…"),
+	hd_macall_dream102 = TEXT("这简单#28我给你一张“梦醒咒”#104你把符咒贴在武王身上，自然能把那梦中之物看个清楚#11"),
+	hd_macall_dream103 = TEXT("…我这就去#44"),
+	hd_macall_dream2 = TEXT("这…我先去探望下武王吧！"),
+	hd_macall_dream201 = TEXT("怎么样？看清楚武王梦中之物显形了么#81"),
+	hd_macall_dream202 = TEXT("哈哈！此乃拯救世界之相啊#36文王“飞熊入梦”得子牙良相，武王“巨龙入梦”必得天下啊！"),
+	hd_macall_dream203 = TEXT("大师！帮我也看看#36我夜夜梦包子……"),
+	hd_macall_dream204 = TEXT("……"),
+	hd_macall_dream3 = TEXT("最近我经常做噩梦！梦中只见一庞然大物，血盆大口、张牙舞爪#3但究竟是什么，却又看不清晰…"),
+	hd_macall_dream4 = TEXT("…文王飞熊入梦，而您却是怪兽入梦#3"),
+	hd_macall_dream5 = TEXT("听说周公旦擅长解梦#11之前还曾指点你们解救伯邑考于“梦境朝歌”之中，麻烦你帮我找他帮我解梦吧！")
+})
+table.merge(const_task_table, {
+	hd_macall_dreamM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("武王最近因失眠导致精神衰弱，百晓生请你去看看！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_dreamM002 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("帮武王找周公旦解梦。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_dreamM003 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("带着周公旦赠与的符咒去帮武王解梦吧！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	}
+})
+
+return 

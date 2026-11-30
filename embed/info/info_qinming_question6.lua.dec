@@ -1,0 +1,84 @@
+qingming_question_info6 = {
+	{
+		right_answer = 1,
+		Question = TEXT("青烟郁郁染悲凉的下一句是"),
+		answer1 = TEXT("芳草萋萋离恨长"),
+		answer2 = TEXT("年年默约短松冈"),
+		answer3 = TEXT("十年生死两茫茫"),
+		answer4 = TEXT("夜来幽梦忽还乡")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("清明节是在每年的"),
+		answer1 = TEXT("冬季"),
+		answer2 = TEXT("秋季"),
+		answer3 = TEXT("春季"),
+		answer4 = TEXT("夏季")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("中国第一座佛教寺院是哪一座？"),
+		answer1 = TEXT("五台山清凉寺"),
+		answer2 = TEXT("洛阳白马寺"),
+		answer3 = TEXT("北京潭柘寺"),
+		answer4 = TEXT("嵩山少林寺")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("中国古代“双手抱拳举过头顶，鞠躬”，这是什么拜礼？"),
+		answer1 = TEXT("顿首"),
+		answer2 = TEXT("长揖"),
+		answer3 = TEXT("再拜"),
+		answer4 = TEXT("再见")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("念慈是古代对对方亲属中哪一位的尊称？"),
+		answer1 = TEXT("伯母"),
+		answer2 = TEXT("母亲"),
+		answer3 = TEXT("伯父"),
+		answer4 = TEXT("父亲")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("下半旗致哀的由来是源于什么人物的去世？"),
+		answer1 = TEXT("酋长"),
+		answer2 = TEXT("船长"),
+		answer3 = TEXT("皇帝"),
+		answer4 = TEXT("将军")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("鸿胪寺最初用来做什么？"),
+		answer1 = TEXT("接待外宾"),
+		answer2 = TEXT("科举"),
+		answer3 = TEXT("避暑园林"),
+		answer4 = TEXT("避难")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("伊斯兰教的经典是？"),
+		answer1 = TEXT("《古兰经》"),
+		answer2 = TEXT("《神曲》"),
+		answer3 = TEXT("《圣经》"),
+		answer4 = TEXT("《金刚经》")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("唐朝高僧玄奘西游天竺取经，与他带回经书有关的宗教是？"),
+		answer1 = TEXT("基督教"),
+		answer2 = TEXT("道教"),
+		answer3 = TEXT("佛教"),
+		answer4 = TEXT("伊斯兰教")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("先秦法制主要内容不包括？"),
+		answer1 = TEXT("出礼入刑"),
+		answer2 = TEXT("商鞅变法"),
+		answer3 = TEXT("《十二表法》"),
+		answer4 = TEXT("税法")
+	}
+}
+
+return 

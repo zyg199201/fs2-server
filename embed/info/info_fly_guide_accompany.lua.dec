@@ -1,0 +1,76 @@
+fly_guide_accompany_info = {
+	{
+		guide_school = 0,
+		guide_translate = 0,
+		guide_level = 0,
+		guide_level2 = 0,
+		guide_icon = "62273",
+		npc_id = 0,
+		guide_jingjie = 0,
+		guide_name = TEXT("我要交友"),
+		guide_npc = TEXT(""),
+		guide_desc = TEXT("【交友说明】：#n你可通过#c147800#c(ui://friend_panel?action=open)好友界面#c()#n添加好友，点击#R加号键#n添加好友，也可通过#R查找#n按钮选择需要添加的好友。好友之间互送鲜花可以增加对方的人气和双方的亲密度，鲜花可在争妍园采摘，也可到#c147800#c(ui://mall_panel?action=open)商城#c()#n购买#c147800#c(itemZH00115)香水百合#c()#n、#c147800#c(itemZH00113)蓝色妖姬#c()#n增加更多的亲密度和人气。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 240,
+		guide_level = 15,
+		guide_level2 = 0,
+		guide_icon = "62152",
+		npc_id = 240,
+		guide_jingjie = 0,
+		guide_name = TEXT("我要结婚"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc240)月合仙翁#c()#n"),
+		guide_desc = TEXT("【系统简介】：#n当你等级达到32级后，便可以与意中人组队到#n#c147800#c(npc240)月合仙翁#c()#n处举行婚礼，新人可在#c147800#c(ui://mall_panel?action=open)商城#c()#n购买#c147800#c(itemZH00095)红包#c()#n放置月合仙翁处派发给前来参加婚礼的好友。夫妻双方会获得特殊的夫妻称谓，还可获得夫妻技能及红线，夫妻双方互送鲜花可增加双方的亲密度。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 243,
+		guide_level = 32,
+		guide_level2 = 0,
+		guide_icon = "62313",
+		npc_id = 243,
+		guide_jingjie = 0,
+		guide_name = TEXT("我要家园"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc243)房通达#c()#n"),
+		guide_desc = TEXT("【家园说明】：#n当你等级达#R32#n级时就能获得系统赠送的豪宅一栋，通过#n#c147800#c(npc243)房通达#c()#n回到自己的家园，家园中可以建造生成法宝、升级法宝的建筑物，还可种植用来祭炼法宝的灵材。每位玩家进入家园都可获得贴心管家#R1#n名。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 195,
+		guide_level = 20,
+		guide_level2 = 0,
+		guide_icon = "62381",
+		npc_id = 195,
+		guide_jingjie = 0,
+		guide_name = TEXT("我要拜师"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc195)柯云机#c()#n"),
+		guide_desc = TEXT("【我要拜师】：#n你可与其他玩家组队到师徒管理员#n#c147800#c(npc195)柯云机#c()#n处缔结师徒关系，徒弟等级必须高于20级低于41级，师傅等级必须达到41级。师徒组队进行任务时，师傅可获得经验加成，徒弟出师（55级）和完成师徒修炼任务师傅还可获得额外的经验奖励及物品奖励。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 160,
+		guide_level = 16,
+		guide_level2 = 0,
+		guide_icon = "62389",
+		npc_id = 160,
+		guide_jingjie = 0,
+		guide_name = TEXT("我要家族"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc160)陈洲#c()#n"),
+		guide_desc = TEXT("【系统说明】：#n没有家族的玩家达到#R旋照境界#n后，可花费少量银两到家族总管#n#c147800#c(npc160)陈洲#c()#n处建立家族。等级达#R16#n级的玩家也可在家族总管#n#c147800#c(npc160)陈洲#c()#n处申请进入家族，有家族的玩家可参加每周的家族竞技赛，还可在家族中找到#n#c147800#c(npc246)事务官#c()#n学习家族技能，提升自己的能力。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 248,
+		guide_level = 15,
+		guide_level2 = 0,
+		guide_icon = "62165",
+		npc_id = 248,
+		guide_jingjie = 0,
+		guide_name = TEXT("我要结拜"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc248)岳不移#c()#n"),
+		guide_desc = TEXT("【结拜说明】：#n当你等级达15级后可组队找#n#c147800#c(npc248)岳不移#c()#n花费少量金钱进行结拜，结拜前需经过岳不移的小小考验，结拜成员间可获得特殊的结拜称谓及结拜技能，结拜成员互送鲜花可增加彼此的亲密度，鲜花可在争妍园采摘，也可到商城中购买购买#c147800#c(itemZH00115)香水百合#c()#n、#c147800#c(itemZH00113)蓝色妖姬#c()#n获得更高的亲密度。")
+	}
+}
+
+return 

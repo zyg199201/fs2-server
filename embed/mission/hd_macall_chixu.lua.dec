@@ -1,0 +1,58 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_macall_chixu1 = TEXT("可爱的封神猫最近心情低落总是偷偷抹眼泪，你赶紧去安慰一下吧#15"),
+	hd_macall_chixu10 = TEXT("我再去召集大家开个会，看看能不能找到能立竿见影的法子。"),
+	hd_macall_chixu101 = TEXT("哼~我是不会以私人名义发邮件的#65我这里的邮件都是系统发送的#23"),
+	hd_macall_chixu102 = TEXT("粮草官要发邮件#24他想干啥…难道他不知道我这里的邮件可是代表官方声音#24"),
+	hd_macall_chixu103 = TEXT("他意识到现在西岐经济发展过快#23资源和环境跟不上了#3请你发邮件给大家宣传下“建设可持续发展的西岐”的理念。"),
+	hd_macall_chixu104 = TEXT("这是好事#58包我身上了。"),
+	hd_macall_chixu2 = TEXT("可怜的猫咪#66我这就去"),
+	hd_macall_chixu3 = TEXT("封神猫，封神猫！你肿么了#72"),
+	hd_macall_chixu4 = TEXT("我饿~我饿~#15我今天又一整天没抓到小鱼#15小鱼越来越少，越来越难抓#15猫猫饿~猫猫想吃鱼~"),
+	hd_macall_chixu5 = TEXT("猫猫别哭#103这里是粮草官的地盘，我去问问鱼为啥越来越少。"),
+	hd_macall_chixu6 = TEXT("我有一个心愿#17鱼儿不长刺，香蕉没有皮，稻谷没有壳，粮仓天天满……"),
+	hd_macall_chixu7 = TEXT("是这样#14近来西岐经济飞速发展，消耗的资源越来越多#17渔业也是一样，过度捕捞很久了#14所以鱼儿少了。"),
+	hd_macall_chixu8 = TEXT("这~难道没有办法解决么?"),
+	hd_macall_chixu9 = TEXT("发展经济和资源消耗确实存在矛盾#14这样，你先找马龙给大家发一封邮件宣传一下“建设持续发展的西岐”的理念。")
+})
+table.merge(const_task_table, {
+	hd_macall_chixuM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("可爱的封神猫最近心情极为低落总是哭，百晓生请你去安抚它。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_chixuM002 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("请马龙向大家发封邮件，请大家注意保护环境，传播可持续发展的理念。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	}
+})
+
+return 

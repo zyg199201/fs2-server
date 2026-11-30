@@ -1,0 +1,114 @@
+data.jiebai_config = {
+	{
+		title_1 = 4054,
+		title_2 = 4055,
+		qinmi = 0,
+		title_5 = 4058,
+		title_3 = 4056,
+		color = "0077ff",
+		title_4 = 4057,
+		common_title = 4069,
+		name = TEXT("一见如故")
+	},
+	{
+		title_1 = 4054,
+		title_2 = 4055,
+		qinmi = 1000,
+		title_5 = 4058,
+		title_3 = 4056,
+		color = "0077ff",
+		title_4 = 4057,
+		common_title = 4069,
+		name = TEXT("志趣相投")
+	},
+	{
+		title_1 = 4054,
+		title_2 = 4055,
+		qinmi = 5000,
+		title_5 = 4058,
+		title_3 = 4056,
+		color = "0077ff",
+		title_4 = 4057,
+		common_title = 4069,
+		name = TEXT("肝胆相照")
+	},
+	{
+		title_1 = 4054,
+		title_2 = 4055,
+		qinmi = 10000,
+		title_5 = 4058,
+		title_3 = 4056,
+		color = "0077ff",
+		title_4 = 4057,
+		common_title = 4069,
+		name = TEXT("推心置腹")
+	},
+	{
+		title_1 = 4054,
+		title_2 = 4055,
+		qinmi = 20000,
+		title_5 = 4058,
+		title_3 = 4056,
+		color = "0077ff",
+		title_4 = 4057,
+		common_title = 4069,
+		name = TEXT("莫逆之交")
+	},
+	{
+		title_1 = 4059,
+		title_2 = 4060,
+		qinmi = 50000,
+		title_5 = 4063,
+		title_3 = 4061,
+		color = "E066FF",
+		title_4 = 4062,
+		common_title = 4070,
+		name = TEXT("情同手足")
+	},
+	{
+		title_1 = 4059,
+		title_2 = 4060,
+		qinmi = 100000,
+		title_5 = 4063,
+		title_3 = 4061,
+		color = "E066FF",
+		title_4 = 4062,
+		common_title = 4070,
+		name = TEXT("同甘共苦")
+	},
+	{
+		title_1 = 4059,
+		title_2 = 4060,
+		qinmi = 500000,
+		title_5 = 4063,
+		title_3 = 4061,
+		color = "E066FF",
+		title_4 = 4062,
+		common_title = 4070,
+		name = TEXT("两肋插刀")
+	},
+	{
+		title_1 = 4059,
+		title_2 = 4060,
+		qinmi = 1000000,
+		title_5 = 4063,
+		title_3 = 4061,
+		color = "E066FF",
+		title_4 = 4062,
+		common_title = 4070,
+		name = TEXT("生死与共")
+	},
+	{
+		title_1 = 4064,
+		title_2 = 4065,
+		qinmi = 1500000,
+		title_5 = 4068,
+		title_3 = 4066,
+		color = "FFA500",
+		title_4 = 4067,
+		common_title = 4071,
+		name = TEXT("刎颈之交")
+	}
+}
+
+return 

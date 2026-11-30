@@ -1,0 +1,84 @@
+qingming_question_info1 = {
+	{
+		right_answer = 2,
+		Question = TEXT("农历有多少个节气"),
+		answer1 = TEXT("12"),
+		answer2 = TEXT("24"),
+		answer3 = TEXT("28"),
+		answer4 = TEXT("36")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("现代清明节是融合了古代清明和哪个节日的传统习俗"),
+		answer1 = TEXT("头牙"),
+		answer2 = TEXT("寒食"),
+		answer3 = TEXT("中元"),
+		answer4 = TEXT("寒衣")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("相传寒食节是为了纪念哪位历史人物"),
+		answer1 = TEXT("介之推"),
+		answer2 = TEXT("重耳"),
+		answer3 = TEXT("孔子"),
+		answer4 = TEXT("荆轲")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("禁火"),
+		answer2 = TEXT("扫墓"),
+		answer3 = TEXT("踏青"),
+		answer4 = TEXT("赏花")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("一年四季行好运（接一下联）"),
+		answer1 = TEXT("桂林山水甲天下"),
+		answer2 = TEXT("清水塘里塘水清"),
+		answer3 = TEXT("八方财宝进家门"),
+		answer4 = TEXT("四季花开福气来")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("四通八达（打一成语）"),
+		answer1 = TEXT("四分五裂"),
+		answer2 = TEXT("五彩缤纷"),
+		answer3 = TEXT("头头是道"),
+		answer4 = TEXT("七上八下")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("山花红烂漫（打一地名）"),
+		answer1 = TEXT("彰化"),
+		answer2 = TEXT("东安"),
+		answer3 = TEXT("赤峰"),
+		answer4 = TEXT("花莲")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("祝福（打一字）"),
+		answer1 = TEXT("唬"),
+		answer2 = TEXT("颊"),
+		answer3 = TEXT("诘"),
+		answer4 = TEXT("贺")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("贾岛醉来非假倒（接一下联）"),
+		answer1 = TEXT("静泉山上山泉静"),
+		answer2 = TEXT("刘伶饮尽不留零"),
+		answer3 = TEXT("清水塘里塘水清"),
+		answer4 = TEXT("青青水湖水清清")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("众芳竞艳(打一人名)"),
+		answer1 = TEXT("花荣"),
+		answer2 = TEXT("燕青"),
+		answer3 = TEXT("宋清"),
+		answer4 = TEXT("宋江")
+	}
+}
+
+return 

@@ -1,0 +1,1494 @@
+data.wnd_locate_info = {
+	主菜单商城按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_mall"
+	},
+	主菜单任务按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_task"
+	},
+	主菜单物品按钮 = {
+		主菜单 = "",
+		wnd_name = "主菜单物品按钮",
+		path = "main_menu/btn_item"
+	},
+	主菜单组队按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_team"
+	},
+	主菜单好友按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_friend"
+	},
+	主菜单操作按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_op"
+	},
+	主菜单修行按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_achieve"
+	},
+	主菜单家族按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_org"
+	},
+	主菜单系统按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_set"
+	},
+	战斗攻击按钮 = {
+		主菜单 = "战斗指令",
+		wnd_name = "战斗指令面板攻击按钮",
+		path = "战斗指令面板/人物/btn_attack"
+	},
+	战斗逃跑按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_escape"
+	},
+	战斗技能按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_skill"
+	},
+	战斗防御按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_defense"
+	},
+	战斗召唤按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_summon"
+	},
+	战斗召还按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_summon_back"
+	},
+	战斗捕捉按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_catch"
+	},
+	战斗物品按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_item"
+	},
+	快捷栏F1 = {
+		主菜单 = "",
+		wnd_name = "快捷栏F1",
+		path = "快捷栏/1"
+	},
+	任务追踪前世之劫 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/jq_nbM005/1"
+	},
+	物品YP02003 = {
+		主菜单 = "",
+		wnd_name = "物品面板中的物品格子",
+		path = "物品/YP02003"
+	},
+	灵兽1 = {
+		主菜单 = "",
+		wnd_name = "灵兽列表中第1个位置的灵兽",
+		path = "灵兽列表/1"
+	},
+	飞行器1 = {
+		主菜单 = "",
+		wnd_name = "飞行器列表中第1个位置的飞行器",
+		path = "飞行器列表/1"
+	},
+	生活面板技能1 = {
+		主菜单 = "",
+		wnd_name = "生活面板中第一个技能格子",
+		path = "生活技能列表/1"
+	},
+	技能面板1 = {
+		主菜单 = "",
+		wnd_name = "技能面板中的第1个技能",
+		path = "技能列表/1"
+	},
+	灵兽技能1 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "灵兽技能列表/1"
+	},
+	灵兽技能2 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "灵兽技能列表/2"
+	},
+	任意装备图标 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任意装备图标"
+	},
+	二级菜单攻击 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_op/second_menu/btn_attack"
+	},
+	二级菜单装备集 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_item/second_menu/btn_equip"
+	},
+	二级菜单安全锁 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_set/second_menu/btn_lock"
+	},
+	装备材料按钮1 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_strengthen_wnd/wnd_image_1"
+	},
+	灵兽跟随按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel/chk_follow"
+	},
+	灵兽参战按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel/chk_fight"
+	},
+	玩家血条 = {
+		主菜单 = "头像界面",
+		wnd_name = "",
+		path = "hero_panel/pro_hero_hp"
+	},
+	玩家法条 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/pro_hero_mp"
+	},
+	玩家头像 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/wnd_hero_image"
+	},
+	灵兽血条 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/pro_summon_hp"
+	},
+	灵兽法条 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/pro_summon_mp"
+	},
+	灵兽头像 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/btn_summon_image"
+	},
+	聊天框 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "chat_input_panel/edit_chat"
+	},
+	属性按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_kangxing"
+	},
+	物品面板装备集 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_equip"
+	},
+	物品面板摆摊 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "item_panel/btn_stall"
+	},
+	炼妖按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_talent_panel/btn_ok"
+	},
+	融合按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_fuse_panel/btn_ok"
+	},
+	替换按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_skill_panel/btn_ok"
+	},
+	主角造型 = {
+		主菜单 = "",
+		wnd_name = "玩家自己的角色本身",
+		path = ""
+	},
+	任务追踪削石试炼 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/jq_nbM002/1"
+	},
+	任务追踪开启装备 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/jq_nbM006/1"
+	},
+	任务物品栏 = {
+		主菜单 = "",
+		wnd_name = "物品栏中任务物品栏按钮",
+		path = "item_panel/btn_task"
+	},
+	物品RW01019 = {
+		主菜单 = "",
+		wnd_name = "任务物品栏中的格子",
+		path = "物品/RW01019"
+	},
+	装备集面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel"
+	},
+	飞行器FX00002 = {
+		主菜单 = "",
+		wnd_name = "新手令旗飞行器",
+		path = "物品/FX00002"
+	},
+	二级菜单飞行 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_op/second_menu/btn_fly"
+	},
+	飞行器更换 = {
+		主菜单 = "",
+		wnd_name = "飞行面板上的更换按钮",
+		path = "fly_panel/btn_set"
+	},
+	飞行器飞行 = {
+		主菜单 = "",
+		wnd_name = "飞行面板上的飞行按钮",
+		path = "fly_panel/btn_fly"
+	},
+	主菜单其他按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_other"
+	},
+	二级菜单排行 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_other/second_menu/btn_rank"
+	},
+	装备集强化按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/btn_strengthen"
+	},
+	生活职业按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_live"
+	},
+	人物面板技能按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_skill"
+	},
+	灵兽资质按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel/btn_zz"
+	},
+	灵兽融合按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel/btn_fuse"
+	},
+	灵兽技能按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel/btn_skill"
+	},
+	灵兽技能面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_skill_panel"
+	},
+	新手兽笼 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "物品/LS00022"
+	},
+	小地图按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "radar_panel/btn_map"
+	},
+	小地图定位坐标 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "smap_panel/wnd_map"
+	},
+	二级菜单杀劫 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_other/second_menu/btn_shajie"
+	},
+	退出杀劫按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "team_shajie_panel/btn_leave"
+	},
+	主菜单设置按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_set"
+	},
+	二级菜单帮助中心 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_set/second_menu/btn_help"
+	},
+	装备集启用按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/btn_use"
+	},
+	第一个任务追踪 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/jq_nbM001/1"
+	},
+	修行面板已达成按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "achieve_panel/chk_finished"
+	},
+	修行面板装备按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "achieve_panel/chk_装备"
+	},
+	自动回复按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/btn_full"
+	},
+	飞行技能 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "fly_panel/wnd_image"
+	},
+	摄妖香 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "物品/ZH00055"
+	},
+	药店活血丹 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "商店货物/YP01004"
+	},
+	药店朝露酒 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "商店货物/YP01014"
+	},
+	清福宝鼎 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "物品/RW01003"
+	},
+	药品谷神丸 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "物品/YP02003"
+	},
+	药品丹溪散 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "物品/YP02013"
+	},
+	任务苏醒 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/jq_xinshouM001/1"
+	},
+	任务前缘 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/jq_xinshouM002/1"
+	},
+	任务凡尘 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/jq_xinshouM003/1"
+	},
+	任务考验 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/jq_xinshouM004/1"
+	},
+	物品栏关闭按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "item_panel/btn_close"
+	},
+	人物属性关闭按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_close"
+	},
+	灵兽界面关闭按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel/btn_close"
+	},
+	["主界面/自动补血法"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/btn_full"
+	},
+	["主界面/灵兽头像"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/btn_summon_image"
+	},
+	["主界面/快捷换装"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	["主界面/商城"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_mall"
+	},
+	["主界面/祈福"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_qifu"
+	},
+	["主界面/物品"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_item"
+	},
+	["物品栏/装备材料"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "item_panel/btn_stuff"
+	},
+	["物品栏/摆摊"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "item_panel/btn_stall"
+	},
+	["物品栏/物品"] = {
+		主菜单 = "",
+		wnd_name = "物品/FX00002",
+		path = ""
+	},
+	["主界面/装备"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_equip"
+	},
+	["主界面/任务"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_task"
+	},
+	["任务列表/司南"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "task_panel/check_sinan"
+	},
+	["主界面/组队"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_team"
+	},
+	["队伍列表/阵法"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "teampanel/btn_lineup"
+	},
+	["主界面/好友"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_friend"
+	},
+	["主界面/操作"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_op"
+	},
+	["主界面/操作/飞行器"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/op_menu_window/btn_fly"
+	},
+	["主界面/操作/交易"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/op_menu_window/btn_trade"
+	},
+	["主界面/操作/攻击"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/op_menu_window/btn_attack"
+	},
+	["主界面/设置"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_menu/btn_set"
+	},
+	["主界面/活动"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/right_menu_window/btn_activity"
+	},
+	["活动查看/条目"] = {
+		主菜单 = "",
+		wnd_name = "需要另外做",
+		path = ""
+	},
+	["活动查看/前往领取"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "activity_view_panel/btn_act"
+	},
+	["活动查看/寻求组队"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "activity_view_panel/btn_team"
+	},
+	["主界面/飞行"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/btn_fly"
+	},
+	["战斗内/自动战斗"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/btn_auto_fight"
+	},
+	["战斗内/人物技能分页2"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗技能面板/人物/_check_list/2"
+	},
+	["战斗内/人物技能分页3"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗技能面板/人物/_check_list/3"
+	},
+	["快捷栏/战斗"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "skill_panel"
+	},
+	["快捷栏/常规"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "skill_panel"
+	},
+	["主界面/杀劫"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "radar_panel/btn_jie"
+	},
+	["杀劫/退出杀劫"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "team_shajie_panel/btn_leave"
+	},
+	["主界面/家族"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "radar_panel/btn_family"
+	},
+	["主界面/屏蔽"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "radar_panel/btn_hide"
+	},
+	["主界面/修行"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "radar_panel/btn_achieve"
+	},
+	["主界面/活动"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/right_menu_window/btn_activity"
+	},
+	["人物面板/派系切换1"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/chk_equip1"
+	},
+	["人物面板/派系切换2"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/chk_equip2"
+	},
+	["人物面板/派系切换3"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/chk_equip3"
+	},
+	["人物面板/门派技能"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_skill"
+	},
+	["人物面板/门派技能/派系1"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "skill_main_panel/chk_skill1"
+	},
+	["人物面板/门派技能/派系2"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "skill_main_panel/chk_skill2"
+	},
+	["人物面板/门派技能/派系3"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "skill_main_panel/chk_skill3"
+	},
+	["人物面板/门派技能/派系4"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "skill_main_panel/chk_skill4"
+	},
+	["人物面板/生活职业"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_live"
+	},
+	["人物面板/生活职业/技能提升"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "live_skill_panel/btn_level_up"
+	},
+	["人物面板/生活职业/物品生产"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "live_skill_panel/btn_produce"
+	},
+	["人物面板/阵法"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_lineup"
+	},
+	["人物面板/套装列表"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/sel_equip"
+	},
+	["人物面板/套装改名"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_equip_name"
+	},
+	["人物面板/装备集"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_equip"
+	},
+	["装备集/派系1按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/chk_depart1"
+	},
+	["装备集/派系2按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/chk_depart2"
+	},
+	["装备集/派系3按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/chk_depart3"
+	},
+	["装备集/派系4按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/chk_depart4"
+	},
+	["装备集/属性按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/chk_reward"
+	},
+	["装备集/装备按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/chk_equip"
+	},
+	["装备集/装备全套按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/btn_use"
+	},
+	["装备集/强化按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/btn_strengthen"
+	},
+	["灵兽面板/技囊"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel/btn_skill"
+	},
+	["灵兽面板/技囊/技能替换"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_skill_panel/btn_exchange"
+	},
+	["灵兽面板/技囊/融合"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_skill_panel/btn_fuse"
+	},
+	["灵兽面板/资质"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_prop_info_panel/_zz_panel"
+	},
+	["灵兽面板/资质/炼妖"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_prop_info_panel/_zz_panel/btn_ok"
+	},
+	["灵兽面板/技能"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel/btn_skill"
+	},
+	["灵兽面板/重生"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel/btn_rebirth"
+	},
+	["学习技能面板/派系2"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "skill_learn_panel/chk_dep2"
+	},
+	["学习技能面板/派系3"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "skill_learn_panel/chk_dep3"
+	},
+	["装备宝鉴/派系1"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_active_wnd/chk_depart1"
+	},
+	["装备宝鉴/派系2"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_active_wnd/chk_depart2"
+	},
+	["装备宝鉴/派系3"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_active_wnd/chk_depart3"
+	},
+	["装备宝鉴/派系4"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_active_wnd/chk_depart4"
+	},
+	["装备宝鉴/开启"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_active_wnd/btn_open"
+	},
+	["装备宝鉴/分解"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_active_wnd/btn_split"
+	},
+	["物品购买/物品"] = {
+		主菜单 = "",
+		wnd_name = "这个有格式的了,例如：商店货物/YP01014",
+		path = ""
+	},
+	["战斗菜单/技能"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	["任务追踪/任务条目"] = {
+		主菜单 = "",
+		wnd_name = "任务追踪/jq_nbM001/1",
+		path = ""
+	},
+	["主界面头像/灵兽头像低框"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/wnd_summon_bg"
+	},
+	["主界面头像/灵兽头像"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/btn_summon_image"
+	},
+	["主界面头像/灵兽等级"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/wnd_summon_level"
+	},
+	["主界面头像/灵兽血条"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/pro_summon_hp"
+	},
+	["主界面头像/灵兽法条"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/pro_summon_mp"
+	},
+	["主界面头像/灵兽经验条"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/pro_summon_exp"
+	},
+	["战斗主界面头像/灵兽头像低框"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "当前战斗/ui_mgr/_prop_wnd/wnd_summon_bg"
+	},
+	["战斗主界面头像/灵兽头像低框"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "当前战斗/ui_mgr/_prop_wnd/btn_summon_image"
+	},
+	["战斗主界面头像/灵兽等级"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "当前战斗/ui_mgr/_prop_wnd/wnd_summon_level"
+	},
+	["战斗主界面头像/灵兽血条"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "当前战斗/ui_mgr/_prop_wnd/pro_summon_hp"
+	},
+	["战斗主界面头像/灵兽法条"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "当前战斗/ui_mgr/_prop_wnd/pro_summon_mp"
+	},
+	["战斗主界面头像/灵兽经验条"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "当前战斗/ui_mgr/_prop_wnd/pro_summon_exp"
+	},
+	["灵兽面板/属性/炼妖"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_prop_info_panel/chk_btn_zz"
+	},
+	["灵兽面板/属性/涅槃"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_prop_info_panel/chk_btn_niepan"
+	},
+	["人物面板/装备集/强化"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/btn_strengthen"
+	},
+	["人物面板/装备集/强化/强化"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_strengthen_wnd/btn_ok"
+	},
+	右侧隐藏按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/check_right_menu"
+	},
+	["装备集/缘生境界第1条"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "装备集列表/1/1"
+	},
+	当前装备第1件 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "equip_set_panel/wnd_weapon"
+	},
+	灵兽技能替换界面缘生第二个技能格 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_skill_panel/summon_skill_change_panel/bg_skill_2"
+	},
+	["灵兽面板/灵兽技能/替换"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_skill_panel/summon_skill_change_panel/btn_ok"
+	},
+	["灵兽面板/灵兽技能/高级替换"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_skill_panel/summon_skill_change_panel/btn_ok_2"
+	},
+	["商店/购买按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "npc_shop_wnd/btn_buy"
+	},
+	人物头像下方第1个一键换装按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/check_paixi1"
+	},
+	人物头像下方第2个一键换装按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/check_paixi2"
+	},
+	人物头像下方第3个一键换装按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/check_paixi3"
+	},
+	10级装备宝鉴 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "物品/DH00101"
+	},
+	任务开启宝鉴 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/jq_xinshouM039/1"
+	},
+	捆妖绳 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "物品/RW01007"
+	},
+	新手战斗操作按钮1 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_qunmiao"
+	},
+	新手战斗操作按钮2 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_qunmiao1"
+	},
+	新手战斗操作按钮3 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_qunmiao2"
+	},
+	一键强化按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/_right_menu/btn_strengthen"
+	},
+	["主界面/设置/安全锁"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/sys_menu_window/btn_lock"
+	},
+	新手抓蛇按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_zhuashe"
+	},
+	["战斗中的物品/丹溪散"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗物品/YP01013"
+	},
+	["战斗中的物品/谷神丸"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗物品/YP01003"
+	},
+	任务使用捆妖绳 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/jq_xinshouM053/1"
+	},
+	对话框第1个选项 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "npcmenu/option_buttons/1"
+	},
+	["活动查看/镇魂"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "活动查看/镇魂"
+	},
+	["活动查看/梦境朝歌"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "活动查看/梦境朝歌"
+	},
+	["生活职业/学习推荐"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "live_skill_panel/btn_recommend"
+	},
+	["生活职业/提升等级"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "live_skill_panel/btn_upgrade"
+	},
+	["主界面/包裹/强化材料"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "item_panel/btn_stuff"
+	},
+	["快捷栏/任务物品照妖镜"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "快捷栏物品/RW01070"
+	},
+	["商城/元气交易"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "mall_panel/btn_yqz_trade"
+	},
+	["主界面/VIP"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/right_menu_window/btn_vip"
+	},
+	["家园/灵物"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "house_select_panel/btn_luck_item"
+	},
+	["家园/功能建筑"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "house_select_panel/btn_cap"
+	},
+	["家园/妖仆之屋"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "house_select_panel/wnd_icon1"
+	},
+	["家园/灵兽训练室"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "house_select_panel/wnd_icon2"
+	},
+	["家园/世界树之屋"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "house_select_panel/wnd_icon3"
+	},
+	["家园/妖仆酒家"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "house_select_panel/wnd_icon4"
+	},
+	["家园/碧萼琶蕉"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "house_select_panel/wnd_icon4"
+	},
+	["家园/祈灵石之池"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "house_select_panel/wnd_icon5"
+	},
+	["家园/青玉竹"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "house_select_panel/wnd_icon1"
+	},
+	["家园/法宝炼制阵"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "house_select_panel/wnd_icon6"
+	},
+	["主界面/家园"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/right_menu_window/btn_home"
+	},
+	["主界面/家园/灵物"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "home_msg_panel/btn_item"
+	},
+	["主界面/家园/建筑物"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "home_msg_panel/btn_construct"
+	},
+	["活动查看/军粮之战"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "活动查看/军粮之战"
+	},
+	["活动查看/拯救四灵"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "活动查看/拯救四灵"
+	},
+	["活动查看/日行一善"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "活动查看/日行一善"
+	},
+	["灵兽面板/技囊/融合/选择灵兽"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_skill_panel/summon_fuse_panel/sel_summon2"
+	},
+	["任务追踪/设置追踪"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "task_track_panel/btn_set_track"
+	},
+	["主界面/算卜"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/right_menu_window/btn_zhanbu"
+	},
+	灵兽战斗技能按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/灵兽/btn_skill"
+	},
+	["灵兽面板/亲密"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel/btn_qinmi"
+	},
+	["仙灵/明鉴"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "灵兽技囊技能/明鉴"
+	},
+	人物等级按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_panel/btn_level"
+	},
+	["人物界面/心法按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_xinfa"
+	},
+	人物界面 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel"
+	},
+	任务追踪自动飞行按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "task_track_panel/chk_fly"
+	},
+	算卜面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	["算卜/命缘"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	活动查看面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	["活动查看/蚩尤重生"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	["活动查看/地宫探秘"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	生活职业面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	阵法面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	["人物面板/强法"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	["人物面板/气血"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	["人物面板/防御"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	打造面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	灵兽亲密面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	修行面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	评估面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	涅槃面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	融合面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = ""
+	},
+	灵兽界面 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_main_panel"
+	},
+	人物技能面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "skill_main_panel"
+	},
+	玄关界面 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "challenge_panel"
+	},
+	战斗面板人物技能1 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗技能面板/人物/_skill_frame/_item_wnd_list/1"
+	},
+	战斗面板人物技能2 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗技能面板/人物/_skill_frame/_item_wnd_list/2"
+	},
+	战斗面板灵兽技能1 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗技能面板/灵兽/_skill_frame/_item_wnd_list/1"
+	},
+	战斗面板灵兽技能2 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗技能面板/灵兽/_skill_frame/_item_wnd_list/2"
+	},
+	战斗敌方位置1 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗位置/2/1"
+	},
+	战斗我方位置1 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗位置/1/1"
+	},
+	战斗敌方位置13 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗位置/2/13"
+	},
+	["获得物品界面/使用按钮"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "newbie_award_use_wnd/btn_use"
+	},
+	一键装备 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_wield_all"
+	},
+	当前在线玩家面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "online_player_search_panel"
+	},
+	家族面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "faction_main_panel"
+	},
+	飞仙宝典面板 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "fly_guide_panel"
+	},
+	飞仙宝典按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/right_menu_window/btn_dict"
+	},
+	战斗自动按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗指令面板/人物/btn_auto"
+	},
+	["战斗外/自动战斗"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/btn_auto_fight"
+	},
+	凡火 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_neidan_panel/wnd_lianhua/btn_fire_1"
+	},
+	第一内丹栏 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "灵兽内丹/内丹/1"
+	},
+	第二内丹栏 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "灵兽内丹/内丹/2"
+	},
+	合并按钮 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_neidan_panel/wnd_lianhua/btn_merge"
+	},
+	灵兽身上第一空余内丹槽 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "灵兽内丹/空灵兽内丹格/1"
+	},
+	["主界面/快捷内丹"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/btn_neidan"
+	},
+	["任务追踪/剧情"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "task_track_panel/chk_剧情"
+	},
+	["内丹/召唤"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_neidan_panel/wnd_lianhua/btn_fire_4"
+	},
+	梦境朝歌追踪 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "任务追踪/sj_mjcgMa01/1"
+	},
+	["主界面/斗兽场"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/right_menu_window/btn_wuhun"
+	},
+	["人物属性界面/升境界"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/btn_upjingjie"
+	},
+	武器装备位置 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/wnd_weapon"
+	},
+	装备强化 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "hero_prop_panel/_right_menu/btn_strengthen_new"
+	},
+	强化界面强化 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "new_equip_strengthen_panel/btn_ok"
+	},
+	战斗敌方位置8 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗位置/2/8"
+	},
+	战斗我方位置8 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "战斗位置/1/8"
+	},
+	一级武器 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "物品/ZH00415"
+	},
+	10级武器 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "物品/GEA1113,GEB1113,GEC1113,GED1113,GEE1113,GEF1113"
+	},
+	升级提示 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "task_track_panel/btn_guide"
+	},
+	活动查看 = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "activity_view_panel"
+	},
+	["主界面/宝典"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/right_menu_window/btn_dict"
+	},
+	["激活技能/缘生"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "summon_skill_panel/summon_skill_change_panel/page_1/bg_skill_1"
+	},
+	["主界面/心法"] = {
+		主菜单 = "",
+		wnd_name = "",
+		path = "main_ui/btn_xinfa"
+	}
+}
+
+return 

@@ -1,0 +1,124 @@
+data.info_kuafu_time_table = {
+	{
+		stage = 1,
+		jingjie = "kaiguang",
+		type = 3,
+		time = TEXT("2013年07月29日 20:00 1/16赛")
+	},
+	{
+		stage = 2,
+		jingjie = "kaiguang",
+		type = 3,
+		time = TEXT("2013年07月30日 20:00 1/8赛")
+	},
+	{
+		stage = 3,
+		jingjie = "kaiguang",
+		type = 3,
+		time = TEXT("2013年07月31日 20:00 1/4赛")
+	},
+	{
+		stage = 4,
+		jingjie = "kaiguang",
+		type = 3,
+		time = TEXT("2013年08月01日 20:00 半决赛")
+	},
+	{
+		stage = 5,
+		jingjie = "kaiguang",
+		type = 3,
+		time = TEXT("2013年08月02日 20:00 决赛")
+	},
+	{
+		stage = 1,
+		jingjie = "lingxu",
+		type = 3,
+		time = TEXT("2013年07月29日 20:00 1/16赛")
+	},
+	{
+		stage = 2,
+		jingjie = "lingxu",
+		type = 3,
+		time = TEXT("2013年07月30日 20:00 1/8赛")
+	},
+	{
+		stage = 3,
+		jingjie = "lingxu",
+		type = 3,
+		time = TEXT("2013年07月31日 20:00 1/4赛")
+	},
+	{
+		stage = 4,
+		jingjie = "lingxu",
+		type = 3,
+		time = TEXT("2013年08月01日 20:00 半决赛")
+	},
+	{
+		stage = 5,
+		jingjie = "lingxu",
+		type = 3,
+		time = TEXT("2013年08月02日 20:00 决赛")
+	},
+	{
+		stage = 1,
+		jingjie = "kaiguang",
+		type = 5,
+		time = TEXT("2013年08月05日 20:00 1/16赛")
+	},
+	{
+		stage = 2,
+		jingjie = "kaiguang",
+		type = 5,
+		time = TEXT("2013年08月06日 20:00 1/8赛")
+	},
+	{
+		stage = 3,
+		jingjie = "kaiguang",
+		type = 5,
+		time = TEXT("2013年08月07日 20:00 1/4赛")
+	},
+	{
+		stage = 4,
+		jingjie = "kaiguang",
+		type = 5,
+		time = TEXT("2013年08月08日 20:00 半决赛")
+	},
+	{
+		stage = 5,
+		jingjie = "kaiguang",
+		type = 5,
+		time = TEXT("2013年08月09日 20:00 决赛")
+	},
+	{
+		stage = 1,
+		jingjie = "lingxu",
+		type = 5,
+		time = TEXT("2013年08月05日 20:00 1/16赛")
+	},
+	{
+		stage = 2,
+		jingjie = "lingxu",
+		type = 5,
+		time = TEXT("2013年08月06日 20:00 1/8赛")
+	},
+	{
+		stage = 3,
+		jingjie = "lingxu",
+		type = 5,
+		time = TEXT("2013年08月07日 20:00 1/4赛")
+	},
+	{
+		stage = 4,
+		jingjie = "lingxu",
+		type = 5,
+		time = TEXT("2013年08月08日 20:00 半决赛")
+	},
+	{
+		stage = 5,
+		jingjie = "lingxu",
+		type = 5,
+		time = TEXT("2013年08月09日 20:00 决赛")
+	}
+}
+
+return 

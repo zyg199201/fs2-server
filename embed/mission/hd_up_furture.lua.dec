@@ -1,0 +1,35 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_furture1 = TEXT("认真的过每一分钟，你的未来一定不是梦……恭喜你开启天天向上第三章#71！今日将首次开启目标#cffD35A0A[磨砺]#n#104。"),
+	hd_up_furture2 = TEXT("恭喜你完成天天向上第三章#26这个#B迷你真元蛊#n就奖励给你啦！第四章#cffD35A0A[西岐城的百万富翁]#n#996将于明天开启。（完成全部七章将获得终极大奖#P金羽毛#n）")
+})
+table.merge(const_task_table, {
+	hd_up_furtureM001 = {
+		任务灵兽经验奖励 = 3000,
+		任务经验奖励 = 3000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("达成目标#cffD35A0A[磨砺]#n#cffD35A0A[来自师门的召唤]#n#cffD35A0A[快乐升级，天天向上]#n#cffD35A0A[我有好帮手]#n#cffD35A0A[天天做好事，每日好心情]#n。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[天天向上]第三章#cffD35A0A我的未来不是梦#n"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"ttxs003"
+		}
+	}
+})
+
+return 

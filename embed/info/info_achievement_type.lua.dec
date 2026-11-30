@@ -1,0 +1,120 @@
+data.achievement_type_info = {
+	[TEXT("最近获得")] = {
+		order = 1,
+		parent_type = TEXT("")
+	},
+	[TEXT("推荐")] = {
+		order = 2,
+		parent_type = TEXT("")
+	},
+	[TEXT("普通")] = {
+		order = 3,
+		parent_type = TEXT("")
+	},
+	[TEXT("杀劫")] = {
+		order = 4,
+		parent_type = TEXT("")
+	},
+	[TEXT("战功")] = {
+		order = 5,
+		parent_type = TEXT("")
+	},
+	[TEXT("装备")] = {
+		order = 6,
+		parent_type = TEXT("")
+	},
+	[TEXT("伟绩")] = {
+		order = 7,
+		parent_type = TEXT("")
+	},
+	[TEXT("祈福")] = {
+		order = 8,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("等级")] = {
+		order = 9,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("金钱")] = {
+		order = 10,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("灵兽")] = {
+		order = 11,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("其他")] = {
+		order = 12,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("任务")] = {
+		order = 13,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("生活职业")] = {
+		order = 14,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("法宝")] = {
+		order = 15,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("宝石")] = {
+		order = 16,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("梦境朝歌")] = {
+		order = 17,
+		parent_type = TEXT("杀劫")
+	},
+	[TEXT("轩辕坟洞")] = {
+		order = 18,
+		parent_type = TEXT("杀劫")
+	},
+	[TEXT("午门法场")] = {
+		order = 19,
+		parent_type = TEXT("杀劫")
+	},
+	[TEXT("临潼关")] = {
+		order = 20,
+		parent_type = TEXT("杀劫")
+	},
+	[TEXT("东海")] = {
+		order = 21,
+		parent_type = TEXT("杀劫")
+	},
+	[TEXT("收集")] = {
+		order = 22,
+		parent_type = TEXT("装备")
+	},
+	[TEXT("强化")] = {
+		order = 23,
+		parent_type = TEXT("装备")
+	},
+	[TEXT("玲珑塔")] = {
+		order = 24,
+		parent_type = TEXT("杀劫")
+	},
+	[TEXT("七宝乾坤")] = {
+		order = 25,
+		parent_type = TEXT("杀劫")
+	},
+	[TEXT("家园")] = {
+		order = 26,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("算卜")] = {
+		order = 27,
+		parent_type = TEXT("普通")
+	},
+	[TEXT("崇城")] = {
+		order = 28,
+		parent_type = TEXT("杀劫")
+	},
+	[TEXT("冰冻岐山")] = {
+		order = 29,
+		parent_type = TEXT("杀劫")
+	}
+}
+
+return 

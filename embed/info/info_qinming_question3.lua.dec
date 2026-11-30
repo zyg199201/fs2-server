@@ -1,0 +1,84 @@
+qingming_question_info3 = {
+	{
+		right_answer = 4,
+		Question = TEXT("清明节后一个节气是"),
+		answer1 = TEXT("小满"),
+		answer2 = TEXT("端午"),
+		answer3 = TEXT("雨水"),
+		answer4 = TEXT("谷雨")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("踢蹴鞠"),
+		answer2 = TEXT("植树"),
+		answer3 = TEXT("全部都是"),
+		answer4 = TEXT("放风筝")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("《金刚经》是哪个教派的著作？"),
+		answer1 = TEXT("佛教"),
+		answer2 = TEXT("道教"),
+		answer3 = TEXT("基督教"),
+		answer4 = TEXT("伊斯兰教")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("古人所称的“顿首”之礼是指？"),
+		answer1 = TEXT("跪而头叩地"),
+		answer2 = TEXT("点头问候"),
+		answer3 = TEXT("拱手弯腰示礼"),
+		answer4 = TEXT("五体投地")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("古人讲究谦辞礼让，谈到自己儿子时一般称为？"),
+		answer1 = TEXT("犬子"),
+		answer2 = TEXT("家犬"),
+		answer3 = TEXT("令郎"),
+		answer4 = TEXT("令公子")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("古人讲究尊称礼节，谈到对方父亲时一般称为？"),
+		answer1 = TEXT("泰山"),
+		answer2 = TEXT("令尊"),
+		answer3 = TEXT("令堂"),
+		answer4 = TEXT("令岳")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("唐朝时六渡日本宣扬佛教为当时两国邦交做出重大贡献的是？"),
+		answer1 = TEXT("郑和"),
+		answer2 = TEXT("鉴真"),
+		answer3 = TEXT("玄奘"),
+		answer4 = TEXT("达摩")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("古人所称的“拙荆”是指？"),
+		answer1 = TEXT("对方的妻子"),
+		answer2 = TEXT("自己的妻子"),
+		answer3 = TEXT("自己的丈夫"),
+		answer4 = TEXT("对方的丈夫")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("在古代，下列哪个词语中用来称呼对方妻子？"),
+		answer1 = TEXT("令爱"),
+		answer2 = TEXT("内人"),
+		answer3 = TEXT("令阃"),
+		answer4 = TEXT("令堂")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("古代“敦煌艺术”源于中国哪个教派？"),
+		answer1 = TEXT("道教"),
+		answer2 = TEXT("儒教"),
+		answer3 = TEXT("佛教"),
+		answer4 = TEXT("伊斯兰教")
+	}
+}
+
+return 

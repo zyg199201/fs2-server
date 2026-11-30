@@ -1,0 +1,32 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	zhixian_nongchang1 = TEXT("农场建设可以获得生活职业熟练，每周的前100次可以获得双倍熟练点和经验奖励。")
+})
+table.merge(const_task_table, {
+	zhixian_nongchangM001 = {
+		任务灵兽经验奖励 = 300,
+		任务经验奖励 = 675,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("西岐为了煅炼武者，特为各大门派开设无极玄关，门下弟子挑战成功都可获得大量奖励。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【支线剧情】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[支线]农场建设"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

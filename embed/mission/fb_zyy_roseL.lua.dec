@@ -1,0 +1,29 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	fb_zyy_roseLM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("花卉怡心，西岐四处植物茂盛，百花争艳，自有专人负责培育各种花卉。现今西岐物阜民安，有闲情时到西岐花园看看，采摘一些新鲜花朵赠予亲友，也别有一番风味。#r争妍园乃西岐最大的花园，以种植玫瑰为主，进入可采摘到新鲜花朵。赠人玫瑰，手留余香。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("任务完成后根据采摘情况可获得#O红玫瑰#n以及少量#O黄玫瑰#n、#O水仙#n、#O白玫瑰#n、#O百合#n。#r将花朵赠送给他人可增加对方人气，若送给好友，还可增加双方亲密度。越稀有的花朵，增加的亲密度越高。"),
+		任务类别 = TEXT("【争妍园】大花园"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[争妍园]大花园-采摘鲜花"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

@@ -1,0 +1,29 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	fb_dhxbM001 = {
+		任务经验奖励 = 0,
+		任务金钱奖励 = 0,
+		任务背景 = "",
+		任务歌词 = {},
+		任务奖励描述 = TEXT("击败鲤鱼：丰厚经验#r击败八爪鱼：丰厚经验与较高级物品#r拾取宝箱：较高级物品"),
+		任务类别 = TEXT("【突发活动】东海寻宝"),
+		任务描述 = {
+			"",
+			TEXT("你寻到玄妙之门，闯入了东海宝库寻求宝藏。"),
+			""
+		},
+		任务名 = TEXT("[突发]东海寻宝"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

@@ -1,0 +1,159 @@
+yaopu_depend_info = {
+	Y001 = {
+		yb_quick = "env[\"time\"]/360",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y002 = {
+		yb_quick = "env[\"time\"]/360",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y003 = {
+		yb_quick = "env[\"time\"]/360",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y004 = {
+		yb_quick = "env[\"time\"]/360",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y005 = {
+		yb_quick = "env[\"time\"]/360",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y006 = {
+		yb_quick = "env[\"time\"]/360",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y007 = {
+		yb_quick = "env[\"time\"]/360",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y008 = {
+		yb_quick = "env[\"time\"]/360",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y009 = {
+		yb_quick = "env[\"time\"]/360",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y010 = {
+		yb_quick = "env[\"time\"]/360/1.8",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y011 = {
+		yb_quick = "env[\"time\"]/360/1.7",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y012 = {
+		yb_quick = "env[\"time\"]/360/2.4",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y013 = {
+		yb_quick = "env[\"time\"]/360/2.2",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y014 = {
+		yb_quick = "env[\"time\"]/360/3.8",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y015 = {
+		yb_quick = "env[\"time\"]/360/3",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y016 = {
+		yb_quick = "env[\"time\"]/360/5",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y017 = {
+		yb_quick = "env[\"time\"]/360/4.8",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y018 = {
+		yb_quick = "env[\"time\"]/360/6.5",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y019 = {
+		yb_quick = "env[\"time\"]/360/6.3",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y020 = {
+		yb_quick = "env[\"time\"]/360/8.5",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y021 = {
+		yb_quick = "env[\"time\"]/360/8.3",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y022 = {
+		yb_quick = "env[\"time\"]/360/10",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y023 = {
+		yb_quick = "env[\"time\"]/360/10",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y024 = {
+		yb_quick = "env[\"time\"]/360/10",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y025 = {
+		yb_quick = "env[\"time\"]/360/10",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y026 = {
+		yb_quick = "env[\"time\"]/360/10",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y027 = {
+		yb_quick = "env[\"time\"]/360/10",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y028 = {
+		yb_quick = "env[\"time\"]/360/10",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y029 = {
+		yb_quick = "env[\"time\"]/360/10",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y030 = {
+		yb_quick = "env[\"time\"]/360/10",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	},
+	Y031 = {
+		yb_quick = "env[\"time\"]/360/10",
+		name = TEXT("妖仆"),
+		Btype = TEXT("繁衍")
+	}
+}
+
+return 

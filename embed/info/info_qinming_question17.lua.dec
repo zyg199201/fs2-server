@@ -1,0 +1,84 @@
+qingming_question_info17 = {
+	{
+		right_answer = 2,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("荡秋千"),
+		answer2 = TEXT("赏月"),
+		answer3 = TEXT("插柳"),
+		answer4 = TEXT("踏青")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("全部都是"),
+		answer2 = TEXT("禁火"),
+		answer3 = TEXT("打马球"),
+		answer4 = TEXT("放风筝")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("下列历史上的大动乱跟吴三桂有关的是？"),
+		answer1 = TEXT("七国之乱"),
+		answer2 = TEXT("三藩之乱"),
+		answer3 = TEXT("八王之乱"),
+		answer4 = TEXT("边关之乱")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("下列历史上的事变由李世民发动的是？"),
+		answer1 = TEXT("靖康之变"),
+		answer2 = TEXT("玄武门之变"),
+		answer3 = TEXT("陈桥兵变"),
+		answer4 = TEXT("锦州之变")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("被称为酿酒行业的祖师是谁？"),
+		answer1 = TEXT("鲁班"),
+		answer2 = TEXT("杜康"),
+		answer3 = TEXT("孔子"),
+		answer4 = TEXT("陆逊")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("“文房四宝”中的毛笔是谁发明的？"),
+		answer1 = TEXT("闻仲"),
+		answer2 = TEXT("蒙恬"),
+		answer3 = TEXT("刘伯温"),
+		answer4 = TEXT("王羲之")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("古代钱的单位“贯”是多少？"),
+		answer1 = TEXT("千枚铜钱 "),
+		answer2 = TEXT("一枚铜钱 "),
+		answer3 = TEXT("十枚铜钱 "),
+		answer4 = TEXT("百枚铜钱")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("下列清朝皇帝中哪位是末代皇帝？"),
+		answer1 = TEXT("宣统"),
+		answer2 = TEXT("光绪"),
+		answer3 = TEXT("同治"),
+		answer4 = TEXT("乾隆")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("下列古代四大美女哪位是西汉时期的？"),
+		answer1 = TEXT("王昭君"),
+		answer2 = TEXT("西施"),
+		answer3 = TEXT("貂蝉"),
+		answer4 = TEXT("杨玉环")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("我国唯一的两个皇帝合葬在一起的是唐高宗和谁?"),
+		answer1 = TEXT("唐高祖"),
+		answer2 = TEXT("唐太宗"),
+		answer3 = TEXT("武则天"),
+		answer4 = TEXT("唐玄宗")
+	}
+}
+
+return 

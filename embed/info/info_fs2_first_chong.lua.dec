@@ -1,0 +1,22 @@
+data.info_fs2_first_chong = {
+	{
+		item_type = "FX00014"
+	},
+	{
+		item_type = "ZH00460"
+	},
+	{
+		item_type = "ZH00494"
+	},
+	{
+		item_type = "ZH00066"
+	},
+	{
+		item_type = "ZH00421"
+	},
+	{
+		item_type = "ZH00413"
+	}
+}
+
+return 

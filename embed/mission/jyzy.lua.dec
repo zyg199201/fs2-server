@@ -1,0 +1,34 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	jyzy1 = TEXT("看来你已经将家园建设地有声有色，以后一定要记得不要乱丢垃圾，要保护环境，热爱大自然！#2")
+})
+table.merge(const_task_table, {
+	jyzyM001 = {
+		任务物品方式 = "",
+		任务经验奖励 = 0,
+		任务金钱奖励 = 0,
+		任务背景 = TEXT("但凡修道者，皆好灵山大川，取天地灵气，汲日月精华，以修无上天道。西岐也为六大门派的弟子准备了景色宜人，灵气充裕的家园之所，不过想要把家园建设壮大，还需要努力咯，这个系列任务将教你建设自己的家园。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("#R需要完成所有建设任务才能得到奖励#n"),
+		任务类别 = TEXT("【家园建设】我的地盘我做主"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[家园]我爱我家"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"nb058"
+		}
+	}
+})
+
+return 

@@ -1,0 +1,84 @@
+qingming_question_info20 = {
+	{
+		right_answer = 2,
+		Question = TEXT("清明节插柳的风俗是因为柳枝可以"),
+		answer1 = TEXT("招财"),
+		answer2 = TEXT("辟邪"),
+		answer3 = TEXT("升官"),
+		answer4 = TEXT("美观")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("放风筝"),
+		answer2 = TEXT("插柳"),
+		answer3 = TEXT("植树"),
+		answer4 = TEXT("泼水")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("著名书籍《物种起源》一书是谁所著？"),
+		answer1 = TEXT("达尔文"),
+		answer2 = TEXT("马克思 "),
+		answer3 = TEXT("哥白尼"),
+		answer4 = TEXT("麦哲伦")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("表示一句话中间的停顿要用什么标点符号？"),
+		answer1 = TEXT("逗号"),
+		answer2 = TEXT("顿号"),
+		answer3 = TEXT("重点号 "),
+		answer4 = TEXT("省略号")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("世界上最高的山峰是珠穆朗玛峰，那么世界上最长的山脉是？"),
+		answer1 = TEXT("唐古拉山脉"),
+		answer2 = TEXT("比利牛斯山脉"),
+		answer3 = TEXT("落基山脉"),
+		answer4 = TEXT("安第斯山脉")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("树的年轮的形成和下列哪项条件有直接关系？"),
+		answer1 = TEXT("温度"),
+		answer2 = TEXT("地势"),
+		answer3 = TEXT("阳光"),
+		answer4 = TEXT("雨水")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("名著《基督山伯爵》的作者是？"),
+		answer1 = TEXT("小仲马"),
+		answer2 = TEXT("福楼拜"),
+		answer3 = TEXT("大仲马"),
+		answer4 = TEXT("雨果")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("下列作品哪部是小仲马所著？"),
+		answer1 = TEXT("《高老头》"),
+		answer2 = TEXT("《红与黑》"),
+		answer3 = TEXT("《茶花女》 "),
+		answer4 = TEXT("《基督山伯爵》")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("《威尼斯商人》中的吝啬鬼形象人物是？"),
+		answer1 = TEXT("葛朗台"),
+		answer2 = TEXT("夏洛克"),
+		answer3 = TEXT("阿巴公"),
+		answer4 = TEXT("克拉克")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("以下节气中哪个反映了自然界生物的物候现象？"),
+		answer1 = TEXT("谷雨"),
+		answer2 = TEXT("春分"),
+		answer3 = TEXT("清明"),
+		answer4 = TEXT("惊蛰")
+	}
+}
+
+return 

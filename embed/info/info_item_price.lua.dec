@@ -1,0 +1,9368 @@
+item_price_info = {
+	CL01017 = {
+		price = 16,
+		price_type = 0
+	},
+	CL01018 = {
+		price = 24,
+		price_type = 0
+	},
+	CL01020 = {
+		price = 48,
+		price_type = 0
+	},
+	CL01019 = {
+		price = 72,
+		price_type = 0
+	},
+	CL01022 = {
+		price = 128,
+		price_type = 0
+	},
+	CL01021 = {
+		price = 192,
+		price_type = 0
+	},
+	CL01024 = {
+		price = 192,
+		price_type = 0
+	},
+	CL01023 = {
+		price = 288,
+		price_type = 0
+	},
+	CL01034 = {
+		price = 20,
+		price_type = 0
+	},
+	CL01033 = {
+		price = 30,
+		price_type = 0
+	},
+	CL01037 = {
+		price = 40,
+		price_type = 0
+	},
+	CL01036 = {
+		price = 60,
+		price_type = 0
+	},
+	CL01040 = {
+		price = 80,
+		price_type = 0
+	},
+	CL01039 = {
+		price = 120,
+		price_type = 0
+	},
+	CL01043 = {
+		price = 120,
+		price_type = 0
+	},
+	CL01042 = {
+		price = 180,
+		price_type = 0
+	},
+	CL01076 = {
+		price = 20,
+		price_type = 0
+	},
+	CL01082 = {
+		price = 20,
+		price_type = 0
+	},
+	CL01079 = {
+		price = 40,
+		price_type = 0
+	},
+	CL01084 = {
+		price = 40,
+		price_type = 0
+	},
+	CL01080 = {
+		price = 80,
+		price_type = 0
+	},
+	CL01087 = {
+		price = 80,
+		price_type = 0
+	},
+	CL01088 = {
+		price = 120,
+		price_type = 0
+	},
+	CL01090 = {
+		price = 120,
+		price_type = 0
+	},
+	CL01044 = {
+		price = 46,
+		price_type = 0
+	},
+	CL01046 = {
+		price = 54,
+		price_type = 0
+	},
+	CL01051 = {
+		price = 108,
+		price_type = 0
+	},
+	CL01048 = {
+		price = 132,
+		price_type = 0
+	},
+	CL01054 = {
+		price = 248,
+		price_type = 0
+	},
+	CL01052 = {
+		price = 312,
+		price_type = 0
+	},
+	CL01059 = {
+		price = 372,
+		price_type = 0
+	},
+	CL01056 = {
+		price = 468,
+		price_type = 0
+	},
+	CL01025 = {
+		price = 660,
+		price_type = 0
+	},
+	CL01031 = {
+		price = 180,
+		price_type = 0
+	},
+	CL01030 = {
+		price = 270,
+		price_type = 0
+	},
+	CL01060 = {
+		price = 930,
+		price_type = 0
+	},
+	CL01091 = {
+		price = 180,
+		price_type = 0
+	},
+	GEA1101 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1102 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1103 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1104 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1105 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1106 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1107 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1108 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1109 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1110 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1111 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1112 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1113 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1114 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1115 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1116 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1117 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1118 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1119 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1120 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1121 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1122 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1123 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4113 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4114 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4115 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4116 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4117 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4118 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4119 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4120 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4121 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4122 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4123 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5113 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5114 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5115 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5116 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5117 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5118 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5119 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5120 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5121 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5122 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5123 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5125 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5126 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5127 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5128 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5129 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5130 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5131 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5132 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5133 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5134 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5135 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5136 = {
+		price = 1,
+		price_type = 2
+	},
+	PEA2101 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2102 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2103 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2104 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2105 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2106 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2107 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2108 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2109 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2110 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2111 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2112 = {
+		price = 0,
+		price_type = 2
+	},
+	GEA1401 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1402 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1403 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1404 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1405 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1406 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1407 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1408 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1409 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1410 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1411 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1412 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1413 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1414 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1415 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1416 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1417 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1418 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1419 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1420 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1421 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1422 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1423 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4413 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4414 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4415 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4416 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4417 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4418 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4419 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4420 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4421 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4422 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4423 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5413 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5414 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5415 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5416 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5417 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5418 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5419 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5420 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5421 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5422 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5423 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5425 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5426 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5427 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5428 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5429 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5430 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5431 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5432 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5433 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5434 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5435 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5436 = {
+		price = 1,
+		price_type = 2
+	},
+	PEA2401 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2402 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2403 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2404 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2405 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2406 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2407 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2408 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2409 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2410 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2411 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2412 = {
+		price = 0,
+		price_type = 2
+	},
+	GEA1701 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1702 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1703 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1704 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1705 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1706 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1707 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1708 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1709 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1710 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1711 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1712 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1713 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1714 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1715 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1716 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1717 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1718 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1719 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1720 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1721 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1722 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1723 = {
+		price = 1,
+		price_type = 2
+	},
+	GEA1724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA2712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA3712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4713 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4714 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4715 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4716 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4717 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4718 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4719 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4720 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4721 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4722 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4723 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA4724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5713 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5714 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5715 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5716 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5717 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5718 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5719 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5720 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5721 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5722 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5723 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5725 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5726 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5727 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5728 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5729 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5730 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5731 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5732 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5733 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5734 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5735 = {
+		price = 1,
+		price_type = 2
+	},
+	BEA5736 = {
+		price = 1,
+		price_type = 2
+	},
+	PEA2701 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2702 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2703 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2704 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2705 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2706 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2707 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2708 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2709 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2710 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2711 = {
+		price = 0,
+		price_type = 2
+	},
+	PEA2712 = {
+		price = 0,
+		price_type = 2
+	},
+	GEB1101 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1102 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1103 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1104 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1105 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1106 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1107 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1108 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1109 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1110 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1111 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1112 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1113 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1114 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1115 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1116 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1117 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1118 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1119 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1120 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1121 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1122 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1123 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4113 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4114 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4115 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4116 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4117 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4118 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4119 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4120 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4121 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4122 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4123 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5113 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5114 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5115 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5116 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5117 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5118 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5119 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5120 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5121 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5122 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5123 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5125 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5126 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5127 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5128 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5129 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5130 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5131 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5132 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5133 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5134 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5135 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5136 = {
+		price = 1,
+		price_type = 2
+	},
+	PEB2101 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2102 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2103 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2104 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2105 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2106 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2107 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2108 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2109 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2110 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2111 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2112 = {
+		price = 0,
+		price_type = 2
+	},
+	GEB1401 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1402 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1403 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1404 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1405 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1406 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1407 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1408 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1409 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1410 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1411 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1412 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1413 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1414 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1415 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1416 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1417 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1418 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1419 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1420 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1421 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1422 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1423 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4413 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4414 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4415 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4416 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4417 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4418 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4419 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4420 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4421 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4422 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4423 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5413 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5414 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5415 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5416 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5417 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5418 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5419 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5420 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5421 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5422 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5423 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5425 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5426 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5427 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5428 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5429 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5430 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5431 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5432 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5433 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5434 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5435 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5436 = {
+		price = 1,
+		price_type = 2
+	},
+	PEB2401 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2402 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2403 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2404 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2405 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2406 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2407 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2408 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2409 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2410 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2411 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2412 = {
+		price = 0,
+		price_type = 2
+	},
+	GEB1701 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1702 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1703 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1704 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1705 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1706 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1707 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1708 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1709 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1710 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1711 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1712 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1713 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1714 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1715 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1716 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1717 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1718 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1719 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1720 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1721 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1722 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1723 = {
+		price = 1,
+		price_type = 2
+	},
+	GEB1724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB2712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB3712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4713 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4714 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4715 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4716 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4717 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4718 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4719 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4720 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4721 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4722 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4723 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB4724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5713 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5714 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5715 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5716 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5717 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5718 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5719 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5720 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5721 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5722 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5723 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5725 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5726 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5727 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5728 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5729 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5730 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5731 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5732 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5733 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5734 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5735 = {
+		price = 1,
+		price_type = 2
+	},
+	BEB5736 = {
+		price = 1,
+		price_type = 2
+	},
+	PEB2701 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2702 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2703 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2704 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2705 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2706 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2707 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2708 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2709 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2710 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2711 = {
+		price = 0,
+		price_type = 2
+	},
+	PEB2712 = {
+		price = 0,
+		price_type = 2
+	},
+	GEC1101 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1102 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1103 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1104 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1105 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1106 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1107 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1108 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1109 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1110 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1111 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1112 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1113 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1114 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1115 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1116 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1117 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1118 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1119 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1120 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1121 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1122 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1123 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4113 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4114 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4115 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4116 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4117 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4118 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4119 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4120 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4121 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4122 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4123 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5113 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5114 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5115 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5116 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5117 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5118 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5119 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5120 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5121 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5122 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5123 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5125 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5126 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5127 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5128 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5129 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5130 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5131 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5132 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5133 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5134 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5135 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5136 = {
+		price = 1,
+		price_type = 2
+	},
+	PEC2101 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2102 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2103 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2104 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2105 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2106 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2107 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2108 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2109 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2110 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2111 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2112 = {
+		price = 0,
+		price_type = 2
+	},
+	GEC1401 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1402 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1403 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1404 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1405 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1406 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1407 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1408 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1409 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1410 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1411 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1412 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1413 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1414 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1415 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1416 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1417 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1418 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1419 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1420 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1421 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1422 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1423 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4413 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4414 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4415 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4416 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4417 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4418 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4419 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4420 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4421 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4422 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4423 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5413 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5414 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5415 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5416 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5417 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5418 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5419 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5420 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5421 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5422 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5423 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5425 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5426 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5427 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5428 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5429 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5430 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5431 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5432 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5433 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5434 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5435 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5436 = {
+		price = 1,
+		price_type = 2
+	},
+	PEC2401 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2402 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2403 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2404 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2405 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2406 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2407 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2408 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2409 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2410 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2411 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2412 = {
+		price = 0,
+		price_type = 2
+	},
+	GEC1701 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1702 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1703 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1704 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1705 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1706 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1707 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1708 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1709 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1710 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1711 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1712 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1713 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1714 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1715 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1716 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1717 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1718 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1719 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1720 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1721 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1722 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1723 = {
+		price = 1,
+		price_type = 2
+	},
+	GEC1724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC2712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC3712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4713 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4714 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4715 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4716 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4717 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4718 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4719 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4720 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4721 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4722 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4723 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC4724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5713 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5714 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5715 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5716 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5717 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5718 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5719 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5720 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5721 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5722 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5723 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5725 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5726 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5727 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5728 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5729 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5730 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5731 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5732 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5733 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5734 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5735 = {
+		price = 1,
+		price_type = 2
+	},
+	BEC5736 = {
+		price = 1,
+		price_type = 2
+	},
+	PEC2701 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2702 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2703 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2704 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2705 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2706 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2707 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2708 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2709 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2710 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2711 = {
+		price = 0,
+		price_type = 2
+	},
+	PEC2712 = {
+		price = 0,
+		price_type = 2
+	},
+	GED1101 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1102 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1103 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1104 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1105 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1106 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1107 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1108 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1109 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1110 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1111 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1112 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1113 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1114 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1115 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1116 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1117 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1118 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1119 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1120 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1121 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1122 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1123 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1124 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2101 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2102 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2103 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2104 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2105 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2106 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2107 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2108 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2109 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2110 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2111 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2112 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3101 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3102 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3103 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3104 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3105 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3106 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3107 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3108 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3109 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3110 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3111 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3112 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4101 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4102 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4103 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4104 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4105 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4106 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4107 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4108 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4109 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4110 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4111 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4112 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4113 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4114 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4115 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4116 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4117 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4118 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4119 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4120 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4121 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4122 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4123 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4124 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5101 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5102 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5103 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5104 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5105 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5106 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5107 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5108 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5109 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5110 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5111 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5112 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5113 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5114 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5115 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5116 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5117 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5118 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5119 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5120 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5121 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5122 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5123 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5124 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5125 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5126 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5127 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5128 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5129 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5130 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5131 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5132 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5133 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5134 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5135 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5136 = {
+		price = 1,
+		price_type = 2
+	},
+	PED2101 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2102 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2103 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2104 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2105 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2106 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2107 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2108 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2109 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2110 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2111 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2112 = {
+		price = 0,
+		price_type = 2
+	},
+	GED1401 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1402 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1403 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1404 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1405 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1406 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1407 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1408 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1409 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1410 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1411 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1412 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1413 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1414 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1415 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1416 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1417 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1418 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1419 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1420 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1421 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1422 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1423 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1424 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2401 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2402 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2403 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2404 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2405 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2406 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2407 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2408 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2409 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2410 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2411 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2412 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3401 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3402 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3403 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3404 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3405 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3406 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3407 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3408 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3409 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3410 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3411 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3412 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4401 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4402 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4403 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4404 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4405 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4406 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4407 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4408 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4409 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4410 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4411 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4412 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4413 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4414 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4415 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4416 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4417 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4418 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4419 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4420 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4421 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4422 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4423 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4424 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5401 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5402 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5403 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5404 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5405 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5406 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5407 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5408 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5409 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5410 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5411 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5412 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5413 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5414 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5415 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5416 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5417 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5418 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5419 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5420 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5421 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5422 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5423 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5424 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5425 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5426 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5427 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5428 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5429 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5430 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5431 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5432 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5433 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5434 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5435 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5436 = {
+		price = 1,
+		price_type = 2
+	},
+	PED2401 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2402 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2403 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2404 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2405 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2406 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2407 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2408 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2409 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2410 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2411 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2412 = {
+		price = 0,
+		price_type = 2
+	},
+	GED1701 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1702 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1703 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1704 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1705 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1706 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1707 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1708 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1709 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1710 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1711 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1712 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1713 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1714 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1715 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1716 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1717 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1718 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1719 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1720 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1721 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1722 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1723 = {
+		price = 1,
+		price_type = 2
+	},
+	GED1724 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2701 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2702 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2703 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2704 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2705 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2706 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2707 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2708 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2709 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2710 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2711 = {
+		price = 1,
+		price_type = 2
+	},
+	BED2712 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3701 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3702 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3703 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3704 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3705 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3706 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3707 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3708 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3709 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3710 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3711 = {
+		price = 1,
+		price_type = 2
+	},
+	BED3712 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4701 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4702 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4703 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4704 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4705 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4706 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4707 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4708 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4709 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4710 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4711 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4712 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4713 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4714 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4715 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4716 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4717 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4718 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4719 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4720 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4721 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4722 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4723 = {
+		price = 1,
+		price_type = 2
+	},
+	BED4724 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5701 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5702 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5703 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5704 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5705 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5706 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5707 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5708 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5709 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5710 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5711 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5712 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5713 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5714 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5715 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5716 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5717 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5718 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5719 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5720 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5721 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5722 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5723 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5724 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5725 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5726 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5727 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5728 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5729 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5730 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5731 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5732 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5733 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5734 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5735 = {
+		price = 1,
+		price_type = 2
+	},
+	BED5736 = {
+		price = 1,
+		price_type = 2
+	},
+	PED2701 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2702 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2703 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2704 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2705 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2706 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2707 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2708 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2709 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2710 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2711 = {
+		price = 0,
+		price_type = 2
+	},
+	PED2712 = {
+		price = 0,
+		price_type = 2
+	},
+	GEE1101 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1102 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1103 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1104 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1105 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1106 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1107 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1108 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1109 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1110 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1111 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1112 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1113 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1114 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1115 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1116 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1117 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1118 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1119 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1120 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1121 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1122 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1123 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4113 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4114 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4115 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4116 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4117 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4118 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4119 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4120 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4121 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4122 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4123 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5113 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5114 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5115 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5116 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5117 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5118 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5119 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5120 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5121 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5122 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5123 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5125 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5126 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5127 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5128 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5129 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5130 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5131 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5132 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5133 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5134 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5135 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5136 = {
+		price = 1,
+		price_type = 2
+	},
+	PEE2101 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2102 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2103 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2104 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2105 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2106 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2107 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2108 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2109 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2110 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2111 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2112 = {
+		price = 0,
+		price_type = 2
+	},
+	GEE1401 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1402 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1403 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1404 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1405 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1406 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1407 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1408 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1409 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1410 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1411 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1412 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1413 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1414 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1415 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1416 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1417 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1418 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1419 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1420 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1421 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1422 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1423 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4413 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4414 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4415 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4416 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4417 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4418 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4419 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4420 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4421 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4422 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4423 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5413 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5414 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5415 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5416 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5417 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5418 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5419 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5420 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5421 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5422 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5423 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5425 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5426 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5427 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5428 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5429 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5430 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5431 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5432 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5433 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5434 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5435 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5436 = {
+		price = 1,
+		price_type = 2
+	},
+	PEE2401 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2402 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2403 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2404 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2405 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2406 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2407 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2408 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2409 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2410 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2411 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2412 = {
+		price = 0,
+		price_type = 2
+	},
+	GEE1701 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1702 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1703 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1704 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1705 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1706 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1707 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1708 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1709 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1710 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1711 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1712 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1713 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1714 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1715 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1716 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1717 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1718 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1719 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1720 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1721 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1722 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1723 = {
+		price = 1,
+		price_type = 2
+	},
+	GEE1724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE2712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE3712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4713 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4714 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4715 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4716 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4717 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4718 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4719 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4720 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4721 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4722 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4723 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE4724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5713 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5714 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5715 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5716 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5717 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5718 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5719 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5720 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5721 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5722 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5723 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5725 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5726 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5727 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5728 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5729 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5730 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5731 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5732 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5733 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5734 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5735 = {
+		price = 1,
+		price_type = 2
+	},
+	BEE5736 = {
+		price = 1,
+		price_type = 2
+	},
+	PEE2701 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2702 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2703 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2704 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2705 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2706 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2707 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2708 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2709 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2710 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2711 = {
+		price = 0,
+		price_type = 2
+	},
+	PEE2712 = {
+		price = 0,
+		price_type = 2
+	},
+	GEF1101 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1102 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1103 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1104 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1105 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1106 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1107 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1108 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1109 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1110 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1111 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1112 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1113 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1114 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1115 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1116 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1117 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1118 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1119 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1120 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1121 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1122 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1123 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4113 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4114 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4115 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4116 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4117 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4118 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4119 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4120 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4121 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4122 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4123 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5101 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5102 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5103 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5104 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5105 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5106 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5107 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5108 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5109 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5110 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5111 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5112 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5113 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5114 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5115 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5116 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5117 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5118 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5119 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5120 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5121 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5122 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5123 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5124 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5125 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5126 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5127 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5128 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5129 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5130 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5131 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5132 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5133 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5134 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5135 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5136 = {
+		price = 1,
+		price_type = 2
+	},
+	PEF2101 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2102 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2103 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2104 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2105 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2106 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2107 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2108 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2109 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2110 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2111 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2112 = {
+		price = 0,
+		price_type = 2
+	},
+	GEF1401 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1402 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1403 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1404 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1405 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1406 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1407 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1408 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1409 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1410 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1411 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1412 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1413 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1414 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1415 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1416 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1417 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1418 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1419 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1420 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1421 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1422 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1423 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4413 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4414 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4415 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4416 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4417 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4418 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4419 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4420 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4421 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4422 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4423 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5401 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5402 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5403 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5404 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5405 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5406 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5407 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5408 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5409 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5410 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5411 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5412 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5413 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5414 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5415 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5416 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5417 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5418 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5419 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5420 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5421 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5422 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5423 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5424 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5425 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5426 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5427 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5428 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5429 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5430 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5431 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5432 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5433 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5434 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5435 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5436 = {
+		price = 1,
+		price_type = 2
+	},
+	PEF2401 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2402 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2403 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2404 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2405 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2406 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2407 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2408 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2409 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2410 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2411 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2412 = {
+		price = 0,
+		price_type = 2
+	},
+	GEF1701 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1702 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1703 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1704 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1705 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1706 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1707 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1708 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1709 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1710 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1711 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1712 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1713 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1714 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1715 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1716 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1717 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1718 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1719 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1720 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1721 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1722 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1723 = {
+		price = 1,
+		price_type = 2
+	},
+	GEF1724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF2712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF3712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4713 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4714 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4715 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4716 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4717 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4718 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4719 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4720 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4721 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4722 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4723 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF4724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5701 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5702 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5703 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5704 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5705 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5706 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5707 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5708 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5709 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5710 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5711 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5712 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5713 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5714 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5715 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5716 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5717 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5718 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5719 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5720 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5721 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5722 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5723 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5724 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5725 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5726 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5727 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5728 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5729 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5730 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5731 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5732 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5733 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5734 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5735 = {
+		price = 1,
+		price_type = 2
+	},
+	BEF5736 = {
+		price = 1,
+		price_type = 2
+	},
+	PEF2701 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2702 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2703 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2704 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2705 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2706 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2707 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2708 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2709 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2710 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2711 = {
+		price = 0,
+		price_type = 2
+	},
+	PEF2712 = {
+		price = 0,
+		price_type = 2
+	},
+	TZ05001 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05002 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05003 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05004 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05005 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05006 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05007 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05008 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05009 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05010 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05011 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ05012 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ07001 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07002 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07003 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07004 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07005 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07006 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07007 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07008 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07009 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07010 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07011 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ07012 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ08001 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08002 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08003 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08004 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08005 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08006 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08007 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08008 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08009 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08010 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08011 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ08012 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ09001 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09002 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09003 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09004 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09005 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09006 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09007 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09008 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09009 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09010 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09011 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ09012 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ10001 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10002 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10003 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10004 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10005 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10006 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10007 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10008 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10009 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10010 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10011 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10012 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ11001 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11002 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11003 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11004 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11005 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11006 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11007 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11008 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11009 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11010 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11011 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11012 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ5021 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5022 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5023 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5024 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5025 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5026 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5027 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5028 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5029 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5030 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5031 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ5032 = {
+		price = 500,
+		price_type = 0
+	},
+	TZ7021 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7022 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7023 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7024 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7025 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7026 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7027 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7028 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7029 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7030 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7031 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ7032 = {
+		price = 700,
+		price_type = 0
+	},
+	TZ8021 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8022 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8023 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8024 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8025 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8026 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8027 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8028 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8029 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8030 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8031 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ8032 = {
+		price = 800,
+		price_type = 0
+	},
+	TZ9021 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9022 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9023 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9024 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9025 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9026 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9027 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9028 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9029 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9030 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9031 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ9032 = {
+		price = 900,
+		price_type = 0
+	},
+	TZ10021 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10022 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10023 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10024 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10025 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10026 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10027 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10028 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10029 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10030 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10031 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ10032 = {
+		price = 1000,
+		price_type = 0
+	},
+	TZ11021 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11022 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11023 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11024 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11025 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11026 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11027 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11028 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11029 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11030 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11031 = {
+		price = 1100,
+		price_type = 0
+	},
+	TZ11032 = {
+		price = 1100,
+		price_type = 0
+	}
+}
+
+return 

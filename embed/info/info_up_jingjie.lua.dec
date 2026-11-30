@@ -1,0 +1,44 @@
+info_up_jingjie = {
+	[0] = {
+		grade_limit = 0,
+		act_name = TEXT(""),
+		shajie = TEXT(""),
+		new_shajie = TEXT(""),
+		take_summon = TEXT(" "),
+		accept_task = TEXT("")
+	},
+	[2] = {
+		grade_limit = 40,
+		act_name = TEXT("旋照"),
+		shajie = TEXT("轩辕坟洞（21级）、午门法场（31级）"),
+		new_shajie = TEXT("轩辕坟洞、午门法场"),
+		take_summon = TEXT(" 魂系法宠：萤灯#r 魔系血宠：血书生#r 异物攻宠：邪瞳"),
+		accept_task = TEXT("21级可接：农场建设#r  21级可接：图腾#r  21级可接：成汤之乱#r  25级可接：四方寻宝")
+	},
+	[3] = {
+		grade_limit = 60,
+		act_name = TEXT("筑基"),
+		shajie = TEXT("临潼关（41级）、东海（51级）"),
+		new_shajie = TEXT("临潼关"),
+		take_summon = TEXT(" 精怪攻宠：如花#r 魂系敏宠：狼魂#r 异物血宠：龙筝"),
+		accept_task = TEXT("  41级可接：斩妖#r   41级可接：万兽之鼎")
+	},
+	[4] = {
+		grade_limit = 90,
+		act_name = TEXT("开光"),
+		shajie = TEXT("玲珑塔（61级）、七宝乾坤（76级）"),
+		new_shajie = TEXT("东海、玲珑塔"),
+		take_summon = TEXT(" 仙灵法宠：芝仙#r 魂系血宠：锁魂#r 魔系攻宠：小恶魔"),
+		accept_task = TEXT("  61级可接：魂印")
+	},
+	[5] = {
+		grade_limit = 120,
+		act_name = TEXT("灵虚"),
+		shajie = TEXT("崇城（91级）、冰冻岐山（106级）"),
+		new_shajie = TEXT("七宝乾坤、崇城、冰冻岐山"),
+		take_summon = TEXT(" 仙灵血宠：九色鹿#r 异物法宠：雪人"),
+		accept_task = TEXT(" 91级可接：救世")
+	}
+}
+
+return 

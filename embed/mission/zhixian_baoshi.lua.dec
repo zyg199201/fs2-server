@@ -1,0 +1,30 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	zhixian_baoshiM001 = {
+		任务灵兽经验奖励 = 4500,
+		任务经验奖励 = 10000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("在装备上镶嵌宝石可提升该装备的属性，将镶嵌宝石的装备穿上后能使你的能力大大的提升！"),
+		任务歌词 = {},
+		任务类别 = TEXT("【支线剧情】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[成长]镶嵌宝石"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

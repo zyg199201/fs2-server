@@ -1,0 +1,90 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_macall_welcome1 = TEXT("家园总管最近好像比较忙，好好一个白胖子都累瘦了！你抽空去帮帮他吧#23"),
+	hd_macall_welcome101 = TEXT("房通达这个家伙#83考察团明天就到，现在还不派人来取花#83这西岐的面子都要被他丢光了#40"),
+	hd_macall_welcome102 = TEXT("啊！终于来了#36我已经施法把花坛摆好封入这“花儿处处开放咒”中！"),
+	hd_macall_welcome103 = TEXT("你收好，去西伯府门前面一用#11就能把花儿都变出来了~摆好以后记得去通知司礼大人啊！"),
+	hd_macall_welcome104 = TEXT("还能这样摆花，真高端#26"),
+	hd_macall_welcome2 = TEXT("好啊，现在去！"),
+	hd_macall_welcome3 = TEXT("最近好忙啊#15都已经一个月没看到我那宝贝儿子天天了#15"),
+	hd_macall_welcome301 = TEXT("房通达这个小子还没把迎宾花弄好么#40这可是事关西岐面子的工程啊！"),
+	hd_macall_welcome302 = TEXT("哎哟我滴妈呀#100终于好了！我这小心肝可扑腾了一天！"),
+	hd_macall_welcome303 = TEXT("大人要淡定哟#49"),
+	hd_macall_welcome304 = TEXT("这可是关系咱们西岐城形象的年度大事#100不能淡定，不能马虎啊！"),
+	hd_macall_welcome4 = TEXT("这是咋了啊#8"),
+	hd_macall_welcome5 = TEXT("哎！别提了！听说咱们西岐家园搞得特别好#40冀州侯派了一个豪华考察团过来，明天就到……"),
+	hd_macall_welcome6 = TEXT("考察团明天就到了#3可是西伯侯府前的迎宾花坛还没摆好#15这要搞砸了，丢的可是咱们西岐的面子！"),
+	hd_macall_welcome7 = TEXT("西岐花园小主人争妍已经把迎宾花都准备好了#17麻烦你找她，把花拿去西伯侯府前摆好吧#17"),
+	hd_macall_welcome8 = TEXT("……好#62")
+})
+table.merge(const_task_table, {
+	hd_macall_welcomeM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("家园总管房通达好像需要人帮忙，百晓生请你去帮助他。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_welcomeM002 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("去找争妍取花。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_welcomeM003 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("去西伯府门口广场摆放迎宾花。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_welcomeM004 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("去报告司礼，迎宾用花已经摆放完毕，可以安心迎接考察团的访问了。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	}
+})
+
+return 

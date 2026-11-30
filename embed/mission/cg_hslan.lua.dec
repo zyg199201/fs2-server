@@ -1,0 +1,30 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_hslan1 = TEXT("想找人心？先救得了自己的命吧！")
+})
+table.merge(const_task_table, {
+	cg_hslanM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("精灵雀儿为了帮助千年美狐小唯变成真正的人，想帮她寻找一颗纯洁的人心，请速送雀儿去黄花山，看看有没有她想要的东西吧！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("大量经验奖励"),
+		任务类别 = TEXT("【日常任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[护送]精灵雀儿"),
+		任务区域 = {}
+	}
+})
+
+return 

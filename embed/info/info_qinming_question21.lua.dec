@@ -1,0 +1,84 @@
+qingming_question_info21 = {
+	{
+		right_answer = 3,
+		Question = TEXT("清明节是在冬至后多少天"),
+		answer1 = TEXT("36"),
+		answer2 = TEXT("72"),
+		answer3 = TEXT("108"),
+		answer4 = TEXT("144")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("以下哪些属于清明节的习俗"),
+		answer1 = TEXT("荡秋千"),
+		answer2 = TEXT("放风筝"),
+		answer3 = TEXT("扫墓"),
+		answer4 = TEXT("以上都是")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("全天有多少个星座？"),
+		answer1 = TEXT("45"),
+		answer2 = TEXT("67"),
+		answer3 = TEXT("95"),
+		answer4 = TEXT("88")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("我国古代历史上写诗多达三万多首的是下列哪位人物？"),
+		answer1 = TEXT("陆游 "),
+		answer2 = TEXT("杜甫 "),
+		answer3 = TEXT("乾隆"),
+		answer4 = TEXT("李白")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("悲剧《窦娥冤》是谁所著？"),
+		answer1 = TEXT("王实甫"),
+		answer2 = TEXT("白朴 "),
+		answer3 = TEXT("关汉卿"),
+		answer4 = TEXT("老舍")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("全天星座中，哪个星座涵盖的区域最广？"),
+		answer1 = TEXT("处女座"),
+		answer2 = TEXT("猎户座"),
+		answer3 = TEXT("狮子座"),
+		answer4 = TEXT("长蛇座")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("古典小说《水浒传》的作者是？"),
+		answer1 = TEXT("施耐庵"),
+		answer2 = TEXT("罗贯中"),
+		answer3 = TEXT("曹雪芹 "),
+		answer4 = TEXT("吴承恩")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("“红娘”由来是出自下列哪部古典名剧？"),
+		answer1 = TEXT("《西厢记》"),
+		answer2 = TEXT("《琵琶记》"),
+		answer3 = TEXT("《长生殿》"),
+		answer4 = TEXT("《西游记》")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("含三叶虫化石的地层是在？"),
+		answer1 = TEXT("中生代"),
+		answer2 = TEXT("太古代"),
+		answer3 = TEXT("新生代"),
+		answer4 = TEXT("古生代")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT(" 有“二十万行长诗”之称的世界最长的史诗是？"),
+		answer1 = TEXT("《荷马史诗》"),
+		answer2 = TEXT("《摩诃婆罗多》"),
+		answer3 = TEXT("《罗摩衍那》"),
+		answer4 = TEXT("《诗经》")
+	}
+}
+
+return 

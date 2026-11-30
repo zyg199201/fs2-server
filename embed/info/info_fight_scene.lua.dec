@@ -1,0 +1,254 @@
+data.fight_scene_config = {
+	[1001] = {
+		fight_scenes = {
+			9006,
+			9007
+		}
+	},
+	[1002] = {
+		fight_scenes = {
+			9001,
+			9002,
+			9003
+		}
+	},
+	[1003] = {
+		fight_scenes = {
+			9026
+		}
+	},
+	[1005] = {
+		fight_scenes = {
+			9011
+		}
+	},
+	[1006] = {
+		fight_scenes = {
+			9031,
+			9032
+		}
+	},
+	[1007] = {
+		fight_scenes = {
+			9016
+		}
+	},
+	[1008] = {
+		fight_scenes = {
+			9036
+		}
+	},
+	[1009] = {
+		fight_scenes = {
+			9021
+		}
+	},
+	[1011] = {
+		fight_scenes = {
+			9041
+		}
+	},
+	[9006] = {
+		fight_scenes = {
+			9006
+		}
+	},
+	[9007] = {
+		fight_scenes = {
+			9007
+		}
+	},
+	[9001] = {
+		fight_scenes = {
+			9001
+		}
+	},
+	[9002] = {
+		fight_scenes = {
+			9002
+		}
+	},
+	[9003] = {
+		fight_scenes = {
+			9003
+		}
+	},
+	[9011] = {
+		fight_scenes = {
+			9011
+		}
+	},
+	[9016] = {
+		fight_scenes = {
+			9016
+		}
+	},
+	[9021] = {
+		fight_scenes = {
+			9021
+		}
+	},
+	[9026] = {
+		fight_scenes = {
+			9026
+		}
+	},
+	[9031] = {
+		fight_scenes = {
+			9031
+		}
+	},
+	[9032] = {
+		fight_scenes = {
+			9032
+		}
+	},
+	[9036] = {
+		fight_scenes = {
+			9036
+		}
+	},
+	[9041] = {
+		fight_scenes = {
+			9041
+		}
+	},
+	[5018] = {
+		fight_scenes = {
+			9001,
+			9002,
+			9003
+		}
+	},
+	[5019] = {
+		fight_scenes = {
+			9001,
+			9002,
+			9003
+		}
+	},
+	[5020] = {
+		fight_scenes = {
+			9001,
+			9002,
+			9003
+		}
+	},
+	[5026] = {
+		fight_scenes = {
+			9041
+		}
+	},
+	[2201] = {
+		fight_scenes = {
+			9050
+		}
+	},
+	[2101] = {
+		fight_scenes = {
+			9051
+		}
+	},
+	[2202] = {
+		fight_scenes = {
+			9052
+		}
+	},
+	[2203] = {
+		fight_scenes = {
+			9053
+		}
+	},
+	[2301] = {
+		fight_scenes = {
+			9054
+		}
+	},
+	[2302] = {
+		fight_scenes = {
+			9055
+		}
+	},
+	[5021] = {
+		fight_scenes = {
+			9056
+		}
+	},
+	[5013] = {
+		fight_scenes = {
+			9058
+		}
+	},
+	[1010] = {
+		fight_scenes = {
+			9059
+		}
+	},
+	[9050] = {
+		fight_scenes = {
+			9050
+		}
+	},
+	[9051] = {
+		fight_scenes = {
+			9051
+		}
+	},
+	[9052] = {
+		fight_scenes = {
+			9052
+		}
+	},
+	[9053] = {
+		fight_scenes = {
+			9053
+		}
+	},
+	[9054] = {
+		fight_scenes = {
+			9054
+		}
+	},
+	[9055] = {
+		fight_scenes = {
+			9055
+		}
+	},
+	[9056] = {
+		fight_scenes = {
+			9056
+		}
+	},
+	[9057] = {
+		fight_scenes = {
+			9057
+		}
+	},
+	[9058] = {
+		fight_scenes = {
+			9058
+		}
+	},
+	[9059] = {
+		fight_scenes = {
+			9059
+		}
+	},
+	[9061] = {
+		fight_scenes = {
+			9061
+		}
+	},
+	[2034] = {
+		fight_scenes = {
+			9061
+		}
+	},
+	[2303] = {
+		fight_scenes = {
+			9060
+		}
+	}
+}
+
+return 

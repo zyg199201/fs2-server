@@ -1,0 +1,56 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_macall_price1 = TEXT("最近西岐杂货不但涨价还经常说缺货，买东西还要预订#3我怀疑他故意囤积货物，学人家玩饥渴营销……"),
+	hd_macall_price101 = TEXT("喂喂！这条路上的收费站都是我的，要想过此路，留下买路钱#4"),
+	hd_macall_price102 = TEXT("英雄饶命#15我该死，我该死（自扇耳光）！我再也不敢在这里打劫了！"),
+	hd_macall_price103 = TEXT("也不准去别的地方打劫#4"),
+	hd_macall_price104 = TEXT("是…是……"),
+	hd_macall_price105 = TEXT("英雄！这么快就回来了#36解决那打劫我进货车队的车匪路霸了么?"),
+	hd_macall_price106 = TEXT("我这就进货去#15麻烦你帮我告诉大家#36我杂货店老板郑重承诺：杂货价格永远#R稳中有降#n……"),
+	hd_macall_price2 = TEXT("这杂货价格可是关系民生的大事啊！我去问问#103"),
+	hd_macall_price3 = TEXT("昨天一铜、今天两铜、明天5铜…后天要缺货啊#73"),
+	hd_macall_price4 = TEXT("冤枉啊#15最近轩辕坟出了帮车匪路霸专门打劫我的进货车队#15我损失惨重啊~~"),
+	hd_macall_price5 = TEXT("这样啊！我们误会你了#98"),
+	hd_macall_price6 = TEXT("你看我这老胳膊老腿的#15连鸡都抓不住#15只能眼睁睁的被打劫啊！！！")
+})
+table.merge(const_task_table, {
+	hd_macall_priceM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("最近西岐杂货价格一路飙升，百晓生请你问问杂货店老板到底咋回事。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_priceM002 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("去轩辕坟消灭打劫杂货店进货车队的车匪路霸！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	}
+})
+
+return 

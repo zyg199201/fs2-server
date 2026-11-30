@@ -1,0 +1,54 @@
+supper_summon_info = {
+	[22101] = {
+		jg_need = 20000,
+		type_skill_base_id = 912,
+		need_item_count = 10,
+		need_item_type = "ZH00008",
+		race_skill_base_id = 920,
+		name = TEXT("小白素贞"),
+		base_race = TEXT("精怪"),
+		desc = TEXT("千年修行的蛇仙，宿命给予的摧残最终却让她涅磐在天际，她天性善良菩萨心肠，在山中岁月她洗涤自身的灵魂，用千年风霜换来高超的法术，能对多个单位造成伤害。")
+	},
+	[43101] = {
+		jg_need = 50000,
+		type_skill_base_id = 910,
+		need_item_count = 15,
+		need_item_type = "ZH00008",
+		race_skill_base_id = 930,
+		name = TEXT("夔牛"),
+		base_race = TEXT("魔"),
+		desc = TEXT("夔牛入水即风雨，目光如日月，吼声如雷，咆哮使蚩尤兵卒神魂颠倒。性情暴躁，能使单位拥有夔牛般肉体，千磨万击还坚劲。传说中的夔牛三千年乃一出世，绝对是可遇不可求。")
+	},
+	[51101] = {
+		jg_need = 200000,
+		type_skill_base_id = 911,
+		need_item_count = 20,
+		need_item_type = "ZH00008",
+		race_skill_base_id = 960,
+		name = TEXT("哪吒"),
+		base_race = TEXT("异物"),
+		desc = TEXT("陈塘关总兵李靖的第三子，形似少年，但神通广大，借着荷叶莲花之气脱胎换骨，变作莲花化身，拥有“乾坤圈”和“混天绫”两件法宝，擅长攻破敌人防御，使其毫无还手之力。")
+	},
+	[32101] = {
+		jg_need = 400000,
+		type_skill_base_id = 912,
+		need_item_count = 25,
+		need_item_type = "ZH00008",
+		race_skill_base_id = 940,
+		name = TEXT("敖丙之魂"),
+		base_race = TEXT("魂"),
+		desc = TEXT("敖丙之魂，实为东海龙宫三太子，化身是东海巨龙，拥有呼风唤雨的能力。在东海被哪吒杀后化为魂魄，法力大增，与哪吒势不两立。")
+	},
+	[11101] = {
+		jg_need = 800000,
+		type_skill_base_id = 911,
+		need_item_count = 30,
+		need_item_type = "ZH00008",
+		race_skill_base_id = 950,
+		name = TEXT("雷震子"),
+		base_race = TEXT("仙灵"),
+		desc = TEXT("雷震子身躯长有二丈，使用一条黄金棍，是文王姬昌第一百子，也是阐教门人，云中子的弟子，为武王伐纣立下赫赫战功。他力大无穷，能猛攻一人，至死方休。")
+	}
+}
+
+return 

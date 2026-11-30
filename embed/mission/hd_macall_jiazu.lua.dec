@@ -1,0 +1,74 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_macall_jiazu1 = TEXT("最近陈洲老和我念叨说出了件怪事，还神神秘秘的总托我找个能干的人帮忙…"),
+	hd_macall_jiazu101 = TEXT("你是总管陈大人派来帮我们调查不正当竞争事件的么？"),
+	hd_macall_jiazu102 = TEXT("我已集全家族之力查明真相#47剪烂衣服的就是我们对手家族的族长…"),
+	hd_macall_jiazu103 = TEXT("这种人不能忍啊…赶快去教训他啊！"),
+	hd_macall_jiazu104 = TEXT("别说了#15那族长叫郭美眉，实力强后台硬#15爱好是逛集市购物和搞垮对手家族#15不好对付啊！"),
+	hd_macall_jiazu105 = TEXT("别怕！我去替你出头…"),
+	hd_macall_jiazu2 = TEXT("我能干#35我去吧！"),
+	hd_macall_jiazu201 = TEXT("看你还没加入家族吧#23对面家族不能去啊！他们专剪女生衣服#42一定要加入我的#G红狮子#n家族啊#17"),
+	hd_macall_jiazu202 = TEXT("英雄饶命#15奴家以后再也不敢乱来了#15"),
+	hd_macall_jiazu203 = TEXT("知错就好！家族间有竞争才有进步，你私底下玩这些小手段迟早要穿帮！"),
+	hd_macall_jiazu204 = TEXT("是…是……奴家谨记#17以后一定公平竞争。"),
+	hd_macall_jiazu3 = TEXT("能干人来啦#1陈总管说说你遇到啥怪事需要帮忙吧。"),
+	hd_macall_jiazu4 = TEXT("最近有家族族长不断向我反映，新加入他们家族的美女玩家刚买的新衣服都被人剪烂了#3"),
+	hd_macall_jiazu5 = TEXT("这家族族长怀疑是竞争对手捣乱#3想玩阴的拉走他们家族的美女玩家。")
+})
+table.merge(const_task_table, {
+	hd_macall_jiazuM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("家族总管陈洲说最近出了件怪事，请百晓生帮他找个能干的人帮忙。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_jiazuM002 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("找这位家族族长，看看有什么可以帮忙！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {}
+	},
+	hd_macall_jiazuM003 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("帮这个受欺负的家族出头，找郭美眉理论。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验奖励"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("传闻任务"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

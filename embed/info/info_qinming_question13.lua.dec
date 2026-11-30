@@ -1,0 +1,84 @@
+qingming_question_info13 = {
+	{
+		right_answer = 3,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("扫墓"),
+		answer2 = TEXT("踏青"),
+		answer3 = TEXT("全部都是"),
+		answer4 = TEXT("插柳")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("踢蹴鞠"),
+		answer2 = TEXT("植树"),
+		answer3 = TEXT("全部都是"),
+		answer4 = TEXT("放风筝")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("下列五岳中被称为“中岳”的是？"),
+		answer1 = TEXT("嵩山"),
+		answer2 = TEXT("泰山"),
+		answer3 = TEXT("华山"),
+		answer4 = TEXT("黄山")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("河南河北的“河”指的是哪条河？"),
+		answer1 = TEXT("长江"),
+		answer2 = TEXT("汾河"),
+		answer3 = TEXT("渭河"),
+		answer4 = TEXT("黄河")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("下列我国哪个古迹是“世界八大奇迹”之一？"),
+		answer1 = TEXT("秦始皇兵马俑"),
+		answer2 = TEXT("万里长城"),
+		answer3 = TEXT("乐山大佛"),
+		answer4 = TEXT("紫禁城")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("世界上哪条河流的流量最大？"),
+		answer1 = TEXT("长江"),
+		answer2 = TEXT("刚果河"),
+		answer3 = TEXT("尼罗河"),
+		answer4 = TEXT("亚马逊河")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("下列我国名泉中位于杭州的是？"),
+		answer1 = TEXT("趵突泉"),
+		answer2 = TEXT("虎跑泉"),
+		answer3 = TEXT("观音泉"),
+		answer4 = TEXT("温泉")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("我国第一座国家森林公园是？"),
+		answer1 = TEXT("长白山"),
+		answer2 = TEXT("张家界"),
+		answer3 = TEXT("武夷山"),
+		answer4 = TEXT("卧龙")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("下列名关哪一座被称为“天下第一关”？"),
+		answer1 = TEXT("娘子关"),
+		answer2 = TEXT("山海关"),
+		answer3 = TEXT("居庸关"),
+		answer4 = TEXT("陈塘关")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("美国“自由女神”座落在哪个城市？"),
+		answer1 = TEXT("洛杉机"),
+		answer2 = TEXT("纽约"),
+		answer3 = TEXT("华盛顿"),
+		answer4 = TEXT("旧金山")
+	}
+}
+
+return 

@@ -1,0 +1,10 @@
+rarity_supper_summon_info = {
+	[53030] = {
+		exchange_id = 51021
+	},
+	[13040] = {
+		exchange_id = 11011
+	}
+}
+
+return 

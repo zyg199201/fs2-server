@@ -1,0 +1,67 @@
+data.info_view_activity_goods = {
+	{
+		price = 30,
+		AreaPoint = "",
+		count = 1,
+		type = "ZH00029",
+		name = TEXT("相生石")
+	},
+	{
+		price = 30,
+		AreaPoint = "",
+		count = 1,
+		type = "ZH00004",
+		name = TEXT("炼妖石")
+	},
+	{
+		price = 60,
+		AreaPoint = "",
+		count = 1,
+		type = "ZH00072",
+		name = TEXT("功德簿")
+	},
+	{
+		price = 60,
+		AreaPoint = "\"vn\":80",
+		count = 1,
+		type = "ZH00413",
+		name = TEXT("逍遥游")
+	},
+	{
+		price = 60,
+		AreaPoint = "",
+		count = 1,
+		type = "ZH00386",
+		name = TEXT("微真元蛊")
+	},
+	{
+		price = 10,
+		AreaPoint = "",
+		count = 1,
+		type = "ZH00414",
+		name = TEXT("千里土行符")
+	},
+	{
+		price = 90,
+		AreaPoint = "",
+		count = 1,
+		type = "ZH00050",
+		name = TEXT("千里传音符")
+	},
+	{
+		price = 80,
+		AreaPoint = "",
+		count = 1,
+		type = "ZH00134",
+		name = TEXT("灵气石")
+	},
+	{
+		price = 200,
+		AreaPoint = "",
+		count = 1,
+		type = "ZH00390",
+		name = TEXT("心法秘录")
+	}
+}
+
+return 

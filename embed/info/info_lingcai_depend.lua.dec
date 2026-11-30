@@ -1,0 +1,164 @@
+lingcai_depand_info = {
+	L011 = {
+		research = "S301",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 8,
+		icon = "5101_1",
+		level = 2,
+		name = TEXT("青玉竹"),
+		Btype = TEXT("种植")
+	},
+	L012 = {
+		research = "S302",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 16,
+		icon = "5101_2",
+		level = 19,
+		name = TEXT("碧斑竹"),
+		Btype = TEXT("种植")
+	},
+	L013 = {
+		research = "S303",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 24,
+		icon = "5101_3",
+		level = 40,
+		name = TEXT("天音竹"),
+		Btype = TEXT("种植")
+	},
+	L014 = {
+		research = "S307",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 32,
+		icon = "5101_3",
+		level = 60,
+		name = TEXT("沁玉竹"),
+		Btype = TEXT("种植")
+	},
+	L021 = {
+		research = "S301",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600/6",
+		lingqi = 2,
+		icon = "5102_1",
+		level = 2,
+		name = TEXT("碧萼芭蕉"),
+		Btype = TEXT("种植")
+	},
+	L022 = {
+		research = "S302",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600/6",
+		lingqi = 4,
+		icon = "5102_2",
+		level = 19,
+		name = TEXT("翡翠芭蕉"),
+		Btype = TEXT("种植")
+	},
+	L023 = {
+		research = "S303",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600/6",
+		lingqi = 6,
+		icon = "5102_3",
+		level = 40,
+		name = TEXT("地涌金莲"),
+		Btype = TEXT("种植")
+	},
+	L024 = {
+		research = "S307",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600/6",
+		lingqi = 8,
+		icon = "5102_3",
+		level = 60,
+		name = TEXT("金柄芭蕉"),
+		Btype = TEXT("种植")
+	},
+	L031 = {
+		research = "S301",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 12,
+		icon = "5103_1",
+		level = 2,
+		name = TEXT("百叶桃"),
+		Btype = TEXT("种植")
+	},
+	L032 = {
+		research = "S302",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 24,
+		icon = "5103_2",
+		level = 19,
+		name = TEXT("宝庆桃"),
+		Btype = TEXT("种植")
+	},
+	L033 = {
+		research = "S303",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 36,
+		icon = "5103_3",
+		level = 40,
+		name = TEXT("瑞蟠桃"),
+		Btype = TEXT("种植")
+	},
+	L034 = {
+		research = "S307",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 48,
+		icon = "5103_3",
+		level = 60,
+		name = TEXT("芳华桃"),
+		Btype = TEXT("种植")
+	},
+	L041 = {
+		research = "S301",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 12,
+		icon = "5104_1",
+		level = 2,
+		name = TEXT("凌寒雪梅"),
+		Btype = TEXT("种植")
+	},
+	L042 = {
+		research = "S302",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 24,
+		icon = "5104_2",
+		level = 19,
+		name = TEXT("沁霜蕊梅"),
+		Btype = TEXT("种植")
+	},
+	L043 = {
+		research = "S303",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 36,
+		icon = "5104_3",
+		level = 40,
+		name = TEXT("暗香红梅"),
+		Btype = TEXT("种植")
+	},
+	L044 = {
+		research = "S307",
+		yaofu = 1,
+		yb_quick = "env[\"time\"]/4/3600",
+		lingqi = 48,
+		icon = "5104_3",
+		level = 60,
+		name = TEXT("碧玉腊梅"),
+		Btype = TEXT("种植")
+	}
+}
+
+return 

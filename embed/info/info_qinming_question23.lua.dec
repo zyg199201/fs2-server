@@ -1,0 +1,84 @@
+qingming_question_info23 = {
+	{
+		right_answer = 1,
+		Question = TEXT("传统的清明节大约始于哪个朝代"),
+		answer1 = TEXT("周"),
+		answer2 = TEXT("唐"),
+		answer3 = TEXT("汉"),
+		answer4 = TEXT("明")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("禁火"),
+		answer2 = TEXT("扫墓"),
+		answer3 = TEXT("踏青"),
+		answer4 = TEXT("赏花")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("谁是儒家学派的创始人？"),
+		answer1 = TEXT("孙子"),
+		answer2 = TEXT("孔子"),
+		answer3 = TEXT("道子"),
+		answer4 = TEXT("老子")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("中国古代第一位享有盛誉的名医，民间医生扁鹊是哪个时期的人？"),
+		answer1 = TEXT("西周"),
+		answer2 = TEXT("春秋"),
+		answer3 = TEXT("东周"),
+		answer4 = TEXT("战国")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("秦王嬴政于哪一年统一中国，建立了秦朝？"),
+		answer1 = TEXT("公元前224年"),
+		answer2 = TEXT("公元前221年"),
+		answer3 = TEXT("公元前223年"),
+		answer4 = TEXT("公元前222年")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("刘邦于哪一年围项羽于垓下，项羽自刎？"),
+		answer1 = TEXT("公元前202年"),
+		answer2 = TEXT("公元前203年"),
+		answer3 = TEXT("公元前200年"),
+		answer4 = TEXT("公元前201年")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("到了哪个时期，出现了用植物制成的纸？"),
+		answer1 = TEXT("西汉早期"),
+		answer2 = TEXT("西汉后期"),
+		answer3 = TEXT("东汉早期"),
+		answer4 = TEXT("东汉后期")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("《水经注》记述了1252条水道河流,全书30万字，是部综合性的什么巨著？"),
+		answer1 = TEXT("史学"),
+		answer2 = TEXT("文学"),
+		answer3 = TEXT("地理学"),
+		answer4 = TEXT("水文")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("王羲之是哪个朝代杰出的书法家？"),
+		answer1 = TEXT("东周"),
+		answer2 = TEXT("西周"),
+		answer3 = TEXT("东晋"),
+		answer4 = TEXT("西晋")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("从三国的吴国开始近400年间，连续有六个朝代在现在的哪里建都？"),
+		answer1 = TEXT("西安"),
+		answer2 = TEXT("天津"),
+		answer3 = TEXT("南京"),
+		answer4 = TEXT("北京")
+	}
+}
+
+return 

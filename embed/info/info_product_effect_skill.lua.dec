@@ -1,0 +1,128 @@
+effect_skill_product_info = {
+	[10001] = {
+		skill = "ZHIYE_SKILL_SHUIRUN",
+		level = 1
+	},
+	[10002] = {
+		skill = "ZHIYE_SKILL_SHUIRUN",
+		level = 2
+	},
+	[10003] = {
+		skill = "ZHIYE_SKILL_SHUIRUN",
+		level = 3
+	},
+	[10004] = {
+		skill = "ZHIYE_SKILL_SHUIRUN",
+		level = 4
+	},
+	[10101] = {
+		skill = "ZHIYE_SKILL_JIJIU",
+		level = 1
+	},
+	[11001] = {
+		skill = "ZHIYE_SKILL_HOUTU",
+		level = 1
+	},
+	[11002] = {
+		skill = "ZHIYE_SKILL_HOUTU",
+		level = 2
+	},
+	[11003] = {
+		skill = "ZHIYE_SKILL_HOUTU",
+		level = 3
+	},
+	[11004] = {
+		skill = "ZHIYE_SKILL_HOUTU",
+		level = 4
+	},
+	[11101] = {
+		skill = "ZHIYE_SKILL_HUITIAN",
+		level = 1
+	},
+	[12001] = {
+		skill = "ZHIYE_SKILL_KUANGYE",
+		level = 1
+	},
+	[12002] = {
+		skill = "ZHIYE_SKILL_KUANGYE",
+		level = 2
+	},
+	[12003] = {
+		skill = "ZHIYE_SKILL_KUANGYE",
+		level = 3
+	},
+	[12004] = {
+		skill = "ZHIYE_SKILL_KUANGYE",
+		level = 4
+	},
+	[12101] = {
+		skill = "ZHIYE_SKILL_YESHOUNUHUO",
+		level = 1
+	},
+	[12102] = {
+		skill = "ZHIYE_SKILL_YESHOUNUHUO",
+		level = 2
+	},
+	[13001] = {
+		skill = "ZHIYE_SKILL_TIANSHOU",
+		level = 1
+	},
+	[13002] = {
+		skill = "ZHIYE_SKILL_TIANSHOU",
+		level = 2
+	},
+	[13003] = {
+		skill = "ZHIYE_SKILL_TIANSHOU",
+		level = 3
+	},
+	[13004] = {
+		skill = "ZHIYE_SKILL_TIANSHOU",
+		level = 4
+	},
+	[13005] = {
+		skill = "ZHIYE_SKILL_TIANSHOU",
+		level = 5
+	},
+	[13101] = {
+		skill = "ZHIYE_SKILL_HUITONG",
+		level = 1
+	},
+	[13102] = {
+		skill = "ZHIYE_SKILL_HUITONG",
+		level = 2
+	},
+	[13103] = {
+		skill = "ZHIYE_SKILL_HUITONG",
+		level = 3
+	},
+	[13104] = {
+		skill = "ZHIYE_SKILL_HUITONG",
+		level = 4
+	},
+	[13201] = {
+		skill = "ZHIYE_SKILL_JIXING",
+		level = 1
+	},
+	[13202] = {
+		skill = "ZHIYE_SKILL_JIXING",
+		level = 2
+	},
+	[13203] = {
+		skill = "ZHIYE_SKILL_JIXING",
+		level = 3
+	},
+	[13204] = {
+		skill = "ZHIYE_SKILL_JIXING",
+		level = 4
+	},
+	[14001] = {
+		skill = "ZHIYE_SKILL_YISHU",
+		level = 1
+	},
+	[14002] = {
+		skill = "ZHIYE_SKILL_YISHU",
+		level = 2
+	}
+}
+
+return 

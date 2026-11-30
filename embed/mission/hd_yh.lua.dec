@@ -1,0 +1,33 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_yh1 = TEXT("得各路义士英雄的鼎力相救，我将终生为西岐子民祈祷，保佑年年风调雨顺。")
+})
+table.merge(const_task_table, {
+	hd_yhM001 = {
+		任务灵兽经验奖励 = 0,
+		任务金钱奖励 = 0,
+		任务奖励描述 = "",
+		任务物品方式 = "",
+		任务经验奖励 = 0,
+		任务背景 = TEXT("龙娘为了感谢各路义士英雄的鼎力相救，将每天为西岐子民祈祷，保佑年年风调雨顺。现在就到西岐（50,160）处一起同放烟花共享盛举，还有大量经验哦！"),
+		任务歌词 = {},
+		任务类别 = TEXT("【内测庆典】"),
+		任务描述 = {
+			"",
+			TEXT("到西岐（50,160）找#G云华#n领取庆典烟花"),
+			""
+		},
+		任务名 = TEXT("[活动]欢乐庆典"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

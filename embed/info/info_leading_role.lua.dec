@@ -1,0 +1,100 @@
+leading_role_info = {
+	[10001] = {
+		sex = 1,
+		name = TEXT("镇国府(男)"),
+		desc = TEXT("铿锵骨英雄襟怀，斩将斧定国安邦"),
+		school = {
+			1
+		}
+	},
+	[10002] = {
+		sex = 2,
+		name = TEXT("镇国府(女)"),
+		desc = TEXT("休言女子非英物，夜夜龙泉壁上鸣"),
+		school = {
+			1
+		}
+	},
+	[10003] = {
+		sex = 1,
+		name = TEXT("八景宫(男)"),
+		desc = TEXT("心似白云常自在，意如流水任东西"),
+		school = {
+			6
+		}
+	},
+	[10004] = {
+		sex = 2,
+		name = TEXT("八景宫(女)"),
+		desc = TEXT("偶入凡尘无痕迹，靑眉淡画心天真"),
+		school = {
+			6
+		}
+	},
+	[10005] = {
+		sex = 1,
+		name = TEXT("西昆仑(男)"),
+		desc = TEXT("轻羽心逐游鸿去，不信身由天子呼"),
+		school = {
+			4
+		}
+	},
+	[10006] = {
+		sex = 2,
+		name = TEXT("西昆仑(女)"),
+		desc = TEXT("颜舜华兮云闭月，质幽兰兮飘若鸿"),
+		school = {
+			4
+		}
+	},
+	[10007] = {
+		sex = 1,
+		name = TEXT("九黎(男)"),
+		desc = TEXT("千山冥漠孤魂影，随性隐心丝竹音"),
+		school = {
+			3
+		}
+	},
+	[10008] = {
+		sex = 2,
+		name = TEXT("九黎(女)"),
+		desc = TEXT("胜似山巅绽雪莲，蓝衣银佩心浩渺"),
+		school = {
+			3
+		}
+	},
+	[10009] = {
+		sex = 1,
+		name = TEXT("玉虚宫（男）"),
+		desc = TEXT("何时得遂平生志，静坐溪头学老禅"),
+		school = {
+			5
+		}
+	},
+	[10010] = {
+		sex = 2,
+		name = TEXT("玉虚宫（女）"),
+		desc = TEXT("阆苑步虚吟青谣，玄冥紫清意悠悠"),
+		school = {
+			5
+		}
+	},
+	[10011] = {
+		sex = 1,
+		name = TEXT("河洛（男）"),
+		desc = TEXT("命不由己终难逆，浮生若梦悟天机"),
+		school = {
+			2
+		}
+	},
+	[10012] = {
+		sex = 2,
+		name = TEXT("河洛（女）"),
+		desc = TEXT("灵犀无畏尘云蔽，绕指柔夷演神迹"),
+		school = {
+			2
+		}
+	}
+}
+
+return 

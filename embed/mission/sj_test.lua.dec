@@ -1,0 +1,34 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	sj_test3 = "哈哈",
+	sj_test1 = "你在他乡还好吗",
+	sj_test2 = "$0---真的是找我吗？哦，娃哈哈，找对人了！"
+})
+table.merge(const_task_table, {
+	sj_testM001 = {
+		任务类别 = "测试任务",
+		任务名 = "找到某NPC",
+		任务金钱奖励 = 1000,
+		任务物品方式 = "选择",
+		任务经验奖励 = 20000,
+		任务背景 = "本任务为测试任务2，这里显示的是背景",
+		任务描述 = {
+			"处于分派中",
+			"处于完成过程中",
+			"找宋异人完成"
+		},
+		任务物品奖励 = {
+			A113 = 1,
+			A111 = 2
+		}
+	}
+})
+
+return 

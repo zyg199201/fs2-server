@@ -1,0 +1,28 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	hd_yxjlM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("在中秋活动期间前往轩辕坟（108，125）附件战胜苏妲己可以获得丰厚的奖励与绝版称谓哦（物品、经验奖励每天只能获得一次）！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("丰厚经验值、物品奖励"),
+		任务类别 = TEXT("【节日活动】"),
+		任务描述 = {
+			"",
+			TEXT("在中秋活动期间前往轩辕坟（108，125）附件战胜苏妲己可以获得丰厚的奖励与绝版称谓哦（物品、经验奖励每天只能获得一次）！"),
+			""
+		},
+		任务名 = TEXT("月夕降临"),
+		任务区域 = {}
+	}
+})
+
+return 

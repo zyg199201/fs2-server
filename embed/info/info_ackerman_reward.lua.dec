@@ -1,0 +1,22 @@
+data.info_ackerman_reward = {
+	{
+		item_type = "LH00055"
+	},
+	{
+		item_type = "LH00056"
+	},
+	{
+		item_type = "LH00057"
+	},
+	{
+		item_type = "LH00058"
+	},
+	{
+		item_type = "LH00059"
+	},
+	{
+		item_type = "ZH00606"
+	}
+}
+
+return 

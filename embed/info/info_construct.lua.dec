@@ -1,0 +1,1444 @@
+construct_info = {
+	B001 = {
+		type = 6,
+		resouce = "",
+		layicon = "5000_1_1",
+		zones = "",
+		icon = "5000_1",
+		name = TEXT("妖仆之屋")
+	},
+	B002 = {
+		type = 1,
+		resouce = "",
+		layicon = "5000_2_1",
+		zones = "",
+		icon = "5000_2_1",
+		name = TEXT("二级妖仆之屋")
+	},
+	B003 = {
+		type = 1,
+		resouce = "",
+		layicon = "5000_3_1",
+		zones = "",
+		icon = "5000_3_1",
+		name = TEXT("三级妖仆之屋")
+	},
+	B004 = {
+		type = 1,
+		resouce = "",
+		layicon = "5000_3_1",
+		zones = "",
+		icon = "5000_3_1",
+		name = TEXT("四级妖仆之屋")
+	},
+	B011 = {
+		type = 1,
+		resouce = "",
+		layicon = "5001_1_1",
+		zones = "",
+		icon = "5001_1",
+		name = TEXT("建筑研究院")
+	},
+	B012 = {
+		type = 1,
+		resouce = "",
+		layicon = "5001_2_1",
+		zones = "",
+		icon = "5001_2_1",
+		name = TEXT("二级建筑研究院")
+	},
+	B013 = {
+		type = 1,
+		resouce = "",
+		layicon = "5001_2_1",
+		zones = "",
+		icon = "5001_2_1",
+		name = TEXT("三级建筑研究院")
+	},
+	B021 = {
+		type = 1,
+		resouce = "",
+		layicon = "5002_1_1",
+		zones = "",
+		icon = "5002_1",
+		name = TEXT("祈灵石之池")
+	},
+	B022 = {
+		type = 1,
+		resouce = "",
+		layicon = "5002_2_1",
+		zones = "",
+		icon = "5002_2_1",
+		name = TEXT("二级祈灵石之池")
+	},
+	B023 = {
+		type = 1,
+		resouce = "",
+		layicon = "5002_3_1",
+		zones = "",
+		icon = "5002_3_1",
+		name = TEXT("三级祈灵石之池")
+	},
+	B024 = {
+		type = 1,
+		resouce = "",
+		layicon = "5002_3_1",
+		zones = "",
+		icon = "5002_3_1",
+		name = TEXT("四级祈灵石之池")
+	},
+	B031 = {
+		type = 1,
+		resouce = "",
+		layicon = "5003_1_1",
+		zones = "",
+		icon = "5003_1",
+		name = TEXT("妖仆酒家")
+	},
+	B032 = {
+		type = 1,
+		resouce = "",
+		layicon = "5003_2_1",
+		zones = "",
+		icon = "5003_2_1",
+		name = TEXT("二级妖仆酒家")
+	},
+	B033 = {
+		type = 1,
+		resouce = "",
+		layicon = "5003_3_1",
+		zones = "",
+		icon = "5003_3_1",
+		name = TEXT("三级妖仆酒家")
+	},
+	B034 = {
+		type = 1,
+		resouce = "",
+		layicon = "5003_3_1",
+		zones = "",
+		icon = "5003_3_1",
+		name = TEXT("四级妖仆酒家")
+	},
+	B041 = {
+		type = 1,
+		resouce = "",
+		layicon = "5004_1_1",
+		zones = "",
+		icon = "5004_1",
+		name = TEXT("世界树之屋")
+	},
+	B042 = {
+		type = 1,
+		resouce = "",
+		layicon = "5004_2_1",
+		zones = "",
+		icon = "5004_2_1",
+		name = TEXT("二级世界树之屋")
+	},
+	B043 = {
+		type = 1,
+		resouce = "",
+		layicon = "5004_3_1",
+		zones = "",
+		icon = "5004_3_1",
+		name = TEXT("三级世界树之屋")
+	},
+	B044 = {
+		type = 1,
+		resouce = "",
+		layicon = "5004_3_1",
+		zones = "",
+		icon = "5004_3_1",
+		name = TEXT("四级世界树之屋")
+	},
+	B051 = {
+		type = 1,
+		resouce = "",
+		layicon = "5005_1_1",
+		zones = "",
+		icon = "5005_1",
+		name = TEXT("法宝温养炉")
+	},
+	B052 = {
+		type = 1,
+		resouce = "",
+		layicon = "5005_2_1",
+		zones = "",
+		icon = "5005_2_1",
+		name = TEXT("二级法宝温养炉")
+	},
+	B053 = {
+		type = 1,
+		resouce = "",
+		layicon = "5005_3_1",
+		zones = "",
+		icon = "5005_3_1",
+		name = TEXT("三级法宝温养炉")
+	},
+	B054 = {
+		type = 1,
+		resouce = "",
+		layicon = "5005_3_1",
+		zones = "",
+		icon = "5005_3_1",
+		name = TEXT("四级法宝温养炉")
+	},
+	B061 = {
+		type = 1,
+		resouce = "",
+		layicon = "5006_1_1",
+		zones = "",
+		icon = "5006_1",
+		name = TEXT("法宝祭练阵")
+	},
+	B062 = {
+		type = 1,
+		resouce = "",
+		layicon = "5006_2_1",
+		zones = "",
+		icon = "5006_2_1",
+		name = TEXT("二级法宝祭练阵")
+	},
+	B063 = {
+		type = 1,
+		resouce = "",
+		layicon = "5006_3_1",
+		zones = "",
+		icon = "5006_3_1",
+		name = TEXT("三级法宝祭练阵")
+	},
+	B064 = {
+		type = 1,
+		resouce = "",
+		layicon = "5006_3_1",
+		zones = "",
+		icon = "5006_3_1",
+		name = TEXT("四级法宝祭练阵")
+	},
+	B071 = {
+		type = 1,
+		resouce = "",
+		layicon = "5007_1_1",
+		zones = "",
+		icon = "5007_1",
+		name = TEXT("灵兽训练室")
+	},
+	B072 = {
+		type = 1,
+		resouce = "",
+		layicon = "5007_2_1",
+		zones = "",
+		icon = "5007_2_1",
+		name = TEXT("二级灵兽训练室")
+	},
+	B073 = {
+		type = 1,
+		resouce = "",
+		layicon = "5007_3_1",
+		zones = "",
+		icon = "5007_3_1",
+		name = TEXT("三级灵兽训练室")
+	},
+	B074 = {
+		type = 1,
+		resouce = "",
+		layicon = "5007_3_1",
+		zones = "",
+		icon = "5007_3_1",
+		name = TEXT("四级灵兽训练室")
+	},
+	B081 = {
+		type = 1,
+		resouce = "",
+		layicon = "5009_1_1",
+		zones = "",
+		icon = "5009_1",
+		name = TEXT("猫的窝")
+	},
+	B082 = {
+		type = 1,
+		resouce = "",
+		layicon = "5009_1_1",
+		zones = "",
+		icon = "5009_1",
+		name = TEXT("二级猫的窝")
+	},
+	B083 = {
+		type = 1,
+		resouce = "",
+		layicon = "5009_1_1",
+		zones = "",
+		icon = "5009_1",
+		name = TEXT("三级猫的窝")
+	},
+	B084 = {
+		type = 1,
+		resouce = "",
+		layicon = "5009_1_1",
+		zones = "",
+		icon = "5009_1",
+		name = TEXT("四级猫的窝")
+	},
+	B091 = {
+		type = 1,
+		resouce = "",
+		layicon = "5008_1_1",
+		zones = "",
+		icon = "5008_1",
+		name = TEXT("狗之屋")
+	},
+	B092 = {
+		type = 1,
+		resouce = "",
+		layicon = "5008_1_1",
+		zones = "",
+		icon = "5008_1",
+		name = TEXT("二级狗之屋")
+	},
+	B093 = {
+		type = 1,
+		resouce = "",
+		layicon = "5008_1_1",
+		zones = "",
+		icon = "5008_1",
+		name = TEXT("三级狗之屋")
+	},
+	B094 = {
+		type = 1,
+		resouce = "",
+		layicon = "5008_1_1",
+		zones = "",
+		icon = "5008_1",
+		name = TEXT("四级狗之屋")
+	},
+	L011 = {
+		type = 2,
+		resouce = "",
+		layicon = "5101_1",
+		zones = "",
+		icon = "5101_1",
+		name = TEXT("青玉竹")
+	},
+	L012 = {
+		type = 2,
+		resouce = "",
+		layicon = "5101_2",
+		zones = "",
+		icon = "5101_2",
+		name = TEXT("碧斑竹")
+	},
+	L013 = {
+		type = 2,
+		resouce = "",
+		layicon = "5101_3",
+		zones = "",
+		icon = "5101_3",
+		name = TEXT("天音竹")
+	},
+	L014 = {
+		type = 2,
+		resouce = "",
+		layicon = "5101_3",
+		zones = "",
+		icon = "5101_3",
+		name = TEXT("沁玉竹")
+	},
+	L021 = {
+		type = 2,
+		resouce = "",
+		layicon = "5102_1",
+		zones = "",
+		icon = "5102_1",
+		name = TEXT("碧萼芭蕉")
+	},
+	L022 = {
+		type = 2,
+		resouce = "",
+		layicon = "5102_2",
+		zones = "",
+		icon = "5102_2",
+		name = TEXT("翡翠芭蕉")
+	},
+	L023 = {
+		type = 2,
+		resouce = "",
+		layicon = "5102_3",
+		zones = "",
+		icon = "5102_3",
+		name = TEXT("地涌金莲")
+	},
+	L024 = {
+		type = 2,
+		resouce = "",
+		layicon = "5102_3",
+		zones = "",
+		icon = "5102_3",
+		name = TEXT("金柄芭蕉")
+	},
+	L031 = {
+		type = 2,
+		resouce = "",
+		layicon = "5103_1",
+		zones = "",
+		icon = "5103_1",
+		name = TEXT("百叶桃")
+	},
+	L032 = {
+		type = 2,
+		resouce = "",
+		layicon = "5103_2",
+		zones = "",
+		icon = "5103_2",
+		name = TEXT("宝庆桃")
+	},
+	L033 = {
+		type = 2,
+		resouce = "",
+		layicon = "5103_3",
+		zones = "",
+		icon = "5103_3",
+		name = TEXT("瑞蟠桃")
+	},
+	L034 = {
+		type = 2,
+		resouce = "",
+		layicon = "5103_3",
+		zones = "",
+		icon = "5103_3",
+		name = TEXT("芳华桃")
+	},
+	L041 = {
+		type = 2,
+		resouce = "",
+		layicon = "5104_1",
+		zones = "",
+		icon = "5104_1",
+		name = TEXT("凌寒雪梅")
+	},
+	L042 = {
+		type = 2,
+		resouce = "",
+		layicon = "5104_2",
+		zones = "",
+		icon = "5104_2",
+		name = TEXT("沁霜蕊梅")
+	},
+	L043 = {
+		type = 2,
+		resouce = "",
+		layicon = "5104_3",
+		zones = "",
+		icon = "5104_3",
+		name = TEXT("暗香红梅")
+	},
+	L044 = {
+		type = 2,
+		resouce = "",
+		layicon = "5104_3",
+		zones = "",
+		icon = "5104_3",
+		name = TEXT("碧玉腊梅")
+	},
+	Z101 = {
+		type = 4,
+		resouce = "",
+		layicon = "6101",
+		zones = "",
+		icon = "6101",
+		name = TEXT("石碑")
+	},
+	Z102 = {
+		type = 4,
+		resouce = "",
+		layicon = "6102",
+		zones = "",
+		icon = "6102",
+		name = TEXT("茅草亭")
+	},
+	Z103 = {
+		type = 4,
+		resouce = "",
+		layicon = "6103",
+		zones = "",
+		icon = "6103",
+		name = TEXT("小屋")
+	},
+	Z104 = {
+		type = 4,
+		resouce = "",
+		layicon = "6104_1_1",
+		zones = "",
+		icon = "6104",
+		name = TEXT("茅草牌坊")
+	},
+	Z105 = {
+		type = 4,
+		resouce = "",
+		layicon = "6105_1_1",
+		zones = "",
+		icon = "6105_1",
+		name = TEXT("灵气池")
+	},
+	Z112 = {
+		type = 4,
+		resouce = "",
+		layicon = "6105_2_1",
+		zones = "",
+		icon = "6105_2",
+		name = TEXT("沐池")
+	},
+	Z113 = {
+		type = 4,
+		resouce = "",
+		layicon = "6105_3_1",
+		zones = "",
+		icon = "6105_3",
+		name = TEXT("灵池")
+	},
+	Z106 = {
+		type = 4,
+		resouce = "",
+		layicon = "6106",
+		zones = "",
+		icon = "6106",
+		name = TEXT("织顶小屋")
+	},
+	Z107 = {
+		type = 4,
+		resouce = "",
+		layicon = "6107",
+		zones = "",
+		icon = "6107",
+		name = TEXT("草头房")
+	},
+	Z108 = {
+		type = 4,
+		resouce = "",
+		layicon = "6108",
+		zones = "",
+		icon = "6108",
+		name = TEXT("红板房")
+	},
+	Z109 = {
+		type = 4,
+		resouce = "",
+		layicon = "6109",
+		zones = "",
+		icon = "6109",
+		name = TEXT("四顶房")
+	},
+	Z110 = {
+		type = 4,
+		resouce = "",
+		layicon = "6110",
+		zones = "",
+		icon = "6110",
+		name = TEXT("草头房")
+	},
+	Z111 = {
+		type = 4,
+		resouce = "",
+		layicon = "6111",
+		zones = "",
+		icon = "6111",
+		name = TEXT("木依房")
+	},
+	Z201 = {
+		type = 4,
+		resouce = "",
+		layicon = "6201",
+		zones = "",
+		icon = "6201",
+		name = TEXT("棉被架")
+	},
+	Z202 = {
+		type = 4,
+		resouce = "",
+		layicon = "6202",
+		zones = "",
+		icon = "6202",
+		name = TEXT("棉被架")
+	},
+	Z203 = {
+		type = 4,
+		resouce = "",
+		layicon = "6203",
+		zones = "",
+		icon = "6203",
+		name = TEXT("水果框")
+	},
+	Z204 = {
+		type = 4,
+		resouce = "",
+		layicon = "6204",
+		zones = "",
+		icon = "6204",
+		name = TEXT("水缸")
+	},
+	Z205 = {
+		type = 4,
+		resouce = "",
+		layicon = "6205",
+		zones = "",
+		icon = "6205",
+		name = TEXT("晾衣架")
+	},
+	Z206 = {
+		type = 4,
+		resouce = "",
+		layicon = "6206",
+		zones = "",
+		icon = "6206",
+		name = TEXT("水井")
+	},
+	Z207 = {
+		type = 4,
+		resouce = "",
+		layicon = "6207",
+		zones = "",
+		icon = "6207",
+		name = TEXT("花架")
+	},
+	Z208 = {
+		type = 4,
+		resouce = "",
+		layicon = "6208",
+		zones = "",
+		icon = "6208",
+		name = TEXT("轿子")
+	},
+	Z209 = {
+		type = 4,
+		resouce = "",
+		layicon = "6209",
+		zones = "",
+		icon = "6209",
+		name = TEXT("鼓架")
+	},
+	Z210 = {
+		type = 4,
+		resouce = "",
+		layicon = "6210",
+		zones = "",
+		icon = "6210",
+		name = TEXT("藤蔓架")
+	},
+	Z211 = {
+		type = 4,
+		resouce = "",
+		layicon = "6211",
+		zones = "",
+		icon = "6211",
+		name = TEXT("大酒坛")
+	},
+	Z212 = {
+		type = 4,
+		resouce = "",
+		layicon = "6212",
+		zones = "",
+		icon = "6212",
+		name = TEXT("盆景")
+	},
+	Z213 = {
+		type = 4,
+		resouce = "",
+		layicon = "6213",
+		zones = "",
+		icon = "6213",
+		name = TEXT("木桶")
+	},
+	Z214 = {
+		type = 4,
+		resouce = "",
+		layicon = "6214",
+		zones = "",
+		icon = "6214",
+		name = TEXT("洗衣盆")
+	},
+	Z215 = {
+		type = 4,
+		resouce = "",
+		layicon = "6215",
+		zones = "",
+		icon = "6215",
+		name = TEXT("烤饼炉")
+	},
+	Z216 = {
+		type = 4,
+		resouce = "",
+		layicon = "6216",
+		zones = "",
+		icon = "6216",
+		name = TEXT("木架")
+	},
+	Z217 = {
+		type = 4,
+		resouce = "",
+		layicon = "6217",
+		zones = "",
+		icon = "6217",
+		name = TEXT("帐篷")
+	},
+	Z218 = {
+		type = 4,
+		resouce = "",
+		layicon = "6218",
+		zones = "",
+		icon = "6218",
+		name = TEXT("小屋")
+	},
+	Z232 = {
+		type = 4,
+		resouce = "",
+		layicon = "6219",
+		zones = "",
+		icon = "6219",
+		name = TEXT("树桩")
+	},
+	Z233 = {
+		type = 4,
+		resouce = "",
+		layicon = "6220",
+		zones = "",
+		icon = "6220",
+		name = TEXT("小摊")
+	},
+	Z234 = {
+		type = 4,
+		resouce = "",
+		layicon = "6221",
+		zones = "",
+		icon = "6221",
+		name = TEXT("茅厕")
+	},
+	Z235 = {
+		type = 4,
+		resouce = "",
+		layicon = "6222",
+		zones = "",
+		icon = "6222",
+		name = TEXT("茅厕")
+	},
+	Z236 = {
+		type = 4,
+		resouce = "",
+		layicon = "6223_1_1",
+		zones = "",
+		icon = "6223",
+		name = TEXT("草牌坊")
+	},
+	Z237 = {
+		type = 4,
+		resouce = "",
+		layicon = "6224",
+		zones = "",
+		icon = "6224",
+		name = TEXT("小牌子")
+	},
+	Z238 = {
+		type = 4,
+		resouce = "",
+		layicon = "6225",
+		zones = "",
+		icon = "6225",
+		name = TEXT("小车")
+	},
+	Z239 = {
+		type = 4,
+		resouce = "",
+		layicon = "6226",
+		zones = "",
+		icon = "6226",
+		name = TEXT("晾晒桌")
+	},
+	Z240 = {
+		type = 4,
+		resouce = "",
+		layicon = "6227",
+		zones = "",
+		icon = "6227",
+		name = TEXT("小旗")
+	},
+	Z241 = {
+		type = 4,
+		resouce = "",
+		layicon = "6228",
+		zones = "",
+		icon = "6228",
+		name = TEXT("篓子")
+	},
+	Z242 = {
+		type = 4,
+		resouce = "",
+		layicon = "6229",
+		zones = "",
+		icon = "6229",
+		name = TEXT("篓子")
+	},
+	Z243 = {
+		type = 4,
+		resouce = "",
+		layicon = "6230",
+		zones = "",
+		icon = "6230",
+		name = TEXT("箩筐")
+	},
+	Z244 = {
+		type = 4,
+		resouce = "",
+		layicon = "6231",
+		zones = "",
+		icon = "6231",
+		name = TEXT("伞盖")
+	},
+	Z245 = {
+		type = 4,
+		resouce = "",
+		layicon = "6232",
+		zones = "",
+		icon = "6232",
+		name = TEXT("伞灯")
+	},
+	Z246 = {
+		type = 4,
+		resouce = "",
+		layicon = "6233",
+		zones = "",
+		icon = "6233",
+		name = TEXT("花伞盖")
+	},
+	Z247 = {
+		type = 4,
+		resouce = "",
+		layicon = "6234",
+		zones = "",
+		icon = "6234",
+		name = TEXT("草垛")
+	},
+	Z248 = {
+		type = 4,
+		resouce = "",
+		layicon = "6235",
+		zones = "",
+		icon = "6235",
+		name = TEXT("草垛")
+	},
+	Z249 = {
+		type = 4,
+		resouce = "",
+		layicon = "6236",
+		zones = "",
+		icon = "6236",
+		name = TEXT("晾晒被子")
+	},
+	Z250 = {
+		type = 4,
+		resouce = "",
+		layicon = "6237",
+		zones = "",
+		icon = "6237",
+		name = TEXT("晾晒花瓣")
+	},
+	Z251 = {
+		type = 4,
+		resouce = "",
+		layicon = "6238",
+		zones = "",
+		icon = "6238",
+		name = TEXT("挂壶")
+	},
+	Z252 = {
+		type = 4,
+		resouce = "",
+		layicon = "6239",
+		zones = "",
+		icon = "6239",
+		name = TEXT("花摊")
+	},
+	Z408 = {
+		type = 4,
+		resouce = "",
+		layicon = "6402_1",
+		zones = "",
+		icon = "6402_1",
+		name = TEXT("带花围栏")
+	},
+	Z409 = {
+		type = 4,
+		resouce = "",
+		layicon = "6402_2",
+		zones = "",
+		icon = "6402_2",
+		name = TEXT("带花围栏")
+	},
+	Z410 = {
+		type = 4,
+		resouce = "",
+		layicon = "6402_3",
+		zones = "",
+		icon = "6402_3",
+		name = TEXT("带花围栏")
+	},
+	Z411 = {
+		type = 4,
+		resouce = "",
+		layicon = "6402_4",
+		zones = "",
+		icon = "6402_4",
+		name = TEXT("带花围栏")
+	},
+	Z412 = {
+		type = 4,
+		resouce = "",
+		layicon = "6402_5",
+		zones = "",
+		icon = "6402_5",
+		name = TEXT("带花围栏")
+	},
+	Z413 = {
+		type = 4,
+		resouce = "",
+		layicon = "6402_6",
+		zones = "",
+		icon = "6402_6",
+		name = TEXT("带花围栏")
+	},
+	Z414 = {
+		type = 4,
+		resouce = "",
+		layicon = "6402_7",
+		zones = "",
+		icon = "6402_7",
+		name = TEXT("带花围栏")
+	},
+	Z415 = {
+		type = 4,
+		resouce = "",
+		layicon = "6402_8",
+		zones = "",
+		icon = "6402_8",
+		name = TEXT("带花围栏")
+	},
+	Z3011 = {
+		type = 5,
+		resouce = "",
+		layicon = "6301_1",
+		zones = "",
+		icon = "6301_1",
+		name = TEXT("香芋")
+	},
+	Z3012 = {
+		type = 5,
+		resouce = "",
+		layicon = "6301_2",
+		zones = "",
+		icon = "6301_2",
+		name = TEXT("香芋")
+	},
+	Z3013 = {
+		type = 5,
+		resouce = "",
+		layicon = "6301_3",
+		zones = "",
+		icon = "6301_3",
+		name = TEXT("香芋")
+	},
+	Z3021 = {
+		type = 5,
+		resouce = "",
+		layicon = "6302_1",
+		zones = "",
+		icon = "6302_1",
+		name = TEXT("奇花")
+	},
+	Z3022 = {
+		type = 5,
+		resouce = "",
+		layicon = "6302_2",
+		zones = "",
+		icon = "6302_2",
+		name = TEXT("奇花")
+	},
+	Z3031 = {
+		type = 5,
+		resouce = "",
+		layicon = "6303_1",
+		zones = "",
+		icon = "6303_1",
+		name = TEXT("红叶草")
+	},
+	Z3032 = {
+		type = 5,
+		resouce = "",
+		layicon = "6303_2",
+		zones = "",
+		icon = "6303_2",
+		name = TEXT("红叶草")
+	},
+	Z3033 = {
+		type = 5,
+		resouce = "",
+		layicon = "6303_3",
+		zones = "",
+		icon = "6303_3",
+		name = TEXT("红叶草")
+	},
+	Z3041 = {
+		type = 5,
+		resouce = "",
+		layicon = "6304_1",
+		zones = "",
+		icon = "6304_1",
+		name = TEXT("小红叶草")
+	},
+	Z3042 = {
+		type = 5,
+		resouce = "",
+		layicon = "6304_2",
+		zones = "",
+		icon = "6304_2",
+		name = TEXT("小红叶草")
+	},
+	Z3043 = {
+		type = 5,
+		resouce = "",
+		layicon = "6304_3",
+		zones = "",
+		icon = "6304_3",
+		name = TEXT("小红叶草")
+	},
+	Z3044 = {
+		type = 5,
+		resouce = "",
+		layicon = "6304_4",
+		zones = "",
+		icon = "6304_4",
+		name = TEXT("小红叶草")
+	},
+	Z3051 = {
+		type = 5,
+		resouce = "",
+		layicon = "6305_1",
+		zones = "",
+		icon = "6305_1",
+		name = TEXT("大叶花")
+	},
+	Z3052 = {
+		type = 5,
+		resouce = "",
+		layicon = "6305_2",
+		zones = "",
+		icon = "6305_2",
+		name = TEXT("大叶花")
+	},
+	Z3060 = {
+		type = 5,
+		resouce = "",
+		layicon = "6306_10",
+		zones = "",
+		icon = "6306_10",
+		name = TEXT("蘑菇")
+	},
+	Z3061 = {
+		type = 5,
+		resouce = "",
+		layicon = "6306_1",
+		zones = "",
+		icon = "6306_1",
+		name = TEXT("蘑菇")
+	},
+	Z3062 = {
+		type = 5,
+		resouce = "",
+		layicon = "6306_2",
+		zones = "",
+		icon = "6306_2",
+		name = TEXT("蘑菇")
+	},
+	Z3063 = {
+		type = 5,
+		resouce = "",
+		layicon = "6306_3",
+		zones = "",
+		icon = "6306_3",
+		name = TEXT("蘑菇")
+	},
+	Z3064 = {
+		type = 5,
+		resouce = "",
+		layicon = "6306_4",
+		zones = "",
+		icon = "6306_4",
+		name = TEXT("蘑菇")
+	},
+	Z3065 = {
+		type = 5,
+		resouce = "",
+		layicon = "6306_5",
+		zones = "",
+		icon = "6306_5",
+		name = TEXT("蘑菇")
+	},
+	Z3066 = {
+		type = 5,
+		resouce = "",
+		layicon = "6306_6",
+		zones = "",
+		icon = "6306_6",
+		name = TEXT("蘑菇")
+	},
+	Z3067 = {
+		type = 5,
+		resouce = "",
+		layicon = "6306_7",
+		zones = "",
+		icon = "6306_7",
+		name = TEXT("蘑菇")
+	},
+	Z3068 = {
+		type = 5,
+		resouce = "",
+		layicon = "6306_8",
+		zones = "",
+		icon = "6306_8",
+		name = TEXT("蘑菇")
+	},
+	Z3069 = {
+		type = 5,
+		resouce = "",
+		layicon = "6306_9",
+		zones = "",
+		icon = "6306_9",
+		name = TEXT("蘑菇")
+	},
+	Z3071 = {
+		type = 5,
+		resouce = "",
+		layicon = "6307_1",
+		zones = "",
+		icon = "6307_1",
+		name = TEXT("白蘑菇")
+	},
+	Z3072 = {
+		type = 5,
+		resouce = "",
+		layicon = "6307_2",
+		zones = "",
+		icon = "6307_2",
+		name = TEXT("白蘑菇")
+	},
+	Z3078 = {
+		type = 5,
+		resouce = "",
+		layicon = "6308_1",
+		zones = "",
+		icon = "6308_1",
+		name = TEXT("大叶绿草")
+	},
+	Z3079 = {
+		type = 5,
+		resouce = "",
+		layicon = "6308_2",
+		zones = "",
+		icon = "6308_2",
+		name = TEXT("大叶绿草")
+	},
+	Z3080 = {
+		type = 5,
+		resouce = "",
+		layicon = "6308_3",
+		zones = "",
+		icon = "6308_3",
+		name = TEXT("大叶绿草")
+	},
+	Z3081 = {
+		type = 5,
+		resouce = "",
+		layicon = "6309_1",
+		zones = "",
+		icon = "6309_1",
+		name = TEXT("大叶紫草")
+	},
+	Z3082 = {
+		type = 5,
+		resouce = "",
+		layicon = "6309_2",
+		zones = "",
+		icon = "6309_2",
+		name = TEXT("大叶紫草")
+	},
+	Z3083 = {
+		type = 5,
+		resouce = "",
+		layicon = "6309_3",
+		zones = "",
+		icon = "6309_3",
+		name = TEXT("大叶紫草")
+	},
+	Z3084 = {
+		type = 5,
+		resouce = "",
+		layicon = "6310_1",
+		zones = "",
+		icon = "6310_1",
+		name = TEXT("红叶灌木")
+	},
+	Z3085 = {
+		type = 5,
+		resouce = "",
+		layicon = "6310_2",
+		zones = "",
+		icon = "6310_2",
+		name = TEXT("红叶灌木")
+	},
+	Z3086 = {
+		type = 5,
+		resouce = "",
+		layicon = "6310_3",
+		zones = "",
+		icon = "6310_3",
+		name = TEXT("红叶灌木")
+	},
+	Z3087 = {
+		type = 5,
+		resouce = "",
+		layicon = "6310_4",
+		zones = "",
+		icon = "6310_4",
+		name = TEXT("红叶灌木")
+	},
+	Z3088 = {
+		type = 5,
+		resouce = "",
+		layicon = "6311_1",
+		zones = "",
+		icon = "6311_1",
+		name = TEXT("大叶黄草")
+	},
+	Z3089 = {
+		type = 5,
+		resouce = "",
+		layicon = "6311_2",
+		zones = "",
+		icon = "6311_2",
+		name = TEXT("大叶黄草")
+	},
+	Z3090 = {
+		type = 5,
+		resouce = "",
+		layicon = "6311_3",
+		zones = "",
+		icon = "6311_3",
+		name = TEXT("大叶黄草")
+	},
+	Z3091 = {
+		type = 5,
+		resouce = "",
+		layicon = "6312_1",
+		zones = "",
+		icon = "6312_1",
+		name = TEXT("绿叶灌木")
+	},
+	Z3092 = {
+		type = 5,
+		resouce = "",
+		layicon = "6312_2",
+		zones = "",
+		icon = "6312_2",
+		name = TEXT("绿叶灌木")
+	},
+	Z3093 = {
+		type = 5,
+		resouce = "",
+		layicon = "6312_3",
+		zones = "",
+		icon = "6312_3",
+		name = TEXT("绿叶灌木")
+	},
+	Z3094 = {
+		type = 5,
+		resouce = "",
+		layicon = "6313_1",
+		zones = "",
+		icon = "6313_1",
+		name = TEXT("蕨类灌木")
+	},
+	Z3095 = {
+		type = 5,
+		resouce = "",
+		layicon = "6313_2",
+		zones = "",
+		icon = "6313_2",
+		name = TEXT("蕨类灌木")
+	},
+	Z3096 = {
+		type = 5,
+		resouce = "",
+		layicon = "6314_1",
+		zones = "",
+		icon = "6314_1",
+		name = TEXT("蕨类草")
+	},
+	Z3097 = {
+		type = 5,
+		resouce = "",
+		layicon = "6314_2",
+		zones = "",
+		icon = "6314_2",
+		name = TEXT("蕨类草")
+	},
+	Z3098 = {
+		type = 5,
+		resouce = "",
+		layicon = "6314_3",
+		zones = "",
+		icon = "6314_3",
+		name = TEXT("蕨类草")
+	},
+	Z3099 = {
+		type = 5,
+		resouce = "",
+		layicon = "6315_1",
+		zones = "",
+		icon = "6315_1",
+		name = TEXT("奇异荷花")
+	},
+	Z3100 = {
+		type = 5,
+		resouce = "",
+		layicon = "6315_2",
+		zones = "",
+		icon = "6315_2",
+		name = TEXT("奇异荷花")
+	},
+	Z3101 = {
+		type = 5,
+		resouce = "",
+		layicon = "6316_1",
+		zones = "",
+		icon = "6316_1",
+		name = TEXT("蘑菇草")
+	},
+	Z3102 = {
+		type = 5,
+		resouce = "",
+		layicon = "6316_2",
+		zones = "",
+		icon = "6316_2",
+		name = TEXT("蘑菇草")
+	},
+	Z3103 = {
+		type = 5,
+		resouce = "",
+		layicon = "6317_1",
+		zones = "",
+		icon = "6317_1",
+		name = TEXT("妖花")
+	},
+	Z3104 = {
+		type = 5,
+		resouce = "",
+		layicon = "6317_2",
+		zones = "",
+		icon = "6317_2",
+		name = TEXT("妖花")
+	},
+	Z0011 = {
+		type = 5,
+		resouce = "",
+		layicon = "6001_1",
+		zones = "",
+		icon = "6001_1",
+		name = TEXT("小果树")
+	},
+	Z0012 = {
+		type = 5,
+		resouce = "",
+		layicon = "6001_2",
+		zones = "",
+		icon = "6001_2",
+		name = TEXT("小果树")
+	},
+	Z0021 = {
+		type = 5,
+		resouce = "",
+		layicon = "6002_1",
+		zones = "",
+		icon = "6002_1",
+		name = TEXT("大果树")
+	},
+	Z0022 = {
+		type = 5,
+		resouce = "",
+		layicon = "6002_2",
+		zones = "",
+		icon = "6002_2",
+		name = TEXT("大果树")
+	},
+	Z0023 = {
+		type = 5,
+		resouce = "",
+		layicon = "6002_3",
+		zones = "",
+		icon = "6002_3",
+		name = TEXT("大果树")
+	},
+	Z0031 = {
+		type = 5,
+		resouce = "",
+		layicon = "6003_1",
+		zones = "",
+		icon = "6003_1",
+		name = TEXT("大枫树")
+	},
+	Z0032 = {
+		type = 5,
+		resouce = "",
+		layicon = "6003_2",
+		zones = "",
+		icon = "6003_2",
+		name = TEXT("大枫树")
+	},
+	Z0033 = {
+		type = 5,
+		resouce = "",
+		layicon = "6003_3",
+		zones = "",
+		icon = "6003_3",
+		name = TEXT("大枫树")
+	},
+	X001 = {
+		type = 0,
+		resouce = "",
+		layicon = "6901_1",
+		zones = "",
+		icon = "6901_1",
+		name = TEXT("储物箱子")
+	},
+	Z9001 = {
+		type = 4,
+		resouce = "",
+		layicon = "Z9001",
+		zones = "",
+		icon = "62486",
+		name = TEXT("金色奖杯")
+	},
+	Z9002 = {
+		type = 4,
+		resouce = "",
+		layicon = "Z9002",
+		zones = "",
+		icon = "62487",
+		name = TEXT("银色奖杯")
+	},
+	Z9003 = {
+		type = 4,
+		resouce = "",
+		layicon = "Z9003",
+		zones = "",
+		icon = "62488",
+		name = TEXT("铜色奖杯")
+	}
+}
+
+return 

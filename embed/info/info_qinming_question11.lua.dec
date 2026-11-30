@@ -1,0 +1,84 @@
+qingming_question_info11 = {
+	{
+		right_answer = 1,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("禁火"),
+		answer2 = TEXT("烧荒"),
+		answer3 = TEXT("点灯"),
+		answer4 = TEXT("点蜡烛")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("清明时节雨纷纷的下一句是"),
+		answer1 = TEXT("牧童遥指杏花村"),
+		answer2 = TEXT("借问酒家何处有"),
+		answer3 = TEXT("路上行人欲断魂"),
+		answer4 = TEXT("二十四桥明月夜")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("世界三大人种是尼格罗人种和欧罗巴人种和什么人种？"),
+		answer1 = TEXT("高加索人种"),
+		answer2 = TEXT("蒙古利亚人种"),
+		answer3 = TEXT("黄种人"),
+		answer4 = TEXT("白种人")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("峨眉山位于我国哪个省份？"),
+		answer1 = TEXT("贵州"),
+		answer2 = TEXT("四川"),
+		answer3 = TEXT("云南"),
+		answer4 = TEXT("湖南")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("我国面积最大的湖泊是？"),
+		answer1 = TEXT("洞庭湖"),
+		answer2 = TEXT("青海湖"),
+		answer3 = TEXT("鄱阳湖"),
+		answer4 = TEXT("太湖")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("“鲁”是我国哪个省份的简称？"),
+		answer1 = TEXT("吉林"),
+		answer2 = TEXT("山东"),
+		answer3 = TEXT("河北"),
+		answer4 = TEXT("浙江")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT("“月上柳梢头，人约黄昏后”描写的是哪个传统节日？"),
+		answer1 = TEXT("中秋节  "),
+		answer2 = TEXT("端午节"),
+		answer3 = TEXT("清明节"),
+		answer4 = TEXT("元宵节")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("下列河流哪一条是世界流程最长的？"),
+		answer1 = TEXT("尼罗河"),
+		answer2 = TEXT("长江"),
+		answer3 = TEXT("亚马逊河"),
+		answer4 = TEXT("莱茵河")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("世界最大的内陆国是？"),
+		answer1 = TEXT("哈塞克斯坦"),
+		answer2 = TEXT("阿富汗"),
+		answer3 = TEXT("瑞士"),
+		answer4 = TEXT("俄罗斯")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("道家思想在我国影响深远，请问历史中的哪一时期最接近道家所主张的无为而治？"),
+		answer1 = TEXT("光武中兴"),
+		answer2 = TEXT("贞观之治"),
+		answer3 = TEXT("文景之治"),
+		answer4 = TEXT("开元盛世")
+	}
+}
+
+return 

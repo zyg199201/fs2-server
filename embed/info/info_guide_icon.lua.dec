@@ -1,0 +1,76 @@
+guide_icon_info = {
+	{
+		resource = "62426",
+		name = TEXT("技能"),
+		tips = TEXT("打开技能界面"),
+		title = TEXT("技")
+	},
+	{
+		resource = "62426",
+		name = TEXT("祈灵"),
+		tips = TEXT("打开祈灵界面"),
+		title = TEXT("灵")
+	},
+	{
+		resource = "62426",
+		name = TEXT("宝盒"),
+		tips = TEXT("使用装备宝盒"),
+		title = TEXT("盒")
+	},
+	{
+		resource = "62426",
+		name = TEXT("元气丹"),
+		tips = TEXT("打开元气丹界面"),
+		title = TEXT("元")
+	},
+	{
+		resource = "62426",
+		name = TEXT("活动"),
+		tips = TEXT("打开活动界面"),
+		title = TEXT("活")
+	},
+	{
+		resource = "62426",
+		name = TEXT("好友祝福"),
+		tips = TEXT("打开好友祝福面板"),
+		title = TEXT("福")
+	},
+	{
+		resource = "62426",
+		name = TEXT("寻队"),
+		tips = TEXT("打开寻队提示"),
+		title = TEXT("队")
+	},
+	{
+		resource = "62426",
+		name = TEXT("邮件"),
+		tips = TEXT("点击阅读新邮件"),
+		title = TEXT("邮")
+	},
+	{
+		resource = "62426",
+		name = TEXT("斗兽场战报"),
+		tips = TEXT("点击打开斗兽场战报"),
+		title = TEXT("报")
+	},
+	{
+		resource = "62426",
+		name = TEXT("维护公告"),
+		tips = TEXT("点击查看维护公告"),
+		title = TEXT("维")
+	},
+	{
+		resource = "62426",
+		name = TEXT("命缘提示"),
+		tips = TEXT("点击查看命缘提示"),
+		title = TEXT("缘")
+	},
+	{
+		resource = "62426",
+		name = TEXT("赏金任务提示"),
+		tips = TEXT("点击查看赏金告示"),
+		title = TEXT("赏")
+	}
+}
+
+return 

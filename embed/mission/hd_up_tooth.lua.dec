@@ -1,0 +1,35 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_tooth1 = TEXT("恭喜你开启天天向上第六章#71！多多参与今日开启的#cffD35A0A[装备元胚]#n任务，就能轻松获得许多装备宝鉴#103。"),
+	hd_up_tooth2 = TEXT("恭喜你完成天天向上第六章#26这根珍贵的#P火凤之羽#n就送给你啦！只差一步就能领取终极大奖#P金羽毛#n啦#26！")
+})
+table.merge(const_task_table, {
+	hd_up_toothM001 = {
+		任务灵兽经验奖励 = 6000,
+		任务经验奖励 = 6000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("达成目标#cffD35A0A[装备元胚]#n#cffD35A0A[快乐升级，天天向上]#n#cffD35A0A[我有好帮手]#n#cffD35A0A[来自师门的召唤]#n#cffD35A0A[天天做好事，每日好心情]#n。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[天天向上]第六章#cffD35A0A武装到牙齿#n"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"ttxs006"
+		}
+	}
+})
+
+return 

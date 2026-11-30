@@ -1,0 +1,28 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	hd_zq2013M001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("月饼果断还是要自己亲手制作吃起来才有味道。战胜小伙伴，收集月饼材料，最后在#G中秋祝福兔#n那里制作月饼吧！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("丰厚经验值、物品奖励"),
+		任务类别 = TEXT("【节日活动】"),
+		任务描述 = {
+			"",
+			TEXT("战胜小伙伴，收集月饼材料，最后在#G中秋祝福兔#n那里制作月饼吧！"),
+			""
+		},
+		任务名 = TEXT("我的月饼我做主"),
+		任务区域 = {}
+	}
+})
+
+return 

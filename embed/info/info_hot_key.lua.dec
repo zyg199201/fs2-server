@@ -1,0 +1,249 @@
+hot_key_info = {
+	{
+		operation = "世界地图",
+		key = "M",
+		name = TEXT("世界地图")
+	},
+	{
+		operation = "全屏",
+		key = "\r",
+		name = TEXT("全屏")
+	},
+	{
+		operation = "画面放大",
+		key = "+",
+		name = TEXT("画面放大")
+	},
+	{
+		operation = "画面缩小",
+		key = "-",
+		name = TEXT("画面缩小")
+	},
+	{
+		operation = "显示/隐藏造型",
+		key = "4",
+		name = TEXT("显示/隐藏造型")
+	},
+	{
+		operation = "显示/隐藏队员",
+		key = "5",
+		name = TEXT("显示/隐藏队员")
+	},
+	{
+		operation = "显示/隐藏摆摊招牌",
+		key = "6",
+		name = TEXT("显示/隐藏摆摊招牌")
+	},
+	{
+		operation = "攻击",
+		key = "A",
+		name = TEXT("攻击")
+	},
+	{
+		operation = "VIP",
+		key = "V",
+		name = TEXT("VIP")
+	},
+	{
+		operation = "交易",
+		key = "X",
+		name = TEXT("交易")
+	},
+	{
+		operation = "宝典",
+		key = "G",
+		name = TEXT("宝典")
+	},
+	{
+		operation = "帮派",
+		key = "B",
+		name = TEXT("帮派")
+	},
+	{
+		operation = "组队",
+		key = "T",
+		name = TEXT("组队")
+	},
+	{
+		operation = "好友",
+		key = "F",
+		name = TEXT("好友")
+	},
+	{
+		operation = "技能",
+		key = "K",
+		name = TEXT("技能")
+	},
+	{
+		operation = "NPC查询",
+		key = "N",
+		name = TEXT("NPC查询")
+	},
+	{
+		operation = "灵兽",
+		key = "P",
+		name = TEXT("灵兽")
+	},
+	{
+		operation = "任务",
+		key = "Q",
+		name = TEXT("任务")
+	},
+	{
+		operation = "系统配置",
+		key = "Z",
+		name = TEXT("系统配置")
+	},
+	{
+		operation = "帮助中心",
+		key = "H",
+		name = TEXT("帮助中心")
+	},
+	{
+		operation = "包裹",
+		key = "E",
+		name = TEXT("包裹")
+	},
+	{
+		operation = "装备",
+		key = "C",
+		name = TEXT("装备")
+	},
+	{
+		operation = "人物",
+		key = "W",
+		name = TEXT("人物")
+	},
+	{
+		operation = "成就",
+		key = "Y",
+		name = TEXT("成就")
+	},
+	{
+		operation = "任务追踪",
+		key = "J",
+		name = TEXT("任务追踪")
+	},
+	{
+		operation = "NPC菜单",
+		key = "=",
+		name = TEXT("NPC菜单")
+	},
+	{
+		operation = "表情",
+		key = "0",
+		name = TEXT("表情")
+	},
+	{
+		operation = "自动",
+		key = "8",
+		name = TEXT("自动")
+	},
+	{
+		operation = "自动行走",
+		key = "D",
+		name = TEXT("自动行走")
+	},
+	{
+		operation = "防御（战斗中）",
+		key = "D",
+		name = TEXT("防御（战斗中）")
+	},
+	[32] = {
+		operation = "道具（战斗中）",
+		key = "E",
+		name = TEXT("道具（战斗中）")
+	},
+	[33] = {
+		operation = "默认施法(战斗中）",
+		key = "S",
+		name = TEXT("默认施法(战斗中）")
+	},
+	[34] = {
+		operation = "技能（战斗中）",
+		key = "W",
+		name = TEXT("技能（战斗中）")
+	},
+	[35] = {
+		operation = "捕捉（战斗中）",
+		key = "G",
+		name = TEXT("捕捉（战斗中）")
+	},
+	[36] = {
+		operation = "飞行包裹",
+		key = "I",
+		name = TEXT("飞行包裹")
+	},
+	[37] = {
+		operation = "飞行/降落",
+		key = "R",
+		name = TEXT("飞行/降落")
+	},
+	[38] = {
+		operation = "上一频道",
+		key = ",",
+		name = TEXT("上一频道")
+	},
+	[39] = {
+		operation = "下一频道",
+		key = ".",
+		name = TEXT("下一频道")
+	},
+	[40] = {
+		operation = "杀劫",
+		key = "S",
+		name = TEXT("杀劫")
+	},
+	[41] = {
+		operation = "商城",
+		key = "`",
+		name = TEXT("商城")
+	},
+	[42] = {
+		operation = "排行榜",
+		key = "U",
+		name = TEXT("排行榜")
+	},
+	[43] = {
+		operation = "祈福",
+		key = "1",
+		name = TEXT("祈福")
+	},
+	[45] = {
+		operation = "战绩报告",
+		key = "7",
+		name = TEXT("战绩报告")
+	},
+	[46] = {
+		operation = "活动查看",
+		key = "2",
+		name = TEXT("活动查看")
+	},
+	[47] = {
+		operation = "演武战报",
+		key = "7",
+		name = TEXT("演武战报")
+	},
+	[48] = {
+		operation = "算卜",
+		key = "3",
+		name = TEXT("算卜")
+	},
+	[49] = {
+		operation = "斗兽场",
+		key = "9",
+		name = TEXT("斗兽场")
+	},
+	[50] = {
+		operation = "家园",
+		key = "L",
+		name = TEXT("家园")
+	},
+	[51] = {
+		operation = "建队",
+		key = "J",
+		name = TEXT("建队")
+	}
+}
+
+return 

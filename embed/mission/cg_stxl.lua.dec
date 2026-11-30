@@ -1,0 +1,30 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	cg_stxlM001 = {
+		任务物品方式 = "",
+		任务经验奖励 = 0,
+		任务金钱奖励 = 0,
+		任务背景 = TEXT("和徒弟组队完成常规升级任务100次；（必须是徒弟当前境界的任务）"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("每带完一个徒弟修炼获得250000经验，徒弟出师可获得额外经验和物品奖励"),
+		任务类别 = TEXT("【师徒任务】师徒修炼"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[师徒]师徒修炼"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

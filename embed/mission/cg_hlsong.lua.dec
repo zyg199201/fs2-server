@@ -1,0 +1,35 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_hlsong1 = TEXT("周一至周四20:30-21:30，周五至周日21:00——22:00是“轩辕剑”主题活动时间。到时要来找我噢！"),
+	cg_hlsong2 = TEXT("赶在魔界破坏之前，请务必将信送往各地哨探#12（每人每天可完成5次送信任务，放弃任务也会计算入次数！）"),
+	cg_hlsong3 = TEXT("信已收到，我等定当全力以赴协助封印天之痕！")
+})
+table.merge(const_task_table, {
+	cg_hlsongM001 = {
+		任务灵兽经验奖励 = 0,
+		任务经验奖励 = 0,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("“鬼谷道”门主陈辅很关心上古神器的下落，目前已有了些眉目，请英雄送信给各地的哨探，让门主安心！此去路途遥远，为防止魔界的破坏，需召集人手一同前往，门派弟子也将在途中接应。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验值"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[常规]送信"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

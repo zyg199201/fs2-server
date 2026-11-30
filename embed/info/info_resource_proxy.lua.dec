@@ -1,0 +1,544 @@
+data.resource_proxy = {
+	["resource/effect/scene/5025/5000_1_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_1_4/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_1_5/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_1_7/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_2_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_2_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_2_4/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_3_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_3_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_3_4/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_3_5/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_3_6/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5000_3_7/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5001_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5001_1_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5001_1_5/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5001_2_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5002_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5002_2_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5002_3_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5003_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5003_2_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5003_3_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5004_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5004_2_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5004_3_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5005_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5005_2_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5005_3_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5006_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5006_2_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5006_3_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5007_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5007_2_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5007_3_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5008_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5009_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5010_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5010/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5011_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/5101_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5101_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5101_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5102_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5102_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5102_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5103_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5103_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5103_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5104_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5104_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/5104_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6001_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6001_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6002_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6002_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6002_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6003_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6003_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6003_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6101/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6102/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6103/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6104_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6105_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6105_2_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6105_3_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6106/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6107/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6108/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6109/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6110/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6111/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_1/stand.fsi"
+	},
+	["resource/effect/scene/5025/6201/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6202/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6203/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6204/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6205/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6206/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6207/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6208/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6209/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6210/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6211/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6212/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6213/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6214/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6215/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6216/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6217/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6218/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6219/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6220/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6221/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6222/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6223_1_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6223_1_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6224/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6225/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6226/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6227/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6228/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6229/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6230/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6231/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6232/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6233/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6234/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6235/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6236/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6237/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6238/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6239/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6301_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6301_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6301_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6302_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6302_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6303_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6303_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6303_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6304_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6304_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6304_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6304_4/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6305_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6305_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6306_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6306_10/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6306_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6306_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6306_4/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6306_5/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6306_6/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6306_7/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6306_8/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6306_9/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6307_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6307_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6308_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6308_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6308_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6309_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6309_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6309_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6310_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6310_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6310_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6310_4/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6311_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6311_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6311_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6312_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6312_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6312_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6313_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6313_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6314_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6314_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6314_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6315_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6315_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6316_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6316_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6317_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6317_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6402_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6402_10/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6402_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6402_3/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6402_4/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6402_5/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6402_6/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6402_7/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6402_8/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6402_9/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6403_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6403_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6901_1/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	},
+	["resource/effect/scene/5025/6901_2/stand.fsi"] = {
+		dest = "resource/effect/scene/5025/5000_1_6/stand.fsi"
+	}
+}
+
+return 

@@ -1,0 +1,84 @@
+qingming_question_info14 = {
+	{
+		right_answer = 3,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("踢蹴鞠"),
+		answer2 = TEXT("植树"),
+		answer3 = TEXT("跳绳"),
+		answer4 = TEXT("放风筝")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("扫墓"),
+		answer2 = TEXT("全部都是"),
+		answer3 = TEXT("放风筝"),
+		answer4 = TEXT("插柳")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("下列著名建筑物哪个不属于法国？"),
+		answer1 = TEXT("比萨斜塔"),
+		answer2 = TEXT("埃菲尔铁塔"),
+		answer3 = TEXT("卢浮宫"),
+		answer4 = TEXT("凯旋门")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("格林尼威天文台位于哪个城市？"),
+		answer1 = TEXT("伦敦"),
+		answer2 = TEXT("华盛顿"),
+		answer3 = TEXT("巴黎"),
+		answer4 = TEXT("柏林")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("请问世界最高的塔是哪一座？"),
+		answer1 = TEXT("多伦多塔"),
+		answer2 = TEXT("埃菲尔铁塔"),
+		answer3 = TEXT("东柏林塔"),
+		answer4 = TEXT("雷锋塔")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("我国古代项羽“破釜沉舟”战胜秦军是在哪次战役？"),
+		answer1 = TEXT("巨鹿之战"),
+		answer2 = TEXT("牧野之战"),
+		answer3 = TEXT("官渡之战"),
+		answer4 = TEXT("赤壁之战")
+	},
+	{
+		right_answer = 4,
+		Question = TEXT(" 比喻变被动为主动是“三十六计”中的哪一计？"),
+		answer1 = TEXT("围魏救赵"),
+		answer2 = TEXT("声东击西"),
+		answer3 = TEXT("李代桃僵"),
+		answer4 = TEXT("反客为主")
+	},
+	{
+		right_answer = 2,
+		Question = TEXT("二战后，被处死的日本甲级战犯中哪位时任内阁首相？"),
+		answer1 = TEXT("土肥原"),
+		answer2 = TEXT("东条英机"),
+		answer3 = TEXT("广田弘毅"),
+		answer4 = TEXT("山本五十六")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("我国古代“十八般武艺”中第十八是“白打”意思是？"),
+		answer1 = TEXT("用白棒打"),
+		answer2 = TEXT("用白巾作武器"),
+		answer3 = TEXT("徒手搏斗"),
+		answer4 = TEXT("穿白衣服打")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT(" “隐形飞机”是指什么样的飞机？"),
+		answer1 = TEXT("体积太小"),
+		answer2 = TEXT("飞行太高看不见"),
+		answer3 = TEXT("雷达测不到"),
+		answer4 = TEXT("半透明的飞机")
+	}
+}
+
+return 

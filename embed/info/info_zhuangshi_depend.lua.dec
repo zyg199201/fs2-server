@@ -1,0 +1,1120 @@
+zhuangshi_depand_info = {
+	Z101 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "86391",
+		level = 21,
+		name = TEXT("石碑")
+	},
+	Z102 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 6,
+		hero_party_rank = 0,
+		icon = "86391",
+		level = 25,
+		name = TEXT("茅草亭")
+	},
+	Z103 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 7,
+		hero_party_rank = 0,
+		icon = "86391",
+		level = 29,
+		name = TEXT("小屋")
+	},
+	Z104 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 8,
+		hero_party_rank = 0,
+		icon = "80051",
+		level = 33,
+		name = TEXT("茅草牌坊")
+	},
+	Z105 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 50,
+		hero_party_rank = 0,
+		icon = "80051",
+		level = 60,
+		name = TEXT("清池")
+	},
+	Z106 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 9,
+		hero_party_rank = 0,
+		icon = "80051",
+		level = 37,
+		name = TEXT("织顶小屋")
+	},
+	Z107 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "80051",
+		level = 15,
+		name = TEXT("草头房")
+	},
+	Z108 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 10,
+		hero_party_rank = 0,
+		icon = "80051",
+		level = 41,
+		name = TEXT("红板房")
+	},
+	Z109 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 11,
+		hero_party_rank = 0,
+		icon = "80051",
+		level = 45,
+		name = TEXT("四顶房")
+	},
+	Z110 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 12,
+		hero_party_rank = 0,
+		icon = "80051",
+		level = 49,
+		name = TEXT("草头房")
+	},
+	Z111 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 13,
+		hero_party_rank = 0,
+		icon = "80051",
+		level = 53,
+		name = TEXT("木依房")
+	},
+	Z112 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 100,
+		hero_party_rank = 0,
+		icon = "80051",
+		level = 70,
+		name = TEXT("沐池")
+	},
+	Z113 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 150,
+		hero_party_rank = 0,
+		icon = "80051",
+		level = 80,
+		name = TEXT("灵池")
+	},
+	Z201 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6201",
+		level = 23,
+		name = TEXT("棉被架")
+	},
+	Z202 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6202",
+		level = 23,
+		name = TEXT("棉被架")
+	},
+	Z203 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6203",
+		level = 11,
+		name = TEXT("水果框")
+	},
+	Z204 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6204",
+		level = 3,
+		name = TEXT("水缸")
+	},
+	Z205 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6205",
+		level = 13,
+		name = TEXT("晾衣架")
+	},
+	Z206 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6206",
+		level = 25,
+		name = TEXT("水井")
+	},
+	Z207 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6207",
+		level = 27,
+		name = TEXT("花架")
+	},
+	Z208 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6208",
+		level = 27,
+		name = TEXT("轿子")
+	},
+	Z209 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6209",
+		level = 29,
+		name = TEXT("鼓架")
+	},
+	Z210 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6210",
+		level = 31,
+		name = TEXT("藤蔓架")
+	},
+	Z211 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6211",
+		level = 31,
+		name = TEXT("大酒坛")
+	},
+	Z212 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6212",
+		level = 33,
+		name = TEXT("盆景")
+	},
+	Z213 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6213",
+		level = 3,
+		name = TEXT("木桶")
+	},
+	Z214 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6214",
+		level = 5,
+		name = TEXT("洗衣盆")
+	},
+	Z215 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6215",
+		level = 35,
+		name = TEXT("烤饼炉")
+	},
+	Z216 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6216",
+		level = 21,
+		name = TEXT("木架")
+	},
+	Z217 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6217",
+		level = 35,
+		name = TEXT("帐篷")
+	},
+	Z218 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6218",
+		level = 37,
+		name = TEXT("小屋")
+	},
+	Z232 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6219",
+		level = 9,
+		name = TEXT("树桩")
+	},
+	Z233 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6220",
+		level = 17,
+		name = TEXT("小摊")
+	},
+	Z234 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6221",
+		level = 19,
+		name = TEXT("茅厕")
+	},
+	Z235 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6222",
+		level = 21,
+		name = TEXT("茅厕")
+	},
+	Z236 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6223",
+		level = 39,
+		name = TEXT("草牌坊")
+	},
+	Z237 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6224",
+		level = 39,
+		name = TEXT("小牌子")
+	},
+	Z238 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6225",
+		level = 41,
+		name = TEXT("小车")
+	},
+	Z239 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6226",
+		level = 43,
+		name = TEXT("晾晒桌")
+	},
+	Z240 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6227",
+		level = 43,
+		name = TEXT("小旗")
+	},
+	Z241 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6228",
+		level = 7,
+		name = TEXT("篓子")
+	},
+	Z242 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6229",
+		level = 7,
+		name = TEXT("篓子")
+	},
+	Z243 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6230",
+		level = 5,
+		name = TEXT("箩筐")
+	},
+	Z244 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6231",
+		level = 45,
+		name = TEXT("伞盖")
+	},
+	Z245 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 6,
+		hero_party_rank = 0,
+		icon = "6232",
+		level = 47,
+		name = TEXT("伞灯")
+	},
+	Z246 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 6,
+		hero_party_rank = 0,
+		icon = "6233",
+		level = 47,
+		name = TEXT("花伞盖")
+	},
+	Z247 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 6,
+		hero_party_rank = 0,
+		icon = "6234",
+		level = 49,
+		name = TEXT("草垛")
+	},
+	Z248 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 7,
+		hero_party_rank = 0,
+		icon = "6235",
+		level = 51,
+		name = TEXT("草垛")
+	},
+	Z249 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 7,
+		hero_party_rank = 0,
+		icon = "6236",
+		level = 51,
+		name = TEXT("晾晒被子")
+	},
+	Z250 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 8,
+		hero_party_rank = 0,
+		icon = "6236",
+		level = 53,
+		name = TEXT("晾晒花瓣")
+	},
+	Z251 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6237",
+		level = 15,
+		name = TEXT("挂壶")
+	},
+	Z252 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 8,
+		hero_party_rank = 0,
+		icon = "6238",
+		level = 55,
+		name = TEXT("花摊")
+	},
+	Z408 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6402_1",
+		level = 1,
+		name = TEXT("带花围栏")
+	},
+	Z409 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6402_2",
+		level = 1,
+		name = TEXT("带花围栏")
+	},
+	Z410 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6402_3",
+		level = 1,
+		name = TEXT("带花围栏")
+	},
+	Z411 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6402_4",
+		level = 1,
+		name = TEXT("带花围栏")
+	},
+	Z412 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6402_5",
+		level = 1,
+		name = TEXT("带花围栏")
+	},
+	Z413 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6402_6",
+		level = 1,
+		name = TEXT("带花围栏")
+	},
+	Z414 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6402_7",
+		level = 1,
+		name = TEXT("带花围栏")
+	},
+	Z415 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6402_8",
+		level = 1,
+		name = TEXT("带花围栏")
+	},
+	Z3011 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6301_1",
+		level = 2,
+		name = TEXT("香芋")
+	},
+	Z3012 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6301_2",
+		level = 2,
+		name = TEXT("香芋")
+	},
+	Z3013 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6301_3",
+		level = 2,
+		name = TEXT("香芋")
+	},
+	Z3021 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6302_1",
+		level = 22,
+		name = TEXT("奇花")
+	},
+	Z3022 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6302_2",
+		level = 22,
+		name = TEXT("奇花")
+	},
+	Z3031 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6303_1",
+		level = 4,
+		name = TEXT("红叶草")
+	},
+	Z3032 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6303_2",
+		level = 4,
+		name = TEXT("红叶草")
+	},
+	Z3033 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6303_3",
+		level = 4,
+		name = TEXT("红叶草")
+	},
+	Z3041 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6304_1",
+		level = 24,
+		name = TEXT("小红叶草")
+	},
+	Z3042 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6304_2",
+		level = 24,
+		name = TEXT("小红叶草")
+	},
+	Z3043 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6304_3",
+		level = 26,
+		name = TEXT("小红叶草")
+	},
+	Z3044 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6304_4",
+		level = 26,
+		name = TEXT("小红叶草")
+	},
+	Z3051 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6305_1",
+		level = 28,
+		name = TEXT("大叶花")
+	},
+	Z3052 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6305_2",
+		level = 28,
+		name = TEXT("大叶花")
+	},
+	Z3060 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6306_10",
+		level = 10,
+		name = TEXT("蘑菇")
+	},
+	Z3061 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6306_1",
+		level = 10,
+		name = TEXT("蘑菇")
+	},
+	Z3062 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6306_2",
+		level = 6,
+		name = TEXT("蘑菇")
+	},
+	Z3063 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6306_3",
+		level = 6,
+		name = TEXT("蘑菇")
+	},
+	Z3064 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6306_4",
+		level = 10,
+		name = TEXT("蘑菇")
+	},
+	Z3065 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6306_5",
+		level = 10,
+		name = TEXT("蘑菇")
+	},
+	Z3066 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6306_6",
+		level = 6,
+		name = TEXT("蘑菇")
+	},
+	Z3067 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6306_7",
+		level = 10,
+		name = TEXT("蘑菇")
+	},
+	Z3068 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6306_8",
+		level = 10,
+		name = TEXT("蘑菇")
+	},
+	Z3069 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6306_9",
+		level = 6,
+		name = TEXT("蘑菇")
+	},
+	Z3071 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6307_1",
+		level = 30,
+		name = TEXT("白蘑菇")
+	},
+	Z3072 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6307_2",
+		level = 30,
+		name = TEXT("白蘑菇")
+	},
+	Z3078 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6308_1",
+		level = 8,
+		name = TEXT("大叶绿草")
+	},
+	Z3079 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6308_2",
+		level = 8,
+		name = TEXT("大叶绿草")
+	},
+	Z3080 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6308_3",
+		level = 8,
+		name = TEXT("大叶绿草")
+	},
+	Z3081 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6309_1",
+		level = 32,
+		name = TEXT("大叶紫草")
+	},
+	Z3082 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6309_2",
+		level = 32,
+		name = TEXT("大叶紫草")
+	},
+	Z3083 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6309_3",
+		level = 32,
+		name = TEXT("大叶紫草")
+	},
+	Z3084 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6310_1",
+		level = 34,
+		name = TEXT("红叶灌木")
+	},
+	Z3085 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6310_2",
+		level = 34,
+		name = TEXT("红叶灌木")
+	},
+	Z3086 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6310_3",
+		level = 36,
+		name = TEXT("红叶灌木")
+	},
+	Z3087 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6310_4",
+		level = 36,
+		name = TEXT("红叶灌木")
+	},
+	Z3088 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6311_1",
+		level = 38,
+		name = TEXT("大叶黄草")
+	},
+	Z3089 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6311_2",
+		level = 38,
+		name = TEXT("大叶黄草")
+	},
+	Z3090 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6311_3",
+		level = 38,
+		name = TEXT("大叶黄草")
+	},
+	Z3091 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6312_1",
+		level = 12,
+		name = TEXT("绿叶灌木")
+	},
+	Z3092 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6312_2",
+		level = 12,
+		name = TEXT("绿叶灌木")
+	},
+	Z3093 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6312_3",
+		level = 12,
+		name = TEXT("绿叶灌木")
+	},
+	Z3094 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6313_1",
+		level = 40,
+		name = TEXT("蕨类灌木")
+	},
+	Z3095 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6313_2",
+		level = 40,
+		name = TEXT("蕨类灌木")
+	},
+	Z3096 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6314_1",
+		level = 18,
+		name = TEXT("蕨类草")
+	},
+	Z3097 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6314_2",
+		level = 18,
+		name = TEXT("蕨类草")
+	},
+	Z3098 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 3,
+		hero_party_rank = 0,
+		icon = "6314_3",
+		level = 18,
+		name = TEXT("蕨类草")
+	},
+	Z3099 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6315_1",
+		level = 42,
+		name = TEXT("奇异荷花")
+	},
+	Z3100 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 5,
+		hero_party_rank = 0,
+		icon = "6315_2",
+		level = 42,
+		name = TEXT("奇异荷花")
+	},
+	Z3101 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6316_1",
+		level = 16,
+		name = TEXT("蘑菇草")
+	},
+	Z3102 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 2,
+		hero_party_rank = 0,
+		icon = "6316_2",
+		level = 16,
+		name = TEXT("蘑菇草")
+	},
+	Z3103 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 6,
+		hero_party_rank = 0,
+		icon = "6317_1",
+		level = 46,
+		name = TEXT("妖花")
+	},
+	Z3104 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 6,
+		hero_party_rank = 0,
+		icon = "6317_2",
+		level = 46,
+		name = TEXT("妖花")
+	},
+	Z0011 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6001_1",
+		level = 14,
+		name = TEXT("小果树")
+	},
+	Z0012 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 1,
+		hero_party_rank = 0,
+		icon = "6001_2",
+		level = 14,
+		name = TEXT("小果树")
+	},
+	Z0021 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6002_1",
+		level = 20,
+		name = TEXT("大果树")
+	},
+	Z0022 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6002_2",
+		level = 20,
+		name = TEXT("大果树")
+	},
+	Z0023 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 4,
+		hero_party_rank = 0,
+		icon = "6002_3",
+		level = 20,
+		name = TEXT("大果树")
+	},
+	Z0031 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 10,
+		hero_party_rank = 0,
+		icon = "6003_1",
+		level = 48,
+		name = TEXT("大枫树")
+	},
+	Z0032 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 10,
+		hero_party_rank = 0,
+		icon = "6003_2",
+		level = 50,
+		name = TEXT("大枫树")
+	},
+	Z0033 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 10,
+		hero_party_rank = 0,
+		icon = "6003_3",
+		level = 52,
+		name = TEXT("大枫树")
+	},
+	Z9001 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 0,
+		hero_party_rank = 1,
+		icon = "62486",
+		level = 1,
+		name = TEXT("金色奖杯")
+	},
+	Z9002 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 0,
+		hero_party_rank = 2,
+		icon = "62487",
+		level = 1,
+		name = TEXT("银色奖杯")
+	},
+	Z9003 = {
+		research = "",
+		yb_quick = "",
+		lingqi = 0,
+		hero_party_rank = 3,
+		icon = "62488",
+		level = 1,
+		name = TEXT("铜色奖杯")
+	}
+}
+
+return 

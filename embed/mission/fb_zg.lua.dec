@@ -1,0 +1,41 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	fb_zgM100 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("灵隐混迹在另外几个玉虚弟子当中，你能找到他吗？"),
+		任务歌词 = {
+			{
+				"",
+				0
+			},
+			{
+				"",
+				0
+			},
+			{
+				"",
+				0
+			}
+		},
+		任务类别 = TEXT("【主线】慧眼识小马"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[主线]慧眼识灵隐"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

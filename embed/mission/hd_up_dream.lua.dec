@@ -1,0 +1,32 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	hd_up_dream1 = TEXT("快乐封神，天天向上#88恭喜你达成目标#cffD35A0A梦境朝歌#n#71！#r成功开启新目标#cffD35A0A提升境界#n。（打开左上庆典面板，可查看更多天天向上活动信息#23）")
+})
+table.merge(const_task_table, {
+	hd_up_dreamM001 = {
+		任务灵兽经验奖励 = 500,
+		任务经验奖励 = 500,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("#30第一章目标#cffD35A0A[梦境朝歌]#n完成杀劫梦境朝歌后即可达成目标#71。"),
+		任务歌词 = {},
+		任务类别 = TEXT("【公测庆典】"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("梦境朝歌"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

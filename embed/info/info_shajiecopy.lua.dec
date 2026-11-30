@@ -1,0 +1,158 @@
+shajiecopy_info = {
+	[1001] = {
+		copy_id = 101,
+		copy_fight_path = "copy/all_copys/sj_xyfd/yl_data.c",
+		boss_name = TEXT("怨灵"),
+		copy_name = TEXT("轩辕坟洞"),
+		difficult = TEXT("神话")
+	},
+	[1002] = {
+		copy_id = 101,
+		copy_fight_path = "copy/all_copys/sj_xyfd/ysppj_data.c",
+		boss_name = TEXT("玉石琵琶精"),
+		copy_name = TEXT("轩辕坟洞"),
+		difficult = TEXT("神话")
+	},
+	[1003] = {
+		copy_id = 102,
+		copy_fight_path = "copy/all_copys/sj_wmfc/ssg_data.c",
+		boss_name = TEXT("白眼娘"),
+		copy_name = TEXT("午门法场"),
+		difficult = TEXT("神话")
+	},
+	[1004] = {
+		copy_id = 102,
+		copy_fight_path = "copy/all_copys/sj_wmfc/jzg_data.c",
+		boss_name = TEXT("监斩官"),
+		copy_name = TEXT("午门法场"),
+		difficult = TEXT("神话")
+	},
+	[1005] = {
+		copy_id = 103,
+		copy_fight_path = "copy/all_copys/sj_ltg/shm_data.c",
+		boss_name = TEXT("噬魂魔"),
+		copy_name = TEXT("临潼关"),
+		difficult = TEXT("神话")
+	},
+	[1006] = {
+		copy_id = 103,
+		copy_fight_path = "copy/all_copys/sj_ltg/jsb_data.c",
+		boss_name = TEXT("巨神兵"),
+		copy_name = TEXT("临潼关"),
+		difficult = TEXT("神话")
+	},
+	[1007] = {
+		copy_id = 103,
+		copy_fight_path = "copy/all_copys/sj_ltg/lkypb_data.c",
+		boss_name = TEXT("雷开殷破败"),
+		copy_name = TEXT("临潼关"),
+		difficult = TEXT("神话")
+	},
+	[1008] = {
+		copy_id = 104,
+		copy_fight_path = "copy/all_copys/sj_dh/lg_data.c",
+		boss_name = TEXT("李艮"),
+		copy_name = TEXT("东海"),
+		difficult = TEXT("神话")
+	},
+	[1009] = {
+		copy_id = 104,
+		copy_fight_path = "copy/all_copys/sj_dh/zyg_data.c",
+		boss_name = TEXT("章鱼怪"),
+		copy_name = TEXT("东海"),
+		difficult = TEXT("神话")
+	},
+	[1010] = {
+		copy_id = 104,
+		copy_fight_path = "copy/all_copys/sj_dh/aobing_data.c",
+		boss_name = TEXT("敖丙"),
+		copy_name = TEXT("东海"),
+		difficult = TEXT("神话")
+	},
+	[1011] = {
+		copy_id = 105,
+		copy_fight_path = "copy/all_copys/sj_llt/xyh_data.c",
+		boss_name = TEXT("鲜于恒"),
+		copy_name = TEXT("玲珑塔"),
+		difficult = TEXT("神话")
+	},
+	[1012] = {
+		copy_id = 105,
+		copy_fight_path = "copy/all_copys/sj_llt/jzmz_data.c",
+		boss_name = TEXT("金吒木吒"),
+		copy_name = TEXT("玲珑塔"),
+		difficult = TEXT("神话")
+	},
+	[1013] = {
+		copy_id = 105,
+		copy_fight_path = "copy/all_copys/sj_llt/rdlj_data.c",
+		boss_name = TEXT("燃灯李靖"),
+		copy_name = TEXT("玲珑塔"),
+		difficult = TEXT("神话")
+	},
+	[1014] = {
+		copy_id = 106,
+		copy_fight_path = "copy/all_copys/sj_qbqk/plw_data.c",
+		boss_name = TEXT("平灵王"),
+		copy_name = TEXT("七宝乾坤"),
+		difficult = TEXT("神话")
+	},
+	[1015] = {
+		copy_id = 106,
+		copy_fight_path = "copy/all_copys/sj_qbqk/hxm_data.c",
+		boss_name = TEXT("妲己"),
+		copy_name = TEXT("七宝乾坤"),
+		difficult = TEXT("神话")
+	},
+	[1016] = {
+		copy_id = 106,
+		copy_fight_path = "copy/all_copys/sj_qbqk/sgb_data.c",
+		boss_name = TEXT("申公豹"),
+		copy_name = TEXT("七宝乾坤"),
+		difficult = TEXT("神话")
+	},
+	[1017] = {
+		copy_id = 107,
+		copy_fight_path = "copy/all_copys/sj_cc/cyb_data.c",
+		boss_name = TEXT("崇应彪"),
+		copy_name = TEXT("崇城"),
+		difficult = TEXT("神话")
+	},
+	[1018] = {
+		copy_id = 107,
+		copy_fight_path = "copy/all_copys/sj_cc/cczl_data.c",
+		boss_name = TEXT("崇城之灵"),
+		copy_name = TEXT("崇城"),
+		difficult = TEXT("神话")
+	},
+	[1019] = {
+		copy_id = 107,
+		copy_fight_path = "copy/all_copys/sj_cc/chh_data.c",
+		boss_name = TEXT("崇侯虎"),
+		copy_name = TEXT("崇城"),
+		difficult = TEXT("神话")
+	},
+	[1020] = {
+		copy_id = 108,
+		copy_fight_path = "copy/all_copys/sj_bdqs/fy_data.c",
+		boss_name = TEXT("费仲尤浑"),
+		copy_name = TEXT("冰冻岐山"),
+		difficult = TEXT("神话")
+	},
+	[1021] = {
+		copy_id = 108,
+		copy_fight_path = "copy/all_copys/sj_bdqs/zz_data.c",
+		boss_name = TEXT("蜘蛛精"),
+		copy_name = TEXT("冰冻岐山"),
+		difficult = TEXT("神话")
+	},
+	[1022] = {
+		copy_id = 108,
+		copy_fight_path = "copy/all_copys/sj_bdqs/lx_data.c",
+		boss_name = TEXT("鲁雄"),
+		copy_name = TEXT("冰冻岐山"),
+		difficult = TEXT("神话")
+	}
+}
+
+return 

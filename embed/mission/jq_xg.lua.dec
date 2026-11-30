@@ -1,0 +1,40 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	jq_xg1 = TEXT("修仙之路必须要不断的经历考验，才能让自己成长！"),
+	jq_xg2 = TEXT("什么样的考验？#36"),
+	jq_xg3 = TEXT("那就来接受玄关的考验吧！"),
+	jq_xg4 = TEXT("哈哈！看来你的能力的确提升了！这点奖励就送给你了！"),
+	jq_xg5 = TEXT("随着能力的提升，你可以挑战更高层次的玄关！"),
+	jq_xg6 = TEXT("我知道了~"),
+	jq_xg7 = TEXT("这8颗#cD35A0A相生石#n就送给你了！相生石以后可用来强化装备提升你的属性哦！#93")
+})
+table.merge(const_task_table, {
+	jq_xgM001 = {
+		任务灵兽经验奖励 = 0,
+		任务经验奖励 = 50000,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("西岐为了煅炼武者，特为各大门派开设无极玄关，门下弟子挑战成功都可获得大量奖励。"),
+		任务歌词 = {},
+		任务类别 = TEXT("新手指引"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[指引]无极玄关"),
+		任务区域 = {},
+		任务物品奖励 = {
+			"nb136"
+		}
+	}
+})
+
+return 

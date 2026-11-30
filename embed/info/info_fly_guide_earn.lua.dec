@@ -1,0 +1,76 @@
+fly_guide_earn_info = {
+	{
+		guide_school = 0,
+		guide_translate = 0,
+		guide_level = 20,
+		guide_level2 = 0,
+		guide_icon = "62284",
+		npc_id = 0,
+		guide_jingjie = 0,
+		guide_name = TEXT("元宝交易"),
+		guide_npc = TEXT(""),
+		guide_desc = TEXT("【交易说明】：#n进入#c147800#c(ui://mall_panel?action=open)商城#c()#n打开#c147800#c(ui://yuanbao_trade_panel?action=open)元宝交易#c()#n界面，点击#R元宝寄售#n可自行定价出售非绑定元宝获得金钱，也可按其他的玩家求购价钱出售非绑定元宝，若需用金钱购买元宝可自行定价求购元宝，或购买其他玩家所售元宝，元宝交易购买到的元宝为绑定元宝。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 280,
+		guide_level = 10,
+		guide_level2 = 0,
+		guide_icon = "62151",
+		npc_id = 280,
+		guide_jingjie = 0,
+		guide_name = TEXT("送财童子"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc280)财童#c()#n"),
+		guide_desc = TEXT("【系统说明】：#n进入#c147800#c(ui://mall_panel?action=open)商城#c()#n购买#c147800#c(itemZH00095)红包#c()#n与西岐（238,369）的#n#c147800#c(npc280)财童#c()#n换取金钱。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 155,
+		guide_level = 20,
+		guide_level2 = 0,
+		guide_icon = "45010",
+		npc_id = 155,
+		guide_jingjie = 0,
+		guide_name = TEXT("生活职业"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc155)粮草官#c()#n"),
+		guide_desc = TEXT("【系统说明】：#n打开#c147800#c(ui://live_skill_panel?action=open)生活职业#c()#n界面，可进行生活职业的学习，医药、巫术和驯兽所生产的物品可在玩家之间进行买卖，采集、狩猎、耕种以及养殖作物可出售给#n#c147800#c(npc155)粮草官#c()#n，提升占卜、驯兽、医药、巫术4项生活职业等级还可使人物的各项属性增加。杀劫、农场建设和上交#c147800#c(itemZH00071)割取的兽皮#c()#n可获得生活职业熟练度。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 207,
+		guide_level = 25,
+		guide_level2 = 0,
+		guide_icon = "62374",
+		npc_id = 207,
+		guide_jingjie = 0,
+		guide_name = TEXT("四方寻宝"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc207)战无双#c()#n"),
+		guide_desc = TEXT("【活动奖励】：#n藏宝图。#r【活动简介】：#n当你等级达#R25#n级时可在藏宝猎人#c147800#c(npc207)战无双#c()#n处领取四方寻宝任务，完成任务后可获得宝图，通过宝图挖宝可获得金钱、物品奖励。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 0,
+		guide_level = 15,
+		guide_level2 = 0,
+		guide_icon = "6207",
+		npc_id = 0,
+		guide_jingjie = 0,
+		guide_name = TEXT("摆摊交易"),
+		guide_npc = TEXT(""),
+		guide_desc = TEXT("【摆摊说明】：#n当你等级达#R15#n级后可在西岐城东集市坐标（455，129）（479，140）（654，57）（627，42） 圈成的矩形区域内摆摊出售可交易的物品，也可在他人的摊位上购买物品。打开#c147800#c(ui://item_panel?action=open)包裹#c()#n点击摆摊按钮即可在规定区域内摆摊售卖物品。")
+	},
+	{
+		guide_school = 0,
+		guide_translate = 192,
+		guide_level = 21,
+		guide_level2 = 0,
+		guide_icon = "6237",
+		npc_id = 192,
+		guide_jingjie = 0,
+		guide_name = TEXT("农场建设"),
+		guide_npc = TEXT("【活动领取人】：#n#c147800#c(npc192)归农#c()#n"),
+		guide_desc = TEXT("【活动奖励】：#n职业熟练、经验。#r【活动简介】：#n当你达到#R旋照境界#n后可以在农场建设官#c147800#c(npc192)归农#c()#n处领取农场建设任务，每周前10轮任务还可获得额外的经验奖励。职业熟练可用来提升生活职业等级。")
+	}
+}
+
+return 

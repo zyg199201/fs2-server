@@ -1,0 +1,19 @@
+ticket_exchange_item_info = {
+	ZH00304 = {
+		id = 1,
+		reward = "sslam2101",
+		point = 2
+	},
+	ZH00134 = {
+		id = 2,
+		reward = "sslam2102",
+		point = 1
+	},
+	[""] = {
+		id = 0,
+		reward = "",
+		point = 0
+	}
+}
+
+return 

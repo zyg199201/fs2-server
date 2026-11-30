@@ -1,0 +1,356 @@
+data.info_duobao_xiaobin_path = {
+	{
+		y = 21,
+		grid = 20,
+		show_item = 1,
+		x = 306,
+		path = 4,
+		icon_id = TEXT("ZH00072")
+	},
+	{
+		y = 21,
+		grid = 21,
+		show_item = 1,
+		x = 350,
+		path = 4,
+		icon_id = TEXT("ZH00156")
+	},
+	{
+		y = 21,
+		grid = 12,
+		show_item = 1,
+		x = 394,
+		path = 4,
+		icon_id = TEXT("ZH00315")
+	},
+	{
+		y = 21,
+		grid = 22,
+		show_item = 1,
+		x = 438,
+		path = 4,
+		icon_id = TEXT("ZH00464")
+	},
+	{
+		y = 21,
+		grid = 4,
+		show_item = 1,
+		x = 482,
+		path = 2,
+		icon_id = TEXT("RW01131")
+	},
+	{
+		y = 65,
+		grid = 1,
+		show_item = 1,
+		x = 482,
+		path = 4,
+		icon_id = TEXT("ZH00003")
+	},
+	{
+		y = 65,
+		grid = 23,
+		show_item = 1,
+		x = 526,
+		path = 2,
+		icon_id = TEXT("RW01178")
+	},
+	{
+		y = 110,
+		grid = 13,
+		show_item = 1,
+		x = 526,
+		path = 2,
+		icon_id = TEXT("ZH00029")
+	},
+	{
+		y = 154,
+		grid = 24,
+		show_item = 1,
+		x = 526,
+		path = 2,
+		icon_id = TEXT("ZH00587")
+	},
+	{
+		y = 198,
+		grid = 5,
+		show_item = 1,
+		x = 526,
+		path = 2,
+		icon_id = TEXT("ZH00585")
+	},
+	{
+		y = 242,
+		grid = 25,
+		show_item = 1,
+		x = 526,
+		path = 3,
+		icon_id = TEXT("ZH00118")
+	},
+	{
+		y = 242,
+		grid = 26,
+		show_item = 1,
+		x = 482,
+		path = 2,
+		icon_id = TEXT("ZH00413")
+	},
+	{
+		y = 286,
+		grid = 14,
+		show_item = 1,
+		x = 482,
+		path = 3,
+		icon_id = TEXT("ZH00004")
+	},
+	{
+		y = 286,
+		grid = 27,
+		show_item = 1,
+		x = 438,
+		path = 3,
+		icon_id = TEXT("RW01179")
+	},
+	{
+		y = 286,
+		grid = 28,
+		show_item = 1,
+		x = 394,
+		path = 3,
+		icon_id = TEXT("ZH00003")
+	},
+	{
+		y = 286,
+		grid = 6,
+		show_item = 1,
+		x = 350,
+		path = 3,
+		icon_id = TEXT("YP03001")
+	},
+	{
+		y = 286,
+		grid = 2,
+		show_item = 1,
+		x = 306,
+		path = 2,
+		icon_id = TEXT("ZH00670")
+	},
+	{
+		y = 330,
+		grid = 29,
+		show_item = 1,
+		x = 306,
+		path = 2,
+		icon_id = TEXT("ZH00679")
+	},
+	{
+		y = 374,
+		grid = 15,
+		show_item = 1,
+		x = 306,
+		path = 2,
+		icon_id = TEXT("RW01172")
+	},
+	{
+		y = 417,
+		grid = 30,
+		show_item = 1,
+		x = 306,
+		path = 2,
+		icon_id = TEXT("LH00044")
+	},
+	{
+		y = 462,
+		grid = 31,
+		show_item = 1,
+		x = 306,
+		path = 3,
+		icon_id = TEXT("ZH00097")
+	},
+	{
+		y = 462,
+		grid = 7,
+		show_item = 1,
+		x = 262,
+		path = 2,
+		icon_id = TEXT("ZH00516")
+	},
+	{
+		y = 506,
+		grid = 21,
+		show_item = 1,
+		x = 262,
+		path = 3,
+		icon_id = TEXT("ZH00156")
+	},
+	{
+		y = 506,
+		grid = 23,
+		show_item = 1,
+		x = 218,
+		path = 3,
+		icon_id = TEXT("RW01178")
+	},
+	{
+		y = 506,
+		grid = 16,
+		show_item = 1,
+		x = 174,
+		path = 3,
+		icon_id = TEXT("RW01173")
+	},
+	{
+		y = 506,
+		grid = 25,
+		show_item = 1,
+		x = 130,
+		path = 3,
+		icon_id = TEXT("ZH00118")
+	},
+	{
+		y = 506,
+		grid = 8,
+		show_item = 1,
+		x = 86,
+		path = 1,
+		icon_id = TEXT("RW01171")
+	},
+	{
+		y = 461,
+		grid = 26,
+		show_item = 1,
+		x = 86,
+		path = 3,
+		icon_id = TEXT("ZH00413")
+	},
+	{
+		y = 461,
+		grid = 17,
+		show_item = 1,
+		x = 42,
+		path = 1,
+		icon_id = TEXT("ZH00499")
+	},
+	{
+		y = 417,
+		grid = 32,
+		show_item = 1,
+		x = 42,
+		path = 1,
+		icon_id = TEXT("LS00023")
+	},
+	{
+		y = 373,
+		grid = 33,
+		show_item = 1,
+		x = 42,
+		path = 1,
+		icon_id = TEXT("ZH00049")
+	},
+	{
+		y = 329,
+		grid = 9,
+		show_item = 1,
+		x = 42,
+		path = 1,
+		icon_id = TEXT("ZH00328")
+	},
+	{
+		y = 285,
+		grid = 34,
+		show_item = 1,
+		x = 42,
+		path = 4,
+		icon_id = TEXT("ZH00532")
+	},
+	{
+		y = 285,
+		grid = 3,
+		show_item = 1,
+		x = 86,
+		path = 1,
+		icon_id = TEXT("ZH00098")
+	},
+	{
+		y = 241,
+		grid = 27,
+		show_item = 1,
+		x = 86,
+		path = 4,
+		icon_id = TEXT("RW01179")
+	},
+	{
+		y = 241,
+		grid = 18,
+		show_item = 1,
+		x = 130,
+		path = 4,
+		icon_id = TEXT("ZH00086")
+	},
+	{
+		y = 241,
+		grid = 28,
+		show_item = 1,
+		x = 174,
+		path = 4,
+		icon_id = TEXT("ZH00003")
+	},
+	{
+		y = 241,
+		grid = 29,
+		show_item = 1,
+		x = 218,
+		path = 4,
+		icon_id = TEXT("ZH00679")
+	},
+	{
+		y = 241,
+		grid = 10,
+		show_item = 1,
+		x = 262,
+		path = 1,
+		icon_id = TEXT("ZH00063")
+	},
+	{
+		y = 197,
+		grid = 33,
+		show_item = 1,
+		x = 262,
+		path = 1,
+		icon_id = TEXT("ZH00049")
+	},
+	{
+		y = 153,
+		grid = 19,
+		show_item = 1,
+		x = 262,
+		path = 1,
+		icon_id = TEXT("RW01174")
+	},
+	{
+		y = 109,
+		grid = 20,
+		show_item = 1,
+		x = 262,
+		path = 1,
+		icon_id = TEXT("ZH00072")
+	},
+	{
+		y = 65,
+		grid = 8,
+		show_item = 1,
+		x = 262,
+		path = 4,
+		icon_id = TEXT("RW01171")
+	},
+	{
+		y = 65,
+		grid = 11,
+		show_item = 1,
+		x = 305,
+		path = 1,
+		icon_id = TEXT("ZH00064")
+	}
+}
+
+return 

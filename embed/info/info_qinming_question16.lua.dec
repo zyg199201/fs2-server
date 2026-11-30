@@ -1,0 +1,84 @@
+qingming_question_info16 = {
+	{
+		right_answer = 2,
+		Question = TEXT("以下哪个不属于清明节的习俗"),
+		answer1 = TEXT("扫墓"),
+		answer2 = TEXT("赏菊"),
+		answer3 = TEXT("放风筝"),
+		answer4 = TEXT("插柳")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("以下哪个属于清明节的习俗"),
+		answer1 = TEXT("全部都是"),
+		answer2 = TEXT("踢蹴鞠"),
+		answer3 = TEXT("插柳"),
+		answer4 = TEXT("禁火")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("美国第一任总统是谁？"),
+		answer1 = TEXT("林肯"),
+		answer2 = TEXT("罗斯福"),
+		answer3 = TEXT("华盛顿"),
+		answer4 = TEXT("约翰逊")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("有“世界船王”之称的海外炎黄子孙是指？"),
+		answer1 = TEXT("杨小燕"),
+		answer2 = TEXT("王安"),
+		answer3 = TEXT("包玉刚 "),
+		answer4 = TEXT("李嘉诚")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("著名史书《史记》是属于哪一类历史？"),
+		answer1 = TEXT("野史"),
+		answer2 = TEXT("杂史"),
+		answer3 = TEXT("正史"),
+		answer4 = TEXT("历史")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("史书《资治通鉴》是属于哪一类体例的历史？"),
+		answer1 = TEXT("纪事本末体"),
+		answer2 = TEXT("纪传体"),
+		answer3 = TEXT("编年体"),
+		answer4 = TEXT("纪事体")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("我国是在哪个时期进入奴隶社会的？"),
+		answer1 = TEXT("夏"),
+		answer2 = TEXT("商"),
+		answer3 = TEXT("战国"),
+		answer4 = TEXT("春秋")
+	},
+	{
+		right_answer = 1,
+		Question = TEXT("下列古都哪个被称为“六朝古都”的是？"),
+		answer1 = TEXT("南京"),
+		answer2 = TEXT("洛阳"),
+		answer3 = TEXT("北京"),
+		answer4 = TEXT("开封")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("下列农民起义是由洪秀全领导的是？"),
+		answer1 = TEXT("赤眉起义"),
+		answer2 = TEXT("黄巾起义"),
+		answer3 = TEXT("金田起义"),
+		answer4 = TEXT("大泽乡起义")
+	},
+	{
+		right_answer = 3,
+		Question = TEXT("我国封建王朝正统皇帝大约有多少人？"),
+		answer1 = TEXT("约400人"),
+		answer2 = TEXT("约500人"),
+		answer3 = TEXT("约300人"),
+		answer4 = TEXT("约600人")
+	}
+}
+
+return 

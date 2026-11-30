@@ -1,0 +1,72 @@
+data.info_europeancup2012_team = {
+	{
+		vote_pos = 0,
+		name = TEXT("波兰")
+	},
+	{
+		vote_pos = 1,
+		name = TEXT("希腊")
+	},
+	{
+		vote_pos = 0,
+		name = TEXT("俄罗斯")
+	},
+	{
+		vote_pos = 0,
+		name = TEXT("捷克")
+	},
+	{
+		vote_pos = 1,
+		name = TEXT("荷兰")
+	},
+	{
+		vote_pos = 0,
+		name = TEXT("丹麦")
+	},
+	{
+		vote_pos = 1,
+		name = TEXT("德国")
+	},
+	{
+		vote_pos = 1,
+		name = TEXT("葡萄牙")
+	},
+	{
+		vote_pos = 1,
+		name = TEXT("西班牙")
+	},
+	{
+		vote_pos = 1,
+		name = TEXT("意大利")
+	},
+	{
+		vote_pos = 0,
+		name = TEXT("爱尔兰")
+	},
+	{
+		vote_pos = 0,
+		name = TEXT("克罗地亚")
+	},
+	{
+		vote_pos = 0,
+		name = TEXT("乌克兰")
+	},
+	{
+		vote_pos = 0,
+		name = TEXT("瑞典")
+	},
+	{
+		vote_pos = 1,
+		name = TEXT("法国")
+	},
+	{
+		vote_pos = 1,
+		name = TEXT("英格兰")
+	},
+	[99] = {
+		vote_pos = 1,
+		name = TEXT("其它")
+	}
+}
+
+return 

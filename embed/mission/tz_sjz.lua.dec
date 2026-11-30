@@ -1,0 +1,30 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	tz_sjz1 = TEXT("小子，还不知道自己几斤几两吧！")
+})
+table.merge(const_task_table, {
+	tz_sjzM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("争取在有限的时间内挑战更多的敌人！"),
+		任务歌词 = {},
+		任务类别 = TEXT("【挑战】十绝阵"),
+		任务描述 = {
+			"",
+			"",
+			""
+		},
+		任务名 = TEXT("[十绝阵]挑战十绝阵"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

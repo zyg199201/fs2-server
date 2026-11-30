@@ -1,0 +1,33 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {
+	cg_zhp1 = TEXT("近期调皮的妖魂们到处捣乱，虽不伤财害命但却给他人造成了困扰，上天派出小女子下界镇魂，但这妖魂也太多了………，勇敢的少年的，请帮帮我吧！"),
+	cg_zhp2 = TEXT("战斗吧！以姐姐的名义！"),
+	cg_zhp3 = TEXT("一尊刻有谜之文字的石头，启动时会引来妖魂！"),
+	cg_zhp4 = TEXT("一尊刻有谜之文字的石头，启动时会引来妖魂！")
+})
+table.merge(const_task_table, {
+	cg_zhpM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("近期调皮的妖魂们到处捣乱，虽不伤财害命但却给他人造成了困扰，上天派出镇魂使者贞魂轩下界镇魂，但这位少女好像有点忙不过来的样子，勇敢的少年的，快去帮帮她吧！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验值、有几率获得物品奖励。"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			TEXT("战斗吧，勇敢的少年！"),
+			""
+		},
+		任务名 = TEXT("[常规]镇魂任务"),
+		任务区域 = {}
+	}
+})
+
+return 

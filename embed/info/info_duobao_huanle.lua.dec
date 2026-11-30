@@ -1,0 +1,52 @@
+data.info_duobao_huanle = {
+	{
+		count = 15,
+		icon_id = 62112,
+		tips = TEXT("#995×5#r#G[人物经验]#n×100万#r#G[灵兽经验]#n×100万"),
+		desc = TEXT("欢乐一重奖")
+	},
+	{
+		count = 40,
+		icon_id = 62112,
+		tips = TEXT("#996×1#r#G[布匹]#n×50"),
+		desc = TEXT("欢乐二重奖")
+	},
+	{
+		count = 75,
+		icon_id = 62112,
+		tips = TEXT("#996×2#r#G[凤凰之羽]#n×4"),
+		desc = TEXT("欢乐三重奖")
+	},
+	{
+		count = 120,
+		icon_id = 62112,
+		tips = TEXT("#996×3#r#B[宝石袋]#n×4#r#G[结晶符文]#n×40"),
+		desc = TEXT("欢乐四重奖")
+	},
+	{
+		count = 185,
+		icon_id = 62112,
+		tips = TEXT("#996×6#r#P[心法秘录]#n×1#r#B[清心丹]#n×2"),
+		desc = TEXT("欢乐五重奖")
+	},
+	{
+		count = 270,
+		icon_id = 62112,
+		tips = TEXT("#996×12#r#B[火凤之羽]#n×2#r#G[炼妖石]#n×8"),
+		desc = TEXT("欢乐六重奖")
+	},
+	{
+		count = 375,
+		icon_id = 62112,
+		tips = TEXT("#996×24#r#P[高级心法秘录]#n×2#n#r#G[香火]#n×5"),
+		desc = TEXT("欢乐七重奖")
+	},
+	{
+		count = 0,
+		icon_id = 62113,
+		tips = TEXT("#B筑基#n#r每1点累积次数:#r#995×1#r#G[玩家经验]#n×25000#r#G[灵兽经验]#n×25000#r#B开光#n#r每1点累积次数:#r#995×1#r#G[玩家经验]#n×55000#r#G[灵兽经验]#n×55000#r#G[灵兽亲密]#n×270#r#B灵虚#n#r每1点累积次数:#r#995×1#r#G[玩家经验]#n×80000#r#G[灵兽经验]#n×80000#r#G[灵兽亲密]#n×400"),
+		desc = TEXT("夺宝奇兵大奖")
+	}
+}
+
+return 

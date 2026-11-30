@@ -1,0 +1,76 @@
+data.kind_perday = {
+	{
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		item_count = 2,
+		item_need = 1,
+		item_type = "ZH00029",
+		item_name = TEXT("相生石")
+	},
+	{
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		item_count = 2,
+		item_need = 1,
+		item_type = "ZH00004",
+		item_name = TEXT("炼妖石")
+	},
+	{
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		item_count = 1,
+		item_need = 1,
+		item_type = "ZH00072",
+		item_name = TEXT("功德簿")
+	},
+	{
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		item_count = 1,
+		item_need = 1,
+		item_type = "ZH00077",
+		item_name = TEXT("赐福签")
+	},
+	{
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		item_count = 1,
+		item_need = 1,
+		item_type = "ZH00413",
+		item_name = TEXT("逍遥游")
+	},
+	{
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		item_count = 1,
+		item_need = 1,
+		item_type = "ZH00386",
+		item_name = TEXT("微真元蛊")
+	},
+	{
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		item_count = 1,
+		item_need = 1,
+		item_type = "ZH00414",
+		item_name = TEXT("千里土行符")
+	},
+	{
+		NoAlphaHide = 0,
+		AlphaHide = 0,
+		item_count = 1,
+		item_need = 2,
+		item_type = "ZH00050",
+		item_name = TEXT("千里传音符")
+	},
+	{
+		NoAlphaHide = 1,
+		AlphaHide = 0,
+		item_count = 1,
+		item_need = 6,
+		item_type = "ZH00051",
+		item_name = TEXT("祈福香")
+	}
+}
+
+return 

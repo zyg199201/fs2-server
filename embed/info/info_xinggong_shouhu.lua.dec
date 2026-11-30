@@ -1,0 +1,40 @@
+data.info_xinggong_shouhu = {
+	{
+		name = TEXT("巨蟹座守护")
+	},
+	{
+		name = TEXT("天秤座守护")
+	},
+	{
+		name = TEXT("摩羯座守护")
+	},
+	{
+		name = TEXT("双子座守护")
+	},
+	{
+		name = TEXT("双鱼座守护")
+	},
+	{
+		name = TEXT("狮子座守护")
+	},
+	{
+		name = TEXT("天蝎座守护")
+	},
+	{
+		name = TEXT("水瓶座守护")
+	},
+	{
+		name = TEXT("金牛座守护")
+	},
+	{
+		name = TEXT("射手座守护")
+	},
+	{
+		name = TEXT("白羊座守护")
+	},
+	{
+		name = TEXT("处女座守护")
+	}
+}
+
+return 

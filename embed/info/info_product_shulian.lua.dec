@@ -1,0 +1,844 @@
+shulian_product_info = {
+	{
+		cost = 1,
+		realm = 1,
+		shulian = 1,
+		cost_yuanbao = 1,
+		total = 1
+	},
+	{
+		cost = 2,
+		realm = 1,
+		shulian = 1,
+		cost_yuanbao = 1,
+		total = 2
+	},
+	{
+		cost = 3,
+		realm = 1,
+		shulian = 1,
+		cost_yuanbao = 1,
+		total = 3
+	},
+	{
+		cost = 4,
+		realm = 1,
+		shulian = 1,
+		cost_yuanbao = 1,
+		total = 4
+	},
+	{
+		cost = 5,
+		realm = 1,
+		shulian = 1,
+		cost_yuanbao = 1,
+		total = 5
+	},
+	{
+		cost = 6,
+		realm = 1,
+		shulian = 1,
+		cost_yuanbao = 1,
+		total = 6
+	},
+	{
+		cost = 8,
+		realm = 1,
+		shulian = 2,
+		cost_yuanbao = 1,
+		total = 8
+	},
+	{
+		cost = 10,
+		realm = 1,
+		shulian = 2,
+		cost_yuanbao = 1,
+		total = 10
+	},
+	{
+		cost = 12,
+		realm = 1,
+		shulian = 2,
+		cost_yuanbao = 1,
+		total = 12
+	},
+	{
+		cost = 14,
+		realm = 1,
+		shulian = 2,
+		cost_yuanbao = 1,
+		total = 14
+	},
+	{
+		cost = 16,
+		realm = 1,
+		shulian = 2,
+		cost_yuanbao = 1,
+		total = 16
+	},
+	{
+		cost = 19,
+		realm = 1,
+		shulian = 3,
+		cost_yuanbao = 1,
+		total = 19
+	},
+	{
+		cost = 22,
+		realm = 1,
+		shulian = 3,
+		cost_yuanbao = 1,
+		total = 22
+	},
+	{
+		cost = 25,
+		realm = 1,
+		shulian = 3,
+		cost_yuanbao = 1,
+		total = 25
+	},
+	{
+		cost = 28,
+		realm = 1,
+		shulian = 3,
+		cost_yuanbao = 1,
+		total = 28
+	},
+	{
+		cost = 31,
+		realm = 1,
+		shulian = 3,
+		cost_yuanbao = 1,
+		total = 31
+	},
+	{
+		cost = 34,
+		realm = 1,
+		shulian = 3,
+		cost_yuanbao = 1,
+		total = 34
+	},
+	{
+		cost = 37,
+		realm = 1,
+		shulian = 3,
+		cost_yuanbao = 1,
+		total = 37
+	},
+	{
+		cost = 41,
+		realm = 1,
+		shulian = 4,
+		cost_yuanbao = 1,
+		total = 41
+	},
+	{
+		cost = 45,
+		realm = 1,
+		shulian = 4,
+		cost_yuanbao = 1,
+		total = 45
+	},
+	{
+		cost = 490,
+		realm = 2,
+		shulian = 4,
+		cost_yuanbao = 1,
+		total = 49
+	},
+	{
+		cost = 540,
+		realm = 2,
+		shulian = 5,
+		cost_yuanbao = 2,
+		total = 54
+	},
+	{
+		cost = 590,
+		realm = 2,
+		shulian = 5,
+		cost_yuanbao = 2,
+		total = 59
+	},
+	{
+		cost = 650,
+		realm = 2,
+		shulian = 6,
+		cost_yuanbao = 2,
+		total = 65
+	},
+	{
+		cost = 710,
+		realm = 2,
+		shulian = 6,
+		cost_yuanbao = 2,
+		total = 71
+	},
+	{
+		cost = 780,
+		realm = 2,
+		shulian = 7,
+		cost_yuanbao = 3,
+		total = 78
+	},
+	{
+		cost = 850,
+		realm = 2,
+		shulian = 7,
+		cost_yuanbao = 3,
+		total = 85
+	},
+	{
+		cost = 930,
+		realm = 2,
+		shulian = 8,
+		cost_yuanbao = 3,
+		total = 93
+	},
+	{
+		cost = 1010,
+		realm = 2,
+		shulian = 8,
+		cost_yuanbao = 4,
+		total = 101
+	},
+	{
+		cost = 1100,
+		realm = 2,
+		shulian = 9,
+		cost_yuanbao = 4,
+		total = 110
+	},
+	{
+		cost = 1200,
+		realm = 2,
+		shulian = 10,
+		cost_yuanbao = 4,
+		total = 120
+	},
+	{
+		cost = 1300,
+		realm = 2,
+		shulian = 10,
+		cost_yuanbao = 5,
+		total = 130
+	},
+	{
+		cost = 1410,
+		realm = 2,
+		shulian = 11,
+		cost_yuanbao = 5,
+		total = 141
+	},
+	{
+		cost = 1530,
+		realm = 2,
+		shulian = 12,
+		cost_yuanbao = 6,
+		total = 153
+	},
+	{
+		cost = 1650,
+		realm = 2,
+		shulian = 12,
+		cost_yuanbao = 6,
+		total = 165
+	},
+	{
+		cost = 1780,
+		realm = 2,
+		shulian = 13,
+		cost_yuanbao = 7,
+		total = 178
+	},
+	{
+		cost = 1920,
+		realm = 2,
+		shulian = 14,
+		cost_yuanbao = 7,
+		total = 192
+	},
+	{
+		cost = 2060,
+		realm = 2,
+		shulian = 14,
+		cost_yuanbao = 8,
+		total = 206
+	},
+	{
+		cost = 2210,
+		realm = 2,
+		shulian = 15,
+		cost_yuanbao = 8,
+		total = 221
+	},
+	{
+		cost = 2370,
+		realm = 2,
+		shulian = 16,
+		cost_yuanbao = 9,
+		total = 237
+	},
+	{
+		cost = 3885,
+		realm = 3,
+		shulian = 22,
+		cost_yuanbao = 11,
+		total = 259
+	},
+	{
+		cost = 4245,
+		realm = 3,
+		shulian = 24,
+		cost_yuanbao = 12,
+		total = 283
+	},
+	{
+		cost = 4620,
+		realm = 3,
+		shulian = 25,
+		cost_yuanbao = 13,
+		total = 308
+	},
+	{
+		cost = 5010,
+		realm = 3,
+		shulian = 26,
+		cost_yuanbao = 14,
+		total = 334
+	},
+	{
+		cost = 5415,
+		realm = 3,
+		shulian = 27,
+		cost_yuanbao = 15,
+		total = 361
+	},
+	{
+		cost = 5835,
+		realm = 3,
+		shulian = 28,
+		cost_yuanbao = 16,
+		total = 389
+	},
+	{
+		cost = 6270,
+		realm = 3,
+		shulian = 29,
+		cost_yuanbao = 17,
+		total = 418
+	},
+	{
+		cost = 6735,
+		realm = 3,
+		shulian = 31,
+		cost_yuanbao = 19,
+		total = 449
+	},
+	{
+		cost = 7215,
+		realm = 3,
+		shulian = 32,
+		cost_yuanbao = 20,
+		total = 481
+	},
+	{
+		cost = 7710,
+		realm = 3,
+		shulian = 33,
+		cost_yuanbao = 22,
+		total = 514
+	},
+	{
+		cost = 8490,
+		realm = 3,
+		shulian = 52,
+		cost_yuanbao = 24,
+		total = 566
+	},
+	{
+		cost = 9300,
+		realm = 3,
+		shulian = 54,
+		cost_yuanbao = 26,
+		total = 620
+	},
+	{
+		cost = 10140,
+		realm = 3,
+		shulian = 56,
+		cost_yuanbao = 28,
+		total = 676
+	},
+	{
+		cost = 11010,
+		realm = 3,
+		shulian = 58,
+		cost_yuanbao = 31,
+		total = 734
+	},
+	{
+		cost = 11910,
+		realm = 3,
+		shulian = 60,
+		cost_yuanbao = 34,
+		total = 794
+	},
+	{
+		cost = 12810,
+		realm = 3,
+		shulian = 60,
+		cost_yuanbao = 36,
+		total = 854
+	},
+	{
+		cost = 13710,
+		realm = 3,
+		shulian = 60,
+		cost_yuanbao = 39,
+		total = 914
+	},
+	{
+		cost = 14610,
+		realm = 3,
+		shulian = 60,
+		cost_yuanbao = 41,
+		total = 974
+	},
+	{
+		cost = 15510,
+		realm = 3,
+		shulian = 60,
+		cost_yuanbao = 44,
+		total = 1034
+	},
+	{
+		cost = 16410,
+		realm = 3,
+		shulian = 60,
+		cost_yuanbao = 46,
+		total = 1094
+	},
+	{
+		cost = 23080,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 51,
+		total = 1154
+	},
+	{
+		cost = 24280,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 53,
+		total = 1214
+	},
+	{
+		cost = 25480,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 56,
+		total = 1274
+	},
+	{
+		cost = 26680,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 59,
+		total = 1334
+	},
+	{
+		cost = 27880,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 61,
+		total = 1394
+	},
+	{
+		cost = 29080,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 64,
+		total = 1454
+	},
+	{
+		cost = 30280,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 67,
+		total = 1514
+	},
+	{
+		cost = 31480,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 69,
+		total = 1574
+	},
+	{
+		cost = 32680,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 72,
+		total = 1634
+	},
+	{
+		cost = 33880,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 75,
+		total = 1694
+	},
+	{
+		cost = 35080,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 77,
+		total = 1754
+	},
+	{
+		cost = 36280,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 80,
+		total = 1814
+	},
+	{
+		cost = 37480,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 83,
+		total = 1874
+	},
+	{
+		cost = 38680,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 85,
+		total = 1934
+	},
+	{
+		cost = 39880,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 88,
+		total = 1994
+	},
+	{
+		cost = 41080,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 91,
+		total = 2054
+	},
+	{
+		cost = 42280,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 93,
+		total = 2114
+	},
+	{
+		cost = 43480,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 96,
+		total = 2174
+	},
+	{
+		cost = 44680,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 99,
+		total = 2234
+	},
+	{
+		cost = 45880,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 101,
+		total = 2294
+	},
+	{
+		cost = 47080,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 104,
+		total = 2354
+	},
+	{
+		cost = 48280,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 107,
+		total = 2414
+	},
+	{
+		cost = 49480,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 109,
+		total = 2474
+	},
+	{
+		cost = 50680,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 112,
+		total = 2534
+	},
+	{
+		cost = 51880,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 115,
+		total = 2594
+	},
+	{
+		cost = 53080,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 117,
+		total = 2654
+	},
+	{
+		cost = 54280,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 120,
+		total = 2714
+	},
+	{
+		cost = 55480,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 123,
+		total = 2774
+	},
+	{
+		cost = 56680,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 125,
+		total = 2834
+	},
+	{
+		cost = 57880,
+		realm = 4,
+		shulian = 60,
+		cost_yuanbao = 128,
+		total = 2894
+	},
+	{
+		cost = 60280,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 131,
+		total = 3014
+	},
+	{
+		cost = 62680,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 136,
+		total = 3134
+	},
+	{
+		cost = 65080,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 141,
+		total = 3254
+	},
+	{
+		cost = 67480,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 146,
+		total = 3374
+	},
+	{
+		cost = 69880,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 151,
+		total = 3494
+	},
+	{
+		cost = 72280,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 157,
+		total = 3614
+	},
+	{
+		cost = 74680,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 162,
+		total = 3734
+	},
+	{
+		cost = 77080,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 167,
+		total = 3854
+	},
+	{
+		cost = 79480,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 172,
+		total = 3974
+	},
+	{
+		cost = 81880,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 178,
+		total = 4094
+	},
+	{
+		cost = 84280,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 183,
+		total = 4214
+	},
+	{
+		cost = 86680,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 188,
+		total = 4334
+	},
+	{
+		cost = 89080,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 193,
+		total = 4454
+	},
+	{
+		cost = 91480,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 198,
+		total = 4574
+	},
+	{
+		cost = 93880,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 204,
+		total = 4694
+	},
+	{
+		cost = 96280,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 209,
+		total = 4814
+	},
+	{
+		cost = 98680,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 214,
+		total = 4934
+	},
+	{
+		cost = 101080,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 219,
+		total = 5054
+	},
+	{
+		cost = 103480,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 224,
+		total = 5174
+	},
+	{
+		cost = 105880,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 230,
+		total = 5294
+	},
+	{
+		cost = 108280,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 235,
+		total = 5414
+	},
+	{
+		cost = 110680,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 240,
+		total = 5534
+	},
+	{
+		cost = 113080,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 245,
+		total = 5654
+	},
+	{
+		cost = 115480,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 251,
+		total = 5774
+	},
+	{
+		cost = 117880,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 256,
+		total = 5894
+	},
+	{
+		cost = 120280,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 261,
+		total = 6014
+	},
+	{
+		cost = 122680,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 266,
+		total = 6134
+	},
+	{
+		cost = 125080,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 271,
+		total = 6254
+	},
+	{
+		cost = 127480,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 277,
+		total = 6374
+	},
+	{
+		cost = 129880,
+		realm = 5,
+		shulian = 120,
+		cost_yuanbao = 282,
+		total = 6494
+	}
+}
+
+return 

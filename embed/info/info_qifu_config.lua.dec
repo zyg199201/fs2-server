@@ -1,0 +1,294 @@
+data.info_qifu_config = {
+	{
+		yuanbao = 3,
+		alpha_yuanbao = 3,
+		qifu_type = "灵兽",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("梦境朝歌"),
+		tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n"),
+		alpha_tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n")
+	},
+	{
+		yuanbao = 9,
+		alpha_yuanbao = 9,
+		qifu_type = "灵兽",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("轩辕坟洞"),
+		tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n"),
+		alpha_tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n")
+	},
+	{
+		yuanbao = 9,
+		alpha_yuanbao = 9,
+		qifu_type = "灵兽",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("午门法场"),
+		tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n"),
+		alpha_tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n")
+	},
+	{
+		yuanbao = 6,
+		alpha_yuanbao = 6,
+		qifu_type = "材料",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("午门法场"),
+		tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "灵兽",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("临潼关"),
+		tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n"),
+		alpha_tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "装备",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("临潼关"),
+		tips = TEXT("可获得#B50级装备图纸残页#n、#P50级装备制作图纸#n、#B山河卷#n、#P蝶舞#n"),
+		alpha_tips = TEXT("可获得#B筑基精良装备宝鉴#n、#P筑基珍稀装备宝鉴#n、#B山河卷#n、#P蝶舞#n")
+	},
+	{
+		yuanbao = 6,
+		alpha_yuanbao = 6,
+		qifu_type = "材料",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("临潼关"),
+		tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "灵兽",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("东海"),
+		tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n"),
+		alpha_tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "装备",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("东海"),
+		tips = TEXT("可获得#B70级装备图纸残页#n、#P70级装备制作图纸#n、#B山河卷#n、#P蝶舞#n"),
+		alpha_tips = TEXT("可获得#B筑基精良装备宝鉴#n、#P筑基珍稀装备宝鉴#n、#B山河卷#n、#P蝶舞#n")
+	},
+	{
+		yuanbao = 6,
+		alpha_yuanbao = 6,
+		qifu_type = "材料",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("东海"),
+		tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n")
+	},
+	{
+		yuanbao = 99,
+		alpha_yuanbao = 0,
+		qifu_type = "秘宝",
+		gongde = 5,
+		vip_lv = 5,
+		shajie = TEXT("东海"),
+		tips = TEXT("可获得#G香火#n、#O镶金碎片#n、#P炎凤之血#n"),
+		alpha_tips = TEXT("")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "灵兽",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("玲珑塔"),
+		tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n"),
+		alpha_tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "装备",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("玲珑塔"),
+		tips = TEXT("可获得#B80级装备图纸残页#n、#P80级装备制作图纸#n、#P幻彩金鱼#n、#P灵兔仙辇#n"),
+		alpha_tips = TEXT("可获得#B开光精良装备宝鉴#n、#P开光珍稀装备宝鉴#n、#P幻彩金鱼#n、#P灵兔仙辇#n")
+	},
+	{
+		yuanbao = 6,
+		alpha_yuanbao = 6,
+		qifu_type = "材料",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("玲珑塔"),
+		tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n")
+	},
+	{
+		yuanbao = 99,
+		alpha_yuanbao = 99,
+		qifu_type = "秘宝",
+		gongde = 5,
+		vip_lv = 5,
+		shajie = TEXT("玲珑塔"),
+		tips = TEXT("可获得#G香火#n、#O镶金碎片#n、#P炎凤之血#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#O开光绝世宝鉴碎片#n、#P炎凤之血#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "灵兽",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("七宝乾坤"),
+		tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n"),
+		alpha_tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "装备",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("七宝乾坤"),
+		tips = TEXT("可获得#B90级装备图纸残页#n、#P90级装备制作图纸#n、#P幻彩金鱼#n、#P灵兔仙辇#n"),
+		alpha_tips = TEXT("可获得#B开光精良装备宝鉴#n、#P开光珍稀装备宝鉴#n、#P幻彩金鱼#n、#P灵兔仙辇#n")
+	},
+	{
+		yuanbao = 6,
+		alpha_yuanbao = 6,
+		qifu_type = "材料",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("七宝乾坤"),
+		tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n")
+	},
+	{
+		yuanbao = 99,
+		alpha_yuanbao = 99,
+		qifu_type = "秘宝",
+		gongde = 5,
+		vip_lv = 5,
+		shajie = TEXT("七宝乾坤"),
+		tips = TEXT("可获得#G香火#n、#O镶金碎片#n、#P炎凤之血#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#O开光绝世宝鉴碎片#n、#P炎凤之血#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "灵兽",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("崇城"),
+		tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n"),
+		alpha_tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "装备",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("崇城"),
+		tips = TEXT("可获得#B100级装备图纸残页#n、#P100级装备制作图纸#n、#P幻彩金鱼#n、#P灵兔仙辇#n"),
+		alpha_tips = TEXT("可获得#B灵虚精良装备宝鉴#n、#P灵虚珍稀装备宝鉴#n、#P幻彩金鱼#n、#P灵兔仙辇#n")
+	},
+	{
+		yuanbao = 6,
+		alpha_yuanbao = 6,
+		qifu_type = "材料",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("崇城"),
+		tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n")
+	},
+	{
+		yuanbao = 99,
+		alpha_yuanbao = 99,
+		qifu_type = "秘宝",
+		gongde = 5,
+		vip_lv = 5,
+		shajie = TEXT("崇城"),
+		tips = TEXT("可获得#G香火#n、#O镶金碎片#n、#P炎凤之血#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#O灵虚绝世宝鉴碎片#n、#P炎凤之血#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "灵兽",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("冰冻岐山"),
+		tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n"),
+		alpha_tips = TEXT("可获得#G兽笼#n、#G灵兽要诀#n、#B强效要诀#n、#B火凤之羽#n")
+	},
+	{
+		yuanbao = 21,
+		alpha_yuanbao = 21,
+		qifu_type = "装备",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("冰冻岐山"),
+		tips = TEXT("可获得#B110级装备图纸残页#n、#P110级装备制作图纸#n、#P幻彩金鱼#n、#P灵兔仙辇#n"),
+		alpha_tips = TEXT("可获得#B灵虚精良装备宝鉴#n、#P灵虚珍稀装备宝鉴#n、#P幻彩金鱼#n、#P灵兔仙辇#n")
+	},
+	{
+		yuanbao = 6,
+		alpha_yuanbao = 6,
+		qifu_type = "材料",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("冰冻岐山"),
+		tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#G阵法图#n、#G兽皮#n、#G布匹#n")
+	},
+	{
+		yuanbao = 99,
+		alpha_yuanbao = 99,
+		qifu_type = "秘宝",
+		gongde = 5,
+		vip_lv = 5,
+		shajie = TEXT("冰冻岐山"),
+		tips = TEXT("可获得#G香火#n、#O镶金碎片#n、#P炎凤之血#n"),
+		alpha_tips = TEXT("可获得#G香火#n、#O灵虚绝世宝鉴碎片#n、#P炎凤之血#n")
+	},
+	{
+		yuanbao = 0,
+		alpha_yuanbao = 21,
+		qifu_type = "装备",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("轩辕坟洞"),
+		tips = TEXT(""),
+		alpha_tips = TEXT("可获得#B旋照精良装备宝鉴#n、#P旋照珍稀装备宝鉴#n、#G芭蕉宝扇#n、#B七宝铜钱#n")
+	},
+	{
+		yuanbao = 0,
+		alpha_yuanbao = 21,
+		qifu_type = "装备",
+		gongde = 1,
+		vip_lv = 0,
+		shajie = TEXT("午门法场"),
+		tips = TEXT(""),
+		alpha_tips = TEXT("可获得#B旋照精良装备宝鉴#n、#P旋照珍稀装备宝鉴#n、#G芭蕉宝扇#n、#B七宝铜钱#n")
+	}
+}
+
+return 

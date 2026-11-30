@@ -1,0 +1,804 @@
+data.normal_status = {
+	{
+		action = "",
+		icon = 54019,
+		dyn_tips = 0,
+		name = TEXT("自动回复"),
+		desc = TEXT("自动回复血法。点击可快捷购买补充。剩余时间："),
+		quick_buy = TEXT("凝气丹")
+	},
+	{
+		action = "",
+		icon = 54017,
+		dyn_tips = 0,
+		name = TEXT("不遇敌"),
+		desc = TEXT("在暗雷区走动不遭遇暗雷战斗。剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 54017,
+		dyn_tips = 0,
+		name = TEXT("【挑战十八铜人阵】"),
+		desc = TEXT("本轮已耗时:"),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 60000,
+		dyn_tips = 0,
+		name = TEXT("祈福香"),
+		desc = TEXT("增加强地/水/风/火/攻击属性各50点，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62066,
+		dyn_tips = 0,
+		name = TEXT("【神秘奖励1/6】"),
+		desc = TEXT("倒计时中!剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62066,
+		dyn_tips = 0,
+		name = TEXT("【神秘奖励2/6】"),
+		desc = TEXT("倒计时中!剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62066,
+		dyn_tips = 0,
+		name = TEXT("【神秘奖励3/6】"),
+		desc = TEXT("倒计时中!剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62066,
+		dyn_tips = 0,
+		name = TEXT("【神秘奖励4/6】"),
+		desc = TEXT("倒计时中!剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62066,
+		dyn_tips = 0,
+		name = TEXT("【神秘奖励5/6】"),
+		desc = TEXT("倒计时中!剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62066,
+		dyn_tips = 0,
+		name = TEXT("【神秘奖励6/6】"),
+		desc = TEXT("倒计时中!剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62385,
+		dyn_tips = 1,
+		name = TEXT("防沉迷"),
+		desc = TEXT("你正处于防沉迷保护中"),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 16008,
+		dyn_tips = 0,
+		name = TEXT("PK开启"),
+		desc = TEXT("你开启了PK状态！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62385,
+		dyn_tips = 1,
+		name = TEXT("坐牢"),
+		desc = TEXT("你正在坐牢！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 60000,
+		dyn_tips = 0,
+		name = TEXT("锻造"),
+		desc = TEXT("你正在打造装备！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62105,
+		dyn_tips = 0,
+		name = TEXT("真元蛊"),
+		desc = TEXT("飞行不消耗真元！点击可快捷购买补充。剩余时间："),
+		quick_buy = TEXT("真元蛊,迷你真元蛊,微真元蛊")
+	},
+	{
+		action = "",
+		icon = 62108,
+		dyn_tips = 0,
+		name = TEXT("摄灵珠"),
+		desc = TEXT("获得的灵兽经验将全部转入万兽鼎中！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 42002,
+		dyn_tips = 0,
+		name = TEXT("蜘蛛精魄"),
+		desc = TEXT("战斗外移动速度100%，战斗内人物速度提升100%！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 16052,
+		dyn_tips = 0,
+		name = TEXT("远古巨斧"),
+		desc = TEXT("物理攻击和法术攻击翻倍！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 11087,
+		dyn_tips = 0,
+		name = TEXT("冰霜祭坛"),
+		desc = TEXT("冰霜方家族成员在冰霜祭坛附近获取护佑效果（速度提升20%，攻击提升20%，防御提升20%）"),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 12087,
+		dyn_tips = 0,
+		name = TEXT("火焰祭坛"),
+		desc = TEXT("火焰方家族成员在火焰祭坛附近获取护佑效果（速度提升20%，攻击提升20%，防御提升20%）"),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("苦修-执锐"),
+		desc = TEXT("提升攻击和强地/水/风/火各350，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62137,
+		dyn_tips = 0,
+		name = TEXT("苦修-披坚"),
+		desc = TEXT("提升防御和抗地/水/风/火各200，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("苦修-神速"),
+		desc = TEXT("提升速度40，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("苦修-灵血"),
+		desc = TEXT("提升气血/法力各800，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62140,
+		dyn_tips = 0,
+		name = TEXT("苦修-狂暴"),
+		desc = TEXT("提升物理/法术暴击等级各40，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 54019,
+		dyn_tips = 0,
+		name = TEXT("伯鉴的祝福"),
+		desc = TEXT("21级之前，战斗结束后将自动回复血法。"),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "process",
+		icon = 0,
+		dyn_tips = 0,
+		name = TEXT("元气珠修炼"),
+		desc = TEXT("你正在师傅的护法之下，吸收元气珠的过程中浑身不能动弹，下线依旧会保持吸收状态。"),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62208,
+		dyn_tips = 0,
+		name = TEXT("逍遥游"),
+		desc = TEXT("战斗持续回合数不会减少，并花费银两自动修复耐久，打坐时可获得双倍经验。点击可快捷购买补充。剩余时间："),
+		quick_buy = TEXT("逍遥游")
+	},
+	{
+		action = "",
+		icon = 54006,
+		dyn_tips = 0,
+		name = TEXT("疾行符"),
+		desc = TEXT("行如风！速度加快效果剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 48004,
+		dyn_tips = 0,
+		name = TEXT("遁形符"),
+		desc = TEXT("立即遁形，奸人无法寻得其踪迹！不遇敌效果剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62384,
+		dyn_tips = 0,
+		name = TEXT("禳星"),
+		desc = TEXT("禳星结束时将获得所有累计数字之和的经验！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62092,
+		dyn_tips = 0,
+		name = TEXT("自由飞"),
+		desc = TEXT("飞行不消耗真元！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62329,
+		dyn_tips = 1,
+		name = TEXT("雪球"),
+		desc = TEXT("你被雪球砸中了，最大生命值+５%！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62330,
+		dyn_tips = 1,
+		name = TEXT("【元旦活动神秘奖励1/2】"),
+		desc = TEXT("元旦在线得奖励！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62347,
+		dyn_tips = 1,
+		name = TEXT("任我行"),
+		desc = TEXT("使用后带领队伍自动领取并完成#B镇魂、图腾、斩妖、魂印及万寿鼎#n等任务，点击可快捷购买补充。剩余时间："),
+		quick_buy = TEXT("任我行")
+	},
+	{
+		action = "",
+		icon = 62060,
+		dyn_tips = 0,
+		name = TEXT("神佑"),
+		desc = TEXT("文王访贤智者考验阶段获得神的庇佑，在野外不会遇敌"),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62340,
+		dyn_tips = 1,
+		name = TEXT("快乐变身"),
+		desc = TEXT("新年新气象，新春大变身，你处于变身状态中。剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62345,
+		dyn_tips = 0,
+		name = TEXT("盛世筵席"),
+		desc = TEXT("你处于盛世筵席活动中，将持续获得经验奖励！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("苦修·执锐二级"),
+		desc = TEXT("提升攻击和强地/水/风/火各650，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62137,
+		dyn_tips = 0,
+		name = TEXT("苦修·披坚二级"),
+		desc = TEXT("提升防御和抗地/水/风/火各380，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("苦修·神速二级"),
+		desc = TEXT("提升速度75，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("苦修·灵血二级"),
+		desc = TEXT("提升气血/法力各1600，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62140,
+		dyn_tips = 0,
+		name = TEXT("苦修·狂暴二级"),
+		desc = TEXT("提升物理/法术暴击等级各75，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("苦修·执锐三级"),
+		desc = TEXT("提升攻击和强地/水/风/火各1000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62137,
+		dyn_tips = 0,
+		name = TEXT("苦修·披坚三级"),
+		desc = TEXT("提升防御和抗地/水/风/火各660，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("苦修·神速三级"),
+		desc = TEXT("提升速度120，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("苦修·灵血三级"),
+		desc = TEXT("提升气血/法力各2200，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62140,
+		dyn_tips = 0,
+		name = TEXT("苦修·狂暴三级"),
+		desc = TEXT("提升物理/法术暴击等级各120，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("苦修·执锐四级"),
+		desc = TEXT("提升攻击和强地/水/风/火各1350，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62137,
+		dyn_tips = 0,
+		name = TEXT("苦修·披坚四级"),
+		desc = TEXT("提升防御和抗地/水/风/火各980，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("苦修·神速四级"),
+		desc = TEXT("提升速度140，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("苦修·灵血四级"),
+		desc = TEXT("提升气血/法力各3100，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62140,
+		dyn_tips = 0,
+		name = TEXT("苦修·狂暴四级"),
+		desc = TEXT("提升物理/法术暴击等级各140，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("苦修·执锐五级"),
+		desc = TEXT("提升攻击和强地/水/风/火各1780，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62137,
+		dyn_tips = 0,
+		name = TEXT("苦修·披坚五级"),
+		desc = TEXT("提升防御和抗地/水/风/火各1360，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("苦修·神速五级"),
+		desc = TEXT("提升速度160，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("苦修·灵血五级"),
+		desc = TEXT("提升气血/法力各5200，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62140,
+		dyn_tips = 0,
+		name = TEXT("苦修·狂暴五级"),
+		desc = TEXT("提升物理/法术暴击等级各160，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("苦修·执锐六级"),
+		desc = TEXT("提升攻击和强地/水/风/火各2200，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62137,
+		dyn_tips = 0,
+		name = TEXT("苦修·披坚六级"),
+		desc = TEXT("提升防御和抗地/水/风/火各1820，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("苦修·神速六级"),
+		desc = TEXT("提升速度180，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("苦修·灵血六级"),
+		desc = TEXT("提升气血/法力各6800，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62140,
+		dyn_tips = 0,
+		name = TEXT("苦修·狂暴六级"),
+		desc = TEXT("提升物理/法术暴击等级各180，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 45012,
+		dyn_tips = 0,
+		name = TEXT("潜行"),
+		desc = TEXT("不会被敌人发现，ALT+A可以直接杀死敌人"),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62094,
+		dyn_tips = 0,
+		name = TEXT("焚香祭祖"),
+		desc = TEXT("焚香祭祖中，可持续获得经验奖励！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62345,
+		dyn_tips = 0,
+		name = TEXT("飞仙"),
+		desc = TEXT("你处于展翅飞仙状态中，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 54019,
+		dyn_tips = 0,
+		name = TEXT("绿茵召唤"),
+		desc = TEXT("提升攻击和强地/水/风/火各300，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 54019,
+		dyn_tips = 0,
+		name = TEXT("绿茵召唤"),
+		desc = TEXT("提升攻击和强地/水/风/火各600，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 54019,
+		dyn_tips = 0,
+		name = TEXT("绿茵召唤"),
+		desc = TEXT("提升攻击和强地/水/风/火各1000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 54019,
+		dyn_tips = 0,
+		name = TEXT("绿茵召唤"),
+		desc = TEXT("提升攻击和强地/水/风/火各2000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 54019,
+		dyn_tips = 0,
+		name = TEXT("绿茵召唤"),
+		desc = TEXT("提升攻击和强地/水/风/火各3000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 53003,
+		dyn_tips = 0,
+		name = TEXT("上帝之手"),
+		desc = TEXT("提升攻击和强地/水/风/火各300，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 53003,
+		dyn_tips = 0,
+		name = TEXT("上帝之手"),
+		desc = TEXT("提升攻击和强地/水/风/火各600，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 53003,
+		dyn_tips = 0,
+		name = TEXT("上帝之手"),
+		desc = TEXT("提升攻击和强地/水/风/火各1000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 53003,
+		dyn_tips = 0,
+		name = TEXT("上帝之手"),
+		desc = TEXT("提升攻击和强地/水/风/火各2000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 53003,
+		dyn_tips = 0,
+		name = TEXT("上帝之手"),
+		desc = TEXT("提升攻击和强地/水/风/火各3000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62345,
+		dyn_tips = 1,
+		name = TEXT("家族筵席"),
+		desc = TEXT("你正在享用家族筵席中，还剩余次数："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("一级苦修·执锐"),
+		desc = TEXT("提升攻击和强地/水/风/火各80，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("一级苦修·神速"),
+		desc = TEXT("提升速度40，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("一级苦修·灵血"),
+		desc = TEXT("提升气血/法力各400，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("二级苦修·执锐"),
+		desc = TEXT("提升攻击和强地/水/风/火各160，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("二级苦修·神速"),
+		desc = TEXT("提升速度75，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("二级苦修·灵血"),
+		desc = TEXT("提升气血/法力各800，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("三级苦修·执锐"),
+		desc = TEXT("提升攻击和强地/水/风/火各320，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("三级苦修·神速"),
+		desc = TEXT("提升速度120，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("三级苦修·灵血"),
+		desc = TEXT("提升气血/法力各1600，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("四级苦修·执锐"),
+		desc = TEXT("提升攻击和强地/水/风/火各1000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("四级苦修·神速"),
+		desc = TEXT("提升速度140，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("四级苦修·灵血"),
+		desc = TEXT("提升气血/法力各3200，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62136,
+		dyn_tips = 0,
+		name = TEXT("五级苦修·执锐"),
+		desc = TEXT("提升攻击和强地/水/风/火各3000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62138,
+		dyn_tips = 0,
+		name = TEXT("五级苦修·神速"),
+		desc = TEXT("提升速度160，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62139,
+		dyn_tips = 0,
+		name = TEXT("五级苦修·灵血"),
+		desc = TEXT("提升气血/法力各6400，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62050,
+		dyn_tips = 1,
+		name = TEXT("网吧鲜锋"),
+		desc = TEXT("网吧鲜锋专属特权，常规组队、师门历练、农场建设2倍经验。总计可获取一千万经验，保送40级！剩余经验："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 40010,
+		dyn_tips = 1,
+		name = TEXT("圣诞祝福"),
+		desc = TEXT("获赠圣诞贺卡，获得专属粒子特效持续24小时。额外提升攻击/强法/气血/防御/全抗/速度#R2%#n，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62096,
+		dyn_tips = 1,
+		name = TEXT("气血回复：百花丹、辅元丹、神仙茶"),
+		desc = TEXT("自动回复气血。剩余血量："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62058,
+		dyn_tips = 1,
+		name = TEXT("法力回复：玉壶散、青云丹、天元丹"),
+		desc = TEXT("自动回复法力。剩余法力："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 62347,
+		dyn_tips = 1,
+		name = TEXT("任我行"),
+		desc = TEXT("1小时内飞行不消耗真元！剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 43006,
+		dyn_tips = 0,
+		name = TEXT("鸭梨一般的月饼"),
+		desc = TEXT("提升攻击和强地/水/风/火各2000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 43005,
+		dyn_tips = 0,
+		name = TEXT("橘子味的月饼"),
+		desc = TEXT("提升防御和抗地/水/风/火各2000，剩余时间："),
+		quick_buy = TEXT("")
+	},
+	{
+		action = "",
+		icon = 43008,
+		dyn_tips = 0,
+		name = TEXT("酷似红枣的月饼"),
+		desc = TEXT("提升速度200，剩余时间："),
+		quick_buy = TEXT("")
+	}
+}
+
+return 

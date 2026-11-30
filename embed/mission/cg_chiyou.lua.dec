@@ -1,0 +1,31 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	cg_chiyouM001 = {
+		任务灵兽经验奖励 = 0,
+		任务经验奖励 = 0,
+		任务金钱奖励 = 0,
+		任务物品方式 = "",
+		任务背景 = TEXT("轩辕古剑召唤出蚩尤的残影，意在唤醒众人对抗魔王的决心，这将是对六大门派最好的磨练机会。不料蚩尤残影不受控制，正在肆意妄为地伤害百姓，击退蚩尤势在必行！"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("物品奖励、经验值"),
+		任务类别 = TEXT("【常规任务】"),
+		任务描述 = {
+			"",
+			TEXT("前往#cffdc6400#c(LookNpc,0,1009,191,121,cg_chiyouM001)黄花山(191,121)#c()#n  参加蚩尤重生活动。"),
+			""
+		},
+		任务名 = TEXT("[常规]蚩尤重生"),
+		任务区域 = {},
+		任务物品奖励 = {}
+	}
+})
+
+return 

@@ -1,0 +1,28 @@
+if not const_string_table then
+	const_string_table = {}
+end
+
+if not const_task_table then
+	const_task_table = {}
+end
+
+table.merge(const_string_table, {})
+table.merge(const_task_table, {
+	cg_jlzzM001 = {
+		任务金钱奖励 = 0,
+		任务经验奖励 = 0,
+		任务背景 = TEXT("三军未动，粮草先行！负责八政之食的伯适正在为西岐军队收集大量的粮草作为军队的生活补给，妖妃妲己为了扰乱军心，打乱我西岐军队进攻朝歌的计划，派了大量的妖魔盗取军粮并化身为西岐士兵逃往各地。战备之事迫在眉睫，军粮是第一要务！伯适（西岐，297,284）请各路英雄豪杰速去夺回军粮。"),
+		任务歌词 = {},
+		任务奖励描述 = TEXT("经验值、金钱"),
+		任务类别 = TEXT("【常规活动】军粮之战"),
+		任务描述 = {
+			"",
+			TEXT("将#R追回的军粮#n交给#R伯适#n。"),
+			""
+		},
+		任务名 = TEXT("[常规]军粮之战"),
+		任务区域 = {}
+	}
+})
+
+return 

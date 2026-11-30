@@ -1,0 +1,10 @@
+data.shangcheng_discount_trade = {
+	ZH00159 = {
+		Index = 1,
+		Price = 5,
+		PromotionsType = "ID限购",
+		Name = TEXT("新手VIP礼盒")
+	}
+}
+
+return 
