@@ -134,6 +134,8 @@ func unpackBasetype(pak *FPacket, ftype, array int) (interface{}, error) {
 	case -1:
 		n, err := pak.ReadInt32()
 		if err != nil { return nil, err }
+		if n < 0 { return nil, fmt.Errorf("unpack: negative length %d", n) }
+		if n > 1<<20 { return nil, fmt.Errorf("unpack: length %d exceeds cap 1 MiB", n) }
 		count = int(n)
 	default:
 		count = array
@@ -171,6 +173,8 @@ func unpackStruct(pak *FPacket, stIdx, array int, cfg *RpcConfig) (interface{}, 
 	case -1:
 		n, err := pak.ReadInt32()
 		if err != nil { return nil, err }
+		if n < 0 { return nil, fmt.Errorf("unpack: negative length %d", n) }
+		if n > 1<<20 { return nil, fmt.Errorf("unpack: length %d exceeds cap 1 MiB", n) }
 		count = int(n)
 	default:
 		count = array
