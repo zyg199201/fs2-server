@@ -9,29 +9,42 @@ import (
 
 // handlers/chat.go 是 P4 聊天层的 rpc fid → 业务处理分派。
 //
-// rpc.cfg `module:cmd/chat` 的 8 条函数（fid 由 proto 载入时确定，这里只按名字注册）：
+// 方向约定（客户端反编译证据，见 .superpowers/sdd/progress.md 的"协议方向全局约定"）：
 //
-//	rpc_client_broadcast       fid 386, arg_count 2  [int, chat_t]      C2S  只登记，不实现
-//	rpc_client_chat            fid 387, arg_count 2  [int, chat_t]      C2S  本任务实现（入口）
-//	rpc_client_hide_npc_say    fid 388, arg_count 2  [int, int]         C2S  只登记，不实现
-//	rpc_client_npc_say         fid 389, arg_count 4  [int,int,string,int] C2S 只登记，不实现
-//	rpc_client_reward_broadcast fid 390, arg_count 3 [int,string,int]   C2S  只登记，不实现
-//	rpc_client_vip_npc_say     fid 391, arg_count 4  [int,string,int,...] C2S 只登记，不实现
-//	rpc_server_broadcast       fid 392, arg_count 2  [array, string]    S2C  本任务实现（出口，禁词命中时改发）
-//	rpc_server_chat            fid 393, arg_count 3  [array, int, string] S2C 本任务实现（出口）
+//	rpc_server_* = C2S（客户端主动调用，服务端处理）
+//	rpc_client_* = S2C（服务端推给客户端，客户端装 handler）
 //
-// 为什么不实现 386/388/389/390/391：与 Task 14 `Pending` 无写入路径、Task 16
-// `RegisterFightHandlers` 空函数同一处理方式 —— 骨架登记 + 注释，不臆造协议语义。
+// rpc.cfg `module:cmd/chat` 的 8 条函数：
+//
+//	rpc_client_broadcast        fid 386, arg_count 2  [int, chat_t]         S2C  本任务实现（禁词命中时改发）
+//	rpc_client_chat             fid 387, arg_count 2  [int, chat_t]         S2C  本任务实现（普通聊天出口）
+//	rpc_client_hide_npc_say     fid 388, arg_count 2  [int, int]            S2C  只登记，不实现
+//	rpc_client_npc_say          fid 389, arg_count 4  [int, int, string, int] S2C 只登记，不实现
+//	rpc_client_reward_broadcast fid 390, arg_count 3  [int, string, int]    S2C  只登记，不实现
+//	rpc_client_vip_npc_say      fid 391, arg_count 4  [int, int, string, int] S2C 只登记，不实现
+//	rpc_server_broadcast        fid 392, arg_count 2  [array, string]       C2S  只登记，不实现
+//	rpc_server_chat             fid 393, arg_count 3  [array, int, string]  C2S  本任务实现（入口）
+//
+// 为什么不实现 386-391 里的其余 4 条与 392：与 Task 14 `Pending` 无写入路径、
+// Task 16 `RegisterFightHandlers` 空函数同一处理方式 —— 骨架登记 + 注释，不臆造协议语义。
 // 这些 fid 需要 NPC 实例表 / 奖励上下文等本任务范围外的设施。
 //
-// 帧布局的实测依据（不是猜的）：
-//   rpc.cfg 里 392 的 arg_count 2 与 393 的 arg_count 3 都多一个前置的 arg_type:3
-//   （全表唯一的 "array" 类型槽位）。客户端 `panel/main/chat_input_panel.lua` 的
-//   调用点恰好是 `rpc_server_broadcast(ctx, msg)`（1 个值）与
-//   `rpc_server_chat(ctx, channel, msg)`（2 个值）—— 即 arg_type:3 那个槽位
-//   就是框架注入的 ctx，不上线。proto.PackCall 从 ArgList 下标 2 起打包，
-//   正好跳过该槽位，因此 393 传 (channel, message)、392 传 (message) 即可。
-//   这条与 Task 8 记账的 "C2 wire 从 i:=2 起打会漏 1 参" 是同一处布局问题的镜像。
+// 帧布局（实测，不是猜的）：proto.PackCall/UnpackCall 都从 ArgList 下标 2 起走，
+// 因此 ArgList[1] 那个槽位被**结构性丢弃**、从不参与打包：
+//
+//	fid 393 rpc_server_chat  ArgList = [ctx, array, int, string]（len 4）
+//	    → values 必须 2 个 = (int32 频道, string 正文)。array 槽位不上线。
+//	    客户端调用点 `panel/main/chat_input_panel.lua.dec:312`
+//	    `rpc_server_chat(ctx, final_channel, regx.filter(msg))` 的实参形状正好吻合。
+//	fid 387 rpc_client_chat  ArgList = [ctx, int, chat_t]（len 3）
+//	    → values 必须 1 个 = chat_t map（uid/name/channel/poptype/message 5 字段）。
+//	    int 槽位不上线。这正是客户端 `net/chat.lua.dec:234`
+//	    `rpc_client_chat(ctx, chat_info)` handler 读 chat_info.uid / .channel 的那张表。
+//	fid 386 rpc_client_broadcast 同上，1 个 chat_t map；
+//	    客户端 `net/chat.lua.dec:596` handler 会自己把 channel 覆盖成 CHANNEL_BROADCAST。
+//
+// 这条与 Task 8 记账的 "C2 wire 从 i:=2 起打会漏 1 参" 是同一处布局问题：
+// 本文件不修 codec，只按 len(ArgList)-2 的既约约束喂对 values 个数。
 
 // 频道号，原文取自 `data/logic_const.lua.dec`（客户端常量表，非本服务端定义）。
 const (
@@ -47,11 +60,12 @@ const (
 	ChannelMsg       int32 = 12
 )
 
-// rpc 函数名，按名字注册，不硬编码编号。
+// rpc 函数名，按名字注册，不硬编码编号。名字带 client/server 前缀，与方向一一对应：
+// 带 server 的由客户端调用（C2S 入口），带 client 的由服务端推（S2C 出口）。
 const (
-	fnClientChat      = "rpc_client_chat"
-	fnServerChat      = "rpc_server_chat"
-	fnServerBroadcast = "rpc_server_broadcast"
+	fnServerChat      = "rpc_server_chat"      // C2S 入口：玩家发言
+	fnClientChat      = "rpc_client_chat"      // S2C 出口：普通聊天行
+	fnClientBroadcast = "rpc_client_broadcast" // S2C 出口：禁词命中时改发
 )
 
 // ChatMsg 是一条聊天消息的业务表示。
@@ -71,10 +85,13 @@ type ChatService struct {
 	Forbids *fs2server.ForbidFilter
 }
 
-// HandleClientChat 处理 rpc_client_chat(387)：把发言广播给同场景其他所有玩家。
+// HandleClientChat 处理 C2S 入口 rpc_server_chat(393)：把发言广播给同场景其他所有玩家。
 //
-// 步骤：解析入参 → 取发言者所在场景 → 禁词判定 → 广播 rpc_server_chat(393)。
-// 禁词命中时改为广播 rpc_server_broadcast(392) 且消息体为空（原文不回显），并 log。
+// args 是 UnpackCall 对 393 的产出，恰为 (int32 频道, string 正文) 两个值；
+// uid / name 取发言者 actor 的 State，客户端不传。
+//
+// 步骤：解析入参 → 取发言者所在场景 → 禁词判定 → 广播 rpc_client_chat(387)。
+// 禁词命中时改为广播 rpc_client_broadcast(386) 且 chat_t.message 为空（原文不回显），并 log。
 func (cs *ChatService) HandleClientChat(a *fs2server.PlayerActor, args []interface{}) {
 	if cs == nil || cs.World == nil || cs.Cfg == nil || a == nil || a.State == nil {
 		return
@@ -91,50 +108,41 @@ func (cs *ChatService) HandleClientChat(a *fs2server.PlayerActor, args []interfa
 	if cs.Forbids != nil {
 		if hit, src := cs.Forbids.Hit(m.Message); hit {
 			log.Printf("chat: 禁词拦截 uid=%d name=%q 命中 %s", a.State.UID, m.Name, src)
-			// 禁词命中：改发 392，消息体留空
-			cs.scenePack(sc, a, fnServerBroadcast, []interface{}{""})
+			// 禁词命中：改发 386，chat_t.message 留空（原文不回显）
+			cs.scenePack(sc, a, fnClientBroadcast, []interface{}{broadcastTMap(m)})
 			return
 		}
 	}
-	cs.scenePack(sc, a, fnServerChat, []interface{}{m.Channel, m.Message})
+	cs.scenePack(sc, a, fnClientChat, []interface{}{chatTMap(m, m.Message)})
 }
 
 // HandleServerChat 把服务端主动发起的一条聊天行投递给单个 actor（系统提示、NPC 行等）。
 //
-// args 按 rpc_server_chat(393) 的有效负载排列 [array, int, string]：
-// 取其中的 int32 作频道、最后一个 string 作正文；array 槽位是 ctx 占位（见文件头）。
+// args 里取 int32 作频道、string 作正文；uid / name 取目标 actor 的 State。
+// 出口是 S2C 的 rpc_client_chat(387)，payload 为一个 chat_t map。
 // 与 HandleClientChat 的区别：这里不遍历场景成员，直投目标 actor 的 Out。
 func (cs *ChatService) HandleServerChat(a *fs2server.PlayerActor, args []interface{}) {
-	if cs == nil || cs.Cfg == nil || a == nil || a.Out == nil {
+	if cs == nil || cs.Cfg == nil || a == nil || a.State == nil || a.Out == nil {
 		return
 	}
-	var channel int32
-	var msg string
-	for _, v := range args {
-		switch x := v.(type) {
-		case int32:
-			channel = x
-		case string:
-			msg = x
-		}
-	}
-	if msg == "" {
+	m, ok := parseChatMsg(args, a)
+	if !ok {
 		return
 	}
 	if cs.Forbids != nil {
-		if hit, src := cs.Forbids.Hit(msg); hit {
+		if hit, src := cs.Forbids.Hit(m.Message); hit {
 			log.Printf("chat: 禁词拦截(单发) uid=%d 命中 %s", a.State.UID, src)
 			return
 		}
 	}
-	fi := cs.Cfg.ByName(fnServerChat)
+	fi := cs.Cfg.ByName(fnClientChat)
 	if fi == nil {
-		log.Printf("chat: rpc.cfg 缺 %s", fnServerChat)
+		log.Printf("chat: rpc.cfg 缺 %s", fnClientChat)
 		return
 	}
 	// 走 handler 层通用出口：PackCall + Out 非阻塞投递
-	if err := Send(a, cs.Cfg, fi.ID, []interface{}{channel, msg}); err != nil {
-		log.Printf("chat: pack %s err=%v", fnServerChat, err)
+	if err := Send(a, cs.Cfg, fi.ID, []interface{}{chatTMap(m, m.Message)}); err != nil {
+		log.Printf("chat: pack %s err=%v", fnClientChat, err)
 	}
 }
 
@@ -155,85 +163,67 @@ func (cs *ChatService) scenePack(sc *fs2server.Scene, sender *fs2server.PlayerAc
 	sc.Broadcast(sender, sender.UID, pak.Bytes())
 }
 
-// parseChatMsg 从 UnpackCall 的 args 里取出 ChatMsg。
+// parseChatMsg 从 UnpackCall 的 args 里取出行内容。
 //
-// rpc.cfg 声明 rpc_client_chat(387) 为 [int, chat_t]，但客户端真实调用点
-// （`net/chat.lua`、`panel2/main_ui/main.lua` 等十几处）只传 chat_t 表本身，
-// 即与 392/393 相同的"前置槽位被框架吃掉"布局。因此这里按"args 里找 chat_t 表"
-// 为主路径，找不到表时退化为 [int, string] 直取，两种布局都能吃到。
+// C2S 入口是 fid 393 rpc_server_chat，UnpackCall 产出恰为 (int32 频道, string 正文)。
+// uid / name 不来自 args —— 393 的 ArgList[1] 那个 array 槽位被"从下标 2 起打"的
+// 结构丢弃，C2S 方向根本没有 chat_t（chat_t 只出现在 S2C 出口的 387/386）。
 func parseChatMsg(args []interface{}, a *fs2server.PlayerActor) (ChatMsg, bool) {
 	m := ChatMsg{
 		UID:     a.State.UID,
 		Name:    a.State.Name,
 		Channel: ChannelWorld,
 	}
-	var ct map[string]interface{}
 	for _, v := range args {
-		if mm, ok := v.(map[string]interface{}); ok {
-			ct = mm
-			break
+		switch x := v.(type) {
+		case int32:
+			m.Channel = x
+		case string:
+			m.Message = x
 		}
 	}
-	if ct == nil {
-		for _, v := range args {
-			switch x := v.(type) {
-			case int32:
-				m.Channel = x
-			case string:
-				m.Message = x
-			}
-		}
-		return m, m.Message != ""
-	}
-	if uid, ok := chatInt32(ct, "uid"); ok && uid > 0 {
-		m.UID = uint32(uid)
-	}
-	if name := chatString(ct, "name"); name != "" {
-		m.Name = name
-	}
-	if ch, ok := chatInt32(ct, "channel"); ok {
-		m.Channel = ch
-	} else if v, ok := args[0].(int32); ok {
-		m.Channel = v
-	}
-	if pt, ok := chatInt32(ct, "poptype"); ok {
-		m.PopType = pt
-	}
-	m.Message = chatString(ct, "message")
-	return m, true
+	return m, m.Message != ""
 }
 
-// chatString 取 chat_t 的 string 字段；unpack 对 field_type:1 产出 string。
-func chatString(ct map[string]interface{}, key string) string {
-	s, _ := ct[key].(string)
-	return s
-}
-
-// chatInt32 取 chat_t 的 int 字段。返回 false 表示该字段不存在（非 int32）。
-func chatInt32(ct map[string]interface{}, key string) (int32, bool) {
-	if v, ok := ct[key].(int32); ok {
-		return v, true
+// chatTMap 把 ChatMsg 排成 rpc.cfg chat_t（class_index 62）的 5 字段 map，
+// 供 proto.PackCall/packStruct 按字段名打包成 S2C 帧。
+// msg 是要下发的正文；禁词命中时传 "" 实现"原文不回显"。
+func chatTMap(m ChatMsg, msg string) map[string]interface{} {
+	return map[string]interface{}{
+		"uid":     int32(m.UID),
+		"name":    m.Name,
+		"channel": m.Channel,
+		"poptype": m.PopType,
+		"message": msg,
 	}
-	return 0, false
 }
 
-// ClientChat 把 ChatService 适配成 Handler 接口，注册进 dispatch 表。
-type ClientChat struct{ CS *ChatService }
+// broadcastTMap 是 chatTMap 的禁词命中版本：正文留空，频道固定为广播频道。
+// 客户端 `net/chat.lua.dec:596` 的 handler 会自己把 channel 覆盖成 CHANNEL_BROADCAST，
+// 这里照样填对，避免依赖客户端的补丁行为。
+func broadcastTMap(m ChatMsg) map[string]interface{} {
+	ct := chatTMap(m, "")
+	ct["channel"] = ChannelBroadcast
+	return ct
+}
 
-func (h ClientChat) Handle(a *fs2server.PlayerActor, args []interface{}) {
+// ServerChat 把 ChatService 适配成 Handler 接口，注册进 dispatch 表（C2S 入口）。
+type ServerChat struct{ CS *ChatService }
+
+func (h ServerChat) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	h.CS.HandleClientChat(a, args)
 }
 
-// RegisterChatHandlers 把聊天相关的 C2S fid 注册进 dispatch 表。
+// RegisterChatHandlers 把聊天层的 C2S fid 注册进 dispatch 表。
 //
-// 只注册 rpc_client_chat(387)。386/388/389/390/391 见文件头的"只登记不实现"清单；
-// 392/393 是 S2C 出口，不进 dispatch 表。
+// 只注册 rpc_server_chat(393)。392 rpc_server_broadcast 同为 C2S 但只登记不实现
+// （见文件头）；386/387 是 S2C 出口，388-391 只登记不实现，均不进 dispatch 表。
 // 找不到 fid 的名字静默跳过（rpc.cfg 版本差异时不硬失败），与组队层同策略。
 func RegisterChatHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, cs *ChatService) {
 	if dispatch == nil || cfg == nil || cs == nil {
 		return
 	}
-	if fi := cfg.ByName(fnClientChat); fi != nil {
-		dispatch[fi.ID] = ClientChat{CS: cs}
+	if fi := cfg.ByName(fnServerChat); fi != nil {
+		dispatch[fi.ID] = ServerChat{CS: cs}
 	}
 }
