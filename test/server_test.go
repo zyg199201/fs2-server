@@ -1,11 +1,13 @@
 package test
 
 import (
+	"bytes"
 	"encoding/binary"
 	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
+
 	"testing"
 	"time"
 
@@ -371,4 +373,233 @@ func TestAutoFallbackReply(t *testing.T) {
 	if got := chunkPID(plain); got != wantPID {
 		t.Fatalf("兜底应答 pid=%d，期望 %d", got, wantPID)
 	}
+}
+
+// ---- Task 22b 下行出口回归：Out 帧必须被 EncodeChunk，且两路下行不能交错 ----
+//
+// 这两条测试守住的是同一条硬约束的两半：
+//   ① actor.Out 里的帧是**未编码的裸 FPacket**（handlers/*.go 全部是
+//      `a.Out <- pak.Bytes()`），编码只能由 actor.Run() 写出去的那个 conn 完成；
+//   ② 登录链路的 sendPacket 与 actor.Run() 会同时写同一条 TCP 流，必须串行化，
+//      否则两帧在流里交错（对齐 Python 的 send_lock）。
+// 编码下沉到 wireConn.Write 之后，两条约束天然同时成立。
+
+// testOutFrame 是一个 handler 要发出去的下行帧（12 字节，pid=999）。
+// 长度取 12 而非 4，是为了让"裸写"和"EncodeChunk"两条路在字节层面必然不同：
+// 若 Run() 写的是 EncodeChunk 后的字节（即编码没下沉到 conn 包装器），
+// 客户端 DecodeChunk 解出来就是 wire 字节而不是这 12 字节，断言失败。
+func testOutFrame(pid uint32, n int) []byte {
+	p := le32(pid)
+	for i := 0; i < n-4; i++ {
+		p = append(p, byte('a'+i))
+	}
+	return p
+}
+
+// redirectLogoutSave 把 logout 的存档目录换成一个**尚不存在**的同级目录。
+//
+// 为什么必须这么绕：c.Close() 触发 logout -> SavePlayer，它对已存在的
+// 100001.dat 做原子改名，Windows 上目标被占会失败并留下 .tmp，使 t.TempDir 的
+// 清理报 "directory is not empty" 而把整条测试判负。指到一个不存在的空目录，
+// 改名目标必然不存在，Rename 成功。（TestHandshakeLoopback 里是同一段做法。）
+// srv.Cfg.PlayersDir 在 ScanPlayers 之后改不影响内存里的 Players 表，登录照常。
+func redirectLogoutSave(t *testing.T, srv *fs2server.Server, playersDir string) {
+	t.Helper()
+	srv.Cfg.PlayersDir = filepath.Join(filepath.Dir(playersDir), "logout-save")
+}
+
+// dispatchPIDOf 在 rpc.cfg 里挑一条"不是登录链路"的 rpc_server_*，
+// 返回它的 function_id 与一条**服务端 UnpackCall 能吃下**的上行帧。
+//
+// 参数值全部按零值填（str->""、buffer->[]、int32->0、array->空、struct->空 map），
+// 取值规则照抄 test/rpc_codec_test.go 的 TestPackUnpackRoundtrip。挑 pid 是运行时
+// 逐个试：某条 PackCall 失败或 round-trip 解不开就换下一条，测试因此不依赖我们
+// 预先知道某个 pid 的字段布局。挑不出任何一条时直接 Fatal（说明环境不对）。
+func dispatchPIDOf(t *testing.T, srv *fs2server.Server) (int, []byte) {
+	t.Helper()
+	for sid, fi := range srv.RpcCfg.ServerFuncs {
+		if fi == nil || isLoginPID(sid) {
+			continue
+		}
+		var values []interface{}
+		for i := 2; i < len(fi.ArgList); i++ {
+			a := fi.ArgList[i]
+			switch {
+			case a.StructIndex != 0:
+				values = append(values, map[string]interface{}{})
+			case a.ArtType == proto.TpyString:
+				values = append(values, "")
+			case a.ArtType == proto.TpyBuffer:
+				values = append(values, []byte{})
+			case a.Array == -2:
+				values = append(values, int32(0))
+			default:
+				values = append(values, []interface{}{})
+			}
+		}
+		pak, err := proto.PackCall(srv.RpcCfg, sid, values)
+		if err != nil {
+			continue
+		}
+		raw := pak.Bytes()
+		// 自检：ParseFPacket + UnpackCall 必须走得通，否则服务端会走 unpack 失败
+		// 的分支（不回包），测试会卡在读 chunk 的 6 秒超时上。
+		p, err := proto.ParseFPacket(raw)
+		if err != nil {
+			continue
+		}
+		if _, err := proto.UnpackCall(srv.RpcCfg, sid, p); err != nil {
+			continue
+		}
+		return sid, raw
+	}
+	t.Fatalf("rpc.cfg 里挑不出可测的 dispatch pid（server_funcs=%d）", len(srv.RpcCfg.ServerFuncs))
+	return 0, nil
+}
+
+// handlerFunc 把普通函数适配成 fs2server.Handler，避免为一条测试写一个类型。
+type handlerFunc func(a *fs2server.PlayerActor, args []interface{})
+
+func (f handlerFunc) Handle(a *fs2server.PlayerActor, args []interface{}) { f(a, args) }
+
+// loginIn 走完握手并登录，返回 (连接, 该角色的 actor)。
+// 客户端视角必须先把登录应答按序收掉：
+// 首帧 RC4 建立时补发 266+3，随后 64 login 依次回 270 / 28 / 284 / 290 / 17 / 300。
+// 返回的 actor 是 World 表里那份（spawnActor 已 Register），即 handler 实际持有的那个。
+func loginIn(t *testing.T, srv *fs2server.Server, addr string) (*testConn, *fs2server.PlayerActor) {
+	t.Helper()
+	c := dialHandshake(t, addr)
+	c.Write(c.encryptFrame(append(le32(64), le32(testUID)...)))
+	consumeDeferredReply(t, c)
+	for _, w := range []uint32{pidLoginReturnTest, pidEnterSceneTest,
+		pidHeroPropTest, pidPlayerDetailTest, pidAddPlayerTest, pidLoginFinishTest} {
+		p, _ := c.readChunk(t)
+		if got := chunkPID(p); got != w {
+			t.Fatalf("登录应答第 %d 帧 pid=%d，期望 %d", w, got, w)
+		}
+	}
+	// spawnActor 在登录 goroutine 里先建 actor 再 World.Register；
+	// 这里等 Register 落地（最多 2 秒），避免拿到 nil。
+	var a *fs2server.PlayerActor
+	for i := 0; i < 100; i++ {
+		if a = srv.World.ByUID(testUID); a != nil {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if a == nil {
+		t.Fatalf("登录成功但 World 里没有 actor（uid=%d）", testUID)
+	}
+	return c, a
+}
+
+// TestOutFramesAreEncoded 是缺陷 ①的回归测试。
+//
+// 一个 handler 的 S2C 帧经 a.Out 发出后，客户端从 TCP 读到的字节**必须能被
+// proto.DecodeChunk 解出**，且解出的结果 == pak.Bytes()。
+// 修复前 actor.Run() 原样写裸字节（且与 flushOut 抢 channel），这条测试会因
+// "DecodeChunk 拿到的不是合法符号流" 而失败。
+func TestOutFramesAreEncoded(t *testing.T) {
+	srv, playersDir := setupTestServer(t)
+	redirectLogoutSave(t, srv, playersDir)
+	pid, up := dispatchPIDOf(t, srv)
+	frame := testOutFrame(999, 12)
+	var got *fs2server.PlayerActor
+	srv.Dispatch = map[int]fs2server.Handler{
+		pid: handlerFunc(func(a *fs2server.PlayerActor, _ []interface{}) {
+			got = a
+			a.Out <- frame
+		}),
+	}
+	addr := startServerOn(t, srv)
+	c, a := loginIn(t, srv, addr)
+	defer c.Close()
+
+	c.Write(c.encryptFrame(up))
+	plain, _ := c.readChunk(t)
+	if got == nil {
+		t.Fatal("handler 没被 Dispatch 派发（帧也读到了，说明 pid/unpack 没走通）")
+	}
+	if got != a {
+		t.Fatalf("Dispatch 派到的 actor 不是登录建出来的那个（got=%p want=%p）", got, a)
+	}
+	if !bytes.Equal(plain, frame) {
+		t.Fatalf("经 actor.Out 发出的帧客户端解出 %d 字节 %x，期望 %d 字节 %x（下行帧没有被 EncodeChunk，"+
+			"或 actor.Run 写的是编码后的字节）", len(plain), plain, len(frame), frame)
+	}
+	if got := chunkPID(plain); got != 999 {
+		t.Fatalf("帧开头那个 u32 = %d，期望 999（重要 3：下行帧开头是 pid）", got)
+	}
+	t.Logf("actor.Out 帧经 conn 出口编码后客户端可解：pid=999 len=%d", len(plain))
+}
+
+// TestConcurrentDownlinkNoInterleave 是缺陷 ②的回归测试（对齐 Python send_lock）。
+//
+// 两条下行路径同时发帧：
+//   - pid 2 version -> sendPacket（handleConn 的 goroutine，登录链路路径）
+//   - dispatch pid -> handler -> a.Out -> actor.Run()（另一个 goroutine）
+//
+// 客户端按序收齐 N 帧，逐帧 DecodeChunk 必须**全部成功且内容不串行**。
+// 没有发送锁时，两帧的 wire 字节会在同一条 TCP 流里交错，
+// DecodeChunk 要么解错、要么把别帧的前几个字节当成符号。
+func TestConcurrentDownlinkNoInterleave(t *testing.T) {
+	const n = 30 // 每条路径 n/2 帧
+	srv, playersDir := setupTestServer(t)
+	redirectLogoutSave(t, srv, playersDir)
+	pid, up := dispatchPIDOf(t, srv)
+	frame := testOutFrame(777, 16)
+	version := fs2server.BuildVersionReturn(0, "UTF-8")
+	srv.Dispatch = map[int]fs2server.Handler{
+		pid: handlerFunc(func(a *fs2server.PlayerActor, _ []interface{}) {
+			a.Out <- frame
+		}),
+	}
+	addr := startServerOn(t, srv)
+	c, a := loginIn(t, srv, addr)
+	defer c.Close()
+	if a == nil {
+		t.Fatal("拿不到 actor")
+	}
+
+	// 上行**必须按序发**：c.rc4 是一条连接共用的 RC4 状态，第 i 帧加密用的是
+	// 第 i 段 keystream；服务端按到达顺序解密，顺序一乱就会用错 keystream、
+	// 把帧解成乱码。因此这里串行写完 n 帧（服务端在 handleConn 里逐帧处理，
+	// sendPacket 与 dispatch handler 的两条下行路径仍然并发），再按序收 n 帧。
+	c.Conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+	for i := 0; i < n; i++ {
+		var payload []byte
+		if i%2 == 0 {
+			payload = append(le32(2), le32(1)...)
+		} else {
+			payload = up
+		}
+		if _, err := c.Conn.Write(c.encryptFrame(payload)); err != nil {
+			t.Fatalf("发上行帧失败: %v", err)
+		}
+	}
+
+	nVersion, nFrame := 0, 0
+	var firstBad []byte
+	for i := 0; i < n; i++ {
+		plain, _ := c.readChunk(t) // readChunk 内部就是 DecodeChunk，解不动会 Fatal
+		switch {
+		case bytes.Equal(plain, version):
+			nVersion++
+		case bytes.Equal(plain, frame):
+			nFrame++
+		default:
+			if firstBad == nil {
+				firstBad = append([]byte(nil), plain...)
+			}
+		}
+	}
+	if nVersion+nFrame != n {
+		t.Fatalf("收齐 %d 帧但内容串行的有 %d 帧（第 1 帧：%d 字节 %x，wire 交错或漏发）",
+			n, n-(nVersion+nFrame), len(firstBad), firstBad)
+	}
+	if nVersion != n/2 || nFrame != n-n/2 {
+		t.Fatalf("两条下行路径的帧数不对：version=%d frame=%d，期望各 %d / %d",
+			nVersion, nFrame, n/2, n-n/2)
+	}
+	t.Logf("并发下行 %d 帧全部按序解出：sendPacket=%d actor.Out=%d", n, nVersion, nFrame)
 }

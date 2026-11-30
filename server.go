@@ -86,6 +86,12 @@ type Server struct {
 	// logger 缺省时用标准 log（同时写 stdout 与 logs/server.log）。
 	logger *log.Logger
 
+	// sendMu 是本 server 的**下行发送锁**：它被传给本 server 的每一条
+	// wireConn，因此同一 server 的所有下行 Write 全局串行。
+	// 对齐 Python 参考实现的 send_lock（stub_login.py:7527 的
+	// `self.send_lock = threading.Lock()`），见文件 wireConn 的说明。
+	sendMu *sync.Mutex
+
 	mu    sync.Mutex
 	nextC int // 连接编号，只用于日志定位
 }
@@ -167,10 +173,104 @@ func (st stage) String() string {
 	return "unknown"
 }
 
+// sendLock 返回本 server 的下行发送锁。
+//
+// 这里给一个懒初始化，是为了让"用字面量直接构造 Server"的旧测试代码也能安全下行
+// （拿到的仍是同一把锁）。
+func (s *Server) sendLock() *sync.Mutex {
+	if s.sendMu == nil {
+		s.mu.Lock()
+		if s.sendMu == nil {
+			s.sendMu = &sync.Mutex{}
+		}
+		m := s.sendMu
+		s.mu.Unlock()
+		return m
+	}
+	return s.sendMu
+}
+
+// wireConn 是一条连接的**下行包装器**：把 proto.EncodeChunk 与发送锁都下沉进
+// 它的 Write，让"一帧下行"这件事只有一个出口。
+//
+// **为什么编码要下沉到 conn 包装器，而不是散在各调用点**：
+// 下行帧有两条产生路径 —— 登录链路/握手的 sendPacket 直写，以及六个玩法模块的
+// `a.Out <- pak.Bytes()`（handlers/*.go、scene.go、stall.go、trade.go）由
+// actor.Run() 写出去。两条路径共用同一个 session，一旦有一处忘了 EncodeChunk，
+// 客户端收到的就是**未编码的裸 FPacket**：下行协议硬约束是"一个 chunk 就是一个
+// 完整包"（proto/wire.go 的 12 位符号流，重要 3），裸字节流解不出包，六个模块的
+// 全部 S2C 帧作废。收口到 wireConn.Write 之后，两条路径必然同编码。
+//
+// **发送锁同理**：Python 参考实现里有 `self.send_lock = threading.Lock()`
+// （stub_login.py:7527），注释原话"后台自动走动线程与主线程共用 socket"，
+// 因为后台线程与握手主循环会同时写同一个 socket。Go 侧的等价物就是这里的 mu：
+// 同一 server 的所有 wireConn 共用一把锁（由 Server 持有并传给每条 conn），
+// 因此 actor.Run() 的 goroutine 与 handleConn 的 goroutine 不会把两帧写进同一条
+// TCP 流里交错。
+//
+// **上行不经过它**：Read 原样代理给 inner，RC4 解密仍由 handleConn 自己做
+// （重要 2：只加密上行 payload）。
+type wireConn struct {
+	inner net.Conn
+	mu    *sync.Mutex
+}
+
+// Write 是**唯一**的下行出口：payload 先 EncodeChunk，再持锁写入 inner。
+//
+// 返回的 n 是**原始 payload 的长度**（不是编码后的 wire 长度），
+// 调用方 `for { conn.Write(p) }` 的语义保持不变。
+func (c *wireConn) Write(p []byte) (int, error) {
+	wire := proto.EncodeChunk(p)
+	mu := c.mu
+	if mu == nil {
+		mu = &sync.Mutex{}
+	}
+	mu.Lock()
+	_, err := c.inner.Write(wire)
+	mu.Unlock()
+	if err != nil {
+		return 0, err
+	}
+	return len(p), nil
+}
+
+// 其余方法原样代理给 inner。
+func (c *wireConn) Read(b []byte) (int, error)         { return c.inner.Read(b) }
+func (c *wireConn) Close() error                       { return c.inner.Close() }
+func (c *wireConn) LocalAddr() net.Addr                { return c.inner.LocalAddr() }
+func (c *wireConn) RemoteAddr() net.Addr               { return c.inner.RemoteAddr() }
+func (c *wireConn) SetDeadline(t time.Time) error      { return c.inner.SetDeadline(t) }
+func (c *wireConn) SetReadDeadline(t time.Time) error  { return c.inner.SetReadDeadline(t) }
+func (c *wireConn) SetWriteDeadline(t time.Time) error { return c.inner.SetWriteDeadline(t) }
+
+// 下面两个不在 net.Conn 接口里，是 TCPConn 的扩展方法。inner 通常就是 *net.TCPConn，
+// 接口断言拿不到它，所以这里单声明一个 superset 接口再断言（不是 net.Conn 的断言，
+// net.Conn 上没有这两个方法）。inner 不支持时返回错误，本服务从不走这条路径。
+type relayConn interface {
+	net.Conn
+	ReadFrom(net.Addr) (int, net.Addr, error)
+	WriteTo(net.Addr) (int, error)
+}
+
+func (c *wireConn) ReadFrom(r net.Addr) (int, net.Addr, error) {
+	if rc, ok := c.inner.(relayConn); ok {
+		return rc.ReadFrom(r)
+	}
+	return 0, nil, errors.New("wireConn: inner 不支持 ReadFrom")
+}
+
+func (c *wireConn) WriteTo(w net.Addr) (int, error) {
+	if rc, ok := c.inner.(relayConn); ok {
+		return rc.WriteTo(w)
+	}
+	return 0, errors.New("wireConn: inner 不支持 WriteTo")
+}
+
 // session 是一条连接的状态。字段名与 stub_login.py:7371 的 Session 一一对应。
 type session struct {
 	s             *Server
 	conn          net.Conn
+	wire          *wireConn // 下行包装器：EncodeChunk + 发送锁都在它里面
 	cid           int
 	buf           []byte
 	stage         stage
@@ -184,23 +284,34 @@ type session struct {
 	logoutOnce    sync.Once
 }
 
-// sendPacket 下行：EncodeChunk 后直接 Write。**不加 [4:len] 外层长度**（重要 3）。
+// sendPacket 下行：payload 交给 sess.wire，由它 EncodeChunk 并持锁写入。
+// **不加 [4:len] 外层长度**（重要 3）。
 func (s *Server) sendPacket(sess *session, payload []byte) {
-	if sess == nil || sess.conn == nil {
-		return
-	}
-	wire := proto.EncodeChunk(payload)
-	if _, err := sess.conn.Write(wire); err != nil {
+	writeDown(sess, func() (int, error) {
+		return sess.wire.Write(payload)
+	}, func(err error) {
 		s.logf("conn %d: 写失败: %v", sess.cid, err)
-	}
+	})
 }
 
 // sendRawChunk 是握手用的 sendPacket（stub_login.py:7436 send_raw_chunk 同名同义）。
 func (s *Server) sendRawChunk(sess *session, payload []byte, tag string) {
-	wire := proto.EncodeChunk(payload)
-	s.logf("conn %d: S->C %-20s wire=%dB", sess.cid, tag, len(wire))
-	if _, err := sess.conn.Write(wire); err != nil {
+	s.logf("conn %d: S->C %-20s wire=%dB", sess.cid, tag, len(proto.EncodeChunk(payload)))
+	writeDown(sess, func() (int, error) {
+		return sess.wire.Write(payload)
+	}, func(err error) {
 		s.logf("conn %d: 写 %s 失败: %v", sess.cid, tag, err)
+	})
+}
+
+// writeDown 把"sess 可能为 nil / wire 可能未建"的判空收在一处，
+// 然后调 fn 发帧；出错时调 onErr（nil 表示不打日志）。
+func writeDown(sess *session, fn func() (int, error), onErr func(error)) {
+	if sess == nil || sess.wire == nil {
+		return
+	}
+	if _, err := fn(); err != nil && onErr != nil {
+		onErr(err)
 	}
 }
 
@@ -221,7 +332,13 @@ func (s *Server) sendKeyChunk(sess *session) error {
 // handleConn 是一条连接的 4 段状态机。
 // **不在这里关连接**：Read 出错后只做 logout，把 socket 交给 GC（重要：不能主动 close）。
 func (s *Server) handleConn(cid int, conn net.Conn) {
-	sess := &session{s: s, conn: conn, cid: cid}
+	sess := &session{
+		s:    s,
+		conn: conn,
+		// 下行统一走 wireConn：EncodeChunk 与发送锁都在它的 Write 里。
+		wire: &wireConn{inner: conn, mu: s.sendLock()},
+		cid:  cid,
+	}
 	s.logf("conn %d: accepted %s", cid, conn.RemoteAddr())
 
 	// state 0：必须先送 chunk0 = [4:len=8][8B 随机]，客户端拿它做 RSA priv_enc。
@@ -487,9 +604,10 @@ func (s *Server) handleRPC(sess *session, pid uint32, dec []byte) {
 		s.logf("conn %d: 未登录帧 pid=%d（无 actor）", sess.cid, pid)
 		return
 	}
-	// 把 actor 排队中的下行帧先写出去，保证 handler 的反馈按序到达客户端
-	s.flushOut(sess.actor)
-
+	// 注意：**不要**在这里排空 actor.Out。Out 现在只有一个消费者 —— actor.Run()，
+	// 它把帧经 a.Conn（即 wireConn）写出。曾经这里还有一个 flushOut 消费者，
+	// 与 Run() 抢同一个 channel（竞态取帧），且它对取到的帧重新 EncodeChunk，
+	// 而 Run() 原样写裸字节：两条路必有一路发出未编码的 FPacket。
 	h := s.Dispatch[int(pid)]
 	if h != nil {
 		pak, err := proto.ParseFPacket(dec)
@@ -519,24 +637,6 @@ func (s *Server) handleRPC(sess *session, pid uint32, dec []byte) {
 		}
 	}
 	s.logf("conn %d: unhandled pid=%d (no client counterpart)", sess.cid, pid)
-}
-
-// flushOut 把 actor 排队中的下行帧按序写出去（阻塞，保证顺序）。
-func (s *Server) flushOut(a *PlayerActor) {
-	if a == nil || a.Out == nil {
-		return
-	}
-	for {
-		select {
-		case b := <-a.Out:
-			if _, err := a.Conn.Write(proto.EncodeChunk(b)); err != nil {
-				s.logf("actor uid=%d: 写失败: %v", a.State.UID, err)
-				return
-			}
-		case <-time.After(500 * time.Millisecond):
-			return
-		}
-	}
 }
 
 // DispatchMsg 把一次 handler 调用包成 Msg，投递进 actor 的 In。

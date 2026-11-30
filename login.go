@@ -374,9 +374,13 @@ func (s *Server) spawnActor(sess *session, st *PlayerState) {
 	a := &PlayerActor{
 		UID:   st.UID,
 		State: st,
-		Conn:  sess.conn,
-		In:    make(chan Msg, 10),
-		Out:   make(chan []byte, 32),
+		// Conn 是**下行包装器** wireConn，不是原始 net.Conn：
+		// actor.Run() 的 `a.Conn.Write(b)` 原样写的是 handler 打的裸 FPacket，
+		// EncodeChunk 与发送锁都在 wireConn.Write 里（见 server.go 的 wireConn 说明），
+		// 因此 actor.go 与 handlers/*.go 一行都不用改。
+		Conn: sess.wire,
+		In:   make(chan Msg, 10),
+		Out:  make(chan []byte, 32),
 	}
 	go a.Run()
 	if s.World != nil {
@@ -478,6 +482,13 @@ func popFrame(buf *[]byte) []byte {
 		return nil
 	}
 	payload := (*buf)[4 : 4+n]
-	*buf = append((*buf)[:0], (*buf)[4+n:]...)
+	// **只推进起点，不能原地左移尾部。** 下面这行看似等价但会毁掉 payload：
+	//   *buf = append((*buf)[:0], (*buf)[4+n:]...)
+	// 它把后续字节覆写进 backing array 的 [0, 4+n)，而 payload 正指向这段内存，
+	// 于是"本帧 payload 变成下一帧的密文"。一次 TCP Read 带回多帧时（粘包，重要 4），
+	// 除最后一帧外每帧都解成乱码 —— 上行 pid 全变成随机大数。
+	// 推进起点后 payload 与剩余 buf 在内存里前后不相交，天然安全；
+	// 代价是偶尔多一次 append 扩容，可读性换来正确性。
+	*buf = (*buf)[4+n:]
 	return payload
 }
