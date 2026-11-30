@@ -1,6 +1,8 @@
 package test
 
 import (
+	"fmt"
+	"runtime"
 	"sync"
 	"testing"
 
@@ -184,5 +186,86 @@ func TestTeamHandlersRegister(t *testing.T) {
 	team := tm.ByUID(2)
 	if team == nil || team.ID != tm.ByUID(1).ID {
 		t.Fatal("join handler did not join team")
+	}
+}
+
+// I1 回归：同一 uid 并发加入两个不同的队时，byUID[uid] 必须单值——
+// 后到仲裁的那次 HandleJoin 必须把自己写入的 Members 回滚掉，
+// 否则留下幽灵成员（永久占名额 + 队伍永远不空、走不到销毁路径）。
+//
+// 两个前提让这段窗口真的可触发：
+//  1. runtime.GOMAXPROCS —— go test -cpu=1 会把并行度压到 1，两个 HandleJoin
+//     就会被完全串行化（段 1 里第二个 goroutine 直接看到 uid 已有主），窗口
+//     永远撞不上，回归测试会假绿。这里恢复成真实核数。
+//  2. 内层 8000 轮 —— 段 1 的"uid 无主"判断与段 3 的写入之间没有锁保护，
+//     交错是否发生取决于调度器（本机实测发生率约 0.3%/轮）。多轮重复把
+//     "未修复代码必然失败"的概率抬到 1 - 0.997^8000 ≈ 1，不靠单次撞运气。
+func TestTeamConcurrentJoinSameUIDTwoTeams(t *testing.T) {
+	if n := runtime.NumCPU(); n > 1 {
+		runtime.GOMAXPROCS(n)
+	}
+	const rounds = 8000
+	for r := 0; r < rounds; r++ {
+		w := fs2server.NewWorld()
+		tm := fs2server.NewTeamManager(w, nil)
+
+		// 两队各 4 人，都还差 1 人满员：uid=99 在段 2 的上限校验上两边都能过，
+		// 竞争才会落到段 3 的 byUID 复核上。
+		for _, uid := range []uint32{1, 2, 3, 4, 5, 6, 7, 8} {
+			w.Register(actorOf(uid, fmt.Sprintf("p%d", uid)))
+		}
+		tm.HandleCreate(1)
+		tm.HandleCreate(2)
+		tm.HandleJoin(3, 1)
+		tm.HandleJoin(4, 1)
+		tm.HandleJoin(5, 1)
+		tm.HandleJoin(6, 2)
+		tm.HandleJoin(7, 2)
+		tm.HandleJoin(8, 2)
+
+		w.Register(actorOf(99, "dup"))
+		var wg sync.WaitGroup
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			tm.HandleJoin(99, 1)
+		}()
+		go func() {
+			defer wg.Done()
+			tm.HandleJoin(99, 2)
+		}()
+		wg.Wait()
+
+		team1 := tm.ByUID(1)
+		team2 := tm.ByUID(2)
+		if team1 == nil || team2 == nil {
+			t.Fatalf("round %d: team vanished", r)
+		}
+
+		// byUID[99] 只指向其中一个队
+		owner := tm.ByUID(99)
+		if owner == nil || (owner.ID != team1.ID && owner.ID != team2.ID) {
+			t.Fatalf("round %d: byUID(99)=%v, want team1(%d) or team2(%d)",
+				r, owner, team1.ID, team2.ID)
+		}
+		var ghost *fs2server.Team
+		if owner.ID == team1.ID {
+			ghost = team2
+		} else {
+			ghost = team1
+		}
+		// 输掉仲裁的那一队不得残留 99
+		if _, ok := ghost.Members[99]; ok {
+			t.Fatalf("round %d: ghost member 99 left in team %d", r, ghost.ID)
+		}
+		// 成员总数守恒：4 + 4 + 1（99 只算一次）
+		if got := len(team1.Members) + len(team2.Members); got != 9 {
+			t.Fatalf("round %d: total members=%d want=9 (team1=%d team2=%d)",
+				r, got, len(team1.Members), len(team2.Members))
+		}
+		if len(owner.Members) != 5 || len(ghost.Members) != 4 {
+			t.Fatalf("round %d: owner=%d ghost=%d want=5/4",
+				r, len(owner.Members), len(ghost.Members))
+		}
 	}
 }

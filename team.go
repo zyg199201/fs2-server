@@ -170,12 +170,18 @@ func (tm *TeamManager) HandleCreate(uid uint32) *Team {
 //
 //  1. tm.mu：确认 uid 自己还没在任何队伍、且 targetUID 有队伍（拿 team 指针）。
 //  2. team.mu：校验上限 + 写入 Members。
-//  3. tm.mu：把 ByUID[uid] 指过去。
+//  3. tm.mu：复核 ByUID[uid] 是否仍无主；无主才把 ByUID[uid] 指过去，
+//     已被别人占到则回滚第 2 步的 Members 写入并返回 false。
 //
-// 第 3 步与第 2 步之间理论上存在"uid 已进 Members 但 ByUID 尚未指向"的窗口；
-// 该窗口无害——team.mu 保证同一队伍不会并发写入，而 uid 在第 1 步已被确认
-// 无主，唯一能改掉它的操作是它自己的 HandleLeave，而 HandleLeave 同样要走
-// team.mu，被第 2 步挡在后面。
+// 第 3 步的复核是同 uid 并发入队的仲裁点：段 1 只做了"当时无主"的快照判断，
+// 同一 uid 的两个 goroutine 可以同时通过段 1、分别写入两队 A/B 的 Members，
+// 随后段 3 里**先到的**抢到 ByUID[uid]，**后到的**发现已被占到、回滚自己那队
+// 的 Members 并返回 false。这样 ByUID 对每个 uid 始终单值，不会出现"留在两队
+// 里、HandleLeave 只能清一个"的幽灵成员。
+//
+// 若段 3 读到 ByUID[uid] 已经指向 team 自己，说明是**同一支队伍**的并发入队
+// （两次 HandleJoin 都通过了段 1）：此时 Members[uid] 已是本队成员，直接返回
+// false，不回滚——回滚会把已经生效的成员删掉。
 func (tm *TeamManager) HandleJoin(uid, targetUID uint32) bool {
 	// 1) tm.mu 下查表，立刻释放
 	tm.mu.Lock()
@@ -204,8 +210,20 @@ func (tm *TeamManager) HandleJoin(uid, targetUID uint32) bool {
 	delete(team.Pending, uid) // 加入成功后清掉该 uid 的历史请求
 	team.mu.Unlock()
 
-	// 3) 另起 tm.mu 更新注册表
+	// 3) 另起 tm.mu 复核并更新注册表
 	tm.mu.Lock()
+	if occupied := tm.byUID[uid]; occupied != nil {
+		tm.mu.Unlock() // 不与 team.mu 嵌套：回滚另起一次锁
+		if occupied == team {
+			return false // 同队并发入队，已经是本队成员
+		}
+		// 并发下已被别的队伍占到：回滚第 2 步写入的成员。
+		team.mu.Lock()
+		delete(team.Members, uid)
+		delete(team.Pending, uid)
+		team.mu.Unlock()
+		return false
+	}
 	tm.byUID[uid] = team
 	tm.mu.Unlock()
 	return true
