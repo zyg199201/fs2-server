@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -99,8 +100,23 @@ func TestFightPanelCommands(t *testing.T) {
 		}
 	}
 	line66 := fightCmdLine(frames, "66")
-	if line66 != "66,"+uid+",6,"+uid {
-		t.Fatalf("66 可操作列表应为 [66,uid,6,uid]（含准备完毕），实得 %q", line66)
+	if line66 != "66,"+uid {
+		t.Fatalf("66 可操作列表应为 [66,uid]（准备完毕是独立 6 命令），实得 %q", line66)
+	}
+	// 客户端契约（fight_protocol.lua.dec「可操作列表」分支）：66 逗号分割后
+	// 每个字段都必须是已登记 fighter_id，混入其它数字（如准备完毕的 6）
+	// 会产生该 id 的幽灵单位。
+	registered := map[string]bool{uid: true}
+	for _, e := range sess.battle.Enemies {
+		registered[strconv.FormatUint(uint64(e.ID), 10)] = true
+	}
+	for _, f := range strings.Split(line66, ",")[1:] {
+		if !registered[f] {
+			t.Fatalf("66 字段 %q 不是已登记 fighter_id：%q", f, line66)
+		}
+	}
+	if fightCmdLine(frames, "6") != "6,"+uid {
+		t.Fatal("准备完毕应作为独立 6 命令发给玩家（缺失则「准备中…」角标永不消失）")
 	}
 }
 

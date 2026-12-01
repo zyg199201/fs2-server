@@ -85,6 +85,19 @@ func buildFightMsgString(msg string, utf8 bool) []byte {
 	return append(p, b...)
 }
 
+// BuildFightOperatorCmd 构造 66 可操作列表命令串。
+// 客户端契约（fight_protocol.lua.dec「可操作列表」分支）：从第 2 个字段起
+// 每个字段都必须是已登记 fighter_id（谁能下指令），混入其它数字会产生
+// 幽灵单位。fighters 需按操作优先级排列（玩家在前，灵兽在后）。
+func BuildFightOperatorCmd(fighters []int32) string {
+	parts := make([]string, len(fighters)+1)
+	parts[0] = "66"
+	for i, f := range fighters {
+		parts[i+1] = strconv.FormatInt(int64(f), 10)
+	}
+	return strings.Join(parts, ",")
+}
+
 // StartFight 开战（60/65/62/15/67/70/66/18/19/16）。
 func (s *Server) StartFight(sess *session, zhanmo bool) {
 	if sess == nil || sess.actor == nil || sess.actor.State == nil {
@@ -161,7 +174,9 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	//   67 = [67, uid, skillId...] —— 第二个字段必须是 uid
 	//   70 = [70, uid, "attack","skill",...] —— 必须是英文操作名，
 	//        客户端拿它查本地文本；发技能 id 会显示 ???（真机踩过）
-	//   66 = [66, uid, 6, uid] —— 可操作列表 + 准备完毕
+	//   66 = [66, uid] —— 可操作列表（本版本无灵兽，操作者只有玩家）；
+	//        准备完毕是独立命令 6，曾误拼成 "66,uid,6,uid"，6 会被客户端
+	//        当成 fighter_id=6 的幽灵单位
 	skillIDs := []string{}
 	for _, sid := range st.Skills {
 		skillIDs = append(skillIDs, strconv.FormatUint(uint64(sid), 10))
@@ -172,7 +187,9 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	}
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf(
 		"70,%d,attack,skill,defense,item,auto,escape,hold,summon,fabao,catch", st.UID), false))
-	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("66,%d,6,%d", st.UID, st.UID), false))
+	s.sendPacket(sess, buildFightMsgString(BuildFightOperatorCmd([]int32{int32(st.UID)}), false))
+	// 6 准备完毕：独立命令（stub_login.py 同款），不属于 66 的 fighter_id 列表
+	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("6,%d", st.UID), false))
 	// 18 当前回合 + 19 回合开始 + 16 等待指令（整回合 19 只发一次）
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
 	s.sendPacket(sess, buildFightMsgString("19", false))

@@ -1,6 +1,8 @@
 package test
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 
 	"fs2server"
@@ -54,5 +56,31 @@ func TestBoutEndOnlyOnce(t *testing.T) {
 	fs.OnBoutEnd() // 第二次应再减
 	if fs.Participants[100001].CD[11010] != 1 {
 		t.Fatalf("CD=%d want=1", fs.Participants[100001].CD[11010])
+	}
+}
+
+func TestBuildFightOperatorCmd(t *testing.T) {
+	// 客户端契约（fight_protocol.lua.dec「可操作列表」分支）：66 逗号分割后
+	// 每个字段都必须是已登记 fighter_id。历史 bug 把准备完毕的 6 拼进了
+	// 列表（"66,uid,6,uid"），客户端会把 6 当成 fighter_id=6 的幽灵单位。
+	registered := map[int32]bool{
+		100002: true, // 玩家 uid
+		299999: true, // 斩妖怪
+		900001: true, // 普通怪
+		900002: true,
+	}
+	got := fs2server.BuildFightOperatorCmd([]int32{100002})
+	fields := strings.Split(got, ",")
+	if fields[0] != "66" {
+		t.Fatalf("首字段应为 66，实得 %q", got)
+	}
+	if len(fields) != 2 {
+		t.Fatalf("本版本无灵兽，66 应只有玩家一个 fighter_id，实得 %q", got)
+	}
+	for _, f := range fields[1:] {
+		id, err := strconv.ParseInt(f, 10, 32)
+		if err != nil || !registered[int32(id)] {
+			t.Fatalf("66 字段 %q 不是已登记 fighter_id：%q", f, got)
+		}
 	}
 }
