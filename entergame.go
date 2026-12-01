@@ -142,11 +142,25 @@ func BuildDelMission(id string, flag int32) []byte {
 	return append(p, i32LE(flag)...)
 }
 
-// BuildPlayerInfo 构造 pid=82：[i32 uid][str name]。
+// BuildPlayerInfo 构造 pid=82：msg_player_prop_s 共 5 字段。
+// Python stub_login.py:1464：
+//
+//	[i32 uid][i32 version][str title][str name][i32 title_color]
+//
+// 坑：早期只发 [uid][name]，C++ 解析时把 name 的长度当 version，
+// 字段错位越界 → 客户端"网络协议错误"崩溃（真机进图踩过）。
 func BuildPlayerInfo(uid int32, name string) []byte {
+	return BuildPlayerInfoFull(uid, 0, "", name, 0)
+}
+
+// BuildPlayerInfoFull 是 82 的完整构造（NPC 推送要带 title）。
+func BuildPlayerInfoFull(uid, version int32, title, name string, titleColor int32) []byte {
 	p := u32LE(82)
 	p = append(p, i32LE(uid)...)
-	return append(p, strLE(name)...)
+	p = append(p, i32LE(version)...)
+	p = append(p, strLE(title)...)
+	p = append(p, strLE(name)...)
+	return append(p, i32LE(titleColor)...)
 }
 
 // BuildIAttribute 构造 pid=495：[u32 count] + 每 [i32 key][i32 value]。

@@ -226,7 +226,7 @@ func (s *Server) pushSceneNPCsImpl(sess *session, sceneID int32) {
 		id := NPCEntityID(sceneID, i)
 		s.sendPacket(sess, BuildPlayerDetail(id, n.Icon, 1, n.Name, n.Title, "", 1, 1))
 		s.sendPacket(sess, BuildAddNPC(id, n.Icon, n.Name, n.X, n.Y, n.Title))
-		s.sendPacket(sess, BuildPlayerInfo(id, n.Name))
+		s.sendPacket(sess, BuildPlayerInfoFull(id, 0, n.Title, n.Name, 0))
 		s.sendPacket(sess, BuildNameTitleColor(id, npcNameColorDefault))
 		menu := NPCMenuFor(id, n)
 		menuMu.Lock()
