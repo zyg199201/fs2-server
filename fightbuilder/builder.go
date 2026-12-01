@@ -1,0 +1,310 @@
+// Package fightbuilder 移植 Python tools/wire_builder.py：
+// 把一次施法的全部结果组装成客户端能完整播放的命令组。
+//
+// 规则（对齐 Python 源码注释）：
+//
+//	W1 没有 cast() 不能 build()（缺 13 时特效整个不出现）
+//	W2 die(t) 必须与对 t 的负伤害同组
+//	W3 damage(t) 自动把 t 放进 3 受击
+//	W4 heal/mana 必须配百分比
+//	W5 同一实例内重复挂同一状态 -> 报错（会重置 bout）
+//	W6 20 只在最末出现一次
+//	W7 一个 builder 只代表一次施法
+package fightbuilder
+
+import "fmt"
+
+const (
+	hpProp = "iHpPercent"
+	mpProp = "iMpPercent"
+)
+
+// WireError 组包时违反客户端契约。
+type WireError struct{ Msg string }
+
+func (e *WireError) Error() string { return e.Msg }
+
+func errf(format string, args ...interface{}) error {
+	return &WireError{Msg: fmt.Sprintf(format, args...)}
+}
+
+// cmd 是一条命令（[]interface{}，元素为 int/int32/string）。
+type cmd []interface{}
+
+type damageRow struct {
+	cmd    int
+	target int32
+	value  int32
+	crit   bool
+}
+
+type group struct {
+	hits      []int32
+	damages   []damageRow
+	percents  [][3]interface{} // target, prop, value
+	addons    []cmd
+	dies      []int32
+	quits     []int32
+	escapes   []int32
+	addonKeys map[[2]interface{}]bool
+	heals     []int32
+	manas     []int32
+}
+
+func newGroup() *group {
+	return &group{addonKeys: map[[2]interface{}]bool{}}
+}
+
+func (g *group) empty() bool {
+	return len(g.damages) == 0 && len(g.percents) == 0 && len(g.addons) == 0 &&
+		len(g.dies) == 0 && len(g.quits) == 0 && len(g.escapes) == 0
+}
+
+// WireBuilder 一次施法的命令组装器。
+type WireBuilder struct {
+	casterID int32
+	skillID  string
+	groups   []*group
+	cast     bool
+	pos      [2]int32
+	built    bool
+}
+
+// NewWireBuilder 创建组装器；posOf 由调用方在 Cast 时给落点。
+func NewWireBuilder(casterID int32, skillID string) *WireBuilder {
+	return &WireBuilder{
+		casterID: casterID, skillID: skillID,
+		groups: []*group{newGroup()},
+	}
+}
+
+// Cast 写 11 攻击者列表与 12 受击位置，并定 13 的落点。
+func (b *WireBuilder) Cast(targets []int32, force, order int32) error {
+	if b.cast {
+		return errf("cast() 只能调用一次（一个 builder = 一次施法）")
+	}
+	if len(targets) == 0 {
+		return errf("cast() 需要至少一个目标")
+	}
+	b.pos = [2]int32{force, order}
+	b.cast = true
+	return nil
+}
+
+// BeginGroup 显式开始新动作组（连击每段一次施法动画时用）。
+func (b *WireBuilder) BeginGroup() {
+	if !b.groups[len(b.groups)-1].empty() {
+		b.groups = append(b.groups, newGroup())
+	}
+}
+
+// Damage 写 4 加血（负数=伤害）/5 加法。
+func (b *WireBuilder) Damage(target, value int32, kind string, crit bool, hit bool) {
+	cmdID := 4
+	if kind == "mp" {
+		cmdID = 5
+	}
+	g := b.groups[len(b.groups)-1]
+	g.damages = append(g.damages, damageRow{cmd: cmdID, target: target, value: value, crit: crit})
+	// W3：只有真受击的目标进 3；治疗/回蓝不进
+	if hit && !containsI32(g.hits, target) {
+		g.hits = append(g.hits, target)
+	}
+}
+
+// Heal 写治疗（正数）并自动带 iHpPercent。
+func (b *WireBuilder) Heal(target, value int32, pct *int32) {
+	b.Damage(target, abs32(value), "hp", false, false)
+	if pct != nil {
+		b.Percent(target, hpProp, *pct)
+	} else {
+		b.groups[len(b.groups)-1].heals = append(b.groups[len(b.groups)-1].heals, target)
+	}
+}
+
+// Mana 写法力变动并自动带 iMpPercent。
+func (b *WireBuilder) Mana(target, value int32, pct *int32) {
+	b.Damage(target, value, "mp", false, false)
+	if pct != nil {
+		b.Percent(target, mpProp, *pct)
+	} else {
+		b.groups[len(b.groups)-1].manas = append(b.groups[len(b.groups)-1].manas, target)
+	}
+}
+
+// Percent 写 15 属性（必须在 1..2 内）。
+func (b *WireBuilder) Percent(target int32, prop string, value int32) {
+	b.groups[len(b.groups)-1].percents = append(b.groups[len(b.groups)-1].percents,
+		[3]interface{}{target, prop, value})
+}
+
+// Addon 挂状态（50 + 可选 52）。同一动作组内重复挂同一 key 报错（W5）。
+func (b *WireBuilder) Addon(target int32, key string, bout *int32, params []int32) error {
+	g := b.groups[len(b.groups)-1]
+	marker := [2]interface{}{target, key}
+	if g.addonKeys[marker] {
+		return errf("同一动作组内重复挂 %s 到 %d：会重置 bout，状态清不掉", key, target)
+	}
+	g.addonKeys[marker] = true
+	c := cmd{50, target, key}
+	if bout != nil {
+		c = append(c, *bout)
+	}
+	g.addons = append(g.addons, c)
+	if len(params) > 0 {
+		c2 := cmd{52, target, key}
+		for _, p := range params {
+			c2 = append(c2, p)
+		}
+		g.addons = append(g.addons, c2)
+	}
+	return nil
+}
+
+// ClearAddon 写 51 清除状态。
+func (b *WireBuilder) ClearAddon(target int32, key string) {
+	b.groups[len(b.groups)-1].addons = append(b.groups[len(b.groups)-1].addons, cmd{51, target, key})
+}
+
+// Die 标记目标死亡（W2：必须有同组负伤害）。
+func (b *WireBuilder) Die(target int32) error {
+	var g *group
+	for _, grp := range b.groups {
+		if hasNegativeDamage(grp, target) && hasHPZero(grp, target) {
+			g = grp
+			break
+		}
+	}
+	if g == nil {
+		for _, grp := range b.groups {
+			if hasNegativeDamage(grp, target) {
+				g = grp
+				break
+			}
+		}
+	}
+	if g == nil {
+		return errf("die(%d) 前面没有对它的负伤害：客户端不会播倒地动画", target)
+	}
+	if !containsI32(g.dies, target) {
+		g.dies = append(g.dies, target)
+	}
+	if !containsI32(g.hits, target) {
+		g.hits = append(g.hits, target)
+	}
+	return nil
+}
+
+// Quit / Escape 写 82 死亡离场 / 83 逃跑。
+func (b *WireBuilder) Quit(target int32) {
+	b.groups[len(b.groups)-1].quits = append(b.groups[len(b.groups)-1].quits, target)
+}
+func (b *WireBuilder) Escape(target int32) {
+	b.groups[len(b.groups)-1].escapes = append(b.groups[len(b.groups)-1].escapes, target)
+}
+
+// Build 产出命令流 [][]interface{}；boutEnd 控制是否追加 20。
+func (b *WireBuilder) Build(boutEnd bool) ([]cmd, error) {
+	if !b.cast {
+		return nil, errf("没有 cast()：缺 13 放法，客户端不会画任何特效")
+	}
+	if b.built {
+		return nil, errf("build() 只能调用一次；第二次施法请新建 builder")
+	}
+	for i, g := range b.groups {
+		hpSeen, mpSeen := map[int32]bool{}, map[int32]bool{}
+		for _, p := range g.percents {
+			t := p[0].(int32)
+			if p[1] == hpProp {
+				hpSeen[t] = true
+			}
+			if p[1] == mpProp {
+				mpSeen[t] = true
+			}
+		}
+		for _, t := range g.heals {
+			if !hpSeen[t] {
+				return nil, errf("第 %d 组 heal(%d) 没有 iHpPercent：只发 4 血条不会动", i+1, t)
+			}
+		}
+		for _, t := range g.manas {
+			if !mpSeen[t] {
+				return nil, errf("第 %d 组 mana(%d) 没有 iMpPercent：只发 5 蓝条不会动", i+1, t)
+			}
+		}
+	}
+
+	out := []cmd{{7, b.skillID}, {11, b.casterID}, {12, b.pos[0], b.pos[1]}}
+	for _, g := range b.groups {
+		out = append(out, cmd{1})
+		// 13 是施法动画与技能特效的唯一开关
+		out = append(out, cmd{13, b.casterID, b.skillID, b.pos[0], b.pos[1]})
+		if len(g.hits) > 0 {
+			c := cmd{3}
+			for _, t := range g.hits {
+				c = append(c, t)
+			}
+			out = append(out, c)
+		}
+		for _, d := range g.damages {
+			row := cmd{d.cmd, d.target, d.value, ""}
+			if d.crit {
+				row = append(row, "暴击")
+			}
+			out = append(out, row)
+		}
+		for _, p := range g.percents {
+			out = append(out, cmd{15, p[0], p[1], p[2]})
+		}
+		out = append(out, g.addons...)
+		for _, t := range g.dies {
+			out = append(out, cmd{50, t, "die"}, cmd{82, t})
+		}
+		for _, t := range g.quits {
+			out = append(out, cmd{82, t})
+		}
+		for _, t := range g.escapes {
+			out = append(out, cmd{83, t})
+		}
+		out = append(out, cmd{2})
+	}
+	out = append(out, cmd{8})
+	if boutEnd {
+		out = append(out, cmd{20}) // W6：只在最末一次
+	}
+	b.built = true
+	return out, nil
+}
+
+func containsI32(xs []int32, v int32) bool {
+	for _, x := range xs {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+func hasNegativeDamage(g *group, target int32) bool {
+	for _, d := range g.damages {
+		if d.target == target && d.value < 0 {
+			return true
+		}
+	}
+	return false
+}
+func hasHPZero(g *group, target int32) bool {
+	for _, p := range g.percents {
+		if p[0] == target && p[1] == hpProp {
+			if v, ok := p[2].(int32); ok && v == 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+func abs32(v int32) int32 {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
