@@ -20,26 +20,28 @@ import (
 
 // 登录链路涉及的 pid（rpc_server_* 是 C2S，客户端发；应答是 rpc_client_*，S2C）。
 const (
-	pidVersionCheck    = 2  // rpc_server_version
-	pidVerify          = 60 // rpc_server_verify
-	pidRequestLoginKey = 62 // rpc_server_request_login_key
-	pidUseLoginKey     = 63 // rpc_server_use_login_key
-	pidLogin           = 64 // rpc_server_login
-	pidNewUID          = 66 // rpc_server_new_uid
-	pidFastRegister    = 71 // rpc_server_fast_register
-	pidUpdatePlayer    = 80 // rpc_server_update_player
+	pidVersionCheck    = 2    // rpc_server_version
+	pidVerify          = 60   // rpc_server_verify
+	pidRequestLoginKey = 62   // rpc_server_request_login_key
+	pidUseLoginKey     = 63   // rpc_server_use_login_key
+	pidLogin           = 64   // rpc_server_login
+	pidNewUID          = 66   // rpc_server_new_uid
+	pidFastRegister    = 71   // rpc_server_fast_register
+	pidUpdatePlayer    = 80   // rpc_server_update_player
+	pidPing            = 1040 // rpc_server_ping
 )
 
 // 登录链路的固定应答（见 stub_login.py 的 build_*_return）。
 const (
-	pidVersionReturn    = 3   // rpc_client_version_return
-	pidRegisterReturn   = 260 // rpc_client_fast_register_return
-	pidResponseLoginKey = 264 // rpc_client_response_login_key
-	pidLoginReturn      = 270 // rpc_client_login_return
-	pidNewUIDReturn     = 271 // rpc_client_new_uid_return
-	pidUIDList          = 273 // rpc_client_uid_list
-	pidUseLoginKeyRet   = 275 // rpc_client_use_login_key_return
-	pidVerifyReturn     = 266 // rpc_client_verify_return
+	pidVersionReturn    = 3    // rpc_client_version_return
+	pidRegisterReturn   = 260  // rpc_client_fast_register_return
+	pidResponseLoginKey = 264  // rpc_client_response_login_key
+	pidLoginReturn      = 270  // rpc_client_login_return
+	pidNewUIDReturn     = 271  // rpc_client_new_uid_return
+	pidUIDList          = 273  // rpc_client_uid_list
+	pidUseLoginKeyRet   = 275  // rpc_client_use_login_key_return
+	pidVerifyReturn     = 266  // rpc_client_verify_return
+	pidPingReturn       = 1039 // rpc_client_ping
 )
 
 // loginKey 是 264 固定回的那个 key（stub_login.py:190 的默认值）。
@@ -115,6 +117,13 @@ func BuildVerifyReturn(hid int32, uidCount int32, result int32, msg string) []by
 	p = append(p, i32LE(hid)...)
 	p = append(p, i32LE(uidCount)...)
 	return p
+}
+
+// BuildPingReturn 构造 pid=1039：[i32 time]（原样回显）。
+// stub_login.py:8728-8733 的 ping_return；316 timeframe 是单向心跳，不回。
+func BuildPingReturn(t int32) []byte {
+	p := i32LE(pidPingReturn)
+	return append(p, i32LE(t)...)
 }
 
 // BuildRegisterReturn 构造 pid=260：[i32 result][str msg]。stub_login.py:185。
@@ -258,7 +267,7 @@ func packPos(x, y int32) int32 {
 func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 	switch int(pid) {
 	case pidVersionCheck, pidVerify, pidRequestLoginKey, pidUseLoginKey,
-		pidLogin, pidNewUID, pidFastRegister, pidUpdatePlayer:
+		pidLogin, pidNewUID, pidFastRegister, pidUpdatePlayer, pidPing:
 	default:
 		return false
 	}
@@ -299,7 +308,38 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 		s.spawnActor(sess, st)
 		s.sendEnterGame(sess, st)
 	case pidFastRegister:
-		s.sendPacket(sess, BuildRegisterReturn(0, ""))
+		// [str ums][str pwd][str licence][str real_name][str idcard]
+		// stub_login.py:8282 parse_register：宽松模式只取 ums/pwd 落地。
+		ums, pos := readStrLE(payload, 4)
+		pwd, _ := readStrLE(payload, pos)
+		result := int32(0)
+		if ums == "" {
+			result = -1
+		} else {
+			snapshot := map[string]*Account{}
+			s.mu.Lock()
+			if _, ok := s.Accounts[ums]; !ok {
+				s.Accounts[ums] = &Account{UMS: ums, Password: pwd}
+			}
+			for k, v := range s.Accounts {
+				snapshot[k] = v
+			}
+			dir := ""
+			if s.Cfg != nil {
+				dir = s.Cfg.AccountsDir
+			}
+			s.mu.Unlock()
+			if dir != "" {
+				if err := SaveAccounts(dir, snapshot); err != nil {
+					log.Printf("register: 账号落盘失败 ums=%q: %v", ums, err)
+					result = -1
+				}
+			}
+		}
+		s.sendPacket(sess, BuildRegisterReturn(result, ""))
+	case pidPing:
+		// [i32 time][i32 fps] -> 1039 原样回显 time。
+		s.sendPacket(sess, BuildPingReturn(readI32(payload, 4)))
 	case pidNewUID:
 		s.sendPacket(sess, BuildNewUIDReturn(0, ""))
 	case pidUpdatePlayer:
@@ -320,11 +360,28 @@ func (s *Server) ensureAccount(sess *session, ums, pwd string, umsType int32) in
 		return -1
 	}
 	s.mu.Lock()
-	if _, ok := s.Accounts[ums]; !ok {
+	_, exists := s.Accounts[ums]
+	if !exists {
 		s.Accounts[ums] = &Account{UMS: ums, Password: pwd, UMSType: umsType}
 		log.Printf("lax: 自动建号 ums=%q type=%d", ums, umsType)
 	}
+	var snapshot map[string]*Account
+	var dir string
+	if !exists && s.Cfg != nil {
+		snapshot = make(map[string]*Account, len(s.Accounts))
+		for k, v := range s.Accounts {
+			snapshot[k] = v
+		}
+		dir = s.Cfg.AccountsDir
+	}
 	s.mu.Unlock()
+	if snapshot != nil {
+		// 同步落盘：后台 goroutine 会在测试 TempDir 清理之后才写文件，
+		// 造成 unlinkat 失败（与 logout 存档竞态同一类问题）。
+		if err := SaveAccounts(dir, snapshot); err != nil {
+			log.Printf("lax: 账号落盘失败 ums=%q: %v", ums, err)
+		}
+	}
 	sess.ums = ums
 	return 0
 }
@@ -454,6 +511,9 @@ func (s *Server) logout(sess *session) {
 		if a == nil {
 			return
 		}
+		// 存档在 handler goroutine 同步完成：actor 此时即将 Close，若绕一圈
+		// In/ack 反而拉长窗口，让测试的 TempDir 清理抢在落盘前（已实测）。
+		// 运行期的 HP/MP/exp 变更另走 SaveMsg（actor 内落盘），两者不并发。
 		if a.State != nil && s.Cfg != nil {
 			if err := SavePlayer(s.Cfg.PlayersDir, a.State.UID, a.State); err != nil {
 				log.Printf("logout: 存档失败 uid=%d: %v", a.State.UID, err)

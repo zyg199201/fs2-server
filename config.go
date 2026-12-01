@@ -23,18 +23,20 @@ import (
 // （对齐 proto/rpc_cfg.go:splitKV 的做法），不引入第三方依赖。
 
 const (
-	defaultServerAddr = "0.0.0.0:19800"
-	defaultServerID   = int32(104001) // stub_login.py:64 SERVER_ID，来自客户端 server.ini 的 *104001
-	defaultPlayersDir = "players"
-	defaultLogDir     = "logs"
+	defaultServerAddr  = "0.0.0.0:19800"
+	defaultServerID    = int32(104001) // stub_login.py:64 SERVER_ID，来自客户端 server.ini 的 *104001
+	defaultPlayersDir  = "players"
+	defaultAccountsDir = "accounts"
+	defaultLogDir      = "logs"
 )
 
 // ServerConfig 是服务端的运行参数。
 type ServerConfig struct {
-	Addr       string // 监听地址，默认 "0.0.0.0:19800"
-	ServerID   int32  // 104001，对齐 stub_login.py:64
-	PlayersDir string // 角色存档目录，默认 "players"
-	LogDir     string // 日志目录，默认 "logs"
+	Addr        string // 监听地址，默认 "0.0.0.0:19800"
+	ServerID    int32  // 104001，对齐 stub_login.py:64
+	PlayersDir  string // 角色存档目录，默认 "players"
+	AccountsDir string // 账号表目录，默认 "accounts"（与 PlayersDir 分开：后者会被测试/运维重定向）
+	LogDir      string // 日志目录，默认 "logs"
 }
 
 // LoadConfig 读一份 ini。
@@ -62,6 +64,9 @@ func LoadConfig(path string) (*ServerConfig, error) {
 	if v, ok := kv["players_dir"]; ok && v != "" {
 		cfg.PlayersDir = v
 	}
+	if v, ok := kv["accounts_dir"]; ok && v != "" {
+		cfg.AccountsDir = v
+	}
 	if v, ok := kv["log_dir"]; ok && v != "" {
 		cfg.LogDir = v
 	}
@@ -71,10 +76,11 @@ func LoadConfig(path string) (*ServerConfig, error) {
 // DefaultConfig 返回一份全默认值的配置。
 func DefaultConfig() *ServerConfig {
 	return &ServerConfig{
-		Addr:       defaultServerAddr,
-		ServerID:   defaultServerID,
-		PlayersDir: defaultPlayersDir,
-		LogDir:     defaultLogDir,
+		Addr:        defaultServerAddr,
+		ServerID:    defaultServerID,
+		PlayersDir:  defaultPlayersDir,
+		AccountsDir: defaultAccountsDir,
+		LogDir:      defaultLogDir,
 	}
 }
 

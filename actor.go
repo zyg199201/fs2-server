@@ -70,8 +70,14 @@ func (a *PlayerActor) Run() {
 // 保留是为了将来把"匿名函数式 Msg"作为函数值传入。
 type ApplyMsg struct{ F Msg }
 
-// SaveMsg 触发存档。当前为占位：Task 13 起接入 storage.Save。
-type SaveMsg struct{}
+// SaveMsg 触发存档；Done 在 actor goroutine 内完成 SavePlayer 后关闭。
+// 调用方往 a.In 投递本消息后等待 Done，即可保证"存档已落盘"再继续下线，
+// 消除 logout 与测试 TempDir 清理之间的竞态（审核 P1-5）。
+type SaveMsg struct {
+	Dir  string
+	UID  uint32
+	Done chan struct{}
+}
 
 // KickMsg 断开连接。Reason 只写日志；实际 kick 逻辑由 Task 13+ 的 handler 编排。
 type KickMsg struct{ Reason string }
@@ -82,10 +88,16 @@ func (m ApplyMsg) Apply(st *PlayerState, a *PlayerActor) {
 	}
 }
 
-func (SaveMsg) Apply(st *PlayerState, a *PlayerActor) {
-	// 占位：Task 13 实现。
-	_ = st
-	_ = a
+func (m SaveMsg) Apply(st *PlayerState, a *PlayerActor) {
+	if m.Done != nil {
+		defer close(m.Done)
+	}
+	if st == nil {
+		return
+	}
+	if err := SavePlayer(m.Dir, m.UID, st); err != nil {
+		log.Printf("SaveMsg: uid=%d 存档失败: %v", m.UID, err)
+	}
 }
 
 func (m KickMsg) Apply(st *PlayerState, a *PlayerActor) {

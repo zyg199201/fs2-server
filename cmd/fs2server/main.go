@@ -97,6 +97,8 @@ func main() {
 	}
 	logger.Printf("players: %d 个存档", len(players))
 
+	// 3b) 宽松模式账号表在 srv 建好后由 srv.LoadAccounts() 载入（见下）。
+
 	// 4) 运行时容器：World + 四个 manager
 	world := fs2server.NewWorld()
 	teams := fs2server.NewTeamManager(world, cfg)
@@ -157,6 +159,11 @@ func main() {
 	srv.Dispatch = bound
 	srv.Players = players
 	srv.KeyPEM = srvKey
+	// 宽松模式账号表（verify 自动建号 / fast_register 都落盘，重启不丢号）。
+	if err := srv.LoadAccounts(); err != nil {
+		log.Fatalf("读账号表: %v", err)
+	}
+	logger.Printf("accounts: %d 个", len(srv.Accounts))
 	if err := srv.Start(); err != nil {
 		log.Fatalf("server: %v", err)
 	}
