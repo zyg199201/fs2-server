@@ -222,6 +222,8 @@ func TestApplyEffectControlAddonAndFlag(t *testing.T) {
 
 // placeholderEffectTypes 占位类型集合（20 种设计枚举减五类真实映射的 6 种类型，
 // 共 14 种——任务书"十五类"按 case 计数，实际按类型计数为 14）。
+// 注意：本清单与 fighteffect.go switch 占位 case 是双份维护——M5 增删类型需
+// 同步两处；漏同步表现为覆盖变少不报红（测试只逐清单项断言，不反向穷举 switch）。
 var placeholderEffectTypes = []string{
 	"revive", "dispel", "purge", "spend", "copy_state", "restore_mp", "refresh",
 	"shield", "gain", "taunt", "interrupt", "cd_up", "reveal", "drain",
@@ -251,14 +253,18 @@ func TestApplyEffectPlaceholderSentinel(t *testing.T) {
 
 // ---------- default 闸 ----------
 
-// TestApplyEffectUnknownTypeError 表外类型触发 default 报错（错误信息含类型与
-// 技能 id），且不误判为占位 sentinel。
+// TestApplyEffectUnknownTypeError 表外类型触发 default 报错：errors.Is 判类型化
+// sentinel ErrUnknownEffectType（防魔法串契约——生产文案一改闸不静默失效），
+// 错误信息仍应保留类型与技能 id 定位信息，且不误判为占位 sentinel。
 func TestApplyEffectUnknownTypeError(t *testing.T) {
 	ctx := newEffectCtx(307)
 	g := &ActionGroup{}
 	err := applyEffect(ctx, g, Effect{Type: "bogus"}, "131010", nil, 900001)
-	if err == nil || !strings.Contains(err.Error(), "未知效果类型") || !strings.Contains(err.Error(), "131010") {
-		t.Fatalf("未知类型应触发 default 报错，实得 %v", err)
+	if !errors.Is(err, ErrUnknownEffectType) {
+		t.Fatalf("未知类型应触发 ErrUnknownEffectType，实得 %v", err)
+	}
+	if !strings.Contains(err.Error(), "bogus") || !strings.Contains(err.Error(), "131010") {
+		t.Fatalf("未知类型错误信息应含类型与技能 id：%v", err)
 	}
 	if errors.Is(err, ErrEffectNotImplemented) {
 		t.Fatal("未知类型不应误判为占位 sentinel")
@@ -319,8 +325,9 @@ func cannedEffectParams(ty string) map[string]any {
 
 // TestScanSkillsJSONEffectTypesCovered 扫描测试：skills.json 实际出现的效果类型
 // 全部被 applyEffect 的命名 case 覆盖、default 不触发。判定法：逐类型带最小参数
-// 调 applyEffect，错误信息含"未知效果类型"即 default 被命中（测试红）——真实映射
-// 类型参数残缺报的参数错误、占位类型的 sentinel 都属命名 case 行为，不算漏。
+// 调 applyEffect，errors.Is 命中 default 的类型化 sentinel ErrUnknownEffectType
+// 即 default 被触发（测试红）——真实映射类型参数残缺报的参数错误、占位类型的
+// sentinel 都属命名 case 行为，不算漏。
 func TestScanSkillsJSONEffectTypesCovered(t *testing.T) {
 	raw, err := os.ReadFile("../fs2_emu_dev/data/skills.json")
 	if err != nil {
@@ -339,7 +346,7 @@ func TestScanSkillsJSONEffectTypesCovered(t *testing.T) {
 		g := &ActionGroup{}
 		eff := Effect{Type: ty, Params: cannedEffectParams(ty)}
 		err := applyEffect(ctx, g, eff, "131010", scope, 900001)
-		if err != nil && strings.Contains(err.Error(), "未知效果类型") {
+		if errors.Is(err, ErrUnknownEffectType) {
 			t.Errorf("效果类型 %q（skills.json 实际出现）未被 switch 命名 case 覆盖（触发 default）", ty)
 		}
 	}

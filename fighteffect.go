@@ -22,7 +22,10 @@ import (
 //     fighter_id，本函数逐目标调用、逐目标产出行（伤害/治疗的血条百分比
 //     按各目标自身 HP 计算，天然支持群体技逐目标循环）；
 //   - 引擎登记（dot→LingerTick、control→FlagNoAct）在产出行的同时完成，
-//     防"当场发了包、之后没人管"（设计 §4.7③）。
+//     防"当场发了包、之后没人管"（设计 §4.7③）；
+//   - M4/M5 handler 接入 applyEffect 时，应删除 fighthandler.go 的 attackHandler
+//     与 resolveHeroSkill 两处内联伤害行副本（damage 模板），统一走本映射器——
+//     防同一模板三份副本漂移。
 //
 // 参数口径（Task 4.4 边界决策）：Effect 只做最小定义（Type+Params 透传），
 // M5 接数据时再精确化字段。Params["formula"] 只接受已解析的公式表达式字符串
@@ -34,9 +37,13 @@ import (
 // 无意义包，sentinel 让"漏效果"显式化（调用方必须处理），M5 逐类替换为真实映射。
 
 // ErrEffectNotImplemented 占位效果类型的 sentinel（M5 逐类充实后此分支逐个删除）。
-// 调用方用 errors.Is 判定；与 default 的"未知效果类型"报错严格区分——前者是
+// 调用方用 errors.Is 判定；与 default 的 ErrUnknownEffectType 严格区分——前者是
 // 已知枚举内的未实现，后者是表外新类型（扫描测试红）。
 var ErrEffectNotImplemented = errors.New("效果类型未实现（预留，M5 逐类接入）")
+
+// ErrUnknownEffectType 表外（20 种枚举之外）效果类型的 sentinel：default 闸的
+// 类型化错误，errors.Is 判定（扫描测试防魔法串契约——生产文案改动不致闸失效）。
+var ErrUnknownEffectType = errors.New("未知效果类型（表外新类型，禁止静默跳过）")
 
 // Effect 一个效果的原始声明（skills.json effects 数组元素的最小 Go 表示）。
 type Effect struct {
@@ -68,14 +75,16 @@ func applyEffect(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, scope
 		return fmt.Errorf("效果 %q（技能 %s）: %w", eff.Type, skillID, ErrEffectNotImplemented)
 
 	default:
-		return fmt.Errorf("未知效果类型 %q（技能 %s）——禁止静默跳过", eff.Type, skillID)
+		return fmt.Errorf("未知效果类型 %q（技能 %s）——禁止静默跳过: %w", eff.Type, skillID, ErrUnknownEffectType)
 	}
 }
 
 // applyDamageHeal damage/heal 共用模板（镜像：damage 负值、heal 正值）：
 // 公式求值 → 4 行（hit=true 进 3 受击）+ 15 iHpPercent 行（血量变化后百分比，
 // 0 下限 / maxHP 上限钳制）。求值 0 拒绝（skillHandler 同口径：算不出值还发流
-// 会静默劣化）；skillMaxDamage 封顶防异常配置打出天文数字。
+// 会静默劣化）；skillMaxDamage 封顶防异常配置打出天文数字（damage/heal 共用
+// skillMaxDamage 上限，M5 如需分离再拆）；封顶后必 < MaxInt32，int32 收窄安全
+// （skillHandler 同款：死分支检查已删，T3.3 打磨口径）。
 func applyDamageHeal(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, scope map[string]uint64, target int32, heal bool) error {
 	expr, err := effectFormula(eff, skillID)
 	if err != nil {
@@ -90,9 +99,6 @@ func applyDamageHeal(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, s
 	}
 	if v > skillMaxDamage {
 		v = skillMaxDamage
-	}
-	if v > math.MaxInt32 {
-		return fmt.Errorf("效果 %q（技能 %s）求值结果 %d 超出 int32", eff.Type, skillID, v)
 	}
 	amount := int32(v)
 	// damage：4 行负值 + 血量负增量；heal：镜像取正
