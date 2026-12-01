@@ -50,6 +50,7 @@ type BattleState struct {
 	Zhado       bool // 是否斩妖战斗
 	Finishing   bool // 幂等：结束只发一次
 	CD          map[string]int32
+	Ctx         *TurnCtx // 回合上下文：单位表/Flags/Linger（设计 §4.1/§4.3）
 }
 
 // BuildFightMsg 把命令流转成 321 帧（GBK 默认；中文命令需 UTF-8）。
@@ -128,6 +129,14 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 		}
 	}
 	sess.battle = fs
+
+	// 单位登记（设计 §4.3）：62 添加战士时同步登记类型，
+	// skillHandler/敌方 AI 按单位类型路由（64 添加法宝属 M5，接口已备）。
+	fs.Ctx = NewTurnCtx(fs.Turn)
+	fs.Ctx.Register(int32(st.UID), UnitHero)
+	for _, e := range fs.Enemies {
+		fs.Ctx.Register(e.ID, UnitEnemy)
+	}
 
 	// 60 开战
 	s.sendPacket(sess, buildFightMsgString("60,1,1,1001,0,0,0", false))
