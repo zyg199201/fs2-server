@@ -498,14 +498,16 @@ func renderSkillEffectsMissingLast(t *testing.T, ctx *TurnCtx, plan *CastPlan, s
 // 控制效果后，planCovers 必须对被漏的效果报 false——handler 忘写效果 = 测试红
 // （设计 §4.7②"语义完整性由 manifest 测试兜底"）。control 被漏时 50 行与
 // FlagNoAct 两条判定路径同时缺失，演示最典型的漏法。
+// 合成 fixture 说明：skills.json 全部 111 个技能中不存在 damage+control 组合，
+// 990001 为测试专用合成 id（真实技能 id 与效果组合不符会误导后续对照，评审修正）。
 func TestManifestCatchesMissingEffect(t *testing.T) {
 	ctx := newEffectCtx(testIAttack)
-	plan := &CastPlan{CasterID: 100001, SkillID: "112080", Force: 2, Order: 13}
+	plan := &CastPlan{CasterID: 100001, SkillID: "990001", Force: 2, Order: 13}
 	effects := []Effect{
 		{Type: "damage", Params: map[string]any{"formula": "#k(iAttack)+100"}},
 		{Type: "control", Params: map[string]any{"state": "seal", "turns": float64(1)}},
 	}
-	renderSkillEffectsMissingLast(t, ctx, plan, "112080", map[string]uint64{"iAttack": testIAttack}, 900001, effects)
+	renderSkillEffectsMissingLast(t, ctx, plan, "990001", map[string]uint64{"iAttack": testIAttack}, 900001, effects)
 	// 未漏的效果不受劣质渲染殃及，仍应覆盖
 	if !planCovers(ctx, plan, effects[0]) {
 		t.Fatal("已渲染的 damage 效果应被 planCovers 覆盖")
@@ -527,46 +529,52 @@ func manifestAssertCovers(t *testing.T, ctx *TurnCtx, plan *CastPlan, effects []
 	}
 }
 
-// TestManifestDamagePlusControl 多效果组合①伤害+控制（fixture 技能 112080）：
-// damage → 负 4 行；control → 50 状态行 + FlagNoAct 登记。
+// TestManifestDamagePlusControl 合成组合：伤害+控制。skills.json 全部 111 个
+// 技能中不存在 damage+control 组合（该组合为闸②覆盖所需），990001 为测试专用
+// 合成 id——效果组合按闸②判定路径构造，非真实技能配置（评审修正）。
 func TestManifestDamagePlusControl(t *testing.T) {
 	ctx := newEffectCtx(testIAttack)
-	plan := &CastPlan{CasterID: 100001, SkillID: "112080", Force: 2, Order: 13}
+	plan := &CastPlan{CasterID: 100001, SkillID: "990001", Force: 2, Order: 13}
 	effects := []Effect{
 		{Type: "damage", Params: map[string]any{"formula": "#k(iAttack)+100"}},
 		{Type: "control", Params: map[string]any{"state": "seal", "turns": float64(1)}},
 	}
-	renderSkillEffects(t, ctx, plan, "112080", map[string]uint64{"iAttack": testIAttack}, 900001, effects)
+	renderSkillEffects(t, ctx, plan, "990001", map[string]uint64{"iAttack": testIAttack}, 900001, effects)
 	manifestAssertCovers(t, ctx, plan, effects)
 }
 
-// TestManifestDamagePlusDot 多效果组合②伤害+dot：damage → 负 4 行；dot →
-// 50 状态行（state 匹配）+ LingerTick 登记（跳伤靠引擎回合头结算，§4.7③）。
+// TestManifestDamagePlusDot 多效果组合②伤害+dot（真实技能 143010 百步穿杨，
+// skills.json 实证 effects=[damage(formula:0), dot(state:毒箭,turns:3,hit_chance:66)]；
+// formula 索引→表达式归 M5 目录层，fixture 按已解析口径喂表达式字符串）：
+// damage → 负 4 行；dot → 50 状态行（state 匹配）+ LingerTick 登记（跳伤靠
+// 引擎回合头结算，§4.7③）。
 func TestManifestDamagePlusDot(t *testing.T) {
 	ctx := newEffectCtx(testIAttack)
-	plan := &CastPlan{CasterID: 100001, SkillID: "131010", Force: 2, Order: 13}
+	plan := &CastPlan{CasterID: 100001, SkillID: "143010", Force: 2, Order: 13}
 	effects := []Effect{
 		{Type: "damage", Params: map[string]any{"formula": "#k(iAttack)+100"}},
 		{Type: "dot", Params: map[string]any{
-			"formula": "#k(iAttack)*2", "state": "蝎子蛊", "turns": float64(3),
+			"formula": "#k(iAttack)*2", "state": "毒箭", "turns": float64(3),
 		}},
 	}
-	renderSkillEffects(t, ctx, plan, "131010", map[string]uint64{"iAttack": testIAttack}, 900001, effects)
+	renderSkillEffects(t, ctx, plan, "143010", map[string]uint64{"iAttack": testIAttack}, 900001, effects)
 	manifestAssertCovers(t, ctx, plan, effects)
 }
 
-// TestManifestHealPlusDispel 多效果组合③治疗+驱散（fixture 技能 142010）：
-// heal → 正 4 行（治疗目标 900002，血 100/500，maxHP 上限钳制不影响行值符号）；
-// dispel 为占位类型——渲染跳过（sentinel，闸①锁定），planCovers 返回 true 表
-// "不适用"而非 false（manifest 层无可断言的对应物，M5 充实后此断言自然变为
-// 真实 51 清除行校验）。
+// TestManifestHealPlusDispel 多效果组合③治疗+驱散（真实技能 132060 春冰咒，
+// skills.json 实证 effects=[heal(formula:0,per_positive:0.2), dispel(count:-1)]；
+// per_positive/count 属 M5 语义精确化，本层 fixture 只取 formula 与类型）：
+// heal → 正 4 行（治疗目标 100001 自疗，血 12800/12800，maxHP 上限钳制不影响
+// 行值符号）；dispel 为占位类型——渲染跳过（sentinel，闸①锁定），planCovers
+// 返回 true 表"不适用"而非 false（manifest 层无可断言的对应物，M5 充实后此
+// 断言自然变为真实 51 清除行校验）。
 func TestManifestHealPlusDispel(t *testing.T) {
 	ctx := newEffectCtx(testIAttack)
-	plan := &CastPlan{CasterID: 100001, SkillID: "142010", Force: 2, Order: 8}
+	plan := &CastPlan{CasterID: 100001, SkillID: "132060", Force: 1, Order: 8}
 	effects := []Effect{
 		{Type: "heal", Params: map[string]any{"formula": "#k(iAttack)*2"}},
 		{Type: "dispel"},
 	}
-	renderSkillEffects(t, ctx, plan, "142010", map[string]uint64{"iAttack": testIAttack}, 900002, effects)
+	renderSkillEffects(t, ctx, plan, "132060", map[string]uint64{"iAttack": testIAttack}, 100001, effects)
 	manifestAssertCovers(t, ctx, plan, effects)
 }
