@@ -9,6 +9,7 @@ import (
 
 func TestEnterGameFrameOrder(t *testing.T) {
 	srv := NewServer(nil)
+	srv.DisableNPCPush = true
 	sess, ch := captureSession(t, srv)
 	st := &PlayerState{
 		UID: 100001, UMS: "tester", Name: "测试号", Icon: 10001,
@@ -46,6 +47,7 @@ done:
 
 func TestEnterGameNoGoto(t *testing.T) {
 	srv := NewServer(nil)
+	srv.DisableNPCPush = true
 	sess, ch := captureSession(t, srv)
 	st := &PlayerState{UID: 1, Name: "n", Icon: 10001, SceneID: 1001, PosX: 100, PosY: 100}
 	srv.sendEnterGame(sess, st)

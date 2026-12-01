@@ -2,3 +2,11 @@
 fs2_server.exe
 fs2_server
 *.exe
+
+# 运行时产物（首次启动自动生成）
+server.ini
+accounts/
+logs/
+players/
+loadwork/
+tmp_*.log
