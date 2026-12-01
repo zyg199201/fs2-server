@@ -43,12 +43,12 @@
 
 ### Phase 2 · IR + composer + 数据 + 解码 oracle（设计 §4.1/4.5/4.6、附录 A）
 
-- [ ] **T2.1 CastPlan / ActionGroup / TurnCtx / 单位表**
+- [x] **T2.1 CastPlan / ActionGroup / TurnCtx / 单位表** ✅ c1cef11+5883798（删 Turn 分叉字段；双评审通过）
   - 文件：`fightplan.go`（新）
   - 内容：CastPlan{CasterID,SkillID,Force,Order,Groups}、ActionGroup{Hits,Rows,Percents,Addons,Dies,Quits,Escapes}、TurnCtx（回合上下文：单位表/Flags/Linger 注册口）、UnitType 枚举（UnitHero/UnitSummon/UnitFabao/UnitEnemy）+ 单位登记接口（62/64 添加时登记）
   - 验证：编译通过；单测：62 添加战士后 UnitType 可查
 
-- [ ] **T2.3 导出客户端资源表**（先于 T2.2，composer 断言依赖它）
+- [x] **T2.3 导出客户端资源表**（先于 T2.2，composer 断言依赖它）✅ a41a825（759/217 条抽验一致；双评审通过）
   - 文件：`fs2_emu_dev/tools/export_fight_tables.py`（新一次性脚本）、`embed/data/client_skill.json`、`embed/data/fight_status.json`（产物）、`test/fight_tables_test.go`（新）
   - 内容：解析 `E:\封神2\_offline\exported\data\info\skill\client_skill.lua.dec`（skill_effect/effect_type/skill_type）与 `data\info\info_fight_status.lua.dec`（addon_id 清单）→ JSON；Go 侧 LoadFightTables（仿 LoadSkillData 的 FromFS 模式）
   - 验证：加载单测 + 锚点断言：1110101∈client_skill 且 skill_effect="11101"；die/seal/xuli∈fight_status
