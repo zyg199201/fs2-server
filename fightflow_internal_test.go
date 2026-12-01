@@ -73,6 +73,16 @@ func countCmd(frames [][]byte, cmd string) int {
 	return n
 }
 
+// mustFightTables 加载战斗客户端资源表（composer 白名单校验用），失败即 Fatal。
+func mustFightTables(t *testing.T) *FightTables {
+	t.Helper()
+	tables, err := LoadFightTables()
+	if err != nil {
+		t.Fatalf("加载战斗资源表失败: %v", err)
+	}
+	return tables
+}
+
 // fightCmdLine 取以 cmd 开头的那条战斗命令的完整字符串。
 func fightCmdLine(frames [][]byte, cmd string) string {
 	for _, p := range frames {
@@ -156,8 +166,8 @@ func TestHandleFightCmd_MalformedIgnored(t *testing.T) {
 			t.Fatalf("畸形包 #%d 不应改变战斗状态", i)
 		}
 	}
-	// 对照：合法新格式包仍触发施法命令流
-	srv.handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "1", "13"))
+	// 对照：合法新格式包仍触发施法命令流（force=2 打敌方，FighterAt 寻址口径）
+	srv.handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "2", "13"))
 	frames := drainFrames(ch, 80*time.Millisecond)
 	if n := countCmd(frames, "20"); n != 1 {
 		t.Fatalf("合法新格式包应触发 1 个 20，实得 %d", n)
@@ -198,7 +208,8 @@ func TestFightStartAndTurn(t *testing.T) {
 	}
 
 	// 325 指令（设计 §2.1 新格式）：[i32 opID][str cmd][str skill][str force][str order]
-	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "1", "13")
+	// force=2 打敌方（FighterAt 寻址口径：1=我方 2=敌方，T4.2 内核起严格校验）
+	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "2", "13")
 	if !srv.handleLogin(sess, 325, p) {
 		t.Fatal("325 应由登录链路处理")
 	}
@@ -225,9 +236,9 @@ func TestFightKillAndZhadoCount(t *testing.T) {
 	srv.StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 
-	// 一击必杀
+	// 一击必杀（force=2 打敌方）
 	sess.battle.Enemies[0].HP = 1
-	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "1", "13")
+	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "2", "13")
 	srv.handleLogin(sess, 325, p)
 	frames := drainFrames(ch, 80*time.Millisecond)
 
@@ -331,10 +342,11 @@ func TestFightSeqGuardBlocksBadTurn(t *testing.T) {
 	srv.StartFight(sess, false) // 6 怪，不会一回合全灭
 	drainFrames(ch, 50*time.Millisecond)
 
-	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "1", "13")
+	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "2", "13")
 	srv.handleLogin(sess, 325, p)
+	frames1 := drainFrames(ch, 100*time.Millisecond)
 	srv.handleLogin(sess, 325, p)
-	frames := drainFrames(ch, 100*time.Millisecond)
+	frames := append(frames1, drainFrames(ch, 100*time.Millisecond)...)
 	if n := countCmd(frames, "20"); n != 2 {
 		t.Fatalf("两回合应有 2 个 20，实得 %d", n)
 	}
@@ -348,38 +360,91 @@ func TestFightSeqGuardBlocksBadTurn(t *testing.T) {
 // 任务口径「手动置 Flag 后走真实路径」验证消费端行为（enemyTurn 减半、
 // 逃跑标记→FinishFight），handler 层产出物由 fighthandler_internal_test.go 覆盖。
 
-// TestEnemyTurnDefenseHalving 防御免伤（设计 §3.2：敌方伤害减半）：
-// enemyTurn 读 FlagDefending 把敌方总伤害减半；标志本身不被 enemyTurn 清除
-// （回合收尾清除归 HandleFightCmd 尾部，与回合推进同点）。
+// TestEnemyTurnDefenseHalving 防御免伤（设计 §3.2：敌方伤害减半，T4.2 口径：
+// 每怪伤害各自减半）：enemyTurn 读 FlagDefending；标志本身不被 enemyTurn 清除
+// （回合收尾清除归 settleTurn）。斩妖战单怪，基础伤害 = fightEnemyATK×
+// (0.9~1.1 浮动)，浮动断言用区间。
 func TestEnemyTurnDefenseHalving(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true) // 斩妖战单怪，敌方总伤 = fightEnemyATK
+	srv.StartFight(sess, true) // 斩妖战单怪，单条敌方施法消息
 	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
 	uid := int32(sess.actor.State.UID)
+	dmgMin := int32(float64(fightEnemyATK) * enemyDmgMin) // 450
+	dmgMax := int32(float64(fightEnemyATK) * enemyDmgMax) // 550
 
-	// 基线：无标志全额伤害
+	// 基线：无标志全额浮动伤害 [450, 550]
 	hp0 := sess.battle.PlayerHP
-	srv.enemyTurn(sess)
-	if sess.battle.PlayerHP != hp0-fightEnemyATK {
-		t.Fatalf("无防御标志应全额扣血 %d，实得 %d", hp0-fightEnemyATK, sess.battle.PlayerHP)
+	srv.enemyTurn(sess, tables)
+	if lost := hp0 - sess.battle.PlayerHP; lost < dmgMin || lost > dmgMax {
+		t.Fatalf("无防御标志伤害应为 [%d,%d]，实得 %d", dmgMin, dmgMax, hp0-sess.battle.PlayerHP)
 	}
 
-	// 防御：置标志后减半
+	// 防御：置标志后每怪伤害各自减半 [225, 275]
 	sess.battle.PlayerHP = hp0
 	sess.battle.Ctx.SetFlag(uid, FlagDefending)
-	srv.enemyTurn(sess)
-	if sess.battle.PlayerHP != hp0-fightEnemyATK/2 {
-		t.Fatalf("防御后敌方伤害应减半扣 %d，实得 %d", hp0-fightEnemyATK/2, sess.battle.PlayerHP)
+	srv.enemyTurn(sess, tables)
+	if lost := hp0 - sess.battle.PlayerHP; lost < dmgMin/2 || lost > dmgMax/2 {
+		t.Fatalf("防御后每怪伤害应各自减半 [%d,%d]，实得 %d", dmgMin/2, dmgMax/2, hp0-sess.battle.PlayerHP)
 	}
 	if !sess.battle.Ctx.HasFlag(uid, FlagDefending) {
-		t.Fatal("enemyTurn 不应清除防御标志（回合收尾归 HandleFightCmd）")
+		t.Fatal("enemyTurn 不应清除防御标志（回合收尾归 settleTurn）")
+	}
+}
+
+// TestEnemyTurnIndependentCasts 敌方逐怪独立出手（T4.2，设计 §3.3，任务验证项①）：
+// 6 怪战斗每只活怪独立一条 7…8（casterID 各异——"敌方只有一人动作"根因守卫），
+// 每条都走 compareWithPlan oracle 回环；逐怪伤害各自落在 500×(0.9~1.1)。
+func TestEnemyTurnIndependentCasts(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, false) // 6 怪
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	hp0 := sess.battle.PlayerHP
+
+	// 直接调敌方回合：返回值即下发计划，与帧序一一对应
+	plans := srv.enemyTurn(sess, tables)
+	frames := drainFrames(ch, 120*time.Millisecond)
+	if len(plans) != len(sess.battle.Enemies) {
+		t.Fatalf("每只活怪应独立下发一条 7…8（%d 只），实得 %d 条",
+			len(sess.battle.Enemies), len(plans))
+	}
+	if len(frames) != len(plans) {
+		t.Fatalf("敌方帧数应与计划数一致，实得 %d 帧 / %d 计划", len(frames), len(plans))
+	}
+	casters := map[int32]bool{}
+	for i, plan := range plans {
+		casters[plan.CasterID] = true
+		// casterID = 怪 eid，逐条互异
+		if plan.CasterID != sess.battle.Enemies[i].ID {
+			t.Fatalf("第 %d 条计划 casterID 应为怪 %d，实得 %d", i, sess.battle.Enemies[i].ID, plan.CasterID)
+		}
+		// oracle 回环：真实串行化帧解码后与计划意图逐项比对
+		if err := compareWithPlan(plan, fightMsgPayload(frames[i])); err != nil {
+			t.Fatalf("第 %d 条敌方施法回环比对失败: %v", i, err)
+		}
+		// 逐怪伤害独立落在 [450, 550]
+		dmg := -plan.Groups[0].Rows[0].Value
+		if dmg < int32(float64(fightEnemyATK)*enemyDmgMin) || dmg > int32(float64(fightEnemyATK)*enemyDmgMax) {
+			t.Fatalf("第 %d 只怪伤害 %d 超出 [450,550]", i, dmg)
+		}
+	}
+	if len(casters) != len(plans) {
+		t.Fatalf("敌方施法 casterID 应互异，实得 %d 个唯一值：%v", len(casters), casters)
+	}
+	// 落库口径：玩家承伤 = 各怪伤害之和
+	if lost := hp0 - sess.battle.PlayerHP; lost <= 0 {
+		t.Fatalf("敌方逐怪出手应累计扣玩家血，实得 %d", lost)
 	}
 }
 
 // TestFightDefenseClearedNextTurn 防御标志回合收尾清除（设计 §3.2"回合收尾清除"）：
-// 走 HandleFightCmd 真实路径，本回合敌方反击减半，下一回合开始前标志已清。
+// 走 HandleFightCmd 真实路径，本回合敌方反击减半（浮动区间断言），
+// 下一回合开始前标志已清。
 func TestFightDefenseClearedNextTurn(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
@@ -394,9 +459,12 @@ func TestFightDefenseClearedNextTurn(t *testing.T) {
 	if n := countCmd(frames, "20"); n != 1 {
 		t.Fatalf("普攻回合应有 1 个 20，实得 %d", n)
 	}
-	if sess.battle.PlayerHP != int32(sess.actor.State.HPMax)-fightEnemyATK/2 {
-		t.Fatalf("本回合敌方反击应减半扣 %d，实得 PlayerHP=%d",
-			fightEnemyATK/2, sess.battle.PlayerHP)
+	// T4.2 口径：每怪伤害各自减半，浮动区间 [225, 275]
+	lost := int32(sess.actor.State.HPMax) - sess.battle.PlayerHP
+	dmgMin := int32(float64(fightEnemyATK)*enemyDmgMin) / 2 // 225
+	dmgMax := int32(float64(fightEnemyATK)*enemyDmgMax) / 2 // 275
+	if lost < dmgMin || lost > dmgMax {
+		t.Fatalf("本回合敌方反击应各自减半落 [%d,%d]，实得扣 %d", dmgMin, dmgMax, lost)
 	}
 	if sess.battle.Ctx.HasFlag(uid, FlagDefending) {
 		t.Fatal("回合推进后防御标志应已清除，否则减伤常驻")

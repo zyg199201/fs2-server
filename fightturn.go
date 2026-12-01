@@ -1,23 +1,24 @@
 package fs2server
 
-// fightturn.go —— 操作者队列：一回合多个操作者（玩家 + 灵兽）（设计 §4.4，
-// Task 4.1）。手册 §7.2 的"玩家指令缓存等灵兽"机制，作为引擎通用能力实现：
-// 按 66 列表驱动，不写死"只有一个玩家"。
+// fightturn.go —— 回合引擎：操作者队列（设计 §4.4，Task 4.1）+ 回合结算内核
+//（设计 §3.3/§4.5，Task 4.2）。手册 §7.2 的"玩家指令缓存等灵兽"机制，作为
+// 引擎通用能力实现：按 66 列表驱动，不写死"只有一个玩家"。
 //
 // 流程：66 可操作列表 = 玩家 + 存活参战灵兽（读 Flags，被控单位不在列表）；
 // 每收到 325：校验 op ∈ 本回合列表 → 缓存 → 发 6,op 熄角标（设计 §3.2）；
 // 集齐全部操作者（或 30s 超时，超时者按 defense 兜底）才进入结算，
 // 顺序按 66 列表（玩家先、灵兽后）。
 //
-// 结算主体（handler 注册表 Resolve → ComposeCast → 发包 → enemyTurn → 收尾）
-// 属 T4.2 回合引擎；本版结算入口 settleTurn 沿用 T1.2 的过渡 damage 流程
-// （settleFightCmd），只把"收到即结算"改造成"集齐后结算"。超时兜底、防御
-// 标志收尾清除与 TurnCtx 交互已按多操作者口径实现，T4.2 换结算内核时无需
-// 再动队列层。
+// 结算内核（T4.2，替换 T1.2 过渡 damage 流程）：操作者侧每条缓存指令走
+// handler 注册表 Resolve → composer（ComposeCast）组流发包，一条 CastPlan
+// 一条 7…8；敌方每只活怪独立一条 7…8（修复"敌方只有一人动作"根因）；
+// 死亡/逃跑/全灭收场归 FinishFight；20 由 settleTurn 末尾统一发一次
+//（设计 §4.5"只在整回合全部动作之后发一次"）。
 
 import (
 	"fmt"
 	"log"
+	"math/rand"
 	"time"
 
 	"fs2server/fightbuilder"
@@ -27,17 +28,26 @@ import (
 // BattleState.TurnTimeout<=0 时生效；测试注入短阈值避免真等。
 const fightTurnTimeoutDefault = 30 * time.Second
 
+// enemyAttackSkillID 敌方普攻的 13 放法动画 id（设计 §3.3 骨架 7,1110103）：
+// client_skill 表内存在的战击动画 id（已 grep 确认），客户端据此播怪出手特效。
+const enemyAttackSkillID = "1110103"
+
+// 敌方伤害浮动区间（设计 §3.3：fightEnemyATK×0.9~1.1）。
+const (
+	enemyDmgMin = 0.9
+	enemyDmgMax = 1.1
+)
+
 // ---------- 队列状态（BattleState 的方法） ----------
 
 // turnOperators 生成本回合 66 可操作列表（设计 §4.4）：玩家先、存活参战
 // 灵兽后（Ctx 登记 UnitSummon 的单位，fighter_id 升序保证稳定）；带控制标记
 // （FlagNoAct）的单位不在列表。存活判定：HPInfoOf 查得到且 hp<=0 视为死亡
 // （灵兽血量源 M5 接入，查不到的单位视作存活）。
+// Ctx 不判 nil（T4.1 遗留②口径统一）：StartFight 在赋 sess.battle 前完成
+// 登记，「battle 可见 ⇒ Ctx 就绪」是全局不变量，零散 nil 防御已去除。
 func (fs *BattleState) turnOperators() []int32 {
 	ops := []int32{int32(fs.PlayerUID)}
-	if fs.Ctx == nil {
-		return ops
-	}
 	for _, id := range fs.Ctx.SummonIDs() {
 		if fs.Ctx.HasFlag(id, FlagNoAct) {
 			continue
@@ -55,7 +65,13 @@ func (fs *BattleState) turnOperators() []int32 {
 func (fs *BattleState) operatorInTurn(op int32) bool {
 	fs.TurnMu.Lock()
 	defer fs.TurnMu.Unlock()
-	for _, id := range fs.TurnOps {
+	return opInList(fs.TurnOps, op)
+}
+
+// opInList 判断 op 是否在列表内（HandleFightCmd 持锁内联校验与
+// operatorInTurn 共用）。
+func opInList(ops []int32, op int32) bool {
+	for _, id := range ops {
 		if id == op {
 			return true
 		}
@@ -148,6 +164,10 @@ func (s *Server) armTurnFightTimer(sess *session) {
 		d = fightTurnTimeoutDefault
 	}
 	fs.TurnTimer = time.AfterFunc(d, func() {
+		// 竞态窗口说明（T4.1 遗留①注释收口）：此处世代校验与后续结算之间
+		// 非原子——校验通过后战斗仍可能被并发收场。窗口良性：settleTurn
+		// 入口再查 fs.Finishing（T4.2 收口），且队列被取走后 tryCompleteTurn
+		// 直接拒绝，不会重复结算。
 		fs.TurnMu.Lock()
 		valid := fs.TurnSeq == seq && !fs.TurnTimerKilled
 		fs.TurnMu.Unlock()
@@ -157,7 +177,7 @@ func (s *Server) armTurnFightTimer(sess *session) {
 	})
 }
 
-// HandleFightCmd 处理 pid=325 战斗指令（T4.1 队列化改造，设计 §4.4）。
+// HandleFightCmd 处理 pid=325 战斗指令（T4.1 队列化，设计 §4.4）。
 // payload 由 parseFightCmd 严格解析；畸形包/白名单外命令/列表外 op 一律
 // 忽略（静默 return）。指令本身不立即结算：缓存进本回合队列并熄角标，
 // 集齐全部操作者后才进入 settleTurn。
@@ -175,20 +195,22 @@ func (s *Server) HandleFightCmd(sess *session, payload []byte) {
 		log.Printf("fight: 325 指令解析失败忽略 uid=%d len=%d", sess.actor.State.UID, len(payload))
 		return
 	}
-	// 校验 op ∈ 本回合 66 操作者列表（设计 §4.4）
-	if !fs.operatorInTurn(cmd.OpID) {
-		log.Printf("fight: 325 op=%d 不在本回合操作者列表，忽略 uid=%d", cmd.OpID, sess.actor.State.UID)
-		return
-	}
-	// 缓存（同 op 重复指令忽略：防重复熄角标/重复计数）
+	// 单次取锁完成"列表校验 + 去重 + 缓存"（T4.1 遗留③：原先 operatorInTurn
+	// 与缓存块两次取锁，两锁之间队列可能被超时结算取走而状态判错）。
 	fs.TurnMu.Lock()
 	if fs.TurnOps == nil {
-		// 结算中/已被取走（与超时定时器竞态）：本条指令丢弃，回合照常推进
 		fs.TurnMu.Unlock()
+		// 结算中/已被取走（与超时定时器竞态）：本条指令丢弃，回合照常推进
 		log.Printf("fight: 325 op=%d 到达时本回合已结算，丢弃", cmd.OpID)
 		return
 	}
+	if !opInList(fs.TurnOps, cmd.OpID) {
+		fs.TurnMu.Unlock()
+		log.Printf("fight: 325 op=%d 不在本回合操作者列表，忽略 uid=%d", cmd.OpID, sess.actor.State.UID)
+		return
+	}
 	if _, dup := fs.TurnCmds[cmd.OpID]; dup {
+		// 同 op 重复指令忽略：防重复熄角标/重复计数
 		fs.TurnMu.Unlock()
 		return
 	}
@@ -213,34 +235,48 @@ func (s *Server) maybeSettleTurn(sess *session, force bool) {
 	s.settleTurn(sess, ops, cmds)
 }
 
-// settleTurn 回合结算入口（T4.1 最小切割）：按 66 列表顺序结算各操作者
-// 指令 → 全灭/逃跑检查 → 敌方反击 → 防御标志收尾清除 → 回合推进 →
-// 开启下一回合队列。指令→命令流的组装仍是 T1.2 过渡 damage 流程，
-// T4.2 接 handler 注册表 + composer 时替换。
+// settleTurn 回合结算（T4.2 内核，设计 §3.3/§4.5）：
+//
+//	① 入口再查 Finishing：超时定时器与收场的竞态窗口收口（T4.1 遗留①，
+//	   窗口良性——见 armTurnFightTimer 回调注释），已收场直接退出；
+//	② 超时兜底：未交指令的操作者按 defense 处理（设计 §4.4，与 defenseHandler
+//	   同语义：置 FlagDefending，enemyTurn 读到后伤害减半）；
+//	③ 操作者侧：按 66 列表顺序，每条缓存指令走 handler 注册表 Resolve →
+//	   castPlan（composer 组流发包 + 落库），一条 CastPlan 一条 7…8；
+//	④ 敌方全灭 → 胜利收场；逃跑标记 → 失败收场（保留 T4.1 检查位置：
+//	   enemyTurn 之前，规格评审已判定优于指示）；
+//	⑤ 敌方行动（enemyTurn）→ 玩家死亡 → 失败收场；
+//	⑥ 防御标志收尾清除 → 20（整回合唯一一次，T4.1 遗留④决策：20 由
+//	   settleTurn 统一发送，composer 各条 7…8 均不带，Build/CheckSeq 失败
+//	   不再造成 20 缺失）→ 18/19/16 → 下一回合队列。
+//	   42/CD 递减与 17 收尾序列归 T4.3（设计 §4.5）。
 func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd) {
 	fs := sess.battle
-	// 超时兜底：未交指令的操作者按 defense 处理（设计 §4.4，与 defenseHandler
-	// 同语义：置 FlagDefending，enemyTurn 读到后伤害减半）
+	if fs.Finishing {
+		return // 收场竞态收口（T4.1 遗留①）：取走队列后战斗可能已收场
+	}
+	// 超时兜底：未交指令的操作者按 defense 处理（设计 §4.4）
 	for _, op := range ops {
 		if _, got := cmds[op]; !got {
 			fs.Ctx.SetFlag(op, FlagDefending)
 			log.Printf("fight: 操作者 %d 超时未指令，按 defense 兜底", op)
 		}
 	}
-	// 按 66 列表顺序结算（玩家先、灵兽后）；20 只在整回合动作末尾发一次
-	//（设计 §4.5）：列表顺序中最后一条有指令的操作者携带 boutEnd
-	lastIdx := -1
-	for i, op := range ops {
-		if _, got := cmds[op]; got {
-			lastIdx = i
-		}
+	// 战斗客户端资源表：composer 白名单校验用（SkillID∈client_skill、
+	// AddonID∈fight_status）。加载失败置 nil——castPlan 会逐条拒绝组流并
+	// 记日志（回合照常推进，不死锁）；embed 内置表正常环境不会走到。
+	tables, err := LoadFightTables()
+	if err != nil {
+		log.Printf("fight: 战斗资源表加载失败，本回合施法流将被跳过: %v", err)
+		tables = nil
 	}
-	for i, op := range ops {
+	// 操作者侧（玩家先、灵兽后，设计 §3.3）
+	for _, op := range ops {
 		if cmd, got := cmds[op]; got {
-			s.settleFightCmd(sess, cmd, i == lastIdx)
+			s.resolveOperatorCmd(sess, cmd, tables)
 		}
 	}
-	// 全灭检查
+	// 敌方全灭检查
 	alive := 0
 	for _, e := range fs.Enemies {
 		if e.HP > 0 {
@@ -252,18 +288,25 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 		return
 	}
 	// 逃跑收场（T3.4 口径）：任一环节置 FlagEscapeRequested 即直接结束
-	//（不记斩妖，设计 §3.2/§3.4）；T4.2 接注册表后由结算统一消费。
-	if fs.Ctx != nil && fs.Ctx.HasFlag(int32(fs.PlayerUID), FlagEscapeRequested) {
+	//（不记斩妖，设计 §3.2/§3.4）
+	if fs.Ctx.HasFlag(int32(fs.PlayerUID), FlagEscapeRequested) {
 		s.FinishFight(sess, false)
 		return
 	}
-	// 敌方反击（简化：每只活怪打玩家一次，20 不重复发）
-	s.enemyTurn(sess)
+	// 敌方行动：每只活怪独立一条 7…8（设计 §3.3）
+	s.enemyTurn(sess, tables)
+	// 玩家死亡 → 失败收场（50,die+82 已由 markDies 追加进致死怪的组内）
+	if fs.PlayerHP <= 0 {
+		s.FinishFight(sess, false)
+		return
+	}
 	// 防御免伤标志回合收尾清除（设计 §3.2"回合收尾清除"，与回合推进同点）：
-	// 多操作者口径——本回合列表内全员清（含超时兜底置上的）
+	// 本回合列表内全员清（含超时兜底置上的）
 	for _, op := range ops {
 		fs.Ctx.ClearFlag(op, FlagDefending)
 	}
+	// 20 只在整回合全部动作（含敌方反击）之后发一次（设计 §4.5）
+	s.sendPacket(sess, buildFightMsgString("20", false))
 	// 下一回合
 	fs.Turn++
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
@@ -274,68 +317,170 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 	s.armTurnFightTimer(sess)
 }
 
-// settleFightCmd 单条指令的过渡结算（原 HandleFightCmd damage 流程，T1.2）：
-// 目标寻址 → calcDamage 伤害 → WireBuilder 组流下发。boutEnd=true 时动作包
-// 末尾带 20（整回合只有最后一条指令携带，设计 §4.5）。目标缺失时跳过本条
-// （旧路径整次 return 会连收尾一起吞掉；队列模式下其余操作者与回合收尾
-// 不受单条废指令阻断，T4.2 接注册表后走 error 兜底口径）。
-func (s *Server) settleFightCmd(sess *session, cmd FightCmd, boutEnd bool) {
+// resolveOperatorCmd 操作者侧单条指令结算（T4.2 内核，替换 T1.2 过渡 damage
+// 流程 settleFightCmd）：actionHandlers[cmd.Action].Resolve 产出 CastPlan →
+// castPlan 组流下发。handler 出错只记日志跳过本条（设计 §4.2"消费方据此跳过
+// 施法、回合照常推进"），不阻断其余操作者与回合收尾。
+func (s *Server) resolveOperatorCmd(sess *session, cmd FightCmd, tables *FightTables) {
 	fs := sess.battle
-	skillID := cmd.SkillID
-	targetOrder := cmd.Order
-	// 13 是首槽怪的 order（槽位表见 StartFight）：defense/hold 等不带目标的
-	// 指令 order 缺省为 0 时，兜底打首槽
-	if targetOrder == 0 {
-		targetOrder = 13
+	h, ok := actionHandlers[cmd.Action]
+	if !ok {
+		log.Printf("fight: 指令 %q 无 handler，跳过 op=%d", cmd.Action, cmd.OpID)
+		return
 	}
-	var target *FightEnemy
-	for _, e := range fs.Enemies {
-		if e.Order == targetOrder && e.HP > 0 {
-			target = e
-			break
+	plans, err := h.Resolve(fs.Ctx, cmd)
+	if err != nil {
+		log.Printf("fight: op=%d %s 结算失败，跳过本条: %v", cmd.OpID, cmd.Action, err)
+		return
+	}
+	for i := range plans {
+		s.castPlan(sess, &plans[i], tables)
+	}
+}
+
+// castPlan 单条 CastPlan 的下发（composer 唯一出口，设计 §4.5——handler 与
+// 敌方 AI 都不允许直接拼字节）：markDies 补死亡结算 → ComposeCast 组流 →
+// CheckSeq 守卫 → 发包 → applyPlan 数值落库。组流/守卫失败只记日志跳过本条
+// 且不落库（保证"客户端看到的流"与"服务端状态"同进退），其余操作者与回合
+// 收尾不受单条废计划阻断。返回是否成功下发。
+func (s *Server) castPlan(sess *session, plan *CastPlan, tables *FightTables) bool {
+	markDies(sess.battle, plan)
+	cmds, err := ComposeCast(plan, tables)
+	if err != nil {
+		log.Printf("fight: CastPlan 组流失败 caster=%d skill=%s: %v", plan.CasterID, plan.SkillID, err)
+		return false
+	}
+	if err := fightbuilder.CheckSeq(cmds); err != nil {
+		log.Printf("fight: 序列守卫失败 caster=%d: %v", plan.CasterID, err)
+		return false
+	}
+	s.sendPacket(sess, BuildFightMsg(cmds, false))
+	applyPlan(sess.battle, plan)
+	return true
+}
+
+// markDies 引擎侧死亡结算（设计 §4.2：Dies/82 归回合引擎，handler 只产出
+// 伤害行）：把本计划各动作组内被打死的单位补进该组 Dies——同组负伤害由计划
+// 行保证，15 血条 0 击杀时 handler 已算 0（否则 composer 自动补），三条件
+// 由 composer 校验后产出 50,die + 82。纯状态推演：以当前血量为基线按组累加
+// hp 行，不改状态（落库归 applyPlan，且 composer 失败时不落库）。
+func markDies(fs *BattleState, plan *CastPlan) {
+	for gi := range plan.Groups {
+		g := &plan.Groups[gi]
+		delta := map[int32]int32{}
+		neg := []int32{}
+		for _, r := range g.Rows {
+			if r.Kind != "hp" {
+				continue
+			}
+			delta[r.Target] += r.Value
+			if r.Value < 0 && !hasI32(neg, r.Target) {
+				neg = append(neg, r.Target)
+			}
 		}
-	}
-	if target == nil {
-		for _, e := range fs.Enemies {
-			if e.HP > 0 {
-				target = e
-				break
+		for _, t := range neg {
+			if hasI32(g.Dies, t) {
+				continue
+			}
+			hp, _, ok := fs.HPInfo(t)
+			if ok && hp+delta[t] <= 0 {
+				g.Dies = append(g.Dies, t)
 			}
 		}
 	}
-	if target == nil {
-		log.Printf("fight: op=%d %s 无有效目标，本条跳过", cmd.OpID, cmd.Action)
-		return
-	}
+}
 
-	// 用 WireBuilder 组一次施法命令流（施法者 = 指令的 op，玩家/灵兽通用）
-	b := fightbuilder.NewWireBuilder(cmd.OpID, skillID)
-	_ = b.Cast([]int32{target.ID}, 2, target.Order)
-	dmg := s.calcDamage(sess, skillID)
-	target.HP -= dmg
-	b.Damage(target.ID, -dmg, "hp", false, true)
-	pct := int32(100)
-	if target.MaxHP > 0 && target.HP > 0 {
-		// TODO(T4.2)：hp*100 与 attackHandler 同款 int32 回绕风险（hp 上界 MaxHP，
-		// >~2.1×10⁷ 时溢出）；修不修旧路径由 T4.2 统一决定，先标注
-		pct = target.HP * 100 / target.MaxHP
+// applyPlan 把 CastPlan 的数值行落库到 BattleState（HPInfo/MPInfo 源直读
+// 字段，就地维护口径不变）：目标为玩家写 PlayerHP/PlayerMP，否则查 Enemies
+// 写对应字段。血/蓝钳 0 下限兜底状态非负（计划行数值与 15 百分比的一致性
+// 由 handler/markDies 保证，这里只管状态）。
+func applyPlan(fs *BattleState, plan *CastPlan) {
+	uid := int32(fs.PlayerUID)
+	for _, g := range plan.Groups {
+		for _, r := range g.Rows {
+			if r.Target == uid {
+				switch r.Kind {
+				case "hp":
+					fs.PlayerHP += r.Value
+					if fs.PlayerHP < 0 {
+						fs.PlayerHP = 0
+					}
+				case "mp":
+					fs.PlayerMP += r.Value
+					if fs.PlayerMP < 0 {
+						fs.PlayerMP = 0
+					}
+				}
+				continue
+			}
+			for _, e := range fs.Enemies {
+				if e.ID != r.Target {
+					continue
+				}
+				switch r.Kind {
+				case "hp":
+					e.HP += r.Value
+					if e.HP < 0 {
+						e.HP = 0
+					}
+				case "mp":
+					e.MP += r.Value
+					if e.MP < 0 {
+						e.MP = 0
+					}
+				}
+			}
+		}
 	}
-	if target.HP <= 0 {
-		pct = 0
+}
+
+// enemyTurn 敌方行动（T4.2 重写，设计 §3.3）：每只活怪独立一条 7…8 消息
+// （casterID=怪 eid 各异——修复"敌方只有一人动作"根因：旧实现单 builder
+// casterID 固定 900001 把所有怪的攻击合并成一次施法）。走 composer 唯一出口
+// （设计 §4.5）：敌方 AI 出手本质也是一次施法计划，构造 CastPlan
+// （SkillID=enemyAttackSkillID）与玩家侧共用 castPlan/composer/序列守卫。
+// 伤害 = fightEnemyATK×(enemyDmgMin~enemyDmgMax 浮动)；玩家带 FlagDefending
+// 时每怪伤害各自减半（T4.2 口径重定义：逐怪独立消息，不再像 T4.1 对敌方
+// 总伤害合并减半）。玩家被打死：该怪组内由 markDies 补 50,die+82（负伤害/
+// 3 受击/血条 0 同组已满足，设计 §3.3），死亡后余怪不再出手，失败收场判定
+// 归 settleTurn。返回实际下发的 CastPlan（测试 oracle 回环用，生产忽略）。
+func (s *Server) enemyTurn(sess *session, tables *FightTables) []*CastPlan {
+	fs := sess.battle
+	uid := int32(fs.PlayerUID)
+	defending := fs.Ctx.HasFlag(uid, FlagDefending)
+	sent := []*CastPlan{}
+	for _, e := range fs.Enemies {
+		if e.HP <= 0 {
+			continue
+		}
+		dmg := int32(float64(fightEnemyATK) * (enemyDmgMin + (enemyDmgMax-enemyDmgMin)*rand.Float64()))
+		if defending {
+			dmg /= 2
+		}
+		remain := fs.PlayerHP - dmg
+		if remain < 0 {
+			remain = 0
+		}
+		pct := int32(0)
+		if fs.PlayerMax > 0 && remain > 0 {
+			pct = int32(int64(remain) * 100 / int64(fs.PlayerMax))
+		}
+		plan := CastPlan{
+			CasterID: e.ID,
+			SkillID:  enemyAttackSkillID,
+			Force:    1,
+			Order:    fightSelfOrder,
+			Groups: []ActionGroup{{
+				Rows:     []EffectRow{{Target: uid, Value: -dmg, Kind: "hp", Hit: true}},
+				Percents: []PercentRow{{Target: uid, Prop: "iHpPercent", Value: pct}},
+			}},
+		}
+		if s.castPlan(sess, &plan, tables) {
+			sent = append(sent, &plan)
+		}
+		if fs.PlayerHP <= 0 {
+			break // 玩家已死，失败收场，余怪不再出手
+		}
 	}
-	b.Percent(target.ID, "iHpPercent", pct)
-	if target.HP <= 0 {
-		_ = b.Die(target.ID)
-	}
-	// 20 只在整回合动作包末尾发一次（设计 §4.5）
-	cmds, err := b.Build(boutEnd)
-	if err != nil {
-		log.Printf("fight: WireBuilder 失败: %v", err)
-		return
-	}
-	if err := fightbuilder.CheckSeq(cmds); err != nil {
-		log.Printf("fight: 序列守卫失败: %v", err)
-		return
-	}
-	s.sendPacket(sess, BuildFightMsg(cmds, false))
+	return sent
 }

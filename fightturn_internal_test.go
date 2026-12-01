@@ -6,6 +6,7 @@ package fs2server
 
 import (
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -111,9 +112,10 @@ func TestFightTurnQueueDualOperators(t *testing.T) {
 	if sess.battle.Turn != 2 {
 		t.Fatalf("集齐后应结算并推进到回合 2，实得 Turn=%d", sess.battle.Turn)
 	}
-	// 两条指令各结算一次（过渡 damage 流程各 100）：5000-200
-	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP-200 {
-		t.Fatalf("双操作者应各结算一次（掉血 200），实得 hp=%d", hp)
+	// T4.2 内核口径：玩家普攻走 attackHandler（伤害=iAttack=307），灵兽攻击
+	// 因无 iAttack 属性被 error 跳过——只有玩家这一击落库：5000-307
+	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP-307 {
+		t.Fatalf("双操作者结算：玩家 iAttack 307 应落库，灵兽无属性跳过，实得 hp=%d", hp)
 	}
 	if n := countCmd(frames, "20"); n != 1 {
 		t.Fatalf("整回合 20 应只出现 1 次（设计 §4.5），实得 %d", n)
@@ -135,9 +137,10 @@ func TestFightTurnQueueDualOperators(t *testing.T) {
 }
 
 // TestFightTurnTimeoutDefenseFallback 超时兜底（任务验证项②）：操作者 30s
-// 未交指令按 defense 处理（敌方伤害减半）后照常结算推进回合。测试注入短
-// 阈值，不真等 30s；短阈值下结算链每回合快进，断言对回合数鲁棒：
-// 每回合兜底承伤 = fightEnemyATK/2，总扣血 = (Turn-1) × 减半值。
+// 未交指令按 defense 处理（敌方伤害各自减半）后照常结算推进回合。测试注入短
+// 阈值，不真等 30s；短阈值下结算链每回合快进，断言对回合数鲁棒：T4.2 口径
+// 每回合兜底承伤 = fightEnemyATK×(0.9~1.1)/2 ∈ [225,275]，总扣血落在
+// (Turn-1) × [225,275] 区间。
 func TestFightTurnTimeoutDefenseFallback(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
@@ -162,14 +165,297 @@ func TestFightTurnTimeoutDefenseFallback(t *testing.T) {
 	if sess.battle.Turn < 2 {
 		t.Fatalf("超时应触发兜底结算并推进回合，实得 Turn=%d", sess.battle.Turn)
 	}
-	perTurn := fightEnemyATK / 2
-	want := (sess.battle.Turn - 1) * perTurn
-	if got := hp0 - sess.battle.PlayerHP; got != want {
-		t.Fatalf("超时兜底应按 defense 减半承伤：Turn=%d 期望总扣 %d，实得 %d",
-			sess.battle.Turn, want, got)
+	perMin := int32(float64(fightEnemyATK)*enemyDmgMin) / 2 // 225
+	perMax := int32(float64(fightEnemyATK)*enemyDmgMax) / 2 // 275
+	lost := hp0 - sess.battle.PlayerHP
+	if lost < perMin*int32(sess.battle.Turn-1) || lost > perMax*int32(sess.battle.Turn-1) {
+		t.Fatalf("超时兜底应按 defense 每怪减半承伤：Turn=%d 期望总扣 [%d,%d]，实得 %d",
+			sess.battle.Turn, perMin*int32(sess.battle.Turn-1), perMax*int32(sess.battle.Turn-1), lost)
 	}
 	uid := int32(sess.actor.State.UID)
 	if sess.battle.Ctx.HasFlag(uid, FlagDefending) {
 		t.Fatal("兜底 defense 标志应在回合收尾清除，否则减伤常驻")
+	}
+}
+
+// ---------- T4.2 结算内核（设计 §3.3/§4.5）----------
+
+// castFrameOf 返回解码后 13 放法 caster==id 的帧 payload（找不到返回 ""）。
+func castFrameOf(frames [][]byte, id int32) string {
+	for _, f := range frames {
+		s := fightMsgPayload(f)
+		if s == "" {
+			continue
+		}
+		for _, c := range CastsIn(DecodeMsgs(s)) {
+			if c.Caster == id {
+				return s
+			}
+		}
+	}
+	return ""
+}
+
+// assertPlayerDeathGroup 断言玩家死亡的同组三条件（设计 §3.3）：对玩家的负 4
+// 行、3 受击、15 iHpPercent=0 全落同一动作组，且该组内有 50,die 与 82。
+func assertPlayerDeathGroup(t *testing.T, cmds []DecodedCmd, uid int32) {
+	t.Helper()
+	uidStr := strconv.FormatInt(int64(uid), 10)
+	grp := 0
+	for _, c := range cmds {
+		if c.Group == 0 || c.ID != 4 || len(c.Fields) < 2 {
+			continue
+		}
+		if c.Fields[0] == uidStr {
+			if v, err := strconv.Atoi(c.Fields[1]); err == nil && v < 0 {
+				grp = c.Group
+			}
+		}
+	}
+	if grp == 0 {
+		t.Fatal("致死组：未找到对玩家的负 4 伤害行")
+	}
+	inGroup := func(wantID int, match func(c DecodedCmd) bool) bool {
+		for _, c := range cmds {
+			if c.ID == wantID && c.Group == grp && match(c) {
+				return true
+			}
+		}
+		return false
+	}
+	if !inGroup(3, func(c DecodedCmd) bool {
+		for _, f := range c.Fields {
+			if f == uidStr {
+				return true
+			}
+		}
+		return false
+	}) {
+		t.Fatalf("致死组（第 %d 组）缺 3 受击：玩家应进受击列表", grp)
+	}
+	if !inGroup(15, func(c DecodedCmd) bool {
+		return len(c.Fields) >= 3 && c.Fields[0] == uidStr &&
+			c.Fields[1] == "iHpPercent" && c.Fields[2] == "0"
+	}) {
+		t.Fatalf("致死组（第 %d 组）缺 15 iHpPercent=0（血条清零）", grp)
+	}
+	if !inGroup(50, func(c DecodedCmd) bool {
+		return len(c.Fields) >= 2 && c.Fields[0] == uidStr && c.Fields[1] == "die"
+	}) {
+		t.Fatalf("致死组（第 %d 组）缺 50,die（死亡状态）", grp)
+	}
+	if !inGroup(82, func(c DecodedCmd) bool {
+		return len(c.Fields) >= 1 && c.Fields[0] == uidStr
+	}) {
+		t.Fatalf("致死组（第 %d 组）缺 82 死亡离场", grp)
+	}
+}
+
+// TestOperatorAttackIAttackFlow 操作者侧 handler 流（任务验证项③，T4.2 内核）：
+// attack 指令走 attackHandler（伤害 = iAttack = 307），替换旧 damage 流程的
+// 100 兜底；真实下发帧与预期计划 compareWithPlan oracle 回环通过；
+// 20 由 settleTurn 末尾统一发一次。
+func TestOperatorAttackIAttackFlow(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+
+	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP-307 {
+		t.Fatalf("attack 应按 iAttack=307 落库（而非旧 100 兜底），实得 hp=%d", hp)
+	}
+	if n := countCmd(frames, "20"); n != 1 {
+		t.Fatalf("整回合 20 应只出现 1 次（settleTurn 统一发），实得 %d", n)
+	}
+	msg := castFrameOf(frames, uid)
+	if msg == "" {
+		t.Fatal("应有 casterID=玩家的普攻施法消息")
+	}
+	want := &CastPlan{
+		CasterID: uid, SkillID: "1110101", Force: 2, Order: 13,
+		Groups: []ActionGroup{{
+			Rows:     []EffectRow{{Target: zhanmoFighterID, Value: -307, Kind: "hp", Hit: true}},
+			Percents: []PercentRow{{Target: zhanmoFighterID, Prop: "iHpPercent", Value: 93}},
+		}},
+	}
+	if err := compareWithPlan(want, msg); err != nil {
+		t.Fatalf("普攻回环比对失败: %v", err)
+	}
+}
+
+// TestSettleTurnIndependentEnemyCasters 全链整合（任务验证项①）：6 怪战斗走
+// 真实 325 → settleTurn，每只活怪独立一条 7…8（casterID 各异，修复"敌方只有
+// 一人动作"根因）；20 在全部敌方动作之后只发一次（设计 §4.5）。
+func TestSettleTurnIndependentEnemyCasters(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, false) // 6 怪
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 150*time.Millisecond)
+
+	// 敌方施法帧：13 放法 caster ∈ 敌方 id，各自独立一条且互异
+	enemies := map[int32]bool{}
+	for _, e := range sess.battle.Enemies {
+		enemies[e.ID] = true
+	}
+	seen := map[int32]bool{}
+	lastEnemyIdx, boutEndIdx := -1, -1
+	for i, f := range frames {
+		s := fightMsgPayload(f)
+		if s == "" {
+			continue
+		}
+		for _, c := range CastsIn(DecodeMsgs(s)) {
+			if enemies[c.Caster] {
+				if seen[c.Caster] {
+					t.Fatalf("敌方施法 casterID 重复：%d", c.Caster)
+				}
+				seen[c.Caster] = true
+				lastEnemyIdx = i
+			}
+		}
+		if countCmd(frames[i:i+1], "20") > 0 {
+			boutEndIdx = i
+		}
+	}
+	if len(seen) != len(sess.battle.Enemies) {
+		t.Fatalf("每只活怪应独立一条 7…8（%d 只），实得 %d 个不同 caster：%v",
+			len(sess.battle.Enemies), len(seen), seen)
+	}
+	if n := countCmd(frames, "20"); n != 1 {
+		t.Fatalf("整回合 20 应只出现 1 次，实得 %d", n)
+	}
+	if boutEndIdx < 0 || boutEndIdx < lastEnemyIdx {
+		t.Fatalf("20 应在全部敌方动作之后（敌方末帧 %d，20 帧 %d）", lastEnemyIdx, boutEndIdx)
+	}
+	if sess.battle.Turn != 2 {
+		t.Fatalf("应推进到回合 2，实得 %d", sess.battle.Turn)
+	}
+}
+
+// TestEnemyTurnPlayerDeathOracle 玩家死亡的 oracle 回环（设计 §4.7-B）：
+// enemyTurn 返回的计划（markDies 已补 Dies）与真实下发帧逐项比对通过，
+// 组内三条件显式断言（设计 §3.3"同组三条件"）。
+func TestEnemyTurnPlayerDeathOracle(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	uid := int32(sess.actor.State.UID)
+	sess.battle.PlayerHP = 100 // 怪最小伤害 450 > 100，必死
+
+	plans := srv.enemyTurn(sess, tables)
+	frames := drainFrames(ch, 80*time.Millisecond)
+	if len(plans) != 1 || len(frames) != 1 {
+		t.Fatalf("单怪应 1 条计划 1 帧，实得 %d 计划 %d 帧", len(plans), len(frames))
+	}
+	if sess.battle.PlayerHP != 0 {
+		t.Fatalf("致死伤害应把 PlayerHP 落到 0，实得 %d", sess.battle.PlayerHP)
+	}
+	if len(plans[0].Groups[0].Dies) != 1 || plans[0].Groups[0].Dies[0] != uid {
+		t.Fatalf("计划应含玩家 Dies（markDies 引擎侧死亡结算），实得 %v", plans[0].Groups[0].Dies)
+	}
+	msg := fightMsgPayload(frames[0])
+	if err := compareWithPlan(plans[0], msg); err != nil {
+		t.Fatalf("死亡回环比对失败: %v", err)
+	}
+	assertPlayerDeathGroup(t, DecodeMsgs(msg), uid)
+}
+
+// TestFightPlayerDeathFailEnding 玩家死亡失败收场（任务验证项②，设计 §3.3）：
+// 走真实 325 全链，致死怪的组内追加 50,die+82（同组三条件满足），随后
+// FinishFight(false)：不记斩妖、战斗结束、「战斗立即结束」收场包。
+func TestFightPlayerDeathFailEnding(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+	sess.battle.PlayerHP = 100
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+
+	if sess.battle.Active || !sess.battle.Finishing {
+		t.Fatalf("玩家死亡应收场：Active=%v Finishing=%v", sess.battle.Active, sess.battle.Finishing)
+	}
+	if sess.actor.State.ZhanmoKills != 0 {
+		t.Fatalf("失败不记斩妖，实得 %d", sess.actor.State.ZhanmoKills)
+	}
+	foundEnd := false
+	for _, f := range frames {
+		if strings.Contains(fightMsgPayload(f), "战斗立即结束") {
+			foundEnd = true
+		}
+	}
+	if !foundEnd {
+		t.Fatal("应发 UTF-8 的「战斗立即结束」")
+	}
+	if sess.battle.PlayerHP != 0 {
+		t.Fatalf("致死伤害应把 PlayerHP 落到 0，实得 %d", sess.battle.PlayerHP)
+	}
+	msg := castFrameOf(frames, zhanmoFighterID)
+	if msg == "" {
+		t.Fatal("应有一条 casterID=怪的敌方施法消息")
+	}
+	assertPlayerDeathGroup(t, DecodeMsgs(msg), uid)
+}
+
+// TestEscapeFlowFinishesWithOracle 逃跑全链（T4.2）：escape 指令走
+// escapeHandler（83,uid + FlagEscapeRequested），settleTurn 读标记
+// FinishFight(false)（不记斩妖）；真实下发帧与预期计划 compareWithPlan
+// oracle 回环通过。
+func TestEscapeFlowFinishesWithOracle(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "escape", "escape", "0", "0"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+
+	if sess.battle.Active || !sess.battle.Finishing {
+		t.Fatalf("逃跑应收场：Active=%v Finishing=%v", sess.battle.Active, sess.battle.Finishing)
+	}
+	if sess.actor.State.ZhanmoKills != 0 {
+		t.Fatalf("逃跑不记斩妖，实得 %d", sess.actor.State.ZhanmoKills)
+	}
+	foundEnd := false
+	var escMsg string
+	for _, f := range frames {
+		s := fightMsgPayload(f)
+		if strings.Contains(s, "战斗立即结束") {
+			foundEnd = true
+		}
+		if escMsg == "" && s != "" && len(EscapesIn(DecodeMsgs(s))) > 0 {
+			escMsg = s
+		}
+	}
+	if !foundEnd {
+		t.Fatal("应发 UTF-8 的「战斗立即结束」")
+	}
+	if escMsg == "" {
+		t.Fatal("逃跑应下发含 83 的施法消息")
+	}
+	want := &CastPlan{
+		CasterID: uid, SkillID: "escape", Force: 1, Order: fightSelfOrder,
+		Groups: []ActionGroup{{Escapes: []int32{uid}}},
+	}
+	if err := compareWithPlan(want, escMsg); err != nil {
+		t.Fatalf("逃跑回环比对失败: %v", err)
 	}
 }

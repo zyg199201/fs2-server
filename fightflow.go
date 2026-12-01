@@ -77,7 +77,7 @@ func (fs *BattleState) Attr(fighterID int32, key string) (uint64, bool) {
 }
 
 // HPInfo 实现 UnitStateSource：玩家血量在 PlayerHP/PlayerMax，敌方在 Enemies。
-// 血量由伤害流程就地维护（现有 HandleFightCmd/enemyTurn 直改字段），
+// 血量由结算引擎就地维护（fightturn.go applyPlan 直改字段），
 // 源只读不做快照，保证 handler 结算前看到的始终是实时值。
 func (fs *BattleState) HPInfo(fighterID int32) (int32, int32, bool) {
 	if fighterID == int32(fs.PlayerUID) {
@@ -286,36 +286,9 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	log.Printf("fight: uid=%d 开战 zhanmo=%v 敌人=%d", st.UID, zhanmo, len(fs.Enemies))
 }
 
-// enemyTurn 敌方反击（不发 19/20，避免 CD/状态减倍）。
-// 玩家带 FlagDefending（defenseHandler 置，设计 §3.2）时敌方总伤害减半。
-func (s *Server) enemyTurn(sess *session) {
-	fs := sess.battle
-	total := int32(0)
-	for _, e := range fs.Enemies {
-		if e.HP > 0 {
-			total += fightEnemyATK
-		}
-	}
-	if total == 0 {
-		return
-	}
-	if fs.Ctx != nil && fs.Ctx.HasFlag(int32(fs.PlayerUID), FlagDefending) {
-		total /= 2
-	}
-	fs.PlayerHP -= total
-	pct := int32(0)
-	if fs.PlayerMax > 0 && fs.PlayerHP > 0 {
-		pct = fs.PlayerHP * 100 / fs.PlayerMax
-	}
-	b := fightbuilder.NewWireBuilder(fightEnemyBase, "1110101")
-	_ = b.Cast([]int32{int32(sess.actor.State.UID)}, 1, fightSelfOrder)
-	b.Damage(int32(sess.actor.State.UID), -total, "hp", false, true)
-	b.Percent(int32(sess.actor.State.UID), "iHpPercent", pct)
-	cmds, err := b.Build(false) // 敌方不发 20
-	if err == nil {
-		s.sendPacket(sess, BuildFightMsg(cmds, false))
-	}
-}
+// enemyTurn 旧实现已删除（T4.2）：单 builder casterID 固定 900001 把所有怪
+// 的攻击合并成一次施法，是"敌方只有一人动作"的根因；新版在 fightturn.go，
+// 每只活怪独立一条 7…8、走 composer 唯一出口。
 
 // FinishFight 结束战斗（胜利/失败/逃跑三路径统一收场，设计 §3.4）：
 // 只发"战斗立即结束"(UTF-8)，不发 61（互斥，Python 踩坑：_really_end 二次执行崩客户端）；
@@ -346,36 +319,4 @@ func (s *Server) FinishFight(sess *session, win bool) {
 		log.Printf("fight: uid=%d 斩妖击杀 %d/%d", st.UID, st.ZhanmoKills, st.ZhanmoNeed)
 	}
 	log.Printf("fight: uid=%d 战斗结束回城 scene=%d", st.UID, fs.BackScene)
-}
-
-// calcDamage 用 skills_data.json 的公式算伤害（含 iGrade 注入）。
-func (s *Server) calcDamage(sess *session, skillID string) int32 {
-	data, err := LoadSkillData()
-	if err != nil {
-		return 100
-	}
-	expr := data.DamageFormula(skillID)
-	if expr == "" {
-		return 100
-	}
-	info := data.ByID[skillID]
-	scope := map[string]uint64{}
-	if info != nil {
-		for k, v := range sess.actor.State.Attrs {
-			scope[k] = v
-		}
-		grade := info.Grade
-		if grade == 0 && len(skillID) >= 2 {
-			grade, _ = strconv.Atoi(skillID[len(skillID)-2:])
-		}
-		scope["iGrade"] = uint64(grade)
-	}
-	v, err := EvalExpr(expr, scope)
-	if err != nil || v == 0 {
-		return 100
-	}
-	if v > 1000000 {
-		v = 1000000
-	}
-	return int32(v)
 }
