@@ -55,6 +55,16 @@ func TestNPCMenuFor(t *testing.T) {
 	if !found {
 		t.Fatalf("铁匠菜单应含领取斩妖任务: %+v", m.Actions)
 	}
+	// 铁匠菜单应有"切磋一场"战斗入口（不接任务也能打）
+	fight := false
+	for i, o := range m.Options {
+		if o.Text == "切磋一场" && i < len(m.Actions) && m.Actions[i].Kind == "fight" {
+			fight = true
+		}
+	}
+	if !fight {
+		t.Fatalf("铁匠菜单应含切磋一场(fight)入口: %+v / %+v", m.Options, m.Actions)
+	}
 	// 普通 NPC：说话
 	m = fs2server.NPCMenuFor(202003, fs2server.NPC{Name: "路人", Type: "普通"})
 	if m.Actions[0].Kind != "talk" {

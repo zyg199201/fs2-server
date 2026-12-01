@@ -185,13 +185,14 @@ func NPCMenuFor(id int32, n NPC) NPCMenu {
 		m.Title = "要打造装备吗？炉子正热着。"
 		m.Options = []MenuOption{
 			textOpt("领取历练任务"), textOpt("提交历练任务"),
-			textOpt("领取斩妖任务"), textOpt("提交斩妖任务"), textOpt("算了"),
+			textOpt("领取斩妖任务"), textOpt("提交斩妖任务"),
+			textOpt("切磋一场"), textOpt("算了"),
 		}
 		m.Actions = []MenuAction{
 			{Kind: "quest_accept"}, {Kind: "quest_finish"},
 			{Kind: "quest_accept", Args: []interface{}{"zhixian_zyM001"}},
 			{Kind: "quest_finish", Args: []interface{}{"zhixian_zyM001"}},
-			{Kind: "nothing"},
+			{Kind: "fight"}, {Kind: "nothing"},
 		}
 	default:
 		m.Title = "有什么能帮你的？"
