@@ -107,7 +107,7 @@
   - 内容：20 种效果类型 switch + default 报错（错误信息含技能 id）；每类型产出 ActionGroup 行 + 引擎登记（本任务只装骨架：damage/heal/dot/buff/debuff/control 五类真实映射，其余十五类映射到"预留模板"占位行——M5 逐类充实）
   - 验证：**扫描测试**——读 fs2_emu_dev/data/skills.json（测试期路径引用，非 embed），收集实际出现的类型集合，断言全部被 switch 覆盖、无 default 触发
 
-- [ ] **T4.5 效果闸②：manifest 覆盖断言**
+- [x] **T4.5 效果闸②：manifest 覆盖断言** ✅ 27df702+ef38352（planCovers 六类判定规则；漏效果演示红→绿固化；fixture 修正对齐真实数据 143010/132060+合成 990001 声明；双评审通过）
   - 文件：`test/fighteffect_test.go`
   - 内容：fixture 技能（多效果组合：伤害+控制 / 伤害+dot / 治疗+驱散）渲染 CastPlan，逐声明效果断言行存在（planCovers 函数）
   - 验证：红→绿：先写一个故意漏效果的假 handler 确认测试能抓住，再删
