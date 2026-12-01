@@ -458,12 +458,21 @@ func (s *Server) doHello(sess *session) bool {
 	if len(sess.buf) < 12 {
 		return false
 	}
-	blocks, total := parseBlocks(sess.buf)
-	if len(blocks) < 2 || 8+total > len(sess.buf) {
+	blocks, _ := parseBlocks(sess.buf)
+	// 消费边界只取**前两块**（hello 恰好两块：签名块 + challenge）。不能像
+	// Python 参考实现那样 sum(blocks)：客户端把两块 hello 与明文 verify(60)
+	// 粘在同一个 TCP 段发上来是合法且常见的，verify 帧的 [4:len] 前缀恰好
+	// 满足块格式，会被 parseBlocks 贪婪数成第三块 —— 用全量 sum 会把消费
+	// 边界推过 verify 帧头，重切片后只剩几字节碎片，popFrame 读 n<4 永远
+	// 返回 nil，缓冲卡死、后续上行帧全部丢失。
+	if len(blocks) < 2 || 8+blocks[0]+blocks[1] > len(sess.buf) {
 		return false
 	}
 	s.logf("conn %d: hello blocks=%v", sess.cid, blocks)
-	sess.buf = sess.buf[:0]
+	// 只消费两块本身，尾随字节留在 buf 里交给下一段状态机（外层 drain 会立即
+	// 以 wait_verify 继续）。重切片推进起点、不原地左移，与 popFrame 的
+	// 别名覆写陷阱（login.go pop_frame 注释）同一惯例。
+	sess.buf = sess.buf[8+blocks[0]+blocks[1]:]
 	s.sendRawChunk(sess, make([]byte, 128), "chunk1(garbage)")
 	sess.stage = stageWaitVerify
 	sess.deadline = time.Now().Add(verifyGrace)

@@ -614,6 +614,73 @@ func TestConcurrentDownlinkNoInterleave(t *testing.T) {
 	t.Logf("并发下行 %d 帧全部按序解出：sendPacket=%d actor.Out=%d", n, nVersion, nFrame)
 }
 
+// TestHelloAndVerifyCoalesced 是"hello 两块与 verify(60) 粘在同一个 TCP 段"
+// 的回归守卫（审核 P1-7）。TCP 不保消息边界，真实客户端把两块 hello 与明文
+// verify 帧一次 sendall 上来是合法且常见的。旧实现 doHello 消费完两块后执行
+// `sess.buf = sess.buf[:0]`，把尾随的 verify 帧整段丢弃：pendingVerify 不置位、
+// sess.ums 为空，首帧 RC4 建立后不补发 266+3，登录链路数据缺失。
+//
+// 断言锚点：doWaitPID2 只在 pendingVerify 为真时才补发 266+3，因此
+// consumeDeferredReply 能不能按序取到 266 -> 3，就是"verify 帧有没有被丢"的
+// 直接判据；再回一个 264（host_id 原样回显）确认登录链路继续走通。
+func TestHelloAndVerifyCoalesced(t *testing.T) {
+	srv, playersDir := setupTestServer(t)
+	redirectLogoutSave(t, srv, playersDir)
+	addr := startServerOn(t, srv)
+
+	conn, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatalf("连接失败: %v", err)
+	}
+	c := &testConn{Conn: conn}
+	defer c.Close()
+
+	chunk0, _ := c.readChunk(t)
+	if len(chunk0) != 12 {
+		t.Fatalf("chunk0 解码后 %d 字节，期望 12（[4:len][8B]）", len(chunk0))
+	}
+
+	// 与 dialHandshake 相同的两块布局，但把两块 + 明文 verify(60) 拼**一个字节段**
+	// 一次 Write —— 这才是真实的同段粘包。
+	block1 := append(le32(128), make([]byte, 128)...)
+	block2 := append(le32(8), make([]byte, 8)...)
+	verify := append(le32(60), leStrLE("tester")...)
+	verify = append(verify, leStrLE("pwd")...)
+	verify = append(verify, le32(1)...)
+	coalesced := append(append(block1, block2...), uplinkFrame(verify)...)
+	c.Conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+	if _, err := c.Conn.Write(coalesced); err != nil {
+		t.Fatalf("写 hello+verify 粘包段失败: %v", err)
+	}
+
+	chunk1, _ := c.readChunk(t)
+	if len(chunk1) != 128 {
+		t.Fatalf("chunk1 解码后 %d 字节，期望 128（128 字节垃圾）", len(chunk1))
+	}
+	chunk2, _ := c.readChunk(t)
+	if len(chunk2) != 128 {
+		t.Fatalf("chunk2 解码后 %d 字节，期望 128（RSA 密文）", len(chunk2))
+	}
+	c.rc4 = proto.NewRC4(0)
+
+	// 首帧加密包建立 RC4；若 verify 帧被 doHello 丢弃，这里第一个 chunk 就会是
+	// 264 而不是补发的 266，断言立即转红。
+	hostID := uint32(104001)
+	f62 := append(le32(62), le32(hostID)...)
+	c.Write(c.encryptFrame(f62))
+	consumeDeferredReply(t, c)
+
+	plain, _ := c.readChunk(t)
+	if got := chunkPID(plain); got != pidLoginKeyTest {
+		t.Fatalf("期望 %d（response_login_key），收到 pid=%d（doHello 丢弃了粘包尾随的 verify 帧？）",
+			pidLoginKeyTest, got)
+	}
+	if got := binary.LittleEndian.Uint32(plain[4:]); got != hostID {
+		t.Fatalf("264 的 host_id = %d，期望原样回显 %d", got, hostID)
+	}
+	t.Logf("hello+verify 同段粘包：266/3 补发到位，登录链路继续（264 host=%d）", hostID)
+}
+
 // ---- Task 22b 上行粘包回归：popFrame 不能覆写仍在使用的 payload ----
 //
 // 这条守卫的是 popFrame 的**别名覆写** bug（对齐重要 4：上行帧带 [4:len] 长度
