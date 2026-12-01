@@ -198,7 +198,10 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 }
 
 // HandleFightCmd 处理 pid=325 战斗指令。
-// payload 布局按 Python 实测：[i32 cmd][i32 target_order]... 取前两个 i32。
+// 设计 §3.1：payload = [i32 op_id][str cmd][str skill_id][str force][str order]，
+// 由 parseFightCmd 严格解析；畸形包/白名单外命令一律忽略（静默 return）。
+// 分支语义（attack/skill/defense/escape）属 T3.x，本版接线只把解析出的
+// SkillID/Order 传入现有伤害流程。
 func (s *Server) HandleFightCmd(sess *session, payload []byte) {
 	if sess == nil || sess.battle == nil || !sess.battle.Active {
 		return
@@ -207,11 +210,12 @@ func (s *Server) HandleFightCmd(sess *session, payload []byte) {
 	if fs.Finishing {
 		return
 	}
-	skillID := pickSkillID(payload, sess.actor.State)
-	if skillID == "" {
+	cmd, ok := parseFightCmd(payload)
+	if !ok {
 		return
 	}
-	targetOrder := readI32(payload, 8)
+	skillID := cmd.SkillID
+	targetOrder := cmd.Order
 	if targetOrder == 0 {
 		targetOrder = 13
 	}
@@ -371,18 +375,4 @@ func (s *Server) calcDamage(sess *session, skillID string) int32 {
 		v = 1000000
 	}
 	return int32(v)
-}
-
-// pickSkillID 从 325 payload 里找技能 id（容错：优先 payload 里的 7 位 id，再取玩家技能表首项）。
-func pickSkillID(payload []byte, st *PlayerState) string {
-	for pos := 4; pos+4 <= len(payload); pos += 4 {
-		v := readI32(payload, pos)
-		if v >= 1000000 && v <= 9999999 {
-			return strconv.FormatInt(int64(v), 10)
-		}
-	}
-	if len(st.Skills) > 0 {
-		return strconv.FormatUint(uint64(st.Skills[0]), 10)
-	}
-	return "1110103"
 }

@@ -37,7 +37,8 @@ func readU32Str(p []byte, pos int) (string, int, bool) {
 	}
 	n := int(binary.LittleEndian.Uint32(p[pos : pos+4]))
 	pos += 4
-	if pos+n > len(p) {
+	// uint64 比较：32 位平台上 int(0xFFFFFFFF) 会变 -1 绕过判界导致 panic
+	if uint64(n) > uint64(len(p)-pos) {
 		return "", pos, false
 	}
 	return string(p[pos : pos+n]), pos + n, true
@@ -49,35 +50,34 @@ func readU32Str(p []byte, pos int) (string, int, bool) {
 func parseFightCmd(payload []byte) (FightCmd, bool) {
 	var c FightCmd
 	if len(payload) < 4 {
-		return c, false
+		return FightCmd{}, false
 	}
 	c.OpID = readI32(payload, 0)
 
 	pos := 4
 	var ok bool
-	var err error
 
 	if c.Action, pos, ok = readU32Str(payload, pos); !ok || !fightCmdWhitelist[c.Action] {
-		return c, false
+		return FightCmd{}, false
 	}
 	if c.SkillID, pos, ok = readU32Str(payload, pos); !ok || !utf8.ValidString(c.SkillID) {
-		return c, false
+		return FightCmd{}, false
 	}
 	var forceStr, orderStr string
 	if forceStr, pos, ok = readU32Str(payload, pos); !ok || !utf8.ValidString(forceStr) {
-		return c, false
+		return FightCmd{}, false
 	}
 	if orderStr, _, ok = readU32Str(payload, pos); !ok || !utf8.ValidString(orderStr) {
-		return c, false
+		return FightCmd{}, false
 	}
 
 	force, err := strconv.ParseInt(forceStr, 10, 32)
 	if err != nil {
-		return c, false
+		return FightCmd{}, false
 	}
 	order, err := strconv.ParseInt(orderStr, 10, 32)
 	if err != nil {
-		return c, false
+		return FightCmd{}, false
 	}
 	c.Force, c.Order = int32(force), int32(order)
 	return c, true

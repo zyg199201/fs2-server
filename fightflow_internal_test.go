@@ -120,6 +120,46 @@ func TestFightPanelCommands(t *testing.T) {
 	}
 }
 
+// T1.2 接线守卫：325 走 parseFightCmd 严格解析（设计 §3.1）——
+// 畸形包（空包/旧 i32 数组格式/白名单外 cmd/截断字符串）一律解析失败即 return，
+// 不发战斗帧、不掉血、不推进回合；合法新格式包仍走现有伤害流程。
+func TestHandleFightCmd_MalformedIgnored(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+
+	trunc := []byte{4, 0, 0, 0, 'a'} // skill_id 声称 4 字节只给 1 字节
+	// 注：含两个 ... 展开的 append 不能直接写在复合字面量元素里（go/parser 歧义），先拼好
+	truncPayload := append(le32t(325), strLE("attack")...)
+	truncPayload = append(truncPayload, trunc...)
+	malformed := [][]byte{
+		nil,                                   // 空包
+		append(le32t(325), le32t(1110103)...), // 旧 i32 数组格式
+		append(le32t(325), strLE("run")...),   // 白名单外 cmd
+		truncPayload,                          // skill_id 截断
+	}
+	for i, p := range malformed {
+		before := sess.battle.Enemies[0].HP
+		turn := sess.battle.Turn
+		srv.handleLogin(sess, 325, p)
+		frames := drainFrames(ch, 50*time.Millisecond)
+		if n := countCmd(frames, "20"); n != 0 {
+			t.Fatalf("畸形包 #%d 不应触发战斗帧，实得 %d 个 20", i, n)
+		}
+		if sess.battle.Enemies[0].HP != before || sess.battle.Turn != turn {
+			t.Fatalf("畸形包 #%d 不应改变战斗状态", i)
+		}
+	}
+	// 对照：合法新格式包仍触发施法命令流
+	srv.handleLogin(sess, 325, buildFightPayload(325, "skill", "1110103", "1", "13"))
+	frames := drainFrames(ch, 80*time.Millisecond)
+	if n := countCmd(frames, "20"); n != 1 {
+		t.Fatalf("合法新格式包应触发 1 个 20，实得 %d", n)
+	}
+}
+
 func TestFightStartAndTurn(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
@@ -153,9 +193,8 @@ func TestFightStartAndTurn(t *testing.T) {
 		t.Fatal("65 战斗目的应含中文「击杀斩妖怪」且 UTF-8 编码")
 	}
 
-	// 325 指令：[325][i32 skill=1110103][i32 target_order=13]
-	p := append(le32t(325), le32t(1110103)...)
-	p = append(p, le32t(13)...)
+	// 325 指令（设计 §2.1 新格式）：[i32 opID][str cmd][str skill][str force][str order]
+	p := buildFightPayload(325, "skill", "1110103", "1", "13")
 	if !srv.handleLogin(sess, 325, p) {
 		t.Fatal("325 应由登录链路处理")
 	}
@@ -184,8 +223,7 @@ func TestFightKillAndZhadoCount(t *testing.T) {
 
 	// 一击必杀
 	sess.battle.Enemies[0].HP = 1
-	p := append(le32t(325), le32t(1110103)...)
-	p = append(p, le32t(13)...)
+	p := buildFightPayload(325, "skill", "1110103", "1", "13")
 	srv.handleLogin(sess, 325, p)
 	frames := drainFrames(ch, 80*time.Millisecond)
 
@@ -289,8 +327,7 @@ func TestFightSeqGuardBlocksBadTurn(t *testing.T) {
 	srv.StartFight(sess, false) // 6 怪，不会一回合全灭
 	drainFrames(ch, 50*time.Millisecond)
 
-	p := append(le32t(325), le32t(1110103)...)
-	p = append(p, le32t(13)...)
+	p := buildFightPayload(325, "skill", "1110103", "1", "13")
 	srv.handleLogin(sess, 325, p)
 	srv.handleLogin(sess, 325, p)
 	frames := drainFrames(ch, 100*time.Millisecond)
