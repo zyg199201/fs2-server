@@ -47,6 +47,7 @@ type EffectEnv struct {
 	GroupSpec  *targetSpec       // 组级目标声明（效果无自带 target 时回退）
 	LastValue  int64             // 上一条公式求值结果（gain amount_from_value 消费）
 	DealtTotal int64             // 本计划已产出的直接伤害合计（星落 ratio 治疗消费）
+	Depth      int32             // 嵌套深度（cast_skill/on_death 递归限深）
 }
 
 // engine 一次效果执行的上下文（g 为产出目标动作组）。
@@ -94,6 +95,8 @@ func (e *engine) applyOne(def Effect) error {
 		return e.applyDamage(def)
 	case "heal":
 		return e.applyHeal(def)
+	case "cast_skill":
+		return e.applyCastSkill(def)
 	case "dot":
 		return e.applyDot(def)
 	case "buff", "debuff":
@@ -721,6 +724,26 @@ func (e *engine) applyDamage(def Effect) error {
 	if n, ok := effInt(p, "repeat"); ok && n > 1 {
 		repeat = n
 	}
+	// repeat_from_state（聚劲连弩：desc「有连弩状态的单位在使用见血封喉技能时
+	// 可进行2-4次额外攻击，释放后状态消失」，基线 stub_login.py:3716-3730）：
+	// 施法者带该状态 → 额外随机 [min,max] 段叠加到 repeat；consume=true 移除
+	// 施法者状态。min/max 是**额外**次数（基线主击 1 次+额外 2~4）。
+	if rs := mapOf(p["repeat_from_state"]); rs != nil {
+		if st, _ := effString(rs, "state"); st != "" && e.ctx.HasState(e.env.Caster, st) {
+			mn, _ := effInt(rs, "min")
+			mx, _ := effInt(rs, "max")
+			if mn < 0 {
+				mn = 0
+			}
+			if mx < mn {
+				mx = mn
+			}
+			repeat += int32(mn) + int32(rand.Intn(int(mx-mn+1)))
+			if effBool(rs, "consume") {
+				e.removeStateRows(e.env.Caster, st)
+			}
+		}
+	}
 	perPositive, hasPerPos := effFloat(p, "per_positive")
 	for _, target := range targets {
 		// cond 条件闸（风雨交加：目标处于逆境才有追加段）
@@ -845,6 +868,23 @@ func spanValue(ctx *TurnCtx, env *EffectEnv, by any, target int32, lo, hi int64)
 func (e *engine) applyHeal(def Effect) error {
 	p := def.Params
 	targets := e.targetsOf(def)
+	// 施法代价（相忘江湖：desc「消耗自己当前气血的30%」——自耗血不吃减伤/
+	// 无敌，直接发施法者负血行+血条行，applyPlan 消费扣血）
+	if pct, ok := effFloat(p, "hp_cost_pct"); ok && pct > 0 {
+		hp, maxHP, ok2 := e.ctx.HPInfoOf(e.env.Caster)
+		if ok2 && maxHP > 0 && hp > 0 {
+			cost := int64(hp) * int64(pct) / 100
+			if cost < 1 {
+				cost = 1
+			}
+			if cost >= int64(hp) {
+				cost = int64(hp) - 1 // 不许把自己耗死
+			}
+			pctAfter := int32((int64(hp) - cost) * 100 / int64(maxHP))
+			e.g.Rows = append(e.g.Rows, EffectRow{Target: e.env.Caster, Value: -int32(cost), Kind: "hp", Hit: true})
+			e.g.Percents = append(e.g.Percents, PercentRow{Target: e.env.Caster, Prop: "iHpPercent", Value: pctAfter})
+		}
+	}
 	// 施法者回血系数（睥睨天下：基线 effects.py heal 固定按 max_targets 倍数
 	// —— hmax*pct*max(1,max_targets)，与实际命中数无关；目标声明 self/all
 	// 只是路由用，不参与倍数）。
@@ -899,6 +939,10 @@ func (e *engine) applyHeal(def Effect) error {
 	}
 	perPositive, hasPerPos := effFloat(p, "per_positive")
 	for _, t := range targets {
+		// cond_state（相忘江湖元清散额外回复：目标带任一声明状态才吃该段）
+		if !e.condStatePass(t, p["cond_state"]) {
+			continue
+		}
 		amount := base
 		if hasPerPos && perPositive > 0 {
 			n := e.countStates(t, false)
@@ -938,6 +982,11 @@ func (e *engine) applyDot(def Effect) error {
 			v, err := evalSkillExpr(expr, e.env.Scope)
 			if err != nil {
 				return fmt.Errorf("dot 公式求值失败: %w", err)
+			}
+			// formula_div（挽歌挂风魂：desc 无独立公式段，基线 stub_login.py:3324
+			// _xk_set 风魂 dmg=int(dmg/3)——用主公式整除，随挽歌等级）
+			if dv, ok := effInt(p, "formula_div"); ok && dv > 1 {
+				v /= uint64(dv)
 			}
 			if mult, triggered := e.bonusMult(target, p["bonus"], elemIsPhysical(p)); triggered && mult > 1 {
 				v = uint64(math.Round(float64(v) * mult))
@@ -1024,6 +1073,29 @@ func (e *engine) applyBuffDebuff(def Effect, negative bool) error {
 	turns, _ := effInt(p, "turns") // 缺省 = 永久（0）
 	targets := e.targetsOf(def)
 	if len(targets) == 0 {
+		return nil
+	}
+	// turns_up（招差术 142060：desc「使目标的施法蓄力延时+1」——只对**已有**
+	// 该状态的目标回合+up 并续 50 行，无状态者不挂新状态；基线蓄力延时是
+	// 独立语义，不走挂 buff 通道）
+	if up, ok := effInt(p, "turns_up"); ok && up > 0 {
+		for _, target := range targets {
+			s := e.ctx.FindState(target, key)
+			if s == nil {
+				continue
+			}
+			s.Turns += int32(up)
+			for i := range e.ctx.Lingers {
+				lt := &e.ctx.Lingers[i]
+				if lt.Target == target && lt.Key == key {
+					lt.Rounds = s.Turns
+				}
+			}
+			if wire, ok := statusWireKey(key); ok {
+				bt := s.Turns
+				e.g.Addons = append(e.g.Addons, AddonRow{Target: target, Key: wire, Bout: &bt})
+			}
+		}
 		return nil
 	}
 	if !e.hitChance(p) {
@@ -1428,6 +1500,23 @@ func (e *engine) applyCDUp(def Effect) error {
 	if !ok {
 		return fmt.Errorf("cd_up 缺 add")
 	}
+	// 单技能口径（落星：desc「施放后后羿射日的技能冷却回合-1」）：skill 键
+	// 存在 → 对目标该技能 CD 增减（负数缩短，下限 0），不动全表。
+	if skill, ok := effString(p, "skill"); ok && skill != "" {
+		ids := []int32{e.env.Caster}
+		if sc, _ := effString(p, "scope"); sc == "target" {
+			ids = e.targetsOf(def)
+		}
+		for _, fid := range ids {
+			cur, _ := e.ctx.CDLeft(fid, skill)
+			next := cur + int32(add)
+			if next < 0 {
+				next = 0
+			}
+			e.ctx.SetCD(fid, skill, next)
+		}
+		return nil
+	}
 	scope, _ := effString(p, "scope")
 	ids := []int32{e.env.Caster}
 	if scope == "target" {
@@ -1511,6 +1600,71 @@ func (e *engine) applyCopyState(def Effect) error {
 			}
 		}
 	}
+	return nil
+}
+
+// condStatePass cond_state 闸：声明为空/缺省 → 通过；否则目标带任一状态才通过。
+func (e *engine) condStatePass(target int32, v any) bool {
+	arr, ok := v.([]any)
+	if !ok || len(arr) == 0 {
+		return true
+	}
+	for _, x := range arr {
+		if s, ok := x.(string); ok && e.ctx.HasState(target, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// applyCastSkill cast_skill 效果（道生一 161080：desc「施放5级碎镜同时进入
+// 隐身状态」——嵌套调用另一技能组的效果流）。skill 指向具体等级 id（如
+// 1610405=碎镜 5 级），公式按 by_id[skill].Formulas 逐级解析；Depth 限 2
+// 防 A→B→A 环。子流的 LastValue/DealtTotal 回写主流（后续效果可消费）。
+func (e *engine) applyCastSkill(def Effect) error {
+	sid, ok := effString(def.Params, "skill")
+	if !ok || sid == "" {
+		return fmt.Errorf("cast_skill 缺 skill")
+	}
+	if e.env.Depth >= 2 {
+		return fmt.Errorf("cast_skill 嵌套过深（技能 %s → %s）", e.env.SkillID, sid)
+	}
+	data, err := LoadSkillData()
+	if err != nil {
+		return fmt.Errorf("cast_skill 读技能表: %w", err)
+	}
+	gd := data.GroupOf(sid)
+	if gd == nil {
+		return fmt.Errorf("cast_skill 目标技能组 %s 不存在", sid)
+	}
+	defs := data.EffectDefsOf(sid)
+	if len(defs) == 0 {
+		return fmt.Errorf("cast_skill 目标技能组 %s 无效果声明", sid)
+	}
+	resolved, err := resolveEffectFormulas(defs, gd.Formulas)
+	if err != nil {
+		return fmt.Errorf("cast_skill %s 公式解析: %w", sid, err)
+	}
+	// 公式表优先用 by_id[skill] 的 per-level 表（cast_skill 指向具体等级 id，
+	// 如 1610405=碎镜 5 级——组级 Formulas 是满级口径，会污染低级）
+	if s := data.ByID[sid]; s != nil && len(s.Formulas) > 0 {
+		if r2, err2 := resolveEffectFormulas(defs, s.Formulas); err2 == nil {
+			resolved = r2
+		}
+	}
+	sub := &engine{ctx: e.ctx, g: e.g, env: &EffectEnv{
+		Caster: e.env.Caster, SkillID: sid, Scope: e.env.Scope,
+		CmdForce: e.env.CmdForce, CmdOrder: e.env.CmdOrder,
+		GroupSpec: parseTargetSpec(gd.Target), Depth: e.env.Depth + 1,
+		LastValue: e.env.LastValue, DealtTotal: e.env.DealtTotal,
+	}}
+	for _, subDef := range resolved {
+		if err := sub.applyOne(subDef); err != nil {
+			return fmt.Errorf("cast_skill %s 效果 %q: %w", sid, subDef.Type, err)
+		}
+	}
+	e.env.LastValue = sub.env.LastValue
+	e.env.DealtTotal = sub.env.DealtTotal
 	return nil
 }
 

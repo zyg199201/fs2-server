@@ -36225,7 +36225,8 @@
     {
      "type": "damage",
      "formula": 0,
-     "element": "水"
+     "element": "水",
+     "repeat": 2
     }
    ],
    "why_impl": "desc「多次攻击目标，连击次数为冲盈叠加层数/2，每次攻击造成2204-#f[3273+(#k(iQiangshui)]的水伤害，蓄锐值越高伤害越高」-> 多次攻击 damage 公式0 (3273+强水)，repeat 基础版(min2 max2)；★连击次数=冲盈层数/2、伤害随蓄锐值依赖门派资源(冲盈/蓄锐)引擎未覆盖(先配固定连击)；cd=4"
@@ -36350,8 +36351,21 @@
    ],
    "effect_defs": [
     {
+     "type": "cast_skill",
+     "skill": "1610405"
+    },
+    {
      "type": "buff",
      "state": "隐身",
+     "turns": 2,
+     "target": {
+      "side": "self",
+      "selector": "single"
+     }
+    },
+    {
+     "type": "buff",
+     "state": "冲盈",
      "turns": 2,
      "target": {
       "side": "self",
@@ -36808,13 +36822,10 @@
    ],
    "effect_defs": [
     {
-     "type": "heal",
-     "formula": 0
-    },
-    {
      "type": "buff",
      "state": "元清散",
-     "turns": 3
+     "turns": 3,
+     "heal_from_value": true
     }
    ],
    "why_impl": "desc「使目标持续回复#f[(#k(iQiangdi)+3273)*0.6]气血同时使目标处于元清散状态」-> 单体持续回血(hot)+元清散状态；引擎无独立 hot 基元，用 heal 立即回血 + buff 挂元清散近似（持续部分待补）；基线是对敌人发伤害包，接入后 heal 才走对；cd=0"
@@ -37015,11 +37026,19 @@
    "effect_defs": [
     {
      "type": "heal",
-     "formula": 0
+     "formula": 0,
+     "hp_cost_pct": 30
     },
     {
      "type": "restore_mp",
      "formula": 1
+    },
+    {
+     "type": "heal",
+     "formula": 2,
+     "cond_state": [
+      "元清散"
+     ]
     }
    ],
    "why_impl": "desc「消耗自己当前气血的30%，为目标回复#f[(#k(iQiangdi)+3273)*1.5]气血和#f[(#k(iQiangdi)+3273)*0.5]法力，元清散状态下额外回血」-> cost hp_percent 自伤 + heal 公式0 回血 + restore_mp 公式1 回蓝；元清散条件额外回血引擎未覆盖；★cost.hp_percent 按最大气血算，desc 要「当前气血30%」语义有偏差待核对；cd=3"
@@ -37431,7 +37450,9 @@
      "ratio": 0.3,
      "target": {
       "side": "ally",
-      "selector": "single"
+      "selector": "sort",
+      "by": "hp_percent",
+      "order": "asc"
      }
     }
    ],
@@ -37479,7 +37500,8 @@
      "formula": 0,
      "state": "风魂",
      "turns": 3,
-     "element": "风"
+     "element": "风",
+     "spread_on_expire": true
     }
    ],
    "why_impl": "desc「单体#f0持续风伤，此状态回合数为0时感染敌方随机一个单位」-> dot 风魂；「回合归0传染随机敌人」引擎未覆盖(待补)；cd=0"
@@ -37534,6 +37556,14 @@
       },
       "multiply": 2
      }
+    },
+    {
+     "type": "refresh",
+     "states": [
+      "风寒",
+      "星落"
+     ],
+     "turns": 4
     }
    ],
    "why_impl": "desc「吸取#f0气血和#f0/2法力转化自身，自身气血<30%转换比例加倍，并刷新目标风寒/星落回合」-> drain(吸血)+caster_hp_below30 翻倍；吸蓝+刷新风寒/星落引擎未覆盖(待补)；cd=4"
@@ -37587,7 +37617,9 @@
       "when": {
        "target_has_state": "星落"
       },
-      "multiply": 1
+      "multiply": 2,
+      "explode": {},
+      "consume_state": "星落"
      }
     }
    ],
@@ -37685,9 +37717,60 @@
    ],
    "effect_defs": [
     {
+     "type": "dot",
+     "formula": 0,
+     "formula_div": 3,
+     "state": "风魂",
+     "turns": 6
+    },
+    {
      "type": "damage",
      "formula": 0,
-     "element": "风"
+     "element": "风",
+     "target": {
+      "side": "enemy",
+      "selector": "all",
+      "cond_state": [
+       "风寒",
+       "星落",
+       "风魂"
+      ]
+     }
+    },
+    {
+     "type": "refresh",
+     "states": [
+      "风寒",
+      "星落"
+     ],
+     "turns": 4,
+     "layers_up": 1,
+     "target": {
+      "side": "enemy",
+      "selector": "all",
+      "cond_state": [
+       "风寒",
+       "星落",
+       "风魂"
+      ]
+     }
+    },
+    {
+     "type": "refresh",
+     "states": [
+      "风魂"
+     ],
+     "turns": 6,
+     "layers_up": 1,
+     "target": {
+      "side": "enemy",
+      "selector": "all",
+      "cond_state": [
+       "风寒",
+       "星落",
+       "风魂"
+      ]
+     }
     }
    ],
    "why_impl": "desc「对敌方所有中风寒/星落/风魂的单位#f0风伤，并使三层dot层数+1刷新持续回合，使用后本方所有人挽歌进入冷却」-> damage 风命中带三dot的目标(按状态筛选引擎未覆盖,暂单体, 待补)；「dot层数+1/刷新/全队挽歌进CD」引擎未覆盖(待补)；cd=4"
@@ -37730,7 +37813,10 @@
     {
      "type": "control",
      "state": "封印",
-     "turns": 2
+     "turns": 2,
+     "traits": [
+      "untargetable"
+     ]
     }
    ],
    "why_impl": "desc「封印目标，无法行动也不会被攻击到」-> control 封印(cannot_act)；「也不会被攻击到」untargetable 由封印附带(封印未含untargetable,待补)；命中率公式待接；cd=0"
@@ -37793,7 +37879,9 @@
     "side": "enemy",
     "selector": "area",
     "shape": "around",
-    "count": 4
+    "count": 4,
+    "allow_sealed": true,
+    "require_center_state": "封印"
    },
    "kind": "hero",
    "category": "damage",
@@ -37814,7 +37902,33 @@
     {
      "type": "damage",
      "formula": 0,
-     "element": "水"
+     "element": "水",
+     "bonus": {
+      "when": {
+       "target_has_state": "封印"
+      },
+      "multiply": 1,
+      "consume_state": "封印"
+     }
+    },
+    {
+     "type": "control",
+     "state": "封印",
+     "turns": 4,
+     "hit_chance": 50,
+     "traits": [
+      "untargetable"
+     ],
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 9,
+      "allow_sealed": true,
+      "exclude_center": true
+     }
     }
    ],
    "why_impl": "desc「使被封印目标爆裂，使被封印目标及周围3*3受到#f0水伤，受伤单位有几率被封印」-> damage 水 area around(3x3 取4)；「仅有被封印目标才爆裂+溅射封印几率」引擎未覆盖(待补)"
@@ -37861,7 +37975,24 @@
      "formula": 0,
      "state": "伤寒",
      "turns": 3,
-     "element": "水"
+     "element": "水",
+     "on_death": [
+      {
+       "type": "dot",
+       "formula": 0,
+       "state": "伤寒",
+       "turns": 3,
+       "hit_chance": 50,
+       "target": {
+        "side": "enemy",
+        "selector": "area",
+        "shape": "around",
+        "w": 3,
+        "h": 3,
+        "count": 4
+       }
+      }
+     ]
     }
    ],
    "why_impl": "desc「施放伤寒状态，#f0持续水伤，带此状态目标死亡时伤寒有几率传染周围单位」-> dot 伤寒 水；「死亡传染」引擎未覆盖(待补)；cd=2"
@@ -37960,7 +38091,7 @@
     {
      "type": "buff",
      "state": "蓄力",
-     "turns": 1
+     "turns_up": 1
     }
    ],
    "why_impl": "desc「使目标的施法蓄力延时+1」-> 目标蓄力+1回合；「给敌方目标挂/延蓄力」引擎无直接原语(buff蓄力仅近似,精确延时待补)；cd=2"
@@ -38018,15 +38149,24 @@
      "state": "镜天",
      "turns": 3,
      "heal_from_value": true,
-     "instant": true
+     "instant": true,
+     "traits": [
+      "untargetable"
+     ]
     },
     {
      "type": "heal",
-     "formula": 0
+     "formula": 0,
+     "traits": [
+      "untargetable"
+     ]
     },
     {
      "type": "restore_mp",
-     "formula": 0
+     "formula": 0,
+     "traits": [
+      "untargetable"
+     ]
     }
    ],
    "why_impl": "desc「封印己方一个单位，处于封印下无法被攻击到并持续回复#f0/2气血和#f0/4法力」-> buff 镜天(untargetable,hp/mp每回合回) + heal formula0 + restore_mp formula0；镜天 STATE_DEF 已有(untargetable 未挂,待补)；cd=4"
@@ -38070,7 +38210,10 @@
     {
      "type": "control",
      "state": "封印",
-     "turns": 2
+     "turns": 2,
+     "traits": [
+      "untargetable"
+     ]
     }
    ],
    "why_impl": "desc「对敌方速度最快的4个单位施放5级冰封术」-> control 封印 sort by speed desc count4；「5级」=沿用冰封术(伤害/命中率公式待接)；cd=4"
@@ -38346,7 +38489,9 @@
       "when": {
        "target_has_state": "火箭"
       },
-      "multiply": 1.5
+      "multiply": 1.6,
+      "explode_formula": "(#k(iAttack)+3273)*0.6",
+      "consume_state": "火箭"
      }
     }
    ],
@@ -38500,7 +38645,8 @@
    "target": {
     "side": "enemy",
     "selector": "area",
-    "shape": "cross"
+    "shape": "cross",
+    "count": 5
    },
    "kind": "hero",
    "category": "damage",
@@ -38530,13 +38676,26 @@
     {
      "type": "damage",
      "formula": 0,
-     "element": "物理"
+     "element": "物理",
+     "bonus": {
+      "when": {
+       "target_has_state": "火箭"
+      },
+      "multiply": 1.6,
+      "consume_state": "火箭"
+     }
     },
     {
      "type": "dot",
+     "formula": 1,
      "state": "毒箭",
      "turns": 3,
      "max_layers": 5
+    },
+    {
+     "type": "cd_up",
+     "add": -1,
+     "skill": "143080"
     }
    ],
    "why_impl": "desc「对十字范围#f0(0.6)物伤，范围内有火箭则引爆，有毒箭则加深毒层数，施放后后羿射日CD-1」-> damage formula0 area cross + dot 毒箭 formula1(max_layers)；「火箭引爆/后羿射日CD-1」引擎未覆盖(待补)；cd=4"
@@ -38947,7 +39106,8 @@
     {
      "type": "damage",
      "formula": 0,
-     "element": "地"
+     "element": "地",
+     "repeat": 2
     }
    ],
    "why_impl": "「2次攻击目标造成物伤（地属性）」-> repeat min2/max2 + damage 公式0 地属性，每段 (iAttack+3273)/2（由 values_for 算出传入）；照八景宫多次攻击 repeat 写法；cd=4"

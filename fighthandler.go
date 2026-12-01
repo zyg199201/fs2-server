@@ -334,8 +334,18 @@ func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 		CmdOrder:  cmd.Order,
 		GroupSpec: parseTargetSpec(info.Target),
 	}
-	if err := runEffectDefs(ctx, g, defs, env); err != nil {
-		return nil, fmt.Errorf("fight: 技能 %s 效果结算失败: %w", cmd.SkillID, err)
+	// 组级前置闸（六棱飞霜 142030：desc「使被封印的目标爆裂」——点选目标
+	// 未封印时整条效果流跳过：基线 stub_login.py:3434 无伤害包+照常进 CD
+	// 的白放口径；扣蓝/CD/施法动画壳照常）
+	skipEffects := false
+	if req, _ := info.Target["require_center_state"].(string); req != "" {
+		tid, ok := ctx.FighterAt(cmd.Force, cmd.Order)
+		skipEffects = !ok || !ctx.HasState(tid, req)
+	}
+	if !skipEffects {
+		if err := runEffectDefs(ctx, g, defs, env); err != nil {
+			return nil, fmt.Errorf("fight: 技能 %s 效果结算失败: %w", cmd.SkillID, err)
+		}
 	}
 	// 风生被动（123050）：使用技能时 20% 几率回蓝（公式随级）
 	if hasPassiveGroup(ctx, cmd.OpID, "123050") && rand.Intn(100) < 20 {

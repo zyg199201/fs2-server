@@ -53,6 +53,10 @@ type targetSpec struct {
 
 	// Random（睥睨天下 113030）：范围内随机取 count 个，中心保留。
 	Random bool
+
+	// ExcludeCenter（六棱飞霜 142030）：area 结果剔除中心——desc「除了选中
+	// 爆裂的目标，受到伤害的单位有几率被封印」，封印只落波及者。
+	ExcludeCenter bool
 }
 
 // parseTargetSpec 从 JSON 声明解析（无声明返回 nil——调用侧回退组级或点选）。
@@ -107,6 +111,9 @@ func parseTargetSpec(m map[string]any) *targetSpec {
 	}
 	if v, ok := m["random"].(bool); ok {
 		s.Random = v
+	}
+	if v, ok := m["exclude_center"].(bool); ok {
+		s.ExcludeCenter = v
 	}
 	if raw, ok := m["cond_state"].([]any); ok {
 		for _, x := range raw {
@@ -343,6 +350,9 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 				out[i+1], out[j+1] = out[j+1], out[i+1]
 			})
 			out = out[:spec.Count]
+		}
+		if spec.ExcludeCenter && len(out) > 0 && out[0] == center {
+			out = out[1:]
 		}
 		return out
 
