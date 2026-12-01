@@ -28,6 +28,8 @@ const (
 	pidNewUID          = 66   // rpc_server_new_uid
 	pidFastRegister    = 71   // rpc_server_fast_register
 	pidUpdatePlayer    = 80   // rpc_server_update_player
+	pidClickNPC        = 36   // rpc_server_click_npc
+	pidMenuReturn      = 331  // rpc_server_menu_return
 	pidPing            = 1040 // rpc_server_ping
 )
 
@@ -267,7 +269,8 @@ func packPos(x, y int32) int32 {
 func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 	switch int(pid) {
 	case pidVersionCheck, pidVerify, pidRequestLoginKey, pidUseLoginKey,
-		pidLogin, pidNewUID, pidFastRegister, pidUpdatePlayer, pidPing:
+		pidLogin, pidNewUID, pidFastRegister, pidUpdatePlayer,
+		pidClickNPC, pidMenuReturn, pidPing:
 	default:
 		return false
 	}
@@ -337,6 +340,12 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 			}
 		}
 		s.sendPacket(sess, BuildRegisterReturn(result, ""))
+	case pidClickNPC:
+		// [i32 npcnum] -> 326 菜单
+		s.HandleClickNPC(sess, readI32(payload, 4))
+	case pidMenuReturn:
+		// [i32 menuid(=npcid)][i32 index]
+		s.HandleMenuReturn(sess, readI32(payload, 4), readI32(payload, 8))
 	case pidPing:
 		// [i32 time][i32 fps] -> 1039 原样回显 time。
 		s.sendPacket(sess, BuildPingReturn(readI32(payload, 4)))
@@ -562,8 +571,13 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	s.sendPacket(sess, BuildMissionLoginFinish())
 }
 
-// pushSceneNPCs 由 Task 6（npcs.go）实现；这里留默认空实现便于先跑通进图链路。
-func (s *Server) pushSceneNPCs(sess *session, sceneID int32) {}
+// pushSceneNPCs 委托给 npcs.go 的真实实现（NPC 实体 + 金名 + 菜单登记）。
+func (s *Server) pushSceneNPCs(sess *session, sceneID int32) {
+	if s.DisableNPCPush {
+		return
+	}
+	s.pushSceneNPCsImpl(sess, sceneID)
+}
 
 // sendPlayerDetail 发 290。80 update_player 与进图三连共用。
 func (s *Server) sendPlayerDetail(sess *session, st *PlayerState) {

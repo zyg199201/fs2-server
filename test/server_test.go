@@ -182,6 +182,8 @@ func setupTestServer(t *testing.T) (*fs2server.Server, string) {
 	srv.Auto = proto.NewAutoResponder(rpcCfg)
 	srv.Players = players
 	srv.Dispatch = map[int]fs2server.Handler{}
+	// NPC 推送在测试里关掉：几百帧会淹没帧序断言（生产恒开）。
+	srv.DisableNPCPush = true
 	srv.KeyPEM, err = fs.ReadFile(embedded, "embed/rsa_client_prikey.pem")
 	if err != nil {
 		t.Fatalf("读客户端私钥: %v", err)

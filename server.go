@@ -83,6 +83,10 @@ type Server struct {
 	// Accounts 是宽松模式（LAX）下的账号表 ums -> *Account。
 	Accounts map[string]*Account
 
+	// DisableNPCPush 测试开关：关掉进图时的 NPC 推送，避免几百帧打乱帧序断言。
+	// 生产恒为 false。
+	DisableNPCPush bool
+
 	// logger 缺省时用标准 log（同时写 stdout 与 logs/server.log）。
 	logger *log.Logger
 
@@ -281,6 +285,7 @@ type session struct {
 	carry         [][]byte // wait_verify 阶段收到的非 verify 包
 	ums           string
 	actor         *PlayerActor
+	menuNPC       int32 // 当前点击的 NPC 实体 id（36 记、331 用）
 	logoutOnce    sync.Once
 }
 
