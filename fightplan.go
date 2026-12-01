@@ -73,27 +73,89 @@ type LingerTick struct {
 	Rounds  int32  // 剩余回合数
 }
 
+// UnitStateSource 单位实时状态源（设计 §4.2 属性源的最小接口）。
+// handler 只经 TurnCtx 只读访问施法者属性与目标血量，不直接摸 BattleState；
+// 实线实现由 BattleState 提供（StartFight 注入），测试注入桩。
+type UnitStateSource interface {
+	// Attr 查询单位战斗属性（如 iAttack），与 PlayerState.Attrs 同名；
+	// 单位无此属性或无属性表返回 ok=false。
+	Attr(fighterID int32, key string) (uint64, bool)
+	// HPInfo 查询单位当前血量与血量上限；未登记单位返回 ok=false。
+	HPInfo(fighterID int32) (hp, maxHP int32, ok bool)
+}
+
+// unitPos 一格站位：62 添加战士下发的阵营与站位号（FighterAt 寻址用）。
+type unitPos struct {
+	force int32 // 1=我方 2=敌方（fightflow 62 下发口径，设计 §3.3）
+	order int32 // 站位号（我方 8，敌方槽位表 13/8/18/12/14/7）
+}
+
 // TurnCtx 回合上下文：单位表 / 控制标记 / Linger 注册口。
 // handler 只依赖 TurnCtx、只产出 CastPlan（设计 §4.2）。挂在 BattleState 上，
 // 与战斗同生命周期，无跨协程共享（StartFight/325 处理在同一收包链路）。
 // 回合号由 BattleState.Turn 持有（避免双字段分叉），T4.x 回合引擎需要时再引入。
 type TurnCtx struct {
-	units   map[int32]UnitType        // fighter_id -> 单位类型（62/64 登记时写入）
-	flags   map[int32]map[string]bool // fighter_id -> 控制标记集（如 "noact" 本回合不可操作）
-	Lingers []LingerTick              // dot 注册口（回合头由 T4.6 消费）
+	units     map[int32]UnitType        // fighter_id -> 单位类型（62/64 登记时写入）
+	positions map[int32]unitPos         // fighter_id -> 站位（62 添加战士时登记，FighterAt 寻址）
+	flags     map[int32]map[string]bool // fighter_id -> 控制标记集（如 "noact" 本回合不可操作）
+	src       UnitStateSource           // 实时状态源（StartFight 注入；未注入时属性/血量查询返回 ok=false）
+	Lingers   []LingerTick              // dot 注册口（回合头由 T4.6 消费）
 }
 
 // NewTurnCtx 创建空上下文。
 func NewTurnCtx() *TurnCtx {
 	return &TurnCtx{
-		units: map[int32]UnitType{},
-		flags: map[int32]map[string]bool{},
+		units:     map[int32]UnitType{},
+		positions: map[int32]unitPos{},
+		flags:     map[int32]map[string]bool{},
 	}
 }
 
-// Register 登记参战单位类型（62 添加战士 / 64 添加法宝时调用）。
+// Register 登记参战单位类型（64 添加法宝等无固定站位单位用；62 添加战士走 RegisterAt）。
 func (c *TurnCtx) Register(fighterID int32, ut UnitType) {
 	c.units[fighterID] = ut
+}
+
+// RegisterAt 登记参战单位类型与站位（62 添加战士时调用）。
+// force：1=我方 2=敌方（与 62 下发的第 3 参一致）；order：62 下发的站位号。
+func (c *TurnCtx) RegisterAt(fighterID int32, ut UnitType, force, order int32) {
+	c.units[fighterID] = ut
+	c.positions[fighterID] = unitPos{force: force, order: order}
+}
+
+// FighterAt 按（阵营, 站位）寻址 fighter_id（设计 §3.2/§4.3）。
+// 客户端 325 的 force/order 是目标逻辑位：1=我方 2=敌方，order 为 62 下发的站位号。
+// 找不到返回 ok=false——客户端不会发无效目标，发了属异常，由调用侧报错，
+// 不静默改打别的目标。
+func (c *TurnCtx) FighterAt(force, order int32) (fighterID int32, ok bool) {
+	for id, p := range c.positions {
+		if p.force == force && p.order == order {
+			return id, true
+		}
+	}
+	return 0, false
+}
+
+// SetSource 注入实时状态源（StartFight 开战时调用；测试可注入桩）。
+func (c *TurnCtx) SetSource(src UnitStateSource) {
+	c.src = src
+}
+
+// AttrOf 查询单位战斗属性（iAttack 等）；源未注入或单位无此属性返回 ok=false。
+func (c *TurnCtx) AttrOf(fighterID int32, key string) (uint64, bool) {
+	if c.src == nil {
+		return 0, false
+	}
+	return c.src.Attr(fighterID, key)
+}
+
+// HPInfoOf 查询单位当前血量与上限（普攻的 15 iHpPercent 行按伤害后百分比计算）。
+// 源未注入或单位未登记返回 ok=false。
+func (c *TurnCtx) HPInfoOf(fighterID int32) (hp, maxHP int32, ok bool) {
+	if c.src == nil {
+		return 0, 0, false
+	}
+	return c.src.HPInfo(fighterID)
 }
 
 // UnitOf 查询单位类型；未登记返回 ok=false。

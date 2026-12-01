@@ -10,6 +10,7 @@ package fs2server
 import (
 	"fmt"
 	"log"
+	"math"
 )
 
 // ActionHandler 一条战斗指令的适配器（设计 §4.2）。
@@ -17,6 +18,57 @@ import (
 // 消费方（T4.2 回合引擎）据此跳过施法、回合照常推进。
 type ActionHandler interface {
 	Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error)
+}
+
+// attackSkillID 普攻的 13 放法动画 id：client_skill 表内存在的战击动画 id
+// （设计 §3.2，已验证），客户端据此播冲刺/挥砍特效。
+const attackSkillID = "1110101"
+
+// attackHandler 普攻（设计 §3.2）：单动作组，伤害 = Attrs["iAttack"] 固定值
+// （手册不规定普攻公式，属服务端自由度；不加浮动，固定值先跑通，浮动属调参）。
+// 按 §4.7① damage 模板：负 4 行（hit=true 进 3 受击）与 15 iHpPercent 行成对，
+// 血条按伤害后百分比计算（0 下限）——composer 只补 die 的血条 0，普通伤害的
+// 15 行归 handler。目标 = cmd.Force/Order 经 FighterAt 换算 fighter_id；
+// 寻址失败、缺属性、缺血量信息一律 error（客户端不会发无效目标，发了就是异常，
+// 不静默改打别的目标）。死亡结算（Dies/82）不在此处，属 T4.2 回合引擎。
+type attackHandler struct{}
+
+func (attackHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
+	target, ok := ctx.FighterAt(cmd.Force, cmd.Order)
+	if !ok {
+		return nil, fmt.Errorf("fight: attack 目标寻址失败 force=%d order=%d", cmd.Force, cmd.Order)
+	}
+	atk, ok := ctx.AttrOf(cmd.OpID, "iAttack")
+	if !ok {
+		return nil, fmt.Errorf("fight: attack 施法者 %d 无 iAttack 属性（状态源未注入或属性缺失）", cmd.OpID)
+	}
+	if atk > math.MaxInt32 {
+		return nil, fmt.Errorf("fight: attack 施法者 %d iAttack=%d 超出 int32", cmd.OpID, atk)
+	}
+	dmg := int32(atk)
+	hp, maxHP, ok := ctx.HPInfoOf(target)
+	if !ok || maxHP <= 0 {
+		return nil, fmt.Errorf("fight: attack 目标 %d 无血量信息", target)
+	}
+	if hp <= 0 {
+		return nil, fmt.Errorf("fight: attack 目标 %d 已死亡，不可选中", target)
+	}
+	// 伤害后血条百分比：先钳 0 再乘 100，避免负数溢出（口径同 StartFight 的 15 行）
+	remain := hp - dmg
+	if remain < 0 {
+		remain = 0
+	}
+	plan := CastPlan{
+		CasterID: cmd.OpID,
+		SkillID:  attackSkillID,
+		Force:    cmd.Force,
+		Order:    cmd.Order,
+		Groups: []ActionGroup{{
+			Rows:     []EffectRow{{Target: target, Value: -dmg, Kind: "hp", Hit: true}},
+			Percents: []PercentRow{{Target: target, Prop: "iHpPercent", Value: remain * 100 / maxHP}},
+		}},
+	}
+	return []CastPlan{plan}, nil
 }
 
 // holdHandler 待机（hold/auto 共用）：玩家放弃本回合操作，不产出任何施法流。
@@ -51,8 +103,8 @@ func (catchHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	return nil, nil
 }
 
-// stubHandler 未实现占位：attack/skill/defense/escape/fabao 的真 handler
-// 属 T3.2/T3.3/T3.4，就位前返回 error，防止接线后静默空过掩盖缺实现。
+// stubHandler 未实现占位：skill/defense/escape/fabao 的真 handler
+// 属 T3.3/T3.4，就位前返回 error，防止接线后静默空过掩盖缺实现。
 // fabao 最终复用 skillHandler（设计 §4.2），T3.3 完成时一并替换。
 type stubHandler struct {
 	action string // 所属指令名（错误信息用）
@@ -66,7 +118,7 @@ func (h stubHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 // actionHandlers 指令注册表：键集合必须与 fightCmdWhitelist 十值一致
 // （由 TestActionHandlersCoverWhitelist 守护）。
 var actionHandlers = map[string]ActionHandler{
-	"attack":  stubHandler{"attack", "T3.2"},
+	"attack":  attackHandler{},
 	"skill":   stubHandler{"skill", "T3.3"},
 	"defense": stubHandler{"defense", "T3.3"},
 	"escape":  stubHandler{"escape", "T3.4"},

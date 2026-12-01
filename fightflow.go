@@ -40,6 +40,8 @@ type BattleState struct {
 	Active      bool
 	Turn        int32
 	Enemies     []*FightEnemy
+	PlayerUID   uint32            // 玩家 fighter_id（UnitStateSource 区分玩家/怪）
+	PlayerAttrs map[string]uint64 // 玩家战斗属性（PlayerState.Attrs 实时引用，非拷贝）
 	PlayerHP    int32
 	PlayerMax   int32
 	PlayerMP    int32
@@ -51,6 +53,31 @@ type BattleState struct {
 	Finishing   bool // 幂等：结束只发一次
 	CD          map[string]int32
 	Ctx         *TurnCtx // 回合上下文：单位表/Flags/Linger（设计 §4.1/§4.3）
+}
+
+// Attr 实现 UnitStateSource：玩家查 PlayerState.Attrs（实时引用），敌方暂无属性表
+// （敌方伤害固定值，设计 §3.3）。
+func (fs *BattleState) Attr(fighterID int32, key string) (uint64, bool) {
+	if fs.PlayerAttrs == nil || fighterID != int32(fs.PlayerUID) {
+		return 0, false
+	}
+	v, ok := fs.PlayerAttrs[key]
+	return v, ok
+}
+
+// HPInfo 实现 UnitStateSource：玩家血量在 PlayerHP/PlayerMax，敌方在 Enemies。
+// 血量由伤害流程就地维护（现有 HandleFightCmd/enemyTurn 直改字段），
+// 源只读不做快照，保证 handler 结算前看到的始终是实时值。
+func (fs *BattleState) HPInfo(fighterID int32) (int32, int32, bool) {
+	if fighterID == int32(fs.PlayerUID) {
+		return fs.PlayerHP, fs.PlayerMax, true
+	}
+	for _, e := range fs.Enemies {
+		if e.ID == fighterID {
+			return e.HP, e.MaxHP, true
+		}
+	}
+	return 0, 0, false
 }
 
 // BuildFightMsg 把命令流转成 321 帧（GBK 默认；中文命令需 UTF-8）。
@@ -128,14 +155,19 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 			})
 		}
 	}
-	// 单位登记（设计 §4.3）：62 添加战士时同步登记类型，
+	// 单位登记（设计 §4.3）：62 添加战士时同步登记类型与站位，
 	// skillHandler/敌方 AI 按单位类型路由（64 添加法宝属 M5，接口已备）。
 	// 在赋给 sess.battle 之前完成，保证「battle 可见 ⇒ Ctx 就绪」不变量。
+	// 站位口径与 62 下发一致：我方 force=1、敌方 force=2（FighterAt 寻址用）。
+	fs.PlayerUID = st.UID
+	fs.PlayerAttrs = st.Attrs
 	fs.Ctx = NewTurnCtx()
-	fs.Ctx.Register(int32(st.UID), UnitHero)
+	fs.Ctx.RegisterAt(int32(st.UID), UnitHero, 1, fightSelfOrder)
 	for _, e := range fs.Enemies {
-		fs.Ctx.Register(e.ID, UnitEnemy)
+		fs.Ctx.RegisterAt(e.ID, UnitEnemy, 2, e.Order)
 	}
+	// 注入实时状态源：attackHandler 经 TurnCtx 读 iAttack 与目标血量（设计 §4.2）
+	fs.Ctx.SetSource(fs)
 	sess.battle = fs
 
 	// 60 开战
