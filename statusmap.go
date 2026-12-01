@@ -8,9 +8,10 @@ package fs2server
 // 的 name→key 全表（基线 stub_login._load_status_key_map 同款解析），生成产物
 // embed/data/status_names.json（217 条，全部落在 fight_status 白名单内）。
 //
-// 无映射的状态（宿敌/一夫当关/热血沸腾/太上法身/巫毒——客户端表无条目）：按
-// 基线 _send_effect_states 口径跳过状态行（"STATUS_KEY.get(st)=None → 整条
-// continue"）——不发 50/51/续期行（玩家看不到图标），服务端状态表照常登记生效。
+// 无映射的状态（客户端表无条目）：宿敌/一夫当关/热血沸腾/太上法身/巫毒/
+// 挑衅/昏睡/燃血/镜天——按基线 _send_effect_states 口径跳过状态行
+// （"STATUS_KEY.get(st)=None → 整条 continue"）——不发 50/51/续期行（玩家
+// 看不到图标），服务端状态表照常登记生效。
 // 未映射直接发中文键会被 composer 白名单拒掉整条施法流，故必须跳行而不是照发。
 
 import (
