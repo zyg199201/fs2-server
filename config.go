@@ -93,6 +93,7 @@ func (c *ServerConfig) SaveDefault(path string) error {
 	var b strings.Builder
 	b.WriteString("# fs2_server 服务端配置（自动生成）\n")
 	b.WriteString("# 注意：客户端那份 E:\\封神2\\server.ini 是行式格式（*104001 cn1 ...），与本文件不通用。\n")
+	b.WriteString("# 19800 与原版 Python 模拟器冲突风险，并行调试时用 -addr 或改 ini。\n")
 	b.WriteString(fmt.Sprintf("addr=%s\n", cfg.Addr))
 	b.WriteString(fmt.Sprintf("server_id=%d\n", cfg.ServerID))
 	b.WriteString(fmt.Sprintf("players_dir=%s\n", cfg.PlayersDir))

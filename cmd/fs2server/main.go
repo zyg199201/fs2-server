@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"io"
 	"io/fs"
@@ -37,9 +38,11 @@ func main() {
 	addrFlag := flag.String("addr", "", "覆盖监听地址（压测用，默认读 server.ini 的 addr）")
 	flag.Parse()
 
-	// 1) 配置：不存在则自动生成默认值（计划文档 §7 的"首次启动自动生成"）
+	// 1) 配置：不存在则自动生成默认值（计划文档 §7 的"首次启动自动生成"）。
+	//    注意必须用 errors.Is 解包：LoadConfig 里 fmt.Errorf 的 %w 包着 *fs.PathError，
+	//    os.IsNotExist 不解包 %w，以前这里永远判不中，首次启动必 fatal。
 	cfg, err := fs2server.LoadConfig(iniPath)
-	if os.IsNotExist(err) {
+	if errors.Is(err, fs.ErrNotExist) {
 		cfg = fs2server.DefaultConfig()
 		if *addrFlag != "" {
 			cfg.Addr = *addrFlag // 让自动生成的 ini 也反映压测地址
