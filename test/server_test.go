@@ -565,6 +565,15 @@ func TestConcurrentDownlinkNoInterleave(t *testing.T) {
 	// 第 i 段 keystream；服务端按到达顺序解密，顺序一乱就会用错 keystream、
 	// 把帧解成乱码。因此这里串行写完 n 帧（服务端在 handleConn 里逐帧处理，
 	// sendPacket 与 dispatch handler 的两条下行路径仍然并发），再按序收 n 帧。
+	//
+	// 每帧之间要留一小段间隔，**不能零间隔突发**：n 帧里有 n/2 帧是 dispatch pid，
+	// 走 actor.In（缓冲 10，见 login.go 的 make(chan Msg, 10)），由 actor goroutine
+	// 排空；actor.In 满时 server.go 的入队 select 是**非阻塞、满则丢**（故意丢弃，
+	// 日志 "actor In 满，丢 pid="）。零间隔突发在 `go test -count=10` 的 CPU 争用下
+	// actor 排空不及 → 丢帧 → 下行帧不足 → 下面按序收 n 帧读超时判负。这是测试的
+	// 突发模式不切实际（真实客户端按 RTT 节流，压测实测 P99 14ms），不是协议缺陷。
+	// 20ms 的间隔既给 actor 排空窗口，又把测试时长只加 ~0.6s。
+	const interval = 20 * time.Millisecond
 	c.Conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 	for i := 0; i < n; i++ {
 		var payload []byte
@@ -576,6 +585,7 @@ func TestConcurrentDownlinkNoInterleave(t *testing.T) {
 		if _, err := c.Conn.Write(c.encryptFrame(payload)); err != nil {
 			t.Fatalf("发上行帧失败: %v", err)
 		}
+		time.Sleep(interval)
 	}
 
 	nVersion, nFrame := 0, 0

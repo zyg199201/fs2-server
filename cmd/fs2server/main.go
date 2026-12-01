@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"io"
 	"io/fs"
 	"log"
@@ -17,20 +18,41 @@ import (
 // Task 14-19 把组队/投票/战斗/聊天/好友/交易六个模块的 RegisterXxxHandlers 都写好了，
 // 但本文件之前只有一行 println，六个模块全是死代码（Task 17 concern M1、Task 18
 // concern 3）。这里按顺序把它们全部挂进同一张 dispatch 表，主循环一分派就都活了。
+//
+// Task 23 在本文件加了两个东西（本任务唯一允许的既有文件改动，见
+// .superpowers/sdd/task-23-brief.md §4.3/§4.4）：
+//   - `Version` 包级变量：给 build.ps1 的 `-ldflags "-X main.Version=..."` 注入用；
+//   - `-addr` flag：压测要走 127.0.0.1:29800，而 `DefaultConfig().Addr` 是
+//     0.0.0.0:19800（config.go:26）。19800 被原版 Python 模拟器占着且连有真机
+//     fsrunner.exe，压测绝不能碰它，所以需要一个不改 server.ini 的地址覆盖开关。
+//     不传 `-addr` 时行为与改动前完全一致。
 
 const iniPath = "server.ini"
 
+// Version 由 build.ps1 的 -ldflags 注入；缺省 "dev" 表示未打包。
+var Version = "dev"
+
 func main() {
+	// -addr 覆盖监听地址（压测用）。默认空串 = 不覆盖，行为与改动前一致。
+	addrFlag := flag.String("addr", "", "覆盖监听地址（压测用，默认读 server.ini 的 addr）")
+	flag.Parse()
+
 	// 1) 配置：不存在则自动生成默认值（计划文档 §7 的"首次启动自动生成"）
 	cfg, err := fs2server.LoadConfig(iniPath)
 	if os.IsNotExist(err) {
 		cfg = fs2server.DefaultConfig()
+		if *addrFlag != "" {
+			cfg.Addr = *addrFlag // 让自动生成的 ini 也反映压测地址
+		}
 		if saveErr := cfg.SaveDefault(iniPath); saveErr != nil {
 			log.Fatalf("写 %s 失败: %v", iniPath, saveErr)
 		}
 		log.Printf("config: %s 不存在，已生成默认配置", iniPath)
 	} else if err != nil {
 		log.Fatalf("读 %s: %v", iniPath, err)
+	}
+	if *addrFlag != "" {
+		cfg.Addr = *addrFlag
 	}
 
 	// 日志同时写 stdout 与 logs/server.log（计划文档 §交付物第 3 项）
@@ -44,6 +66,8 @@ func main() {
 	}
 	logger := log.New(io.MultiWriter(os.Stdout, lf), "", log.LstdFlags)
 	log.SetOutput(io.MultiWriter(os.Stdout, lf))
+	logger.Printf("fs2_server version=%s addr=%s server_id=%d",
+		Version, cfg.Addr, cfg.ServerID)
 
 	// 2) embed 素材：rpc.cfg + 禁词词表。
 	//    embed.FS 的 //go:embed 指令不能写在嵌套目录里（会去找 cmd/fs2server/embed），
