@@ -335,3 +335,102 @@ func TestFightSeqGuardBlocksBadTurn(t *testing.T) {
 		t.Fatalf("两回合应有 2 个 19（每回合一次），实得 %d", n)
 	}
 }
+
+// ---------- defense/escape 最小接线（T3.4，设计 §3.2）----------
+// 注：HandleFightCmd 接入 handler 注册表属 T4.2 回合引擎；以下集成测试按
+// 任务口径「手动置 Flag 后走真实路径」验证消费端行为（enemyTurn 减半、
+// 逃跑标记→FinishFight），handler 层产出物由 fighthandler_internal_test.go 覆盖。
+
+// TestEnemyTurnDefenseHalving 防御免伤（设计 §3.2：敌方伤害减半）：
+// enemyTurn 读 FlagDefending 把敌方总伤害减半；标志本身不被 enemyTurn 清除
+// （回合收尾清除归 HandleFightCmd 尾部，与回合推进同点）。
+func TestEnemyTurnDefenseHalving(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true) // 斩妖战单怪，敌方总伤 = fightEnemyATK
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+
+	// 基线：无标志全额伤害
+	hp0 := sess.battle.PlayerHP
+	srv.enemyTurn(sess)
+	if sess.battle.PlayerHP != hp0-fightEnemyATK {
+		t.Fatalf("无防御标志应全额扣血 %d，实得 %d", hp0-fightEnemyATK, sess.battle.PlayerHP)
+	}
+
+	// 防御：置标志后减半
+	sess.battle.PlayerHP = hp0
+	sess.battle.Ctx.SetFlag(uid, FlagDefending)
+	srv.enemyTurn(sess)
+	if sess.battle.PlayerHP != hp0-fightEnemyATK/2 {
+		t.Fatalf("防御后敌方伤害应减半扣 %d，实得 %d", hp0-fightEnemyATK/2, sess.battle.PlayerHP)
+	}
+	if !sess.battle.Ctx.HasFlag(uid, FlagDefending) {
+		t.Fatal("enemyTurn 不应清除防御标志（回合收尾归 HandleFightCmd）")
+	}
+}
+
+// TestFightDefenseClearedNextTurn 防御标志回合收尾清除（设计 §3.2"回合收尾清除"）：
+// 走 HandleFightCmd 真实路径，本回合敌方反击减半，下一回合开始前标志已清。
+func TestFightDefenseClearedNextTurn(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+	sess.battle.Ctx.SetFlag(uid, FlagDefending)
+
+	srv.handleLogin(sess, 325, buildFightPayload(325, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 80*time.Millisecond)
+	if n := countCmd(frames, "20"); n != 1 {
+		t.Fatalf("普攻回合应有 1 个 20，实得 %d", n)
+	}
+	if sess.battle.PlayerHP != int32(sess.actor.State.HPMax)-fightEnemyATK/2 {
+		t.Fatalf("本回合敌方反击应减半扣 %d，实得 PlayerHP=%d",
+			fightEnemyATK/2, sess.battle.PlayerHP)
+	}
+	if sess.battle.Ctx.HasFlag(uid, FlagDefending) {
+		t.Fatal("回合推进后防御标志应已清除，否则减伤常驻")
+	}
+}
+
+// TestFightEscapeFinishesFight 逃跑最小接线（T3.4）：FlagEscapeRequested →
+// 敌方反击前直接 FinishFight(false)（设计 §3.2"直接收场回城"、§3.4 不记斩妖；
+// Python stub 同口径：escape → 直接结束战斗）。收到「战斗立即结束」、
+// 不受敌方反击伤害、斩妖不计数、回合不推进。
+func TestFightEscapeFinishesFight(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+	sess.battle.Ctx.SetFlag(uid, FlagEscapeRequested)
+
+	srv.handleLogin(sess, 325, buildFightPayload(325, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 80*time.Millisecond)
+	foundEnd := false
+	for _, f := range frames {
+		if strings.Contains(fightMsgPayload(f), "战斗立即结束") {
+			foundEnd = true
+		}
+	}
+	if !foundEnd {
+		t.Fatal("逃跑应触发 FinishFight：缺「战斗立即结束」收场包")
+	}
+	if sess.battle.Active || !sess.battle.Finishing {
+		t.Fatalf("收场后 Active 应为 false、Finishing 应为 true，实得 (%v,%v)",
+			sess.battle.Active, sess.battle.Finishing)
+	}
+	if sess.battle.PlayerHP != int32(sess.actor.State.HPMax) {
+		t.Fatalf("逃跑收场应回满血且不受敌方反击，实得 PlayerHP=%d", sess.battle.PlayerHP)
+	}
+	if sess.actor.State.ZhanmoKills != 0 {
+		t.Fatalf("逃跑不记斩妖，实得 %d", sess.actor.State.ZhanmoKills)
+	}
+	if sess.battle.Turn != 1 {
+		t.Fatalf("逃跑收场不推进回合，实得 Turn=%d", sess.battle.Turn)
+	}
+}

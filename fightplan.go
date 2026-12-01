@@ -63,6 +63,16 @@ const (
 	UnitEnemy                  // 敌方怪物
 )
 
+// TurnCtx.flags 的键值常量（设计 §3.2/§4.7③：控制标记统一定义在此，
+// 避免 handler 间魔法串不一致；原约定"T4.1 接入时统一定义"，T3.4 起启用）。
+const (
+	// FlagDefending 防御中：本回合敌方伤害减半（enemyTurn 结算读取），回合收尾清除。
+	FlagDefending = "defending"
+	// FlagEscapeRequested 已发逃跑指令：收场结算读到即 FinishFight(sess,false)
+	//（不记斩妖，设计 §3.2/§3.4）。
+	FlagEscapeRequested = "escape_requested"
+)
+
 // LingerTick dot 持续伤害登记（设计 §4.7③）：施法时登记，
 // 引擎在回合头统一跳伤（tick CastPlan 走同一 composer），回合数用尽自动 51 清除。
 // 跳伤结算逻辑属 T4.6，本文件只做存取。
@@ -164,8 +174,8 @@ func (c *TurnCtx) UnitOf(fighterID int32) (UnitType, bool) {
 	return ut, ok
 }
 
-// SetFlag 给单位设置控制标记（如 "noact"：下一回合 66 可操作列表生成时排除它）。
-// flag 取值常量在 T4.1 接入时统一定义，避免 handler 间魔法串不一致。
+// SetFlag 给单位设置控制标记（如 FlagDefending 防御减伤）。
+// flag 取值常量统一定义在本文件顶部，避免 handler 间魔法串不一致。
 func (c *TurnCtx) SetFlag(fighterID int32, flag string) {
 	if c.flags[fighterID] == nil {
 		c.flags[fighterID] = map[string]bool{}

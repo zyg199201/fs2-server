@@ -325,8 +325,21 @@ func (s *Server) HandleFightCmd(sess *session, payload []byte) {
 		s.FinishFight(sess, true) // 敌方全灭 = 胜利收场
 		return
 	}
+	// 逃跑最小接线（T3.4）：escapeHandler 置 FlagEscapeRequested，读到即收场——
+	// 逃跑成功直接 FinishFight(false)（不记斩妖，设计 §3.2/§3.4），不再进行敌方
+	// 反击（Python stub 同口径：escape → 直接结束战斗）。HandleFightCmd 接入
+	// handler 注册表后此检查移入 T4.2 回合引擎结算。
+	if fs.Ctx != nil && fs.Ctx.HasFlag(int32(fs.PlayerUID), FlagEscapeRequested) {
+		s.FinishFight(sess, false)
+		return
+	}
 	// 敌方反击（简化：每只活怪打玩家一次，20 不重复发）
 	s.enemyTurn(sess)
+	// 防御免伤标志回合收尾清除（设计 §3.2"回合收尾清除"，与回合推进同点；
+	// T4.2 回合引擎接管后同口径，防减伤常驻）
+	if fs.Ctx != nil {
+		fs.Ctx.ClearFlag(int32(fs.PlayerUID), FlagDefending)
+	}
 	// 下一回合
 	fs.Turn++
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
@@ -335,6 +348,7 @@ func (s *Server) HandleFightCmd(sess *session, payload []byte) {
 }
 
 // enemyTurn 敌方反击（不发 19/20，避免 CD/状态减倍）。
+// 玩家带 FlagDefending（defenseHandler 置，设计 §3.2）时敌方总伤害减半。
 func (s *Server) enemyTurn(sess *session) {
 	fs := sess.battle
 	total := int32(0)
@@ -345,6 +359,9 @@ func (s *Server) enemyTurn(sess *session) {
 	}
 	if total == 0 {
 		return
+	}
+	if fs.Ctx != nil && fs.Ctx.HasFlag(int32(fs.PlayerUID), FlagDefending) {
+		total /= 2
 	}
 	fs.PlayerHP -= total
 	pct := int32(0)

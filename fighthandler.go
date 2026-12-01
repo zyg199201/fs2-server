@@ -108,8 +108,46 @@ func (catchHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	return nil, nil
 }
 
-// stubHandler 未实现占位：skill/defense/escape/fabao 的真 handler
-// 属 T3.3/T3.4，就位前返回 error，防止接线后静默空过掩盖缺实现。
+// escapeSkillID 逃跑的 13 放法键：内置键（fight_protocol.lua.dec:49 客户端 escape
+// 操作项自带 skill 键 escape，与 hold→xuli 同构）；client_skill 表无逃跑技，
+// 客户端对表外 id 静默跳过特效（action_effect.lua.dec:87），逃跑演出由 83 驱动。
+const escapeSkillID = "escape"
+
+// defenseHandler 防御（设计 §3.2）：无动作组，只在 TurnCtx 给施法者置本回合
+// 免伤标志，敌方结算（enemyTurn）读到后把伤害减半；标志回合收尾清除
+// （现接线在 HandleFightCmd 尾部与回合推进同点，T4.2 回合引擎接管后同口径）。
+type defenseHandler struct{}
+
+func (defenseHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
+	ctx.SetFlag(cmd.OpID, FlagDefending)
+	return nil, nil
+}
+
+// escapeHandler 逃跑（设计 §3.2）：动作组内 83,uid（客户端有逃跑演出：目标转身
+// 跑出场外+公告，见手册 §9.3），13 用内置键 escapeSkillID；同时在 TurnCtx 置
+// FlagEscapeRequested 收场标记。handler 只产出 CastPlan（设计 §4.2）——
+// FinishFight 收场（回血蓝/回场景/不记斩妖）不在 handler 里调：现接线是
+// HandleFightCmd 在敌方反击前读标记调 FinishFight(sess,false)，T4.2 回合引擎
+// 接入注册表后由结算统一消费。
+type escapeHandler struct{}
+
+func (escapeHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
+	ctx.SetFlag(cmd.OpID, FlagEscapeRequested)
+	plan := CastPlan{
+		CasterID: cmd.OpID,
+		SkillID:  escapeSkillID,
+		// 逃跑不带目标（客户端发包 0,0），13 落点用自施法口径（同 enemyTurn 打玩家）
+		Force: 1,
+		Order: fightSelfOrder,
+		Groups: []ActionGroup{{
+			Escapes: []int32{cmd.OpID},
+		}},
+	}
+	return []CastPlan{plan}, nil
+}
+
+// stubHandler 未实现占位：skill/fabao 的真 handler 属 T3.3，就位前返回 error，
+// 防止接线后静默空过掩盖缺实现。
 // fabao 最终复用 skillHandler（设计 §4.2），T3.3 完成时一并替换。
 type stubHandler struct {
 	action string // 所属指令名（错误信息用）
@@ -125,8 +163,8 @@ func (h stubHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 var actionHandlers = map[string]ActionHandler{
 	"attack":  attackHandler{},
 	"skill":   stubHandler{"skill", "T3.3"},
-	"defense": stubHandler{"defense", "T3.3"},
-	"escape":  stubHandler{"escape", "T3.4"},
+	"defense": defenseHandler{},
+	"escape":  escapeHandler{},
 	"hold":    holdHandler{},
 	"auto":    holdHandler{},
 	"item":    itemHandler{},

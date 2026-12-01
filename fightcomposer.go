@@ -19,9 +19,12 @@ import (
 
 // builtinSkillKeys 状态类内置键：不是 client_skill 技能，但 7/13 合法。
 // 出处：fight_replay.lua.dec fix_fight_msg（死亡→die、隐身→yinshen、遗忘→yiwang）
-// 与客户端蓄力→xuli；四键均存在于 embed/data/fight_status.json，均不在 client_skill.json。
+// 与客户端蓄力→xuli；前四键均存在于 embed/data/fight_status.json，均不在 client_skill.json。
+// escape：客户端自己的 escape 操作项即带 skill 键 escape（fight_protocol.lua.dec:49
+// 「69,escape,逃跑,escape,指令,,」，与 hold→xuli 同构）；client_skill 表 759 条无逃跑技，
+// 13 带表外 id 时客户端静默跳过特效（action_effect.lua.dec:87），逃跑演出由 83 本身驱动。
 var builtinSkillKeys = map[string]bool{
-	"die": true, "xuli": true, "yinshen": true, "yiwang": true,
+	"die": true, "xuli": true, "yinshen": true, "yiwang": true, "escape": true,
 }
 
 // hpZeroPercent 死亡补全用的 15 行属性名（与 fightbuilder 的 hpProp 同值；

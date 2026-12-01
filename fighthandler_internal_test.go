@@ -63,12 +63,11 @@ func TestPassThroughHandlersEmpty(t *testing.T) {
 	}
 }
 
-// TestStubHandlersReturnError skill/defense/escape/fabao 的真 handler
-// 属 T3.3/T3.4，注册表暂放占位：必须返回 error，防止接线后静默空过。
-// fabao 最终复用 skillHandler（T3.3），替换前同样占位。attack 已由 T3.2 实现。
+// TestStubHandlersReturnError skill/fabao 的真 handler 属 T3.3，注册表暂放占位：
+// 必须返回 error，防止接线后静默空过。attack（T3.2）、defense/escape（T3.4）已真实现。
 func TestStubHandlersReturnError(t *testing.T) {
 	ctx := NewTurnCtx()
-	for _, action := range []string{"skill", "defense", "escape", "fabao"} {
+	for _, action := range []string{"skill", "fabao"} {
 		h, ok := actionHandlers[action]
 		if !ok {
 			t.Fatalf("指令 %q 未注册", action)
@@ -256,6 +255,77 @@ func TestAttackOracleLoop(t *testing.T) {
 	casts := CastsIn(DecodeMsgs(msg))
 	if len(casts) != 1 || casts[0].Skill != "1110101" {
 		t.Fatalf("解码 13 放法不符: %+v", casts)
+	}
+}
+
+// ---------- defenseHandler / escapeHandler（T3.4，设计 §3.2）----------
+
+// TestDefenseResolveFlagAndNoPlan 防御：设计 §3.2"无动作组"——不产出任何 CastPlan，
+// 只在 TurnCtx 给施法者置本回合免伤标志，敌方结算（enemyTurn）据此把伤害减半。
+func TestDefenseResolveFlagAndNoPlan(t *testing.T) {
+	ctx := newAttackCtx(307)
+	plans, err := defenseHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "defense"})
+	if err != nil {
+		t.Fatalf("Resolve 失败: %v", err)
+	}
+	if len(plans) != 0 {
+		t.Fatalf("防御无动作组，应返回零 CastPlan，实得 %d 个", len(plans))
+	}
+	if !ctx.HasFlag(100001, FlagDefending) {
+		t.Fatal("防御后施法者应带 FlagDefending 免伤标志")
+	}
+}
+
+// TestEscapeResolvePlanAndFlag 逃跑：动作组内 83,uid（客户端有逃跑演出），
+// CastPlan.SkillID 用内置键 "escape"（fight_protocol.lua.dec:49 客户端自己的
+// escape 操作项就带 skill 键 escape，与 hold→xuli 同构），落点同敌方反击的
+// 自施法口径（force=1, order=fightSelfOrder）；同时置 FlagEscapeRequested
+// 供收场结算触发 FinishFight（不记斩妖，T4.2 回合引擎消费）。
+func TestEscapeResolvePlanAndFlag(t *testing.T) {
+	ctx := newAttackCtx(307)
+	plans, err := escapeHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "escape"})
+	if err != nil {
+		t.Fatalf("Resolve 失败: %v", err)
+	}
+	if len(plans) != 1 {
+		t.Fatalf("逃跑应产出 1 个 CastPlan，实得 %d 个", len(plans))
+	}
+	plan := plans[0]
+	if plan.CasterID != 100001 || plan.SkillID != "escape" ||
+		plan.Force != 1 || plan.Order != fightSelfOrder {
+		t.Fatalf("CastPlan 顶层字段不符: %+v", plan)
+	}
+	if len(plan.Groups) != 1 {
+		t.Fatalf("逃跑应单动作组，实得 %d 组", len(plan.Groups))
+	}
+	g := plan.Groups[0]
+	if len(g.Escapes) != 1 || g.Escapes[0] != 100001 {
+		t.Fatalf("动作组应为 [83,施法者]：%+v", g.Escapes)
+	}
+	if len(g.Rows) != 0 || len(g.Percents) != 0 || len(g.Dies) != 0 || len(g.Quits) != 0 {
+		t.Fatalf("逃跑组不应带伤害/血条/死亡/离场行: %+v", g)
+	}
+	if !ctx.HasFlag(100001, FlagEscapeRequested) {
+		t.Fatal("逃跑后施法者应带 FlagEscapeRequested 收场标记")
+	}
+}
+
+// TestEscapeOracleLoop 解码回环（设计 §4.7-B）：escapeHandler 产出的 CastPlan →
+// ComposeCast（内置键 escape 过白名单）→ 321 串行化 → 解码 → compareWithPlan
+// 逐项比对全绿，且客户端视角确有 [83,uid]。
+func TestEscapeOracleLoop(t *testing.T) {
+	ctx := newAttackCtx(307)
+	plans, err := escapeHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "escape"})
+	if err != nil {
+		t.Fatalf("Resolve 失败: %v", err)
+	}
+	msg := planToMsg(t, &plans[0])
+	if err := compareWithPlan(&plans[0], msg); err != nil {
+		t.Fatalf("逃跑回环比对应通过: %v", err)
+	}
+	escapes := EscapesIn(DecodeMsgs(msg))
+	if len(escapes) != 1 || escapes[0] != 100001 {
+		t.Fatalf("解码 83 逃跑应为 [100001]，实得 %v", escapes)
 	}
 }
 
