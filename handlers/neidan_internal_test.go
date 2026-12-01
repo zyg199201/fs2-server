@@ -284,6 +284,9 @@ func TestNeidanZhaohuan(t *testing.T) {
 	if s.ID != 1003 || s.OwnerID != -1 || s.Pos != 1 || s.Level != 1 {
 		t.Fatalf("新内丹落库不符：%+v", s)
 	}
+	// 体感修复（#71）：成功后追加 1531 zhaohuan_result=1。
+	gotR := f.frameArgs(t, 1531, f.nextFrame(t, 1531))
+	neidanWantI32(t, gotR[0], 1, "zhaohuan_result")
 	f.noMoreFrames(t)
 }
 
@@ -300,6 +303,26 @@ func TestNeidanZhaohuanFlag2AndEmptyPack(t *testing.T) {
 	}
 	got := f.frameArgs(t, 1523, f.nextFrame(t, 1523))
 	neidanWantI32(t, neidanAsMap(t, got[0], "neidan_t")["id"], 1, "neidan_t.id")
+	gotR := f.frameArgs(t, 1531, f.nextFrame(t, 1531))
+	neidanWantI32(t, gotR[0], 1, "zhaohuan_result")
+	f.noMoreFrames(t)
+}
+
+// TestNeidanZhaohuanInsufficient 余额不足拒绝（体感修复 #71）：旧实现白嫖
+// （不扣费仍产出），现在不扣费不产出，回 1531 zhaohuan_result=0。
+func TestNeidanZhaohuanInsufficient(t *testing.T) {
+	f := newNeidanFixture(t)
+	f.st.Yuanbao = 50 // 不足 100
+	n := len(f.st.NeidanPack)
+	f.call(t, 1544, []interface{}{int32(1)})
+	if len(f.st.NeidanPack) != n {
+		t.Fatalf("余额不足不得产出内丹：%d -> %d", n, len(f.st.NeidanPack))
+	}
+	if f.st.Yuanbao != 50 {
+		t.Fatalf("余额不足不得扣费：Yuanbao=%d", f.st.Yuanbao)
+	}
+	got := f.frameArgs(t, 1531, f.nextFrame(t, 1531))
+	neidanWantI32(t, got[0], 0, "zhaohuan_result 失败标记")
 	f.noMoreFrames(t)
 }
 

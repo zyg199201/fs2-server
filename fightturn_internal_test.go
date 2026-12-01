@@ -975,3 +975,71 @@ func TestDotTickMultiStateOneGroup(t *testing.T) {
 		t.Fatalf("同目标受击 3 应去重为一条，实得 %d", nHits)
 	}
 }
+
+// TestEnemyTurnTargetsSummon 敌方目标池（体感修复 #69）：候选 = 玩家 + 存活
+// 灵兽随机（嘲讽优先不变）；法宝按设计不可被攻击，永不入选。
+// 30 轮敌方出手：所有伤害行目标 ∈ {玩家, 灵兽}，灵兽必然被至少打中一次。
+func TestEnemyTurnTargetsSummon(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	uid := int32(sess.actor.State.UID)
+
+	// 挂灵兽与法宝实例：灵兽可被打，法宝登记但必须永不被选
+	st := sess.actor.State
+	st.Summons = append(st.Summons, NewSummonInstance(100003, 11011))
+	st.Summons[len(st.Summons)-1].HP = 90000 // 直接改 slice 元素（值语义，勿取拷贝）
+	st.Summons[len(st.Summons)-1].MaxHP = 90000
+	petID := int32(st.Summons[len(st.Summons)-1].SummonID)
+	st.FabaoList = append(st.FabaoList, NewFabaoInstance(301))
+	fa := fabaoFighterID(301)
+	sess.battle.Ctx.RegisterAt(petID, UnitSummon, 1, 9)
+	sess.battle.Ctx.RegisterAt(fa, UnitFabao, 1, 10)
+	sess.battle.PlayerHP, sess.battle.PlayerMax = 1<<30, 1<<30 // 玩家不死，跑满轮数
+
+	const rounds = 30
+	for i := 0; i < rounds; i++ {
+		plans := srv.enemyTurn(sess, tables)
+		drainFrames(ch, 80*time.Millisecond)
+		for _, p := range plans {
+			for _, g := range p.Groups {
+				for _, r := range g.Rows {
+					if r.Target == fa {
+						t.Fatalf("法宝 %d 被敌方选中（设计：战斗中法宝不可被攻击）", fa)
+					}
+					if r.Target != uid && r.Target != petID {
+						t.Fatalf("敌方打到非法目标 %d", r.Target)
+					}
+				}
+			}
+		}
+	}
+	if hp := int32(st.Summons[len(st.Summons)-1].HP); hp >= 90000 {
+		t.Fatalf("30 轮后灵兽 %d 血量 %d 未掉，敌方从未选中灵兽", petID, hp)
+	}
+}
+
+// TestFinishFightRestoresSummon 灵兽战死收场恢复（体感修复 #70）：
+// FinishFight 与玩家同口径回满参战灵兽血蓝——战死（HP=0）不再永残。
+func TestFinishFightRestoresSummon(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	st := sess.actor.State
+	st.Summons = append(st.Summons, NewSummonInstance(100004, 11011))
+	su := &st.Summons[len(st.Summons)-1]
+	su.MaxHP, su.HP = 90000, 0 // 战死状态
+	su.MaxMP, su.MP = 3000, 0
+	sess.battle.Ctx.RegisterAt(int32(su.SummonID), UnitSummon, 1, 9)
+	sess.battle.PlayerHP = 0 // 玩家已死路径收场
+
+	srv.FinishFight(sess, false)
+	if su.HP != su.MaxHP || su.MP != su.MaxMP {
+		t.Fatalf("收场应回满灵兽：HP=%d/%d MP=%d/%d", su.HP, su.MaxHP, su.MP, su.MaxMP)
+	}
+}

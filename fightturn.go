@@ -837,11 +837,38 @@ func applyPlan(fs *BattleState, plan *CastPlan) {
 	}
 }
 
+// enemyPickTarget 敌方出手目标选择（设计事实：战斗中法宝不可被攻击——
+// 法宝永不进候选；候选 = 玩家 + 存活灵兽）：
+// 嘲讽改向 > 存活候选随机（封印/隐身过滤），无候选返回 0（怪空过）。
+func (s *Server) enemyPickTarget(fs *BattleState, enemyID int32) int32 {
+	if by, ok := fs.Ctx.TauntBy(enemyID); ok {
+		// 嘲讽者必须存活且可选，否则回落候选池
+		if hp, _, ok2 := fs.Ctx.HPInfoOf(by); ok2 && hp > 0 && !fs.Ctx.HasFlag(by, FlagUntargetable) {
+			return by
+		}
+	}
+	cands := []int32{}
+	pid := int32(fs.PlayerUID)
+	if hp, _, ok := fs.Ctx.HPInfoOf(pid); ok && hp > 0 && !fs.Ctx.HasFlag(pid, FlagUntargetable) {
+		cands = append(cands, pid)
+	}
+	for _, sid := range fs.Ctx.SummonIDs() {
+		if hp, _, ok := fs.Ctx.HPInfoOf(sid); ok && hp > 0 && !fs.Ctx.HasFlag(sid, FlagUntargetable) {
+			cands = append(cands, sid)
+		}
+	}
+	if len(cands) == 0 {
+		return 0
+	}
+	return cands[rand.Intn(len(cands))]
+}
+
 // enemyTurn 敌方行动（T4.2 重写 + M5 扩展）：每只活怪独立一条 7…8 消息
 // （casterID=怪 eid 各异——修复"敌方只有一人动作"根因）。走 composer 唯一出口
 // （设计 §4.5）：敌方 AI 出手本质也是一次施法计划。M5 语义：
 //   - 目标改向：怪被嘲讽（FlagTaunted）时强制打 tauntBy 记录的嘲讽者；
-//   - 封印/隐身玩家不可被攻击到：候选过滤（我方玩家+灵兽），无候选则怪空过；
+//   - 目标池 = 玩家 + 存活灵兽随机（法宝按设计不可被攻击，永不入选；
+//     封印/隐身过滤），无候选则怪空过；
 //   - 伤害经 emitDamage 咽喉（无敌/同袍/蚩尤之力/苦行/护持/吸血蛊/太上法身/
 //     不屈全收口）；防御减半保留。
 //
@@ -856,18 +883,9 @@ func (s *Server) enemyTurn(sess *session, tables *FightTables) []*CastPlan {
 		if e.HP <= 0 {
 			continue
 		}
-		// 目标：嘲讽改向 > 点选玩家 > 存活灵兽（封印/隐身过滤）
-		target := int32(fs.PlayerUID)
-		if by, ok := fs.Ctx.TauntBy(e.ID); ok {
-			target = by
-		}
-		hp, _, ok := fs.Ctx.HPInfoOf(target)
-		if !ok || hp <= 0 || fs.Ctx.HasFlag(target, FlagUntargetable) {
-			// 嘲讽者已死/不可选：回落默认目标筛选
-			target = int32(fs.PlayerUID)
-			if fs.Ctx.HasFlag(target, FlagUntargetable) {
-				continue // 玩家被封印（不会被打到），怪空过
-			}
+		target := s.enemyPickTarget(fs, e.ID)
+		if target == 0 {
+			continue // 玩家被封印且灵兽不可选：怪空过
 		}
 		dmg := int64(float64(fightEnemyATK) * (enemyDmgMin + (enemyDmgMax-enemyDmgMin)*rand.Float64()))
 		if defending {

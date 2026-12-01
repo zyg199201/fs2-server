@@ -863,3 +863,32 @@ func TestFabaoSkillNotUnwired(t *testing.T) {
 		t.Fatal("法宝施放 hero 技应按 Kind 闸拒绝")
 	}
 }
+
+// TestSummonPassivesRegistration 灵兽被动组登记（体感修复 #68）：
+// SkillLib ∪ Skills 双集合、pet 短 id 归一（base 直接命中）、同组去重；
+// 非被动技能不进列表。
+func TestSummonPassivesRegistration(t *testing.T) {
+	ctx := NewTurnCtx()
+	registerSummonPassives(ctx, 100003, []string{
+		"9601",  // 生死劫 passive=true（pet 4 位 base 原样命中）
+		"3305",  // 反震 passive_trigger
+		"7611",  // 傀儡 passive_immune
+		"15",    // 养生 passive_stat（2 位）
+		"275",   // 气贯
+		"9501",  // 天神下凡 passive=true
+		"8005",  // 高级减速（special 类，passive=false）——不得登记
+	})
+	list := ctx.PassivesOf(100003)
+	if len(list) == 0 {
+		t.Fatal("灵兽被动组登记为空——SkillLib 归一或过滤失效")
+	}
+	want := map[string]bool{"9601": true, "3305": true, "7611": true, "15": true, "275": true, "9501": true}
+	for _, sid := range list {
+		if !want[sid] {
+			t.Fatalf("意外的被动组 %s（全表 %v）", sid, list)
+		}
+	}
+	if len(list) != len(want) {
+		t.Fatalf("被动组登记不齐：%v", list)
+	}
+}

@@ -519,7 +519,10 @@ func RegisterNeidanHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}, true
 	}}
 
-	// 1544 zhaohuan [flag]（1=元宝，2=召唤符半价）→ 新增 NeidanSlot，回 1523 struct70 标量。
+	// 1544 zhaohuan [flag]（1=元宝，2=召唤符半价）→ 扣费新增 NeidanSlot，回 1523 struct70 标量。
+	// 体感修复（#71）：旧实现余额不足时跳过扣费但仍无条件产出新内丹（白嫖）——
+	// 改为余额不足拒绝：不扣费、不产出，回 1531 zhaohuan_result=0（失败标记，
+	// 客户端面板需要一次应答回到可操作状态）。
 	reg["rpc_server_neidan_zhaohuan"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
 		flag, ok := argInt32(args, 0)
 		if !ok {
@@ -530,18 +533,20 @@ func RegisterNeidanHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 			if flag == 2 {
 				cost /= 2 // 客户端召唤符半价，待真机调
 			}
-			if st != nil && st.Yuanbao >= cost {
-				st.Yuanbao -= cost
+			if st == nil || st.Yuanbao < cost {
+				// 1531 arg_count=2 → 1 值：0=失败。
+				hh.reply(a, fnClientNeidanZhaohuanResult, []interface{}{int32(0)})
+				return
 			}
+			st.Yuanbao -= cost
 			slot := fs2server.NeidanSlot{
 				ID: nextNeidanID(st), TypeID: neidanDefaultTypeID, OwnerID: heroNeidanOwnerID,
 				Pos: neidanFreePos(st, heroNeidanOwnerID), Level: neidanDefaultLevel, SType: neidanDefaultSType,
 			}
-			if st != nil {
-				st.NeidanPack = append(st.NeidanPack, slot)
-			}
+			st.NeidanPack = append(st.NeidanPack, slot)
 			// 1523 arg_count=2 → 1 个值，且是 struct70 标量（array:-2）。
 			hh.reply(a, fnClientNeidanGetNewNeidan, []interface{}{neidanStructMap(slot)})
+			hh.reply(a, fnClientNeidanZhaohuanResult, []interface{}{int32(1)})
 		}, true
 	}}
 

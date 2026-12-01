@@ -558,3 +558,71 @@ func registerPassivesAtStart(ctx *TurnCtx, fid int32, skills []uint32, attrs map
 		}
 	}
 }
+
+// summonSkillDataLookup 灵兽技能 id 归一查表（体感修复 #68，触发框架 §6.3 复用）：
+// SkillLib/Skills 存服务端原始 id，而 by_id 的 key 有两种形态——pet 是 base
+// 本身（2~4 位，'9601'/'275'），fabao 带等级尾位（7 位，'1810101'）。依次尝试
+// 原样 / 去尾位（长度>4 时）查表，返回首个命中。
+func summonSkillDataLookup(data *SkillDataFile, raw string) *SkillData {
+	if raw == "" {
+		return nil
+	}
+	if info := data.ByID[raw]; info != nil {
+		return info
+	}
+	if len(raw) > 4 {
+		return data.ByID[raw[:len(raw)-1]]
+	}
+	return nil
+}
+
+// summonPassiveGroup 灵兽被动组 id：hero 组是 6 位前缀；pet base 短于 6 位时
+// 全串即组（等级演化由 SkillLib 内多条同前缀 id 覆盖）。
+func summonPassiveGroup(sid string) string {
+	if len(sid) >= 6 {
+		return sid[:6]
+	}
+	return sid
+}
+
+// registerSummonPassives 开战登记灵兽被动技能组（体感修复 #68）：与玩家
+// registerPassivesAtStart 同口径（同组取最高级），技能源 = SkillLib ∪ Skills
+// 双集合（被动技大多只在技能库，wield 槽未必有）。旧实现只登记玩家 UID，
+// 灵兽被动钩子（反震/化灵等）永不触发。
+func registerSummonPassives(ctx *TurnCtx, fid int32, skillRaw []string) {
+	data, err := LoadSkillData()
+	if err != nil {
+		log.Printf("fight: 灵兽被动登记跳过（技能表加载失败）: %v", err)
+		return
+	}
+	seen := map[string]bool{}
+	best := map[string]string{}
+	for _, raw := range skillRaw {
+		if seen[raw] {
+			continue
+		}
+		seen[raw] = true
+		info := summonSkillDataLookup(data, raw)
+		if info == nil || !info.Passive {
+			continue
+		}
+		g := summonPassiveGroup(raw)
+		if info.Grade > 0 {
+			// 同组多等级：Grade 字段缺省时按原样保留（pet base 无等级尾位）
+			if cur, ok := best[g]; ok {
+				if curInfo := data.ByID[cur]; curInfo != nil && curInfo.Grade >= info.Grade {
+					continue
+				}
+			}
+		} else if _, ok := best[g]; ok {
+			continue
+		}
+		best[g] = raw
+	}
+	list := make([]string, 0, len(best))
+	for _, sid := range best {
+		list = append(list, sid)
+	}
+	sort.Strings(list)
+	ctx.SetPassives(fid, list)
+}
