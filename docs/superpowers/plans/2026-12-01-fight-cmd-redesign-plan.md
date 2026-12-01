@@ -65,7 +65,7 @@
 
 ### Phase 3 · handler 注册表 + 四个真 handler（设计 §4.2/4.3、§3.2）
 
-- [ ] **T3.1 ActionHandler 接口 + 注册表 + holdHandler**
+- [x] **T3.1 ActionHandler 接口 + 注册表 + holdHandler** ✅ 5e4f23a（fabao 同占位，T3.3 替换+防呆断言；规格评审通过）
   - 文件：`fighthandler.go`（新）
   - 内容：`Resolve(ctx,cmd) ([]CastPlan,error)` 接口；注册表十键齐全（fabao 复用 skillHandler，auto 复用 hold）；hold/item/summon/catch 空过（返回零 CastPlan + 日志），summon/catch 留 TODO(M5)
   - 验证：单测——hold 收到后无 CastPlan、回合照常推进
@@ -78,7 +78,7 @@
 - [ ] **T3.3 skillHandler（hero 路由）**
   - 文件：`fighthandler.go`
   - 内容：UnitType 路由骨架（hero 走 skills_data.json；summon/fabao 目前返回"未接入"error——M5 填）；校验 skillID∈玩家技能表（否则按 defense 处理）；CD 检查；扣蓝（Need 公式 EvalExpr）+ 组内 15 iMpPercent；命中后 42,uid,skill,cd（在 composer 之外、20 之前由回合引擎发——见 T4.3）
-  - 验证：单测——合法技能产出公式伤害流（EvalExpr 已有）；无效技能回退 defense；CD 中拒绝（发 43 提示？——按现实现核对，不确定处参考现有 fightflow 行为）；oracle 回环通过
+  - 验证：单测——合法技能产出公式伤害流（EvalExpr 已有）；无效技能回退 defense；CD 中拒绝（发 43 提示？——按现实现核对，不确定处参考现有 fightflow 行为）；oracle 回环通过；**fabao 防呆（T3.1 评审要求）：断言注册表 fabao 键类型为 skillHandler**（替换 stubHandler 时同步替换并加测试）
 
 - [ ] **T3.4 defenseHandler + escapeHandler**
   - 文件：`figthandler.go`（同一文件，注意拼写 fighthandler.go）
