@@ -119,14 +119,14 @@
 
 ### Phase 5 · 工具（设计 §4.8）
 
-- [ ] **T5.1 fsreplay 工具**
+- [x] **T5.1 fsreplay 工具** ✅ 9fac35a+3ccc340（spike 超预期：leonink=7 字节循环 XOR 实证，replay/ 已有 23 份真机样本全可解密；合成样本走真实 builder 产流；双评审通过）
   - 文件：`cmd/fsreplay/main.go`（新）
   - 内容：leonink 解密（算法按 win32.SaveToFile 语义推断 + 客户端 LoadFromFile 对称实现，实现时先 spike 验证密钥用法）→ "FSRE;"头解析 → 分号切分 → 按回合结束分桶 → 摘要输出（消息类型+参数骨架）
   - 验证：合成样本测试（用 composer 输出按 .fsrep 格式打包成测试文件 → 工具解析 → 与输入一致）；真机产生首份自有录像后人工验证（联调期事项）
 
 ### Phase 6 · 收尾
 
-- [ ] **T6.1 全量回归 + 格式**
+- [x] **T6.1 全量回归 + 格式** ✅ build/vet/根包+test+fsreplay 三套测试全绿；gofmt 本次任务文件干净（proto/* 等为更早期遗留债务不在本计划范围）
   - `go build ./... && go vet ./... && go test ./... -count=1`（存量已知失败：TestOutFramesAreEncoded/TestConcurrentDownlinkNoInterleave/TestHandshakeLoopback——TempDir 竞态，不计入）；`gofmt -l` 为空
 - [ ] **T6.2 真机验收清单**（用户执行，联调时逐项勾）
   - 普攻打怪有挥砍动画、指定目标倒地消失；五只怪轮流出手；防御减伤；逃跑能退场；技能有 CD/耗蓝；开 fightreplay=1 录像可用 fsreplay 解析
