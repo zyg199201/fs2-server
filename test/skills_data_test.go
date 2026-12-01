@@ -13,11 +13,20 @@ func TestSkillsDataLoad(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadSkillData: %v", err)
 	}
-	if len(data.ByID) != 714 {
-		t.Fatalf("by_id 共 %d 条，期望 714", len(data.ByID))
+	// 全量技能表：714 角色 + 224 宠物 + 80 法宝 + 36 套装 + 37 杂项 = 1091
+	if len(data.ByID) != 1091 {
+		t.Fatalf("by_id 共 %d 条，期望 1091", len(data.ByID))
 	}
 	if len(data.ByGroup) != 111 {
 		t.Fatalf("by_group 共 %d 条，期望 111", len(data.ByGroup))
+	}
+	// 分类字段可用：kind 与 category 随表带入（宠物/法宝分类整理解导出）
+	kinds := map[string]int{}
+	for _, s := range data.ByID {
+		kinds[s.Kind]++
+	}
+	if kinds["hero"] != 714 || kinds["pet"] != 224 || kinds["fabao"] != 80 {
+		t.Fatalf("kind 分布不符: %v", kinds)
 	}
 }
 

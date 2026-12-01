@@ -14,12 +14,13 @@ import (
 //
 // Go 侧 skill_engine.go 只会求值 #f[...] 里的表达式，公式字符串由这里提供。
 
-// SkillData 是一条 7 位技能 id 的配置。
+// SkillData 是一条技能 id 的配置（角色/宠物/法宝/套装/杂项共用）。
 type SkillData struct {
 	Name     string                 `json:"name"`
 	Desc     string                 `json:"desc"`
 	Formula  *string                `json:"formula"`  // 第一个 #f[...] 的表达式
 	Formula2 *string                `json:"formula2"` // 第二个（区间技/追加伤害）
+	Formulas []string               `json:"formulas"` // desc 全部公式（多效果技防丢；M4 效果库按序消费）
 	Need     string                 `json:"need"`     // 如 "mp:#f[#k(iGrade)*5*2.3]"
 	CD       int                    `json:"cd"`
 	Grade    int                    `json:"grade"`
@@ -30,10 +31,13 @@ type SkillData struct {
 	AOE      int                    `json:"aoe"`
 	Legacy   bool                   `json:"legacy"`
 	Target   map[string]interface{} `json:"target"`
-	Why      string                 `json:"_why"`
+	Kind     string                 `json:"kind"`            // hero/pet/fabao/suit/misc
+	Category string                 `json:"category"`        // 主效果类别（damage/heal/buff/... 20 类体系）
+	Effects  []string               `json:"effects"`         // 命中的效果类别列表（按优先序）
+	Why      string                 `json:"_why"`            // 分类依据（audit/keyword + 命中词）
 }
 
-// SkillDataFile 是导出 JSON 的顶层结构。
+// SkillDataFile 是导出 JSON 的顶层结构（catalog/meta 为清单信息，Go 侧不解析）。
 type SkillDataFile struct {
 	ByID    map[string]*SkillData `json:"by_id"`
 	ByGroup map[string]*SkillData `json:"by_group"`
