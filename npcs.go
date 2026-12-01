@@ -308,6 +308,7 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 		gy, _ := act.Args[2].(int32)
 		s.sendPacket(sess, BuildEnterScene(sid, gx*16, gy*16))
 		st.SceneID, st.PosX, st.PosY = sid, gx, gy
+		s.saveCoord(st, "npc_teleport")
 		// 换图后 scene:clear() 清掉所有实体，必须重推 NPC/玩家
 		s.pushSceneNPCs(sess, sid)
 	case "talk":

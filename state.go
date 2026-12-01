@@ -64,12 +64,11 @@ func (st *PlayerState) Normalize() {
 		return
 	}
 	if st.SceneID == 0 {
+		// 旧档缺字段：场景与坐标一起兜底。0 是合法坐标（地图边界），
+		// 不能单独按 PosX/PosY==0 兜底，否则玩家走到边界后重登录会被
+		// 错误重置到 (100,100) —— 这正是"只有第一次能回到下线坐标"的根因。
 		st.SceneID = 1001
-	}
-	if st.PosX == 0 {
 		st.PosX = 100
-	}
-	if st.PosY == 0 {
 		st.PosY = 100
 	}
 	if want := JingjieByLevel(st.Level); st.JIngjie != want {

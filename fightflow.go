@@ -308,6 +308,7 @@ func (s *Server) FinishFight(sess *session, win bool) {
 	st.MPMax = uint32(fs.PlayerMaxMP)
 	st.MP = uint32(fs.PlayerMaxMP)
 	st.SceneID, st.PosX, st.PosY = fs.BackScene, fs.BackX, fs.BackY
+	s.saveCoord(st, "fight_return")
 	go func() {
 		time.Sleep(1500 * time.Millisecond)
 		s.sendPacket(sess, BuildEnterScene(fs.BackScene, fs.BackX*16, fs.BackY*16))

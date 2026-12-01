@@ -83,12 +83,26 @@ func TestMoveAndGoto(t *testing.T) {
 	sess, ch := newQuestSession(t, srv)
 	st := sess.actor.State
 
-	// 37 单向：更新坐标，不回 494
-	p := append(le32t(37), le32t(500)...)
-	p = append(p, le32t(600)...)
+	// 37 单向：payload = [pid][pathLen][方向字节...][timestamp]
+	// path 是「当前寻路方向序列」（真机恒 11 步），按净方向×step/n 缩放。
+	// C++ 反编译权威方向表（fsrunner.exe 0xC82DE0）：RIGHT(8)=(+1,0), UP(7)=(0,+1), (4)=(+1,+1)
+	// 3 步 [8,7,4] 净=(2,2)，step 默认 7 → (2*7/3, 2*7/3) = (104,104)。
+	st.PosX, st.PosY = 100, 100
+	p := append(le32t(37), le32t(3)...)
+	p = append(p, 8, 7, 4)
+	p = append(p, le32t(0)...)
 	srv.HandleMove(sess, p, false)
-	if st.PosX != 500 || st.PosY != 600 {
-		t.Fatalf("移动坐标未更新: (%d,%d)", st.PosX, st.PosY)
+	if st.PosX != 104 || st.PosY != 104 {
+		t.Fatalf("37 缩放推算坐标错: 期望 (104,104), 实得 (%d,%d)", st.PosX, st.PosY)
+	}
+	// n=1 单方向包（转向瞬间）必须忽略，否则会多算一整格 step
+	st.PosX, st.PosY = 100, 100
+	p = append(le32t(37), le32t(1)...)
+	p = append(p, 7)
+	p = append(p, le32t(0)...)
+	srv.HandleMove(sess, p, false)
+	if st.PosX != 100 || st.PosY != 100 {
+		t.Fatalf("n=1 单方向包不应改坐标: (%d,%d)", st.PosX, st.PosY)
 	}
 	select {
 	case x := <-ch:
@@ -98,15 +112,26 @@ func TestMoveAndGoto(t *testing.T) {
 	default:
 	}
 
-	// 498：落库 + 回 494
+	// 498 点地面：payload = [pid][i32 x][i32 y]，权威坐标，落库 + 回 494
+	st.PosX, st.PosY = 100, 100
 	p = append(le32t(498), le32t(700)...)
 	p = append(p, le32t(800)...)
 	srv.HandleMove(sess, p, true)
 	if st.PosX != 700 || st.PosY != 800 {
-		t.Fatalf("498 坐标未更新: (%d,%d)", st.PosX, st.PosY)
+		t.Fatalf("498 权威坐标未更新: 期望 (700,800), 实得 (%d,%d)", st.PosX, st.PosY)
 	}
 	got := <-ch
 	if pid := payloadPID(got); pid != 494 {
 		t.Fatalf("498 应回 494，实得 %d", pid)
 	}
+
+	// 498 越界坐标：忽略，坐标不变，但仍回 494
+	st.PosX, st.PosY = 100, 100
+	p = append(le32t(498), le32t(5000)...)
+	p = append(p, le32t(800)...)
+	srv.HandleMove(sess, p, true)
+	if st.PosX != 100 || st.PosY != 100 {
+		t.Fatalf("498 越界坐标不应改: (%d,%d)", st.PosX, st.PosY)
+	}
+	<-ch
 }
