@@ -20,7 +20,7 @@
 package fs2server
 
 import (
-	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -136,25 +136,33 @@ type DecodedDamage struct {
 	Extras []string
 }
 
+// parseDamageRow 收录谓词 + 字段解析（DamagesIn 与 compareWithPlan 共用，
+// 保证两处对 4/5 行的收录口径完全一致）：组窗口内、id 为 4/5、目标与数值可解析。
+func parseDamageRow(c DecodedCmd) (DecodedDamage, bool) {
+	if c.Group == 0 || (c.ID != 4 && c.ID != 5) || len(c.Fields) < 3 {
+		return DecodedDamage{}, false
+	}
+	t, err1 := strconv.ParseInt(c.Fields[0], 10, 32)
+	v, err2 := strconv.ParseInt(c.Fields[1], 10, 32)
+	if err1 != nil || err2 != nil {
+		return DecodedDamage{}, false
+	}
+	return DecodedDamage{
+		Cmd:    c.ID,
+		Target: int32(t),
+		Value:  int32(v),
+		Reason: c.Fields[2],
+		Extras: append([]string{}, c.Fields[3:]...),
+	}, true
+}
+
 // DamagesIn 提取 1…2 组窗口内的全部 4/5 行（窗口外的客户端直接丢弃）。
 func DamagesIn(cmds []DecodedCmd) []DecodedDamage {
 	var out []DecodedDamage
 	for _, c := range cmds {
-		if c.Group == 0 || (c.ID != 4 && c.ID != 5) || len(c.Fields) < 3 {
-			continue
+		if d, ok := parseDamageRow(c); ok {
+			out = append(out, d)
 		}
-		t, err1 := strconv.ParseInt(c.Fields[0], 10, 32)
-		v, err2 := strconv.ParseInt(c.Fields[1], 10, 32)
-		if err1 != nil || err2 != nil {
-			continue
-		}
-		out = append(out, DecodedDamage{
-			Cmd:    c.ID,
-			Target: int32(t),
-			Value:  int32(v),
-			Reason: c.Fields[2],
-			Extras: append([]string{}, c.Fields[3:]...),
-		})
 	}
 	return out
 }
@@ -235,16 +243,110 @@ func hasI32(xs []int32, v int32) bool {
 	return false
 }
 
-// errLoopPending B 部分哨兵错误：防止骨架被误当比对通过。
-var errLoopPending = errors.New("解码回环比对待实现：T2.2 composer 合入后由 T2.4b 补齐")
-
-// compareWithPlan 回环比对骨架（B 部分，设计 §4.8）：把 composer 产出的命令流
-// 解码后与原 CastPlan 意图逐项比对——谁施法（CastsIn）/谁掉血多少（DamagesIn）/
-// 谁死亡（DeathsIn）/谁逃跑（EscapesIn）及 15 百分比、50/51/52 状态。
-// A 部分解码器与提取器已就绪并测试；实现等 T2.2 的 CastPlan→WireBuilder
-// 机械映射定型后填写（提取器无需改动）。
+// compareWithPlan 回环比对（B 部分，设计 §4.7-B/§4.8）：composer 产出的命令流
+// 经真实串行化（BuildFightMsg）与解码后，与原 CastPlan 意图逐项比对：
+//   - 谁施法：13 放法 attacker/skill/force/order 与 plan 顶层字段一致。
+//     builder 每组恰发一条 13（内容全同），故条数须等于组数且逐条全比对；
+//   - 谁掉血多少：各组 Rows 逐行对齐（目标/数值含正负号/Kind→hp=4、mp=5），
+//     暴击标记（4 行附加列表"暴击"）与 EffectRow.Crit 一致；
+//   - 谁死亡/逃跑：DeathsIn/EscapesIn 与各组 Dies/Escapes 集合一致（顺序不敏感）。
+//
+// 只喂合法流（合法性由 fightbuilder.CheckSeq 把守）。已知边界不影响比对：
+// 畸形流下解码器会比客户端多看见命令（客户端要求 1 有前置 7，解码器不校验）；
+// 组内多条 13 客户端只消费第一条，而 builder 每组恰一条，与逐条全比对一致。
+// 15 百分比与 50/51/52 状态细节不在比对范围（§4.7-B 只要求施法/伤害/死亡/逃跑）。
 func compareWithPlan(plan *CastPlan, msg string) error {
-	_ = plan
-	_ = DecodeMsgs(msg) // 提前接线，防止签名漂移
-	return errLoopPending
+	cmds := DecodeMsgs(msg)
+
+	// 谁施法：13 放法
+	casts := CastsIn(cmds)
+	if len(casts) != len(plan.Groups) {
+		return fmt.Errorf("回环: 13 放法 %d 条与组数 %d 不符", len(casts), len(plan.Groups))
+	}
+	want := DecodedCast{Caster: plan.CasterID, Skill: plan.SkillID, Force: plan.Force, Order: plan.Order}
+	for i, c := range casts {
+		if c != want {
+			return fmt.Errorf("回环: 第 %d 条 13 放法不符，期望 %+v 实得 %+v", i+1, want, c)
+		}
+	}
+
+	// 谁掉血多少：4/5 行按组窗口序号聚合，逐组与 Rows 对齐
+	dmgByGroup := map[int][]DecodedDamage{}
+	for _, c := range cmds {
+		if d, ok := parseDamageRow(c); ok {
+			dmgByGroup[c.Group] = append(dmgByGroup[c.Group], d)
+		}
+	}
+	for gi, g := range plan.Groups {
+		got := dmgByGroup[gi+1]
+		if len(got) != len(g.Rows) {
+			return fmt.Errorf("回环: 第 %d 组 4/5 行 %d 条期望 %d 条", gi+1, len(got), len(g.Rows))
+		}
+		for i, w := range g.Rows {
+			wantCmd := 4
+			switch w.Kind {
+			case "mp":
+				wantCmd = 5
+			case "hp":
+			default:
+				return fmt.Errorf("回环: 第 %d 组第 %d 行 Kind %q 非 hp/mp（合法流由 compose 拒绝）", gi+1, i+1, w.Kind)
+			}
+			d := got[i]
+			if d.Cmd != wantCmd || d.Target != w.Target || d.Value != w.Value {
+				return fmt.Errorf("回环: 第 %d 组第 %d 行不符，期望 %d/%d/%d 实得 %d/%d/%d",
+					gi+1, i+1, wantCmd, w.Target, w.Value, d.Cmd, d.Target, d.Value)
+			}
+			if hasCritExtra(d.Extras) != w.Crit {
+				return fmt.Errorf("回环: 第 %d 组第 %d 行暴击标记不符，期望 %v 实得附加列表 %v",
+					gi+1, i+1, w.Crit, d.Extras)
+			}
+		}
+		delete(dmgByGroup, gi+1)
+	}
+	if n := len(dmgByGroup); n > 0 {
+		return fmt.Errorf("回环: 解码流出现 plan 之外的 %d 条 4/5 行", n)
+	}
+
+	// 谁死亡：各组 Dies 集合（顺序不敏感；DeathsIn 已去重）
+	var wantDies []int32
+	for _, g := range plan.Groups {
+		wantDies = append(wantDies, g.Dies...)
+	}
+	if got := DeathsIn(cmds); !sameI32Set(got, wantDies) {
+		return fmt.Errorf("回环: 死亡目标不符，期望 %v 实得 %v", wantDies, got)
+	}
+
+	// 谁逃跑：各组 Escapes 集合（顺序不敏感；EscapesIn 已去重）
+	var wantEscapes []int32
+	for _, g := range plan.Groups {
+		wantEscapes = append(wantEscapes, g.Escapes...)
+	}
+	if got := EscapesIn(cmds); !sameI32Set(got, wantEscapes) {
+		return fmt.Errorf("回环: 逃跑目标不符，期望 %v 实得 %v", wantEscapes, got)
+	}
+
+	return nil
+}
+
+// hasCritExtra 4/5 行附加列表是否带"暴击"标记。
+func hasCritExtra(extras []string) bool {
+	for _, e := range extras {
+		if e == "暴击" {
+			return true
+		}
+	}
+	return false
+}
+
+// sameI32Set 集合相等（顺序不敏感；两侧均视为已去重）。
+func sameI32Set(got, want []int32) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for _, g := range got {
+		if !hasI32(want, g) {
+			return false
+		}
+	}
+	return true
 }

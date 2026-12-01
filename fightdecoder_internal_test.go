@@ -1,12 +1,12 @@
 package fs2server
 
-// fightdecoder_internal_test.go —— 解码回环 oracle A 部分测试（设计 §4.7-B）：
-// 用 fightbuilder.WireBuilder 现有构造方式（同 builder_test.go 用例）产出命令流 →
-// BuildFightMsg 真实串行化（321 帧）→ DecodeMsgs 解码 → 与构造意图逐项比对。
-// B 部分（CastPlan 回环）骨架见 fightdecoder.go compareWithPlan，待 T2.2 composer。
+// fightdecoder_internal_test.go —— 解码回环 oracle 测试（设计 §4.7-B）：
+// A 部分：用 fightbuilder.WireBuilder 现有构造方式（同 builder_test.go 用例）产出
+// 命令流 → BuildFightMsg 真实串行化（321 帧）→ DecodeMsgs 解码 → 与构造意图逐项比对；
+// B 部分：CastPlan → ComposeCast → BuildFightMsg → 解码 → compareWithPlan 回环，
+// 含反例（篡改意图后比对必须失败），证明比对真的在比对而不是恒过。
 
 import (
-	"errors"
 	"strconv"
 	"testing"
 
@@ -325,11 +325,126 @@ func TestDecodeDropsOutsideWindow(t *testing.T) {
 	}
 }
 
-func TestCompareWithPlanSkeleton(t *testing.T) {
-	// B 部分（CastPlan→composer→解码→比对）待 T2.2 合入后由 T2.4b 实现，
-	// 骨架必须返回哨兵错误而不是"比对通过"
-	plan := &CastPlan{CasterID: 100001, SkillID: "1110103"}
-	if err := compareWithPlan(plan, "7,1110103;8"); !errors.Is(err, errLoopPending) {
-		t.Fatalf("骨架应返回 errLoopPending，实得 %v", err)
+// planToMsg B 部分回环通道：CastPlan → ComposeCast → BuildFightMsg 真实串行化，
+// 返回剥掉 8 字节帧头后的消息体。统一走 UTF-8 路径（兼容"暴击"中文标记，
+// ASCII 在两条路径下等价）。
+func planToMsg(t *testing.T, plan *CastPlan) string {
+	t.Helper()
+	tables, err := LoadFightTables()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmds, err := ComposeCast(plan, tables)
+	if err != nil {
+		t.Fatalf("ComposeCast 失败: %v", err)
+	}
+	pkt := BuildFightMsg(cmds, true)
+	if len(pkt) <= 8 {
+		t.Fatalf("321 帧不足 9 字节: %d", len(pkt))
+	}
+	return string(pkt[8:])
+}
+
+// TestCompareWithPlanRoundTrip B 部分正例：对 composer 表驱动四场景
+// （单组伤害/多组连击/带死亡/带逃跑）做完整回环，compareWithPlan 应全绿。
+// plan 与 fightcomposer_internal_test.go 的 TestComposeCast 用例保持一致。
+func TestCompareWithPlanRoundTrip(t *testing.T) {
+	cases := []struct {
+		name string
+		plan *CastPlan
+	}{
+		{
+			name: "单组伤害",
+			plan: &CastPlan{
+				CasterID: 100001, SkillID: "1110103", Force: 2, Order: 13,
+				Groups: []ActionGroup{{
+					Rows:     []EffectRow{{Target: 900001, Value: -1289, Kind: "hp", Hit: true}},
+					Percents: []PercentRow{{Target: 900001, Prop: "iHpPercent", Value: 74}},
+				}},
+			},
+		},
+		{
+			name: "多组连击",
+			plan: &CastPlan{
+				CasterID: 100001, SkillID: "1110103", Force: 2, Order: 13,
+				Groups: []ActionGroup{
+					{
+						Rows:     []EffectRow{{Target: 900001, Value: -500, Kind: "hp", Hit: true}},
+						Percents: []PercentRow{{Target: 900001, Prop: "iHpPercent", Value: 90}},
+					},
+					{
+						Rows:     []EffectRow{{Target: 900001, Value: -300, Kind: "hp", Crit: true, Hit: true}},
+						Percents: []PercentRow{{Target: 900001, Prop: "iHpPercent", Value: 84}},
+					},
+				},
+			},
+		},
+		{
+			name: "带死亡",
+			plan: &CastPlan{
+				CasterID: 100001, SkillID: "1110103", Force: 2, Order: 13,
+				Groups: []ActionGroup{{
+					Rows: []EffectRow{{Target: 900001, Value: -5000, Kind: "hp", Hit: true}},
+					Dies: []int32{900001},
+				}},
+			},
+		},
+		{
+			name: "带逃跑",
+			plan: &CastPlan{
+				CasterID: 100002, SkillID: "die", Force: 2, Order: 13, // die 为内置键
+				Groups: []ActionGroup{{
+					Escapes: []int32{100002},
+				}},
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			msg := planToMsg(t, tc.plan)
+			if err := compareWithPlan(tc.plan, msg); err != nil {
+				t.Fatalf("回环比对应通过: %v", err)
+			}
+		})
+	}
+}
+
+// TestCompareWithPlanNegative B 部分反例：同一份合法命令流，篡改比对用的
+// CastPlan 意图后必须报错——证明比对真的在逐项核对。基础计划覆盖
+// 13 放法 + 伤害（含暴击）+ 死亡 + 逃跑各维度。
+func TestCompareWithPlanNegative(t *testing.T) {
+	base := func() *CastPlan {
+		return &CastPlan{
+			CasterID: 100001, SkillID: "1110103", Force: 2, Order: 13,
+			Groups: []ActionGroup{{
+				Rows:     []EffectRow{{Target: 900001, Value: -1289, Kind: "hp", Crit: true, Hit: true}},
+				Percents: []PercentRow{{Target: 900001, Prop: "iHpPercent", Value: 74}},
+				Dies:     []int32{900001},
+				Escapes:  []int32{900002},
+			}},
+		}
+	}
+	msg := planToMsg(t, base())
+	cases := []struct {
+		name string
+		mut  func(p *CastPlan)
+	}{
+		{"改伤害数值应失败", func(p *CastPlan) { p.Groups[0].Rows[0].Value = -500 }},
+		{"改正负号应失败", func(p *CastPlan) { p.Groups[0].Rows[0].Value = 1289 }},
+		{"改目标应失败", func(p *CastPlan) { p.Groups[0].Rows[0].Target = 900003 }},
+		{"暴击标记不匹配应失败", func(p *CastPlan) { p.Groups[0].Rows[0].Crit = false }},
+		{"漏一个 Dies 应失败", func(p *CastPlan) { p.Groups[0].Dies = nil }},
+		{"多一个逃跑应失败", func(p *CastPlan) { p.Groups[0].Escapes = []int32{900001, 900002} }},
+		{"改 SkillID 应失败", func(p *CastPlan) { p.SkillID = "1110101" }},
+		{"改落点应失败", func(p *CastPlan) { p.Order = 9 }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			p := base()
+			tc.mut(p)
+			if err := compareWithPlan(p, msg); err == nil {
+				t.Fatalf("篡改意图后比对应失败: %s", tc.name)
+			}
+		})
 	}
 }
