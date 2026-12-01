@@ -621,8 +621,8 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 //     属性源各读各的（HP 100 vs 1），不会被互相覆盖。
 //
 // 325 走真实 handleLogin→HandleFightCmd（含 operatorInTurn 前置校验）；
-// 三条指令集齐后 settleTurn 逐条结算：灵兽产出完整 7…8 施法流，法宝命令
-// 到达 handler 且不再报"未接入"（composer 白名单缺口另见下方注释）。
+// 三条指令集齐后 settleTurn 逐条结算：灵兽与法宝都产出真实 7…8 施法流
+// （T8 补齐 client_skill 后 1810101 过 composer 白名单，施法帧/伤害均断言）。
 func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	// 收口日志：法宝路径绝不能再出现"未接入"（旧 skillHandler 的错误分支）。
 	var logs bytes.Buffer
@@ -760,17 +760,19 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	if !strings.Contains(all, "4,299999,-250") {
 		t.Fatalf("灵兽普攻应按实例 Att=250 落 4 伤害行")
 	}
-	// 法宝：真实 325 通过 opInList（6,op 已断言），handler 必产出 CastPlan
-	// ——castPlan 只在 Resolve 成功且 plans 非空时调用，日志中的 caster/skill
-	// 即证据（默认 101 的 skill1=1810101，kind=fabao，公式 (iAttack+340)=340）。
-	// 注意 composer 的 client_skill 白名单当前不含任何法宝技（导出表 759 条
-	// 全是 7 位英雄技），组流会被白名单挡下——这是与 C1/C2/C3 无关的独立
-	// 导出缺口，真机也由客户端按 info_fabao_config 自行演出。此处断言的是
-	// "命令到 handler、不报未接入"，不把白名单拒绝误判为 C2 未修通。
-	if !strings.Contains(logs.String(), "caster="+strconv.Itoa(int(fabaoFighter))+" skill=1810101") {
-		t.Fatalf("法宝技未走真实 325 到达 handler 并产出 CastPlan（C2/C3 未修通）\nLOGS:\n%s", logs.String())
+	// 法宝：真实 325 → fabao handler → CastPlan → composer 必须产出施法帧，
+	// 口径与灵兽一致（T8：client_skill 已补 1810101，白名单不再拒绝组装）。
+	// 默认 101 的 skill1=1810101（fabaoFighterID(1)=1000001），法宝无属性
+	// 注入 → iAttack=0 → 公式 (iAttack+340)=340。只查 fabaoFrames，确保这两行
+	// 确实由法宝那条 325 产出，而不是玩家/灵兽的帧碰巧同值。
+	fabaoAll := strings.Join(fabaoFrames, "\n")
+	if !strings.Contains(fabaoAll, "13,1000001,1810101,2,13") {
+		t.Fatalf("法宝技未产出真实 13 施法帧（白名单/composer 仍拒绝）\nPAYLOADS:\n%s\nLOGS:\n%s", fabaoAll, logs.String())
 	}
-	for _, bad := range []string{"未接入", "无 handler", "未登记单位类型"} {
+	if !strings.Contains(fabaoAll, "4,299999,-340") {
+		t.Fatalf("法宝技应按公式产出 4 伤害行 -340\nPAYLOADS:\n%s\nLOGS:\n%s", fabaoAll, logs.String())
+	}
+	for _, bad := range []string{"未接入", "无 handler", "未登记单位类型", "组流失败", "序列守卫失败"} {
 		if strings.Contains(logs.String(), bad) {
 			t.Fatalf("法宝路径不应报 %q，日志: %s", bad, logs.String())
 		}
