@@ -344,9 +344,9 @@ func (s *Server) resolveOperatorCmd(sess *session, cmd FightCmd, tables *FightTa
 	}
 	for i := range plans {
 		if !s.castPlan(sess, &plans[i], tables) {
-			// 组流失败：本计划不落库也不发 42（客户端没看到的施法不洗 CD 显示，
-			// 保证"客户端看到的流"与"服务端状态"同进退）
-			fs.Ctx.dropCDNotice(plans[i].CasterID, plans[i].SkillID)
+			// 组流失败：本计划不落库，CD 登记与待发 42 一并回滚（技能没施放
+			// 成功就不留 CD，双端认知不分叉）
+			fs.Ctx.undoSetCD(plans[i].CasterID, plans[i].SkillID)
 		}
 	}
 }
@@ -356,13 +356,11 @@ func (s *Server) resolveOperatorCmd(sess *session, cmd FightCmd, tables *FightTa
 // "42,uid,skill,0"完整信息）。发送集合只含本回合实际施放登记项（含 cd=0）：
 // 双端在每次 20 同步整表减 1（客户端 cmd_bout_end / 服务端 TickCDs），历史
 // 条目无需重发（Python 基线发整表绝对值覆盖是保守做法，两端口径见任务报告）。
+// 通知项必在 cds 表中（同进退由 undoSetCD 保证），直接取值不设 ok 防御。
 func (s *Server) sendPendingCDs(sess *session) {
 	fs := sess.battle
 	for _, n := range fs.Ctx.takeCDNotices() {
-		left, ok := fs.Ctx.CDLeft(n.uid, n.skill)
-		if !ok {
-			continue
-		}
+		left, _ := fs.Ctx.CDLeft(n.uid, n.skill)
 		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("42,%d,%s,%d", n.uid, n.skill, left), false))
 	}
 }

@@ -165,8 +165,8 @@ const skillMaxDamage = uint64(1000000)
 //     目标负 4 行（hit=true 进 3 受击）+ 15 iHpPercent 行，与 attackHandler
 //     同构（int64 防回绕、0 下限钳制）；死亡结算（Dies/82）归 T4.2 回合引擎；
 //   - 命中后 42,uid,skill,cd 包归回合引擎（T4.3，设计 §4.5）：handler 在
-//     TurnCtx.SetCD 登记 CD 值（含 0，保留完整信息），T4.3 结算时 diff 后发 42
-//     并在 20 时 TickCDs。
+//     TurnCtx.SetCD 登记 CD 值（含 0，保留完整信息）并记录待发通知，settleTurn
+//     在 20 后 TickCDs 并逐条发 42（见 SetCD 注释）。
 //
 // 支持范围（本任务口径"单体单公式技"）：formula 有值、formula2 为空、aoe==0、
 // 非被动。其余（区间技 formula2、群体 aoe>0、治疗/增益类无公式、被动技）一律

@@ -131,7 +131,7 @@ type TurnCtx struct {
 // cdNotice 一条待发 42 技能CD 包的登记（T4.3）：SetCD 时记录本回合施放过的
 // （施法者,技能），settleTurn 在 20 之后取走逐条下发（见 SetCD 注释）。
 type cdNotice struct {
-	uid   int32
+	uid   int32 // 线上 42 包的 uid = 战斗内 fighter id（非玩家账号 uid）
 	skill string
 }
 
@@ -263,6 +263,7 @@ func (c *TurnCtx) ClearFlag(fighterID int32, flag string) {
 // 再发，避免客户端 cmd_bout_end(20) 把刚设的值又减 1。消费方式：settleTurn
 // 在 20 后调 TickCDs 整表减 1（与客户端 cmd_bout_end(20) 自减同口径），随后
 // 对取走的待发列表逐条发 42（值取递减后的 CDLeft，双端显示逐回合同步）。
+// 组流失败由 undoSetCD 整体回滚（CD 登记与待发通知一并撤销）。
 // rounds=0 表示无冷却，仍登记以保留"发 42,uid,skill,0"的完整信息。
 func (c *TurnCtx) SetCD(fighterID int32, skillID string, rounds int32) {
 	if c.cds[fighterID] == nil {
@@ -285,9 +286,15 @@ func (c *TurnCtx) takeCDNotices() []cdNotice {
 	return ns
 }
 
-// dropCDNotice 撤销一条待发 42（CastPlan 组流失败时由结算侧调用——客户端
-// 没看到的施法不洗 CD 显示，保证"客户端看到的流"与"服务端状态"同进退）。
-func (c *TurnCtx) dropCDNotice(uid int32, skill string) {
+// undoSetCD 撤销一次 SetCD（评审 Important-2a 口径）：CastPlan 组流失败时由
+// 结算侧调用——技能没施放成功就不留 CD：删 cds 表对应键（CDLeft 回到未登记
+// 态，服务端不会在下回合静默拒绝一个客户端认为可用的技能）并移除待发 42
+// 通知（客户端没看到的施法不洗 CD 显示），保证"客户端看到的流"与"服务端
+// 状态"同进退。时机保证：调用点在 resolveOperatorCmd 循环内（20/TickCDs 之前），
+// 与 TickCDs 无交错；且能走到 SetCD 的技能此前必无 >0 的 CD 条目（否则已被
+// CD 闸拒绝），删键不会误伤历史条目。
+func (c *TurnCtx) undoSetCD(uid int32, skill string) {
+	delete(c.cds[uid], skill)
 	out := c.cdPending[:0]
 	for _, n := range c.cdPending {
 		if n.uid == uid && n.skill == skill {

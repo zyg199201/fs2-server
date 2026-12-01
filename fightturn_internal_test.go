@@ -464,9 +464,10 @@ func TestEscapeFlowFinishesWithOracle(t *testing.T) {
 // ---------- T4.3 收尾序列 + CD（设计 §3.3 收尾、§4.5 42/43 位置）----------
 
 // posOfCmd 返回 frames 中首次出现 cmd 的帧下标（找不到返回 -1）。
+// 收尾序列命令（17/20/18,2/19/16,60）各自独占一帧，Contains 直白匹配足够。
 func posOfCmd(frames [][]byte, cmd string) int {
 	for i := range frames {
-		if countCmd(frames[i:i+1], cmd) > 0 {
+		if strings.Contains(fightMsgPayload(frames[i]), cmd) {
 			return i
 		}
 	}
@@ -591,5 +592,37 @@ func TestFinishTurnSkipsTailAndTick(t *testing.T) {
 	}
 	if sess.battle.Active || sess.battle.Turn != 1 {
 		t.Fatalf("收场后应 Active=false Turn=1，实得 (%v,%d)", sess.battle.Active, sess.battle.Turn)
+	}
+}
+
+// TestResolveOperatorCmdComposeFailUndoesCD 组流失败 CD 整体回滚（评审
+// Important-2a）：skillHandler Resolve 成功（SetCD 已登记），但 ComposeCast
+// 失败（注入 tables=nil 触发白名单校验报错）→ castPlan 拒发 → undoSetCD 删
+// cds 条目与待发通知：CDLeft 回未登记态（下回合不会被静默拒绝）、不残留
+// 待发 42、不发 42 帧、不落库伤害。
+func TestResolveOperatorCmdComposeFailUndoesCD(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+
+	cmd, ok := parseFightCmd(buildFightPayload(uid, "skill", "1110301", "2", "13"))
+	if !ok {
+		t.Fatal("325 解析应成功")
+	}
+	srv.resolveOperatorCmd(sess, cmd, nil) // tables=nil：compose 白名单校验必失败
+	if _, ok := sess.battle.Ctx.CDLeft(uid, "1110301"); ok {
+		t.Fatal("组流失败后 CD 应回滚为未登记态（技能没施放成功就不留 CD）")
+	}
+	if n := len(sess.battle.Ctx.takeCDNotices()); n != 0 {
+		t.Fatalf("组流失败后不应残留待发 42，实得 %d", n)
+	}
+	if n := countCmd(drainFrames(ch, 80*time.Millisecond), "42"); n != 0 {
+		t.Fatalf("组流失败不应发 42 帧，实得 %d", n)
+	}
+	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP {
+		t.Fatalf("组流失败不应落库伤害，实得 hp=%d", hp)
 	}
 }

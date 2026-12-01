@@ -99,8 +99,9 @@ func TestFightPlanLingers(t *testing.T) {
 
 // TestSetCDRecordsPendingNotice SetCD 除登记 CD 表外同时记录"本回合待发 42"
 // 列表：cd=0 的登记也记录（保留 42,uid,skill,0 完整信息）；同 (uid,skill)
-// 去重；takeCDNotices 取走即清空；dropCDNotice 按（施法者,技能）撤销
-// （CastPlan 组流失败时由 settleTurn 调，客户端没看到的施法不发 42）。
+// 去重；takeCDNotices 取走即清空；undoSetCD 按（施法者,技能）整体回滚——
+// 删 cds 表条目（CDLeft 回未登记态）+ 移除待发通知（评审 Important-2a：
+// 组流失败的技能不留 CD，双端认知不分叉）。
 func TestSetCDRecordsPendingNotice(t *testing.T) {
 	ctx := NewTurnCtx()
 	ctx.SetCD(100001, "1110301", 3)
@@ -120,12 +121,18 @@ func TestSetCDRecordsPendingNotice(t *testing.T) {
 		t.Fatal("takeCDNotices 取走即清空，二次取应为空")
 	}
 
-	// 撤销：再登记两条后 drop 其中一条
+	// 整体回滚：再登记两条后撤销其一——cds 条目与待发通知同步消失
 	ctx.SetCD(100001, "1110301", 3)
 	ctx.SetCD(100001, "1110103", 0)
-	ctx.dropCDNotice(100001, "1110301")
+	ctx.undoSetCD(100001, "1110301")
+	if _, ok := ctx.CDLeft(100001, "1110301"); ok {
+		t.Fatal("undoSetCD 后 1110301 应回到未登记态")
+	}
+	if left, ok := ctx.CDLeft(100001, "1110103"); !ok || left != 0 {
+		t.Fatalf("未撤销的 1110103 应保持登记 (0,true)，实得 (%d,%v)", left, ok)
+	}
 	ns = ctx.takeCDNotices()
 	if len(ns) != 1 || ns[0].skill != "1110103" {
-		t.Fatalf("drop 后应只剩 1110103，实得 %+v", ns)
+		t.Fatalf("撤销后待发应只剩 1110103，实得 %+v", ns)
 	}
 }
