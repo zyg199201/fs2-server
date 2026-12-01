@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"regexp"
+	"strconv"
 )
 
 // ActionHandler 一条战斗指令的适配器（设计 §4.2）。
@@ -146,29 +148,238 @@ func (escapeHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	return []CastPlan{plan}, nil
 }
 
-// stubHandler 未实现占位：skill/fabao 的真 handler 属 T3.3，就位前返回 error，
-// 防止接线后静默空过掩盖缺实现。
-// fabao 最终复用 skillHandler（设计 §4.2），T3.3 完成时一并替换。
-type stubHandler struct {
-	action string // 所属指令名（错误信息用）
-	task   string // 负责实现的任务号
+// skillMaxDamage 伤害上限（calcDamage 同款封顶，防异常配置打出天文数字）。
+const skillMaxDamage = uint64(1000000)
+
+// skillHandler 技能（fabao 复用同 handler，设计 §4.2/§4.3）：按施法者 op 的
+// 单位类型路由技能目录——hero 走 skills_data.json 公式表；summon/fabao/enemy
+// 的技能目录属 M5，就位前一律 error（不静默空过）。hero 流程（设计 §3.2）：
+//   - skillID∈玩家技能表（UnitStateSource.SkillList），否则按 defense 处理
+//     （置 FlagDefending、零 CastPlan——客户端发的表外 id 视为放弃操作改防御）；
+//   - CD 检查：TurnCtx.CDLeft 剩余 >0 拒绝（error，由消费侧决定兜底口径）；
+//   - 扣蓝：Need 公式（"mp:#f[...]"）EvalExpr 求值，蓝量不足拒绝；扣蓝产出
+//     组内 5 加法负值行（施法者、不进 3 受击，与 WireBuilder.Mana 同口径）
+//   - 15 iMpPercent 行（扣减后百分比）；
+//   - 伤害：Formula 公式求值（#k(X) 先替换成属性值——引擎 tokenize 不识别
+//     '#'，直接喂 "#k(...)" 会 panic，探针已证实；Python eval_expr 同款先替换），
+//     目标负 4 行（hit=true 进 3 受击）+ 15 iHpPercent 行，与 attackHandler
+//     同构（int64 防回绕、0 下限钳制）；死亡结算（Dies/82）归 T4.2 回合引擎；
+//   - 命中后 42,uid,skill,cd 包归回合引擎（T4.3，设计 §4.5）：handler 在
+//     TurnCtx.SetCD 登记 CD 值（含 0，保留完整信息），T4.3 结算时 diff 后发 42
+//     并在 20 时 TickCDs。
+//
+// 支持范围（本任务口径"单体单公式技"）：formula 有值、formula2 为空、aoe==0、
+// 非被动。其余（区间技 formula2、群体 aoe>0、治疗/增益类无公式、被动技）一律
+// error 拒绝——M4/M5 效果闸（设计 §4.7）接入前发出去必漏效果。
+type skillHandler struct{}
+
+func (skillHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
+	ut, ok := ctx.UnitOf(cmd.OpID)
+	if !ok {
+		return nil, fmt.Errorf("fight: skill 施法者 %d 未登记单位类型", cmd.OpID)
+	}
+	switch ut {
+	case UnitHero:
+		return resolveHeroSkill(ctx, cmd)
+	default:
+		return nil, fmt.Errorf("fight: skill 施法者 %d 单位类型 %d 的技能目录未接入（M5：宠物/法宝）",
+			cmd.OpID, int32(ut))
+	}
 }
 
-func (h stubHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
-	return nil, fmt.Errorf("fight: %s 指令未实现（%s 就位后替换占位）", h.action, h.task)
+// resolveHeroSkill hero 技能：skills_data.json 公式流（上文 skillHandler 注释）。
+func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
+	// skillID∈玩家技能表，否则按 defense 处理（设计 §3.2）：
+	// 置免伤标志、零 CastPlan 无 error，回合照常推进。
+	skills, ok := ctx.SkillsOf(cmd.OpID)
+	if !ok {
+		return nil, fmt.Errorf("fight: skill 施法者 %d 无技能表（状态源未注入）", cmd.OpID)
+	}
+	sid, err := strconv.ParseUint(cmd.SkillID, 10, 64)
+	if err != nil {
+		sid = 0 // 非数字 id 直接判表外
+	}
+	inTable := false
+	for _, s := range skills {
+		if uint64(s) == sid {
+			inTable = true
+			break
+		}
+	}
+	if !inTable {
+		ctx.SetFlag(cmd.OpID, FlagDefending)
+		return nil, nil
+	}
+
+	// CD 检查：剩余 >0 拒绝施放（错误信息带剩余回合数，供消费侧提示）
+	if left, ok := ctx.CDLeft(cmd.OpID, cmd.SkillID); ok && left > 0 {
+		return nil, fmt.Errorf("fight: 技能 %s 冷却中（剩 %d 回合）", cmd.SkillID, left)
+	}
+
+	data, err := LoadSkillData()
+	if err != nil {
+		return nil, fmt.Errorf("fight: 技能 %s 公式表加载失败: %w", cmd.SkillID, err)
+	}
+	info := data.ByID[cmd.SkillID]
+	if info == nil {
+		return nil, fmt.Errorf("fight: 技能 %s 在玩家技能表但不在 skills_data.json", cmd.SkillID)
+	}
+	// 效果闸（§4.7 接入前的防漏口径）：非"单体单公式技"一律拒绝
+	if info.Passive {
+		return nil, fmt.Errorf("fight: 技能 %s 是被动技，不可主动施放", cmd.SkillID)
+	}
+	if info.Formula2 != nil {
+		return nil, fmt.Errorf("fight: 技能 %s 是区间技（formula2），未支持（M5 效果闸接入）", cmd.SkillID)
+	}
+	if info.AOE > 0 {
+		return nil, fmt.Errorf("fight: 技能 %s 是群体技（aoe=%d），未支持（M5 效果闸接入）", cmd.SkillID, info.AOE)
+	}
+	if info.Formula == nil || *info.Formula == "" {
+		return nil, fmt.Errorf("fight: 技能 %s 无伤害公式（治疗/增益类），未支持（M4/M5 效果闸接入）", cmd.SkillID)
+	}
+
+	// 目标寻址与存活检查（attackHandler 同口径：异常即 error，不静默改打）
+	target, ok := ctx.FighterAt(cmd.Force, cmd.Order)
+	if !ok {
+		return nil, fmt.Errorf("fight: skill 目标寻址失败 force=%d order=%d", cmd.Force, cmd.Order)
+	}
+	hp, maxHP, ok := ctx.HPInfoOf(target)
+	if !ok || maxHP <= 0 {
+		return nil, fmt.Errorf("fight: skill 目标 %d 无血量信息", target)
+	}
+	if hp <= 0 {
+		return nil, fmt.Errorf("fight: skill 目标 %d 已死亡，不可选中", target)
+	}
+
+	// 公式 scope：施法者整套属性 + iGrade 技能等级注入（calcDamage 同款口径：
+	// info.Grade 优先，缺省取技能 id 末两位）
+	attrs, ok := ctx.AttrsOf(cmd.OpID)
+	if !ok {
+		return nil, fmt.Errorf("fight: skill 施法者 %d 无属性表（公式求值需要）", cmd.OpID)
+	}
+	scope := make(map[string]uint64, len(attrs)+1)
+	for k, v := range attrs {
+		scope[k] = v
+	}
+	grade := uint64(info.Grade)
+	if grade == 0 {
+		grade = gradeFromID(cmd.SkillID)
+	}
+	scope["iGrade"] = grade
+
+	// 伤害：Formula 求值（0 与求值失败都拒绝——客户端不会对 0 伤害技发包，
+	// 算不出伤害还发流会静默劣化）
+	dmg64, err := evalSkillExpr(*info.Formula, scope)
+	if err != nil {
+		return nil, fmt.Errorf("fight: 技能 %s 伤害公式求值失败: %w", cmd.SkillID, err)
+	}
+	if dmg64 == 0 {
+		return nil, fmt.Errorf("fight: 技能 %s 伤害公式求值为 0（scope=%v）", cmd.SkillID, scope)
+	}
+	if dmg64 > skillMaxDamage {
+		dmg64 = skillMaxDamage
+	}
+	if dmg64 > math.MaxInt32 {
+		return nil, fmt.Errorf("fight: 技能 %s 伤害 %d 超出 int32", cmd.SkillID, dmg64)
+	}
+	dmg := int32(dmg64)
+
+	// 扣蓝：Need 公式（"mp:#f[...]"）求值；need="0" 或非 mp 前缀时 CostExpr
+	// 为空串即无消耗（Python skill_cost 同口径）
+	cost := int32(0)
+	if costExpr := data.CostExpr(cmd.SkillID); costExpr != "" {
+		c64, err := evalSkillExpr(costExpr, scope)
+		if err != nil {
+			return nil, fmt.Errorf("fight: 技能 %s 耗蓝公式求值失败: %w", cmd.SkillID, err)
+		}
+		if c64 > math.MaxInt32 {
+			return nil, fmt.Errorf("fight: 技能 %s 耗蓝 %d 超出 int32", cmd.SkillID, c64)
+		}
+		cost = int32(c64)
+	}
+	mp, maxMP, ok := ctx.MPInfoOf(cmd.OpID)
+	if !ok || maxMP <= 0 {
+		return nil, fmt.Errorf("fight: skill 施法者 %d 无法力信息", cmd.OpID)
+	}
+	if mp < cost {
+		return nil, fmt.Errorf("fight: skill 施法者 %d 蓝量不足（需 %d 实有 %d）", cmd.OpID, cost, mp)
+	}
+
+	// 组内行：负 4 行（hit=true 进 3 受击）+ 15 iHpPercent 行（伤害后百分比，
+	// 0 下限钳制，int64 防回绕）；有消耗时加 5 加法负值行（施法者、不进 3 受击，
+	// WireBuilder.Mana 同口径）+ 15 iMpPercent 行（扣减后百分比）
+	remain := hp - dmg
+	if remain < 0 {
+		remain = 0
+	}
+	hpPct := int32(int64(remain) * 100 / int64(maxHP))
+	g := ActionGroup{
+		Rows:     []EffectRow{{Target: target, Value: -dmg, Kind: "hp", Hit: true}},
+		Percents: []PercentRow{{Target: target, Prop: "iHpPercent", Value: hpPct}},
+	}
+	if cost > 0 {
+		mpAfter := mp - cost
+		mpPct := int32(int64(mpAfter) * 100 / int64(maxMP))
+		g.Rows = append(g.Rows, EffectRow{Target: cmd.OpID, Value: -cost, Kind: "mp"})
+		g.Percents = append(g.Percents, PercentRow{Target: cmd.OpID, Prop: "iMpPercent", Value: mpPct})
+	}
+
+	// CD 登记：命中后 42,uid,skill,cd 归回合引擎（T4.3，见 SetCD 注释）
+	ctx.SetCD(cmd.OpID, cmd.SkillID, int32(info.CD))
+
+	plan := CastPlan{
+		CasterID: cmd.OpID,
+		SkillID:  cmd.SkillID,
+		Force:    cmd.Force,
+		Order:    cmd.Order,
+		Groups:   []ActionGroup{g},
+	}
+	return []CastPlan{plan}, nil
+}
+
+// gradeFromID 技能 id 末两位即技能等级（Python _with_grade 口径，calcDamage 同款：
+// "1110103" → 3）。非数字末两位返回 0（scope 缺 iGrade 按变量缺省 0 求值）。
+func gradeFromID(skillID string) uint64 {
+	if len(skillID) < 2 {
+		return 0
+	}
+	g, err := strconv.ParseUint(skillID[len(skillID)-2:], 10, 64)
+	if err != nil {
+		return 0
+	}
+	return g
+}
+
+// kVarRe 匹配公式里的 #k(X) 变量引用（Python eval_expr 的 re.sub 同款）。
+var kVarRe = regexp.MustCompile(`#k\((\w+)\)`)
+
+// evalSkillExpr 求值技能公式（Python skill_formula.eval_expr 口径，T3.3）：
+// 先把 #k(X) 替换成 scope 属性值（缺省 0，对齐 Python _attr 的 attrs.get(name,0)），
+// 再补上 #f[...] 包壳交给 EvalExpr。两步缺一不可：
+//   - 导出表里 formula 存的是 #f[...] 内层表达式（无壳），EvalExpr 需要壳；
+//   - 引擎 tokenize 不识别 '#'，直接喂 "#k(...)" 会把 '#' 当空词 panic
+//     （T3.3 探针实证），必须先替换——引擎属范围外不动，在本层替换。
+func evalSkillExpr(expr string, scope map[string]uint64) (uint64, error) {
+	sub := kVarRe.ReplaceAllStringFunc(expr, func(m string) string {
+		name := kVarRe.FindStringSubmatch(m)[1]
+		return strconv.FormatUint(scope[name], 10)
+	})
+	return EvalExpr("#f["+sub+"]", scope)
 }
 
 // actionHandlers 指令注册表：键集合必须与 fightCmdWhitelist 十值一致
-// （由 TestActionHandlersCoverWhitelist 守护）。
+// （由 TestActionHandlersCoverWhitelist 守护）。fabao 复用 skillHandler
+// （设计 §4.2/§4.3：客户端发包前已把 op 换成法宝 fighter_id，handler 内按
+// UnitOf(op) 路由；法宝技能目录 M5 接入前 op=UnitFabao 走"未接入"error）。
 var actionHandlers = map[string]ActionHandler{
 	"attack":  attackHandler{},
-	"skill":   stubHandler{"skill", "T3.3"},
+	"skill":   skillHandler{},
 	"defense": defenseHandler{},
 	"escape":  escapeHandler{},
 	"hold":    holdHandler{},
 	"auto":    holdHandler{},
 	"item":    itemHandler{},
 	"summon":  summonHandler{},
-	"fabao":   stubHandler{"fabao", "T3.3"},
+	"fabao":   skillHandler{},
 	"catch":   catchHandler{},
 }

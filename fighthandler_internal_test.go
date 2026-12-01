@@ -63,33 +63,263 @@ func TestPassThroughHandlersEmpty(t *testing.T) {
 	}
 }
 
-// TestStubHandlersReturnError skill/fabao 的真 handler 属 T3.3，注册表暂放占位：
-// 必须返回 error，防止接线后静默空过。attack（T3.2）、defense/escape（T3.4）已真实现。
-func TestStubHandlersReturnError(t *testing.T) {
+// TestFabaoRoutesToSkillHandler fabao 防呆（T3.1 评审要求，T3.3 落地）：
+// 注册表 fabao 键必须是 skillHandler（复用同一 handler，设计 §4.2——客户端
+// 发包前已把 op 换成法宝 fighter_id，服务端按 UnitOf(op) 路由）；且法宝单位
+// 走到它时返回"未接入"error（M5 法宝技能目录就位前不静默空过）。
+func TestFabaoRoutesToSkillHandler(t *testing.T) {
+	h, ok := actionHandlers["fabao"]
+	if !ok {
+		t.Fatal("指令 fabao 未注册")
+	}
+	sh, ok := h.(skillHandler)
+	if !ok {
+		t.Fatalf("注册表 fabao 键应为 skillHandler 类型，实得 %T", h)
+	}
+	_ = sh // 类型断言即防呆目的；编译期未用变量安抚
 	ctx := NewTurnCtx()
-	for _, action := range []string{"skill", "fabao"} {
-		h, ok := actionHandlers[action]
-		if !ok {
-			t.Fatalf("指令 %q 未注册", action)
-		}
-		plans, err := h.Resolve(ctx, FightCmd{OpID: 325, Action: action})
-		if err == nil {
-			t.Errorf("%s 占位 handler 应返回 error，实际 nil", action)
-		} else if !strings.Contains(err.Error(), "未实现") {
-			t.Errorf("%s 占位错误信息应说明未实现，实际 %q", action, err.Error())
+	ctx.Register(888001, UnitFabao)
+	plans, err := h.Resolve(ctx, FightCmd{OpID: 888001, Action: "fabao", SkillID: "1130303"})
+	if err == nil {
+		t.Fatalf("fabao（UnitFabao）应返回未接入 error，实得 plan=%+v", plans)
+	}
+	if len(plans) != 0 {
+		t.Fatalf("fabao 未接入时不应有 CastPlan，实得 %d 个", len(plans))
+	}
+}
+
+// ---------- skillHandler（T3.3，设计 §3.2/§4.3）----------
+
+// TestSkillResolveFormulaFlow 合法单体单公式技（战击 1110103，真实表内数据）：
+// 伤害公式 "#k(iAttack)+982"、耗蓝 "mp:#f[#k(iGrade)*5*2.3]"、grade=41、cd=0。
+// 期望：伤害 307+982=1289（4 行 hit=true）、血条 (5000-1289)*100/5000=74、
+// 耗蓝 round(41*5*2.3)=471（Python oracle 同值）、5 加法 -471 行（不进 3 受击）、
+// 蓝条 (1000-471)*100/2000=26、CD 登记 0（无冷却也登记，T4.3 发 42 用）。
+func TestSkillResolveFormulaFlow(t *testing.T) {
+	ctx := newSkillCtx()
+	plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: "1110103", Force: 2, Order: 13})
+	if err != nil {
+		t.Fatalf("Resolve 失败: %v", err)
+	}
+	if len(plans) != 1 {
+		t.Fatalf("技能应产出 1 个 CastPlan，实得 %d 个", len(plans))
+	}
+	plan := plans[0]
+	if plan.CasterID != 100001 || plan.SkillID != "1110103" ||
+		plan.Force != 2 || plan.Order != 13 {
+		t.Fatalf("CastPlan 顶层字段不符: %+v", plan)
+	}
+	if len(plan.Groups) != 1 {
+		t.Fatalf("技能应单动作组，实得 %d 组", len(plan.Groups))
+	}
+	g := plan.Groups[0]
+	if len(g.Rows) != 2 {
+		t.Fatalf("应有 2 条行（4 伤害 + 5 扣蓝），实得 %d 条", len(g.Rows))
+	}
+	dmg := g.Rows[0]
+	if dmg.Target != 900001 || dmg.Value != -1289 || dmg.Kind != "hp" || dmg.Crit || !dmg.Hit {
+		t.Fatalf("负 4 行不符（hit=true 应进 3 受击）: %+v", dmg)
+	}
+	cost := g.Rows[1]
+	if cost.Target != 100001 || cost.Value != -471 || cost.Kind != "mp" || cost.Crit || cost.Hit {
+		t.Fatalf("5 扣蓝行不符（hit=false 不进 3 受击）: %+v", cost)
+	}
+	if len(g.Percents) != 2 {
+		t.Fatalf("应有 2 条 15 行（血条 + 蓝条），实得 %d 条", len(g.Percents))
+	}
+	hpPct := g.Percents[0]
+	if hpPct.Target != 900001 || hpPct.Prop != "iHpPercent" || hpPct.Value != 74 {
+		t.Fatalf("血条行不符（(5000-1289)*100/5000=74）: %+v", hpPct)
+	}
+	mpPct := g.Percents[1]
+	if mpPct.Target != 100001 || mpPct.Prop != "iMpPercent" || mpPct.Value != 26 {
+		t.Fatalf("蓝条行不符（(1000-471)*100/2000=26）: %+v", mpPct)
+	}
+	// CD 登记：1110103 cd=0，也登记（T4.3 diff 发 42,uid,skill,0 用）
+	if left, ok := ctx.CDLeft(100001, "1110103"); !ok || left != 0 {
+		t.Fatalf("施法后应登记 CD 0，实得 (%d,%v)", left, ok)
+	}
+}
+
+// TestSkillResolveGradeFromID iGrade 注入口径（calcDamage 同款）：info.Grade=41
+// 优先于 id 末两位（末两位 03=3 会算出 34，与本测试的 471 不同，可区分两者）。
+func TestSkillResolveGradeFromID(t *testing.T) {
+	if got := gradeFromID("1110103"); got != 3 {
+		t.Fatalf("gradeFromID(\"1110103\") 应为 3，实得 %d", got)
+	}
+	if got := gradeFromID("11xx0x"); got != 0 {
+		t.Fatalf("非数字末两位应为 0，实得 %d", got)
+	}
+}
+
+// TestSkillResolveInvalidFallsBackToDefense 表外技能按 defense 处理（设计 §3.2）：
+// 零 CastPlan、无 error、FlagDefending 置位（敌方结算据此减半，回合照常推进）。
+func TestSkillResolveInvalidFallsBackToDefense(t *testing.T) {
+	for _, skillID := range []string{"9999999", "not-a-skill", ""} {
+		ctx := newSkillCtx()
+		plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: skillID, Force: 2, Order: 13})
+		if err != nil {
+			t.Fatalf("表外技能 %q 应回退 defense 而非 error: %v", skillID, err)
 		}
 		if len(plans) != 0 {
-			t.Errorf("%s 占位 handler 返回 error 时不应有 CastPlan，实际 %d 个", action, len(plans))
+			t.Fatalf("表外技能 %q 应零 CastPlan，实得 %d 个", skillID, len(plans))
 		}
+		if !ctx.HasFlag(100001, FlagDefending) {
+			t.Fatalf("表外技能 %q 应回退 defense（置 FlagDefending）", skillID)
+		}
+	}
+}
+
+// TestSkillResolveCDReject CD 中拒绝：登记剩余 2 回合后再施放应 error
+// （错误信息带剩余回合数），且不产出 CastPlan、不重置 CD（防续杯）。
+func TestSkillResolveCDReject(t *testing.T) {
+	ctx := newSkillCtx()
+	ctx.SetCD(100001, "1110103", 2)
+	plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: "1110103", Force: 2, Order: 13})
+	if err == nil {
+		t.Fatalf("CD 中应拒绝施放，实得 plan=%+v", plans)
+	}
+	if !strings.Contains(err.Error(), "冷却") || !strings.Contains(err.Error(), "2") {
+		t.Fatalf("错误信息应带剩余回合数，实际 %q", err.Error())
+	}
+	if len(plans) != 0 {
+		t.Fatalf("CD 拒绝时不应有 CastPlan，实得 %d 个", len(plans))
+	}
+	if left, _ := ctx.CDLeft(100001, "1110103"); left != 2 {
+		t.Fatalf("被拒的施法不应重置 CD，实得 %d", left)
+	}
+}
+
+// TestSkillResolveUnsupportedGates 效果闸（§4.7 接入前防漏）：群体技（1110203
+// aoe=4）、被动技（1110601）、区间技（1110801 formula2）一律 error 拒绝，
+// 不产出 CastPlan（真 id，见 test/skills_data_test.go 的分类锚点）。
+func TestSkillResolveUnsupportedGates(t *testing.T) {
+	cases := []struct {
+		skillID string
+		why     string
+	}{{"1110203", "群体技"}, {"1110601", "被动技"}, {"1110801", "区间技"}}
+	for _, tc := range cases {
+		ctx := newSkillCtx()
+		plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: tc.skillID, Force: 2, Order: 13})
+		if err == nil {
+			t.Fatalf("%s %s 应被效果闸拒绝，实得 plan=%+v", tc.why, tc.skillID, plans)
+		}
+		if len(plans) != 0 {
+			t.Fatalf("%s %s 拒绝时不应有 CastPlan，实得 %d 个", tc.why, tc.skillID, len(plans))
+		}
+	}
+}
+
+// TestSkillResolveRoutingAndErrors 路由与异常（一律 error，不静默兜底）：
+// summon/enemy 单位类型未接入（M5）、施法者未登记、缺技能表、缺属性表、
+// 缺法力信息、蓝量不足、目标寻址失败、目标已死亡。
+func TestSkillResolveRoutingAndErrors(t *testing.T) {
+	okCmd := FightCmd{OpID: 100001, Action: "skill", SkillID: "1110103", Force: 2, Order: 13}
+	cases := []struct {
+		name string
+		ctx  func() *TurnCtx
+		cmd  FightCmd
+	}{
+		{"灵兽未接入", func() *TurnCtx {
+			ctx := NewTurnCtx()
+			ctx.RegisterAt(6455, UnitSummon, 1, 7)
+			ctx.RegisterAt(900001, UnitEnemy, 2, 13)
+			return ctx
+		}, FightCmd{OpID: 6455, Action: "skill", SkillID: "645501", Force: 2, Order: 13}},
+		{"敌方单位未接入", func() *TurnCtx {
+			ctx := NewTurnCtx()
+			ctx.RegisterAt(900001, UnitEnemy, 2, 13)
+			return ctx
+		}, FightCmd{OpID: 900001, Action: "skill", SkillID: "900001", Force: 2, Order: 13}},
+		{"施法者未登记", func() *TurnCtx { return newSkillCtx() },
+			FightCmd{OpID: 777777, Action: "skill", SkillID: "1110103", Force: 2, Order: 13}},
+		{"缺技能表", func() *TurnCtx {
+			ctx := NewTurnCtx()
+			ctx.RegisterAt(100001, UnitHero, 1, 8)
+			ctx.RegisterAt(900001, UnitEnemy, 2, 13)
+			ctx.SetSource(&stubUnitSource{})
+			return ctx
+		}, okCmd},
+		{"缺属性表", func() *TurnCtx {
+			ctx := NewTurnCtx()
+			ctx.RegisterAt(100001, UnitHero, 1, 8)
+			ctx.RegisterAt(900001, UnitEnemy, 2, 13)
+			ctx.SetSource(&stubUnitSource{
+				hps:    map[int32][2]int32{900001: {5000, 5000}},
+				skills: map[int32][]uint32{100001: {1110103}},
+			})
+			return ctx
+		}, okCmd},
+		{"缺法力信息", func() *TurnCtx {
+			ctx := newSkillCtx()
+			ctx.src.(*stubUnitSource).mps = map[int32][2]int32{}
+			return ctx
+		}, okCmd},
+		{"蓝量不足", func() *TurnCtx {
+			ctx := newSkillCtx()
+			ctx.src.(*stubUnitSource).mps = map[int32][2]int32{100001: {100, 2000}}
+			return ctx
+		}, okCmd},
+		{"目标寻址失败", func() *TurnCtx { return newSkillCtx() },
+			FightCmd{OpID: 100001, Action: "skill", SkillID: "1110103", Force: 2, Order: 99}},
+		{"目标已死亡", func() *TurnCtx {
+			ctx := newSkillCtx()
+			ctx.src.(*stubUnitSource).hps[900001] = [2]int32{0, 5000}
+			return ctx
+		}, okCmd},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			plans, err := skillHandler{}.Resolve(tc.ctx(), tc.cmd)
+			if err == nil {
+				t.Fatalf("%s 应返回 error，实得 plan=%+v", tc.name, plans)
+			}
+			if len(plans) != 0 {
+				t.Fatalf("%s 出错时不应有 CastPlan，实得 %d 个", tc.name, len(plans))
+			}
+		})
+	}
+}
+
+// TestSkillOracleLoop 解码回环（设计 §4.7-B）：skillHandler 产出的 CastPlan →
+// ComposeCast（真实 client_skill 白名单校验 1110103）→ 321 串行化 → 解码 →
+// compareWithPlan 逐项比对应全绿（含 4 伤害行与 5 扣蓝行）。
+func TestSkillOracleLoop(t *testing.T) {
+	ctx := newSkillCtx()
+	plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: "1110103", Force: 2, Order: 13})
+	if err != nil {
+		t.Fatalf("Resolve 失败: %v", err)
+	}
+	msg := planToMsg(t, &plans[0])
+	if err := compareWithPlan(&plans[0], msg); err != nil {
+		t.Fatalf("技能回环比对应通过: %v", err)
+	}
+	casts := CastsIn(DecodeMsgs(msg))
+	if len(casts) != 1 || casts[0].Skill != "1110103" {
+		t.Fatalf("解码 13 放法不符: %+v", casts)
+	}
+	// 5 扣蓝行经 builder 落进组窗口
+	damages := DamagesIn(DecodeMsgs(msg))
+	var mpRow *DecodedDamage
+	for i := range damages {
+		if damages[i].Cmd == 5 {
+			mpRow = &damages[i]
+		}
+	}
+	if mpRow == nil || mpRow.Target != 100001 || mpRow.Value != -471 {
+		t.Fatalf("解码 5 扣蓝行不符: %+v", damages)
 	}
 }
 
 // ---------- attackHandler（T3.2，设计 §3.2）----------
 
-// stubUnitSource 单测桩：map 存属性与血量，模拟 BattleState 的实时状态源。
+// stubUnitSource 单测桩：map 存属性与血量，模拟 BattleState 的实时状态源
+// （T3.3 扩展：法力/整套属性/技能表，skillHandler 用）。
 type stubUnitSource struct {
-	attrs map[int32]map[string]uint64
-	hps   map[int32][2]int32 // fighter_id -> {hp, maxHP}
+	attrs  map[int32]map[string]uint64 // 单键查（Attr）与整套取（Attrs）共用
+	hps    map[int32][2]int32          // fighter_id -> {hp, maxHP}
+	mps    map[int32][2]int32          // fighter_id -> {mp, maxMP}
+	skills map[int32][]uint32          // fighter_id -> 技能表
 }
 
 func (s *stubUnitSource) Attr(id int32, key string) (uint64, bool) {
@@ -101,12 +331,33 @@ func (s *stubUnitSource) Attr(id int32, key string) (uint64, bool) {
 	return v, ok
 }
 
+func (s *stubUnitSource) Attrs(id int32) (map[string]uint64, bool) {
+	m := s.attrs[id]
+	if m == nil {
+		return nil, false
+	}
+	return m, true
+}
+
 func (s *stubUnitSource) HPInfo(id int32) (int32, int32, bool) {
 	p, ok := s.hps[id]
 	if !ok {
 		return 0, 0, false
 	}
 	return p[0], p[1], true
+}
+
+func (s *stubUnitSource) MPInfo(id int32) (int32, int32, bool) {
+	p, ok := s.mps[id]
+	if !ok {
+		return 0, 0, false
+	}
+	return p[0], p[1], true
+}
+
+func (s *stubUnitSource) SkillList(id int32) ([]uint32, bool) {
+	sk, ok := s.skills[id]
+	return sk, ok
 }
 
 // newAttackCtx 构造寻址与状态源就绪的上下文：玩家 100001（我方 order 8，
@@ -125,6 +376,20 @@ func newAttackCtx(playerAtk uint64) *TurnCtx {
 			900002: {100, 500},
 		},
 	})
+	return ctx
+}
+
+// newSkillCtx 在寻址与状态源就绪的基础上补齐 skillHandler 所需数据：
+// 玩家 100001 技能表 [1110103 1110203 1110601 1110801]（真实 id：单公式/群体/
+// 被动/区间各一，见 test/skills_data_test.go）、法力 1000/2000、
+// 属性 iAttack=307/iHpMax=12800/iMpMax=2000。
+func newSkillCtx() *TurnCtx {
+	ctx := newAttackCtx(307)
+	src := ctx.src.(*stubUnitSource)
+	src.skills = map[int32][]uint32{100001: {1110103, 1110203, 1110601, 1110801}}
+	src.mps = map[int32][2]int32{100001: {1000, 2000}}
+	src.attrs[100001]["iHpMax"] = 12800
+	src.attrs[100001]["iMpMax"] = 2000
 	return ctx
 }
 

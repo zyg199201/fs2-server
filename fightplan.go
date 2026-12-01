@@ -92,6 +92,15 @@ type UnitStateSource interface {
 	Attr(fighterID int32, key string) (uint64, bool)
 	// HPInfo 查询单位当前血量与血量上限；未登记单位返回 ok=false。
 	HPInfo(fighterID int32) (hp, maxHP int32, ok bool)
+	// MPInfo 查询单位当前法力与法力上限（skillHandler 扣蓝与 iMpPercent 行用，
+	// T3.3）；未登记单位返回 ok=false。
+	MPInfo(fighterID int32) (mp, maxMP int32, ok bool)
+	// Attrs 查询单位整套战斗属性（skillHandler 公式求值用——EvalExpr 的变量
+	// 名取自公式任意引用，须全量注入 scope，单键 Attr 不够，T3.3）。
+	Attrs(fighterID int32) (map[string]uint64, bool)
+	// SkillList 查询单位技能表（skillHandler 校验 skillID∈玩家技能表用，
+	// T3.3；玩家即 PlayerState.Skills，62 下发 67 技能列表是同一集合）。
+	SkillList(fighterID int32) ([]uint32, bool)
 }
 
 // unitPos 一格站位：62 添加战士下发的阵营与站位号（FighterAt 寻址用）。
@@ -105,11 +114,12 @@ type unitPos struct {
 // 与战斗同生命周期，无跨协程共享（StartFight/325 处理在同一收包链路）。
 // 回合号由 BattleState.Turn 持有（避免双字段分叉），T4.x 回合引擎需要时再引入。
 type TurnCtx struct {
-	units     map[int32]UnitType        // fighter_id -> 单位类型（62/64 登记时写入）
-	positions map[int32]unitPos         // fighter_id -> 站位（62 添加战士时登记，FighterAt 寻址）
-	flags     map[int32]map[string]bool // fighter_id -> 控制标记集（如 "noact" 本回合不可操作）
-	src       UnitStateSource           // 实时状态源（StartFight 注入；未注入时属性/血量查询返回 ok=false）
-	Lingers   []LingerTick              // dot 注册口（回合头由 T4.6 消费）
+	units     map[int32]UnitType         // fighter_id -> 单位类型（62/64 登记时写入）
+	positions map[int32]unitPos          // fighter_id -> 站位（62 添加战士时登记，FighterAt 寻址）
+	flags     map[int32]map[string]bool  // fighter_id -> 控制标记集（如 "noact" 本回合不可操作）
+	cds       map[int32]map[string]int32 // fighter_id -> skill_id -> 剩余回合冷却（战斗内 CD，T3.3）
+	src       UnitStateSource            // 实时状态源（StartFight 注入；未注入时属性/血量查询返回 ok=false）
+	Lingers   []LingerTick               // dot 注册口（回合头由 T4.6 消费）
 }
 
 // NewTurnCtx 创建空上下文。
@@ -118,6 +128,7 @@ func NewTurnCtx() *TurnCtx {
 		units:     map[int32]UnitType{},
 		positions: map[int32]unitPos{},
 		flags:     map[int32]map[string]bool{},
+		cds:       map[int32]map[string]int32{},
 	}
 }
 
@@ -168,6 +179,33 @@ func (c *TurnCtx) HPInfoOf(fighterID int32) (hp, maxHP int32, ok bool) {
 	return c.src.HPInfo(fighterID)
 }
 
+// MPInfoOf 查询单位当前法力与上限（skillHandler 扣蓝与 15 iMpPercent 行，T3.3）。
+// 源未注入或单位未登记返回 ok=false。
+func (c *TurnCtx) MPInfoOf(fighterID int32) (mp, maxMP int32, ok bool) {
+	if c.src == nil {
+		return 0, 0, false
+	}
+	return c.src.MPInfo(fighterID)
+}
+
+// AttrsOf 查询单位整套战斗属性（skillHandler 公式求值的 scope 来源，T3.3）。
+// 源未注入或单位无属性表返回 ok=false。
+func (c *TurnCtx) AttrsOf(fighterID int32) (map[string]uint64, bool) {
+	if c.src == nil {
+		return nil, false
+	}
+	return c.src.Attrs(fighterID)
+}
+
+// SkillsOf 查询单位技能表（skillHandler 校验 skillID∈玩家技能表，T3.3）。
+// 源未注入或单位无技能表返回 ok=false。
+func (c *TurnCtx) SkillsOf(fighterID int32) ([]uint32, bool) {
+	if c.src == nil {
+		return nil, false
+	}
+	return c.src.SkillList(fighterID)
+}
+
 // UnitOf 查询单位类型；未登记返回 ok=false。
 func (c *TurnCtx) UnitOf(fighterID int32) (UnitType, bool) {
 	ut, ok := c.units[fighterID]
@@ -191,6 +229,39 @@ func (c *TurnCtx) HasFlag(fighterID int32, flag string) bool {
 // ClearFlag 清除单位的控制标记（51 清状态时同步调用）。
 func (c *TurnCtx) ClearFlag(fighterID int32, flag string) {
 	delete(c.flags[fighterID], flag)
+}
+
+// SetCD 登记技能施放后的冷却回合数（战斗内 CD，T3.3）。
+// 归属约定（设计 §3.2/§4.5）：42,uid,skill,cd 包在 composer 之外、20 之前由
+// 回合引擎（T4.3）发——handler 只在此登记"本次施法消耗的 CD"，T4.3 消费方式：
+// 结算前快照 cds（或 diff）→ 对新登记项发 42 → 20 时调 TickCDs 整表减 1
+// （与客户端 cmd_bout_end(20) 自减保持同口径）。rounds=0 表示无冷却，
+// 仍登记以保留"发 42,uid,skill,0"的完整信息。
+func (c *TurnCtx) SetCD(fighterID int32, skillID string, rounds int32) {
+	if c.cds[fighterID] == nil {
+		c.cds[fighterID] = map[string]int32{}
+	}
+	c.cds[fighterID][skillID] = rounds
+}
+
+// CDLeft 查询技能剩余冷却回合数；未登记返回 (0,false)。
+// skillHandler 的 CD 检查用：剩余 >0 即拒绝施放。
+func (c *TurnCtx) CDLeft(fighterID int32, skillID string) (int32, bool) {
+	left, ok := c.cds[fighterID][skillID]
+	return left, ok
+}
+
+// TickCDs 回合收尾整表减 1（对齐客户端 cmd_bout_end(20) 的自减，fight.go 注释
+// "客户端 cmd_bout_end(20) 会把所有技能 cd_bout 各减 1"）。回合引擎 T4.3 在
+// 每回合唯一的 20 处调用；减到 0 的条目保留（CDLeft 语义：0 不拦施放）。
+func (c *TurnCtx) TickCDs() {
+	for _, m := range c.cds {
+		for k, v := range m {
+			if v > 0 {
+				m[k] = v - 1
+			}
+		}
+	}
 }
 
 // AddLinger 登记 dot（技能施放时调用）。

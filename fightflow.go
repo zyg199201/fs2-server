@@ -37,22 +37,23 @@ type FightEnemy struct {
 
 // BattleState 一场战斗的状态，挂在 session 上。
 type BattleState struct {
-	Active      bool
-	Turn        int32
-	Enemies     []*FightEnemy
-	PlayerUID   uint32            // 玩家 fighter_id（UnitStateSource 区分玩家/怪）
-	PlayerAttrs map[string]uint64 // 玩家战斗属性（PlayerState.Attrs 实时引用，非拷贝）
-	PlayerHP    int32
-	PlayerMax   int32
-	PlayerMP    int32
-	PlayerMaxMP int32
-	BackScene   int32
-	BackX       int32
-	BackY       int32
-	Zhado       bool // 是否斩妖战斗
-	Finishing   bool // 幂等：结束只发一次
-	CD          map[string]int32
-	Ctx         *TurnCtx // 回合上下文：单位表/Flags/Linger（设计 §4.1/§4.3）
+	Active       bool
+	Turn         int32
+	Enemies      []*FightEnemy
+	PlayerUID    uint32            // 玩家 fighter_id（UnitStateSource 区分玩家/怪）
+	PlayerAttrs  map[string]uint64 // 玩家战斗属性（PlayerState.Attrs 实时引用，非拷贝）
+	PlayerHP     int32
+	PlayerMax    int32
+	PlayerMP     int32
+	PlayerMaxMP  int32
+	PlayerSkills []uint32 // 玩家技能表（PlayerState.Skills 实时引用，skillHandler 校验用，T3.3）
+	BackScene    int32
+	BackX        int32
+	BackY        int32
+	Zhado        bool // 是否斩妖战斗
+	Finishing    bool // 幂等：结束只发一次
+	CD           map[string]int32
+	Ctx          *TurnCtx // 回合上下文：单位表/Flags/Linger（设计 §4.1/§4.3）
 }
 
 // Attr 实现 UnitStateSource：玩家查 PlayerState.Attrs（实时引用），敌方暂无属性表
@@ -78,6 +79,38 @@ func (fs *BattleState) HPInfo(fighterID int32) (int32, int32, bool) {
 		}
 	}
 	return 0, 0, false
+}
+
+// MPInfo 实现 UnitStateSource（T3.3）：玩家法力在 PlayerMP/PlayerMaxMP，
+// 敌方在 Enemies（FightEnemy.MP/MaxMP，StartFight 下发 15 时同一来源）。
+func (fs *BattleState) MPInfo(fighterID int32) (int32, int32, bool) {
+	if fighterID == int32(fs.PlayerUID) {
+		return fs.PlayerMP, fs.PlayerMaxMP, true
+	}
+	for _, e := range fs.Enemies {
+		if e.ID == fighterID {
+			return e.MP, e.MaxMP, true
+		}
+	}
+	return 0, 0, false
+}
+
+// Attrs 实现 UnitStateSource（T3.3）：玩家整套属性表（实时引用），
+// 公式求值 scope 需全量注入；敌方暂无属性表（敌方伤害固定值，设计 §3.3）。
+func (fs *BattleState) Attrs(fighterID int32) (map[string]uint64, bool) {
+	if fs.PlayerAttrs == nil || fighterID != int32(fs.PlayerUID) {
+		return nil, false
+	}
+	return fs.PlayerAttrs, true
+}
+
+// SkillList 实现 UnitStateSource（T3.3）：玩家技能表（PlayerState.Skills 实时
+// 引用，与 StartFight 67 技能列表下发同一集合）；敌方无技能表。
+func (fs *BattleState) SkillList(fighterID int32) ([]uint32, bool) {
+	if fighterID != int32(fs.PlayerUID) {
+		return nil, false
+	}
+	return fs.PlayerSkills, true
 }
 
 // BuildFightMsg 把命令流转成 321 帧（GBK 默认；中文命令需 UTF-8）。
@@ -161,6 +194,7 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	// 站位口径与 62 下发一致：我方 force=1、敌方 force=2（FighterAt 寻址用）。
 	fs.PlayerUID = st.UID
 	fs.PlayerAttrs = st.Attrs
+	fs.PlayerSkills = st.Skills // 实时引用：与 67 技能列表、skillHandler 校验同一集合（T3.3）
 	fs.Ctx = NewTurnCtx()
 	fs.Ctx.RegisterAt(int32(st.UID), UnitHero, 1, fightSelfOrder)
 	for _, e := range fs.Enemies {
@@ -328,7 +362,9 @@ func (s *Server) HandleFightCmd(sess *session, payload []byte) {
 	// 逃跑最小接线（T3.4）：escapeHandler 置 FlagEscapeRequested，读到即收场——
 	// 逃跑成功直接 FinishFight(false)（不记斩妖，设计 §3.2/§3.4），不再进行敌方
 	// 反击（Python stub 同口径：escape → 直接结束战斗）。HandleFightCmd 接入
-	// handler 注册表后此检查移入 T4.2 回合引擎结算。
+	// handler 注册表后此检查移入 T4.2 回合引擎结算。当前生产路径（HandleFightCmd
+	// 的现有 damage 流程）未接入注册表，置标志侧由 T4.2 接管，本消费端暂由
+	// 集成测试手动置标志验证。
 	if fs.Ctx != nil && fs.Ctx.HasFlag(int32(fs.PlayerUID), FlagEscapeRequested) {
 		s.FinishFight(sess, false)
 		return
