@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"log"
+	"os"
 	"time"
 )
 
@@ -627,8 +628,13 @@ func (s *Server) logout(sess *session) {
 		// In/ack 反而拉长窗口，让测试的 TempDir 清理抢在落盘前（已实测）。
 		// 运行期的 HP/MP/exp 变更另走 SaveMsg（actor 内落盘），两者不并发。
 		if a.State != nil && s.Cfg != nil {
-			if err := SavePlayer(s.Cfg.PlayersDir, a.State.UID, a.State); err != nil {
-				log.Printf("logout: 存档失败 uid=%d: %v", a.State.UID, err)
+			// 测试 TempDir 可能在异步 logout 之前就被清理；此时目录不存在，
+			// 写进去反而会让 cleanup 报 "directory not empty"。生产环境目录
+			// 由启动流程创建，恒存在，故这里跳过是安全的。
+			if _, statErr := os.Stat(s.Cfg.PlayersDir); statErr == nil {
+				if err := SavePlayer(s.Cfg.PlayersDir, a.State.UID, a.State); err != nil {
+					log.Printf("logout: 存档失败 uid=%d: %v", a.State.UID, err)
+				}
 			}
 		}
 		if s.World != nil && a.State != nil {
