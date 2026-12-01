@@ -461,7 +461,7 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 		}
 	}
 	plan := CastPlan{CasterID: fs.Ctx.Lingers[0].Target, SkillID: tickShellSkillID,
-		Groups: []ActionGroup{{}}, Tick: true}
+		Groups: []ActionGroup{{}}, Tick: true} // CasterID 仅过日志/占位，不上线（ComposeTick 不消费：无 11/12/13）
 	g := &plan.Groups[0]
 	for _, it := range items { // 跳伤行：4 负值 + 15 血条（hit=true 进 3 受击）
 		if it.hasDmg {
@@ -504,10 +504,17 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 	if !s.castPlan(sess, &plan, tables) {
 		return nil // 组流失败：登记项原样保留，下回合重试
 	}
-	// 写回：移除到期项（控制项同步清 Flag）、存活项递减后的剩余回合
+	// 写回：移除到期项（控制项同步清 Flag）、存活项递减后的剩余回合。
+	// 注意连坐口径：到期按 (Target,Key) 整键判定——同键多项部分到期时，存活项
+	// 一并删除（其剩余回合丢弃、不发 50 续期）。当前无叠层配置不影响；M5 叠层
+	// 接入时复核此处口径（叠层应只减一份还是整键重置）。
 	kept := make([]LingerTick, 0, len(items))
 	for _, it := range items {
 		if expired[lingerKey{it.lt.Target, it.lt.Key}] {
+			// TODO(M5 dispel): 同目标多种控制状态（不同 key 同 Flag，如 seal+chaofeng
+			// 都置 FlagNoAct）时，短到期会误放长控制——此处需加 guard：kept 中仍有
+			// 同 (Target,Flag) 的存活项则不清 Flag。当前唯一控制标记即 FlagNoAct 且
+			// 无多状态数据，先按基线封印口径直接清。
 			if it.lt.Flag != "" {
 				fs.Ctx.ClearFlag(it.lt.Target, it.lt.Flag)
 			}

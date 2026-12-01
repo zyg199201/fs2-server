@@ -705,6 +705,35 @@ func TestTickLingersOracle(t *testing.T) {
 	}
 }
 
+// TestTickLingersComposeFailKeepsLingers 组流失败契约（tickLingers 注释承诺
+// "登记项原样保留，下回合重试"）：直调 tickLingers 传 tables=nil——
+// checkComposeWhitelist 拒绝组流 → castPlan 拒发 → 返回 nil、无帧下发、
+// 登记项数量与剩余回合均不变（状态推进与客户端看到的流同进退）。
+func TestTickLingersComposeFailKeepsLingers(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	lingerFixture(t, sess, "dot", "xiezigu", "123", 3, zhanmoFighterID)
+
+	if plan := srv.tickLingers(sess, nil); plan != nil {
+		t.Fatalf("组流失败应返回 nil，实得 %v", plan)
+	}
+	if n := len(sess.battle.Ctx.Lingers); n != 1 {
+		t.Fatalf("组流失败后登记项应原样保留（1 项），实得 %d", n)
+	}
+	if lt := sess.battle.Ctx.Lingers[0]; lt.Rounds != 3 {
+		t.Fatalf("组流失败后剩余回合不应递减（下回合重试），实得 %d", lt.Rounds)
+	}
+	if n := countCmd(drainFrames(ch, 80*time.Millisecond), "7"); n != 0 {
+		t.Fatalf("组流失败不应下发 tick 帧，实得 %d 条施法消息", n)
+	}
+	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP {
+		t.Fatalf("组流失败不应落库跳伤，实得 hp=%d", hp)
+	}
+}
+
 // TestDotTickTailPacketsAndExpiry 端到端两回合（任务验证项①③）：回合 1 打一
 // 次中毒登记（applyEffect+AddLinger）→ 当回合收尾段出现 tick 包（位置在 20
 // 之后、18,2 之前——基线 _fight_round_tail 同款），跳伤落库；回合 2 尾第二跳 +
