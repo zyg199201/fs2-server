@@ -31,12 +31,12 @@
 
 ### Phase 1 · 解析层（设计 §3.1）
 
-- [ ] **T1.1 新建 fightcmd.go：parseFightCmd**
+- [x] **T1.1 新建 fightcmd.go：parseFightCmd** ✅ 603d3c3
   - 文件：`fightcmd.go`（新）、`test/fightcmd_test.go`（新）
   - 内容：`[i32 op_id][u32-len str cmd][str skill_id][str force][str order]` 解析；Action 十值白名单 {attack,skill,defense,item,auto,escape,hold,summon,fabao,catch}；畸形包返回 ok=false；未知命令忽略+日志
   - 验证（TDD）：合法包/短包/超长长度前缀/白名单外 cmd/非 UTF-8 各一条用例；红→绿
 
-- [ ] **T1.2 HandleFightCmd 接线 + 删除旧瞎扫路径**
+- [x] **T1.2 HandleFightCmd 接线 + 删除旧瞎扫路径** ✅ e2eb20a+919faa3（补拒包日志）
   - 文件：`fightflow.go`（HandleFightCmd 185-267、删 pickSkillID 359-行末）
   - 内容：HandleFightCmd 改用 parseFightCmd；解析失败直接 return；删除 pickSkillID 与 calcDamage 中按 i32 瞎扫的旧逻辑（calcDamage 若仍被引用则保留函数本身）
   - 验证：`go build ./...` + `go vet ./...`；现有测试不红；grep 确认 pickSkillID 无残留引用
