@@ -213,6 +213,75 @@ func TestFightKillAndZhadoCount(t *testing.T) {
 	}
 }
 
+// T0.2（设计 §3.4）：胜利/失败/逃跑三路径统一 FinishFight 收场口径——
+// 只发「战斗立即结束」(UTF-8) 不发 61（互斥，_really_end 二次执行崩客户端）；
+// 回满血蓝、回原场景；仅胜利且斩妖战计数（设计 §3.2：逃跑不记斩妖）。
+func TestFinishFightUnifiedEnding(t *testing.T) {
+	startFight := func(t *testing.T) (*Server, *session, <-chan []byte) {
+		t.Helper()
+		srv := NewServer(nil)
+		srv.DisableNPCPush = true
+		sess, ch := fightSession(t, srv)
+		srv.StartFight(sess, true)
+		drainFrames(ch, 50*time.Millisecond)
+		return srv, sess, ch
+	}
+	assertEnding := func(t *testing.T, sess *session, frames [][]byte, win bool) {
+		t.Helper()
+		foundEnd := false
+		for _, f := range frames {
+			if strings.Contains(fightMsgPayload(f), "战斗立即结束") {
+				foundEnd = true
+			}
+		}
+		if !foundEnd {
+			t.Fatal("应发 UTF-8 的「战斗立即结束」")
+		}
+		if countCmd(frames, "61") > 0 {
+			t.Fatal("61 与「战斗立即结束」互斥，不应同时发")
+		}
+		st := sess.actor.State
+		if st.HP != st.HPMax || st.MP != st.MPMax {
+			t.Fatalf("战后应回满血蓝: hp=%d/%d mp=%d/%d", st.HP, st.HPMax, st.MP, st.MPMax)
+		}
+		if st.SceneID != 1002 || st.PosX != 483 || st.PosY != 330 {
+			t.Fatalf("战后坐标未恢复: scene=%d pos=(%d,%d)", st.SceneID, st.PosX, st.PosY)
+		}
+		want := int32(1)
+		if !win {
+			want = 0
+		}
+		if st.ZhanmoKills != want {
+			t.Fatalf("斩妖计数应为 %d（仅胜利且斩妖战计数），实得 %d", want, st.ZhanmoKills)
+		}
+		if sess.battle.Active {
+			t.Fatal("收场后战斗应置为结束")
+		}
+	}
+
+	// 逃跑 / 失败：共用同一收场，不记斩妖
+	for _, why := range []string{"逃跑", "失败"} {
+		srv, sess, ch := startFight(t)
+		sess.actor.State.HP, sess.actor.State.MP = 100, 1
+		srv.FinishFight(sess, false)
+		frames := drainFrames(ch, 80*time.Millisecond)
+		assertEnding(t, sess, frames, false)
+		// 幂等：Finishing 已置位，二次调用不再发收场包
+		n := len(drainFrames(ch, 30*time.Millisecond))
+		srv.FinishFight(sess, false)
+		if n2 := len(drainFrames(ch, 30*time.Millisecond)); n2 != n {
+			t.Fatalf("%s 路径 Finishing 幂等失效: 二次调用多发 %d 帧", why, n2-n)
+		}
+	}
+
+	// 胜利：同样口径 + 计斩妖
+	srv, sess, ch := startFight(t)
+	sess.actor.State.HP, sess.actor.State.MP = 100, 1
+	srv.FinishFight(sess, true)
+	frames := drainFrames(ch, 80*time.Millisecond)
+	assertEnding(t, sess, frames, true)
+}
+
 func TestFightSeqGuardBlocksBadTurn(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true

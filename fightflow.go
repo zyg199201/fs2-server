@@ -271,7 +271,7 @@ func (s *Server) HandleFightCmd(sess *session, payload []byte) {
 		}
 	}
 	if alive == 0 {
-		s.FinishFight(sess)
+		s.FinishFight(sess, true) // 敌方全灭 = 胜利收场
 		return
 	}
 	// 敌方反击（简化：每只活怪打玩家一次，20 不重复发）
@@ -310,9 +310,10 @@ func (s *Server) enemyTurn(sess *session) {
 	}
 }
 
-// FinishFight 结束战斗：只发"战斗立即结束"(UTF-8) + 回满血蓝 + enter_scene。
-// 注意 61 与"立即结束"不能都发（Python 踩坑：_really_end 二次执行崩客户端）。
-func (s *Server) FinishFight(sess *session) {
+// FinishFight 结束战斗（胜利/失败/逃跑三路径统一收场，设计 §3.4）：
+// 只发"战斗立即结束"(UTF-8)，不发 61（互斥，Python 踩坑：_really_end 二次执行崩客户端）；
+// 回满血蓝、回原场景；win=true 仅在敌方全灭时传入，斩妖计数只记胜利（设计 §3.2：逃跑不记）。
+func (s *Server) FinishFight(sess *session, win bool) {
 	fs := sess.battle
 	if fs == nil || fs.Finishing {
 		return
@@ -332,8 +333,8 @@ func (s *Server) FinishFight(sess *session) {
 		s.sendPacket(sess, BuildEnterScene(fs.BackScene, fs.BackX*16, fs.BackY*16))
 		s.pushSceneNPCs(sess, fs.BackScene)
 	}()
-	// 斩妖计数 +1
-	if fs.Zhado {
+	// 斩妖计数：仅胜利（逃跑/失败不记，设计 §3.2）
+	if win && fs.Zhado {
 		st.ZhanmoKills++
 		log.Printf("fight: uid=%d 斩妖击杀 %d/%d", st.UID, st.ZhanmoKills, st.ZhanmoNeed)
 	}

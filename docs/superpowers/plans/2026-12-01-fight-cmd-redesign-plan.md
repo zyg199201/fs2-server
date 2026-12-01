@@ -19,12 +19,12 @@
 
 ### Phase 0 · 基线修复（小，先清障）
 
-- [ ] **T0.1 修 StartFight 的 66 bug**（设计 §2.3）
+- [x] **T0.1 修 StartFight 的 66 bug**（设计 §2.3）✅ d100192（含独立 6,uid 恢复，Python 基线 stub_login.py:2528 有据；评审 Approved）
   - 文件：`fightflow.go` StartFight
   - 内容：`"66,uid,6,uid"` 把 6 混进 fighter_id 列表 → 只发真实 fighter_id 列表
   - 验证：新单测断言 66 命令逗号分割后每个字段都是已登记 fighter_id；`go test ./test/ -count=1` 无新增红
 
-- [ ] **T0.2 FinishFight 收场口径对齐**（设计 §3.4）
+- [x] **T0.2 FinishFight 收场口径对齐**（设计 §3.4）✅ FinishFight 增 win 参数，仅胜利计斩妖；三路径共用单测锁定（含"战斗立即结束"不含 61、回满血蓝、回场景、Finishing 幂等）
   - 文件：`fightflow.go` FinishFight
   - 内容：统一只发"战斗立即结束"（UTF-8 字符串原文，不发 61——互斥）；回满血蓝、回原场景；仅胜利且斩妖战计数
   - 验证：单测断言输出含"战斗立即结束"且不含 61；逃跑/失败/胜利三路径共用
