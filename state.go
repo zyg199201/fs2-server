@@ -147,13 +147,23 @@ type NeidanSlot struct {
 const (
 	defaultSummonTypeID uint32 = 11011
 	defaultFabaoTypeID  uint32 = 101
+	// 灵兽实例初始气血/法力（T7 C1）：必须从源头给非零值。战斗回合引擎的
+	// 66 操作者列表按 HP<=0 过滤死亡单位，0 血灵兽永远进不了 66，
+	// summonHandler 真实路径不可达；S2C 406 发的也是实例 HP，0 血会让客户端
+	// 显示异常。老档已有实例由 Normalize 补齐。
+	summonInitHP uint32 = 100
+	summonInitMP uint32 = 50
 )
 
-// NewSummonInstance 是灵兽实例的唯一创建入口：起始等级/境界与内丹槽在此初始化。
+// NewSummonInstance 是灵兽实例的唯一创建入口：起始等级/境界、气血/法力与内丹槽在此初始化。
 func NewSummonInstance(summonID, typeID uint32) SummonInstance {
 	return SummonInstance{
 		SummonID: summonID,
 		TypeID:   typeID,
+		HP:       summonInitHP,
+		MaxHP:    summonInitHP,
+		MP:       summonInitMP,
+		MaxMP:    summonInitMP,
 		Level:    1,
 		Grade:    1,
 		Jingjie:  1,
@@ -181,7 +191,7 @@ func NewFazhenSlot(index int32) FazhenSlot {
 //   - scene/pos 零值兜底为 1001/(100,100)
 //   - 境界按等级校正（早期升级只加了等级，没同步境界）
 //   - 技能列表去空、去重
-//   - 灵兽/法宝实例缺字段时按配置起步（旧档 Pets 只读迁移）
+//   - 灵兽/法宝实例缺字段时按配置起步（旧档 Pets 只读迁移），灵兽 0/0 血蓝补齐初始档
 //   - 出战 id 指向不存在的实例时清零
 func (st *PlayerState) Normalize() {
 	if st == nil {
@@ -229,6 +239,17 @@ func (st *PlayerState) Normalize() {
 		fabao := NewFabaoInstance(defaultFabaoTypeID)
 		fabao.FabaoID = 1
 		st.FabaoList = []FabaoInstance{fabao}
+	}
+	// 老档已有灵兽实例可能带 0/0 血蓝（NewSummonInstance 接入前创建的）：
+	// 战斗引擎按 HP<=0 视作死亡，补齐初始档让真实玩家也能正常出战。
+	for i := range st.Summons {
+		s := &st.Summons[i]
+		if s.HP == 0 && s.MaxHP == 0 {
+			s.HP, s.MaxHP = summonInitHP, summonInitHP
+		}
+		if s.MP == 0 && s.MaxMP == 0 {
+			s.MP, s.MaxMP = summonInitMP, summonInitMP
+		}
 	}
 	// 刚完成老档起步的实例给一个默认出战位；已有存档尊重玩家的取消出战。
 	if newSummons && st.FightSummonID == 0 && len(st.Summons) > 0 {

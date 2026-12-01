@@ -11,8 +11,9 @@ import (
 //
 // embed/data/client_skill.json 与 fight_status.json 由
 // fs2_emu_dev/tools/export_fight_tables.py 一次性导出（设计 §4.6、附录 A）：
-//   - client_skill：759 条客户端技能记录（skill_effect/effect_type/skill_type
-//     等 13 个原始字段），用于技能行为校验与展示；
+//   - client_skill：1974 条客户端技能记录（主表 759 + T8 补入法宝/灵兽/boss/
+//     产物/香火 1215；skill_effect/effect_type/skill_type 等原始字段），
+//     用于技能行为校验与白名单；
 //   - fight_status：217 个合法战斗状态（addon_id）清单，die/xuli/seal 等，
 //     fight_cmd 重构的 T3/T4 用它做状态白名单判断。
 

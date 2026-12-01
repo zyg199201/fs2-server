@@ -45,10 +45,11 @@ func TestHoldResolveEmpty(t *testing.T) {
 	}
 }
 
-// TestPassThroughHandlersEmpty item/summon/catch 空过：返回零 CastPlan、无 error。
+// TestPassThroughHandlersEmpty item/catch 空过：返回零 CastPlan、无 error。
+// summon 已在 §5.5 接入出手，见 TestSummonAttackPlan。
 func TestPassThroughHandlersEmpty(t *testing.T) {
 	ctx := NewTurnCtx()
-	for _, action := range []string{"item", "summon", "catch"} {
+	for _, action := range []string{"item", "catch"} {
 		h, ok := actionHandlers[action]
 		if !ok {
 			t.Fatalf("指令 %q 未注册", action)
@@ -716,5 +717,149 @@ func TestFightCtxWiredForAttack(t *testing.T) {
 	}
 	if _, _, ok := ctx.HPInfoOf(12345); ok {
 		t.Fatal("未登记单位不应查到血量")
+	}
+}
+
+// ---------- §5.5 灵兽/法宝出手与技能路由 ----------
+
+// newSummonBattleCtx 用真实 BattleState 作 UnitStateSource（而非 stub），
+// 验证实例字段映射端到端生效。灵兽 Att=300、QiangHuo=100，技能表含一只
+// 宠物技（405）、一只 hero 技（1110103，验 Kind 闸）、一只含 formula2 的
+// 区间技（9106，验 Formula2 闸拒绝）。
+func newSummonBattleCtx() *BattleState {
+	su := NewSummonInstance(77, 11011)
+	su.HP, su.MaxHP, su.MP, su.MaxMP = 500, 1000, 100, 200
+	su.Att, su.QiangHuo = 300, 100
+	su.Skills = []string{"405", "1110103", "9106"}
+	fs := &BattleState{
+		PlayerUID:   100001,
+		PlayerAttrs: map[string]uint64{"iAttack": testIAttack},
+		PlayerState: &PlayerState{Summons: []SummonInstance{su}},
+		Enemies:     []*FightEnemy{{ID: 900001, HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500}},
+		Ctx:         NewTurnCtx(),
+	}
+	fs.Ctx.RegisterAt(100001, UnitHero, 1, fightSelfOrder)
+	fs.Ctx.RegisterAt(77, UnitSummon, 1, fightSummonOrder)
+	fs.Ctx.RegisterAt(900001, UnitEnemy, 2, 13)
+	fs.Ctx.SetSource(fs)
+	return fs
+}
+
+// TestSummonAttackPlan 灵兽出手（无 SkillID）：按实例 Att 走 attackHandler
+// 同口径，产出单组负 4 行 + 15 血条；13 用 client_skill 白名单里的 1110101，
+// 经 ComposeCast 得到完整 7…8 动作流（设计 §5.5）。
+func TestSummonAttackPlan(t *testing.T) {
+	fs := newSummonBattleCtx()
+	plans, err := summonHandler{}.Resolve(fs.Ctx, FightCmd{OpID: 77, Action: "summon", Force: 2, Order: 13})
+	if err != nil {
+		t.Fatalf("灵兽普攻 Resolve 失败: %v", err)
+	}
+	if len(plans) != 1 {
+		t.Fatalf("灵兽普攻应产出 1 个 CastPlan，实得 %d", len(plans))
+	}
+	plan := plans[0]
+	if plan.CasterID != 77 || plan.SkillID != attackSkillID || plan.Force != 2 || plan.Order != 13 {
+		t.Fatalf("CastPlan 顶层字段不符: %+v", plan)
+	}
+	g := plan.Groups[0]
+	if len(g.Rows) != 1 || g.Rows[0].Target != 900001 || g.Rows[0].Value != -300 || !g.Rows[0].Hit {
+		t.Fatalf("灵兽伤害应按实例 Att=300 落 4 行（hit=true）: %+v", g.Rows)
+	}
+	if len(g.Percents) != 1 || g.Percents[0].Value != testHpPct(300) {
+		t.Fatalf("血条应按伤害后百分比计算: %+v", g.Percents)
+	}
+	msg := planToMsg(t, &plan)
+	if !strings.Contains(msg, "7,"+attackSkillID) || !strings.Contains(msg, "1;13,77,") || !strings.Contains(msg, ";8") {
+		t.Fatalf("未得到完整 7…8 动作流: %s", msg)
+	}
+
+	// 非灵兽单位走 summon 指令一律 error（不静默空过）
+	if _, err := (summonHandler{}).Resolve(fs.Ctx, FightCmd{OpID: 100001, Action: "summon", Force: 2, Order: 13}); err == nil {
+		t.Fatal("玩家 op 走 summon 指令应报错")
+	}
+}
+
+// TestSummonSkillRoutesByKind 灵兽技能路径：技能表按 SkillList 校验、公式
+// 仍取 skills_data.json（405 = pet 技，公式 #k(iQianghuo)+1670*3/2）。
+// hero 技与含未支持算子的宠物技分别被 Kind 闸/效果闸拒绝。
+func TestSummonSkillRoutesByKind(t *testing.T) {
+	fs := newSummonBattleCtx()
+	cmd := FightCmd{OpID: 77, Action: "skill", SkillID: "405", Force: 2, Order: 13}
+	plans, err := skillHandler{}.Resolve(fs.Ctx, cmd)
+	if err != nil {
+		t.Fatalf("灵兽宠物技 Resolve 失败: %v", err)
+	}
+	if len(plans) != 1 || plans[0].CasterID != 77 || plans[0].SkillID != "405" {
+		t.Fatalf("应产出 1 个灵兽技能 CastPlan: %+v", plans)
+	}
+	if got := plans[0].Groups[0].Rows[0].Value; got != -2605 { // (100+1670*3/2)=2605
+		t.Fatalf("宠物技伤害应按 skills_data 公式计算为 2605，实得 %d", -got)
+	}
+	if left, ok := fs.Ctx.CDLeft(77, "405"); !ok || left != 0 {
+		t.Fatalf("宠物技应照常登记 CD，实得 (%d,%v)", left, ok)
+	}
+
+	for _, tc := range []struct{ skillID, why string }{
+		{"1110103", "hero 技不得被灵兽借用"},
+		{"9106", "含 formula2 的区间技应被 Formula2 闸拒绝"},
+	} {
+		t.Run(tc.skillID, func(t *testing.T) {
+			fs := newSummonBattleCtx()
+			plans, err := skillHandler{}.Resolve(fs.Ctx,
+				FightCmd{OpID: 77, Action: "skill", SkillID: tc.skillID, Force: 2, Order: 13})
+			if err == nil {
+				t.Fatalf("%s：应拒绝，实得 plan=%+v", tc.why, plans)
+			}
+			if len(plans) != 0 {
+				t.Fatalf("%s：拒绝时不应有 CastPlan", tc.why)
+			}
+		})
+	}
+}
+
+// TestFabaoSkillNotUnwired 法宝指令（复用 skillHandler）：按实例 TypeID 取
+// skill1..4（104=黑风袋 → 1810401），公式取 skills_data.json 的 kind=fabao
+// 行，零耗蓝不再误查 MPInfo；不再返回"未接入"。
+func TestFabaoSkillNotUnwired(t *testing.T) {
+	fa := NewFabaoInstance(104)
+	fa.FabaoID = 88
+	fa.Props[5] = 120 // iQianghuo → (120+340)*4/10=184
+	// T7 C3：Ctx/op 用编码后的 fighter_id，实例 id 仅用于状态源反解。
+	fid := fabaoFighterID(88)
+	fs := &BattleState{
+		PlayerUID:   100001,
+		PlayerState: &PlayerState{FabaoList: []FabaoInstance{fa}},
+		Enemies:     []*FightEnemy{{ID: 900001, HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500}},
+		Ctx:         NewTurnCtx(),
+	}
+	fs.Ctx.RegisterAt(100001, UnitHero, 1, fightSelfOrder)
+	fs.Ctx.RegisterAt(fid, UnitFabao, 1, fightFabaoOrder)
+	fs.Ctx.RegisterAt(900001, UnitEnemy, 2, 13)
+	fs.Ctx.SetSource(fs)
+
+	cmd := FightCmd{OpID: fid, Action: "fabao", SkillID: "1810401", Force: 2, Order: 13}
+	plans, err := actionHandlers["fabao"].Resolve(fs.Ctx, cmd)
+	if err != nil {
+		t.Fatalf("fabao 指令不应再报未接入: %v", err)
+	}
+	if len(plans) != 1 || plans[0].Groups[0].Rows[0].Value != -184 {
+		t.Fatalf("法宝技应按 skills_data 公式打 184 伤害: %+v", plans)
+	}
+	if left, ok := fs.Ctx.CDLeft(fid, "1810401"); !ok || left != 3 {
+		t.Fatalf("法宝技 CD 应为 3（tick 前），实得 (%d,%v)", left, ok)
+	}
+
+	// Kind 闸：法宝不得施放 hero 技（直接走 resolveUnitSkill 注入表外技能表）
+	ctx := NewTurnCtx()
+	ctx.RegisterAt(fid, UnitFabao, 1, fightFabaoOrder)
+	ctx.RegisterAt(900001, UnitEnemy, 2, 13)
+	ctx.SetSource(&stubUnitSource{
+		skills: map[int32][]uint32{fid: {1110103}},
+		attrs:  map[int32]map[string]uint64{fid: {"iAttack": 300}},
+		hps:    map[int32][2]int32{900001: {5000, 5000}},
+	})
+	if _, err := resolveUnitSkill(ctx,
+		FightCmd{OpID: fid, Action: "fabao", SkillID: "1110103", Force: 2, Order: 13}, UnitFabao); err == nil {
+		t.Fatal("法宝施放 hero 技应按 Kind 闸拒绝")
 	}
 }

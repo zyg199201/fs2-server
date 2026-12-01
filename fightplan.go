@@ -154,9 +154,11 @@ type UnitStateSource interface {
 	MPInfo(fighterID int32) (mp, maxMP int32, ok bool)
 	// Attrs 查询单位整套战斗属性（skillHandler 公式求值用——EvalExpr 的变量
 	// 名取自公式任意引用，须全量注入 scope，单键 Attr 不够，T3.3）。
+	// §5.5：灵兽/法宝由 BattleState 按实例字段映射，公式键名与技能表一致。
 	Attrs(fighterID int32) (map[string]uint64, bool)
-	// SkillList 查询单位技能表（skillHandler 校验 skillID∈玩家技能表用，
-	// T3.3；玩家即 PlayerState.Skills，62 下发 67 技能列表是同一集合）。
+	// SkillList 查询单位技能表（skillHandler 校验 skillID∈单位技能表用）：
+	// 玩家=PlayerState.Skills（与 67 下发同一集合）；灵兽=实例 Skills 转 uint32；
+	// 法宝=info_fabao_config 的 skill1..4（§5.5）。公式统一取 skills_data.json。
 	SkillList(fighterID int32) ([]uint32, bool)
 }
 
@@ -294,9 +296,20 @@ func (c *TurnCtx) UnitOf(fighterID int32) (UnitType, bool) {
 // SummonIDs 返回已登记的灵兽（UnitSummon）fighter_id，升序排列保证
 // 66 可操作列表生成稳定可复现（设计 §4.4，操作者队列用）。
 func (c *TurnCtx) SummonIDs() []int32 {
+	return c.unitIDsOf(UnitSummon)
+}
+
+// FabaoIDs 返回已登记的出战法宝（UnitFabao）fighter_id，升序排列。
+// T7 C2：法宝必须进 66 列表，客户端才拿得到 op 发 325 走 fabao handler；
+// id 是 fabaoFighterID 编码后的战斗 id（T7 C3），与 62/15/Ctx 同一空间。
+func (c *TurnCtx) FabaoIDs() []int32 {
+	return c.unitIDsOf(UnitFabao)
+}
+
+func (c *TurnCtx) unitIDsOf(ut UnitType) []int32 {
 	ids := []int32{}
-	for id, ut := range c.units {
-		if ut == UnitSummon {
+	for id, u := range c.units {
+		if u == ut {
 			ids = append(ids, id)
 		}
 	}

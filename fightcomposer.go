@@ -21,7 +21,7 @@ import (
 // 出处：fight_replay.lua.dec fix_fight_msg（死亡→die、隐身→yinshen、遗忘→yiwang）
 // 与客户端蓄力→xuli；前四键均存在于 embed/data/fight_status.json，均不在 client_skill.json。
 // escape：客户端自己的 escape 操作项即带 skill 键 escape（fight_protocol.lua.dec:49
-// 「69,escape,逃跑,escape,指令,,」，与 hold→xuli 同构）；client_skill 表 759 条无逃跑技，
+// 「69,escape,逃跑,escape,指令,,」，与 hold→xuli 同构）；client_skill 表无逃跑技，
 // 13 带表外 id 时客户端静默跳过特效（action_effect.lua.dec:87），逃跑演出由 83 本身驱动。
 var builtinSkillKeys = map[string]bool{
 	"die": true, "xuli": true, "yinshen": true, "yiwang": true, "escape": true,
