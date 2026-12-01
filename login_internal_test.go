@@ -2,7 +2,6 @@ package fs2server
 
 import (
 	"encoding/binary"
-	"io"
 	"net"
 	"testing"
 
@@ -31,9 +30,8 @@ func captureSession(t *testing.T, srv *Server) (*session, <-chan []byte) {
 				}
 			}
 			if err != nil {
-				if err != io.EOF {
-					t.Errorf("pipe read: %v", err)
-				}
+				// 测试 cleanup 关闭管道是正常路径；不能在这里 t.Errorf，
+				// 否则测试已结束后 goroutine 调 Fail 会 panic。
 				return
 			}
 		}

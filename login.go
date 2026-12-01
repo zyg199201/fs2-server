@@ -30,6 +30,10 @@ const (
 	pidUpdatePlayer    = 80   // rpc_server_update_player
 	pidClickNPC        = 36   // rpc_server_click_npc
 	pidMenuReturn      = 331  // rpc_server_menu_return
+	pidAcceptMission   = 488  // rpc_server_try_accept_mission
+	pidFinishMission   = 489  // rpc_server_try_finish_mission
+	pidMove            = 37   // rpc_server_player_move
+	pidGoto            = 498  // rpc_server_goto_position
 	pidPing            = 1040 // rpc_server_ping
 )
 
@@ -270,7 +274,8 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 	switch int(pid) {
 	case pidVersionCheck, pidVerify, pidRequestLoginKey, pidUseLoginKey,
 		pidLogin, pidNewUID, pidFastRegister, pidUpdatePlayer,
-		pidClickNPC, pidMenuReturn, pidPing:
+		pidClickNPC, pidMenuReturn, pidAcceptMission, pidFinishMission,
+		pidMove, pidGoto, pidPing:
 	default:
 		return false
 	}
@@ -346,6 +351,16 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 	case pidMenuReturn:
 		// [i32 menuid(=npcid)][i32 index]
 		s.HandleMenuReturn(sess, readI32(payload, 4), readI32(payload, 8))
+	case pidAcceptMission:
+		s.HandleAcceptMission(sess, payload)
+	case pidFinishMission:
+		s.HandleFinishMission(sess, payload)
+	case pidMove:
+		// [i32 x][i32 y]；37 是单向路径报告，不回包。
+		s.HandleMove(sess, payload, false)
+	case pidGoto:
+		// 498 点地面：落库 + 回 494。
+		s.HandleMove(sess, payload, true)
 	case pidPing:
 		// [i32 time][i32 fps] -> 1039 原样回显 time。
 		s.sendPacket(sess, BuildPingReturn(readI32(payload, 4)))
