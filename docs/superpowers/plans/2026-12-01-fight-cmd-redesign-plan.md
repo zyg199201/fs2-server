@@ -112,7 +112,7 @@
   - 内容：fixture 技能（多效果组合：伤害+控制 / 伤害+dot / 治疗+驱散）渲染 CastPlan，逐声明效果断言行存在（planCovers 函数）
   - 验证：红→绿：先写一个故意漏效果的假 handler 确认测试能抓住，再删
 
-- [ ] **T4.6 效果闸③：LingerRegistry + 控制_flags**
+- [x] **T4.6 效果闸③：LingerRegistry + 控制_flags** ✅ 70ecd82+47e5a77（tick 勘误回合尾——基线 stub_login.py:6703 实证；50 续期行补行；control 走 LingerTick 到期 51+ClearFlag；Phase 4 全部闭环；双评审通过）
   - 文件：`fighteffect.go` / `fightturn.go`
   - 内容：dot→Linger 登记，回合头统一 tick（4 负值+15 血条，走同一 composer），回合数尽发 51；control/taunt/interrupt→UnitState.Flags 登记，66 列表生成时排除
   - 验证：单测——打一回合中毒→断言下回合开头 tick 包；被控单位下回合 66 不含它；dot 到期自动 51
