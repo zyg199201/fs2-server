@@ -123,8 +123,16 @@ type TurnCtx struct {
 	positions map[int32]unitPos          // fighter_id -> 站位（62 添加战士时登记，FighterAt 寻址）
 	flags     map[int32]map[string]bool  // fighter_id -> 控制标记集（如 "noact" 本回合不可操作）
 	cds       map[int32]map[string]int32 // fighter_id -> skill_id -> 剩余回合冷却（战斗内 CD，T3.3）
+	cdPending []cdNotice                 // 本回合待发 42 登记列表（SetCD 时记录，settleTurn 20 之后消费）
 	src       UnitStateSource            // 实时状态源（StartFight 注入；未注入时属性/血量查询返回 ok=false）
 	Lingers   []LingerTick               // dot 注册口（回合头由 T4.6 消费）
+}
+
+// cdNotice 一条待发 42 技能CD 包的登记（T4.3）：SetCD 时记录本回合施放过的
+// （施法者,技能），settleTurn 在 20 之后取走逐条下发（见 SetCD 注释）。
+type cdNotice struct {
+	uid   int32
+	skill string
 }
 
 // NewTurnCtx 创建空上下文。
@@ -249,17 +257,45 @@ func (c *TurnCtx) ClearFlag(fighterID int32, flag string) {
 	delete(c.flags[fighterID], flag)
 }
 
-// SetCD 登记技能施放后的冷却回合数（战斗内 CD，T3.3）。
-// 归属约定（设计 §3.2/§4.5）：42,uid,skill,cd 包在 composer 之外、20 之前由
-// 回合引擎（T4.3）发——handler 只在此登记"本次施法消耗的 CD"，T4.3 消费方式：
-// 结算前快照 cds（或 diff）→ 对新登记项发 42 → 20 时调 TickCDs 整表减 1
-// （与客户端 cmd_bout_end(20) 自减保持同口径）。rounds=0 表示无冷却，
-// 仍登记以保留"发 42,uid,skill,0"的完整信息。
+// SetCD 登记技能施放后的冷却回合数（战斗内 CD，T3.3），并记录"本回合待发
+// 42"通知（T4.3 消费）。42 包归属约定（设计 §4.5 + Python 基线 stub_login.py
+// 同款）：42,uid,skill,cd 在 composer 之外、20 **之后**由回合引擎发——先 20
+// 再发，避免客户端 cmd_bout_end(20) 把刚设的值又减 1。消费方式：settleTurn
+// 在 20 后调 TickCDs 整表减 1（与客户端 cmd_bout_end(20) 自减同口径），随后
+// 对取走的待发列表逐条发 42（值取递减后的 CDLeft，双端显示逐回合同步）。
+// rounds=0 表示无冷却，仍登记以保留"发 42,uid,skill,0"的完整信息。
 func (c *TurnCtx) SetCD(fighterID int32, skillID string, rounds int32) {
 	if c.cds[fighterID] == nil {
 		c.cds[fighterID] = map[string]int32{}
 	}
 	c.cds[fighterID][skillID] = rounds
+	// 记录本回合待发 42（同 (uid,skill) 去重：正常一回合一次施放，重复登记只留首条）
+	for _, n := range c.cdPending {
+		if n.uid == fighterID && n.skill == skillID {
+			return
+		}
+	}
+	c.cdPending = append(c.cdPending, cdNotice{uid: fighterID, skill: skillID})
+}
+
+// takeCDNotices 取走本回合待发 42 登记列表（取走即清空，settleTurn 消费一次）。
+func (c *TurnCtx) takeCDNotices() []cdNotice {
+	ns := c.cdPending
+	c.cdPending = nil
+	return ns
+}
+
+// dropCDNotice 撤销一条待发 42（CastPlan 组流失败时由结算侧调用——客户端
+// 没看到的施法不洗 CD 显示，保证"客户端看到的流"与"服务端状态"同进退）。
+func (c *TurnCtx) dropCDNotice(uid int32, skill string) {
+	out := c.cdPending[:0]
+	for _, n := range c.cdPending {
+		if n.uid == uid && n.skill == skill {
+			continue
+		}
+		out = append(out, n)
+	}
+	c.cdPending = out
 }
 
 // CDLeft 查询技能剩余冷却回合数；未登记返回 (0,false)。

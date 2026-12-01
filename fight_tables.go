@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"sync"
 )
 
 // fight_tables.go —— 战斗客户端资源表的加载层。
@@ -46,9 +47,21 @@ type FightTables struct {
 	FightStatus  map[string]*FightStatus `json:"fight_status"` // addon_id -> 定义
 }
 
-// LoadFightTables 从 embed 加载战斗客户端资源表。
+// embed 版加载结果缓存（T4.2 质量评审项：settleTurn 每回合调一次
+// LoadFightTables，embed 数据静态不变，sync.Once 只读盘一次；失败也缓存
+// error——embed 数据损坏属部署期问题，反复重读无意义）。
+var (
+	fightTablesOnce  sync.Once
+	fightTablesCache *FightTables
+	fightTablesErr   error
+)
+
+// LoadFightTables 从 embed 加载战斗客户端资源表（sync.Once 缓存，含失败缓存）。
 func LoadFightTables() (*FightTables, error) {
-	return LoadFightTablesFromFS(embedAll)
+	fightTablesOnce.Do(func() {
+		fightTablesCache, fightTablesErr = LoadFightTablesFromFS(embedAll)
+	})
+	return fightTablesCache, fightTablesErr
 }
 
 // LoadFightTablesFromFS 从给定 FS 加载（测试可注入内存 FS）。

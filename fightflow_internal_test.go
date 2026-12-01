@@ -17,8 +17,9 @@ func fightSession(t *testing.T, srv *Server) (*session, <-chan []byte) {
 		Level: 60, JIngjie: 3, School: 1,
 		HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400,
 		SceneID: 1002, PosX: 483, PosY: 330,
-		Skills:  []uint32{1110103, 1110203},
-		Attrs:   map[string]uint64{"iAttack": 307, "iQiangdi": 120},
+		// 1110301（祭剑）：真实表内 cd=3 的单体单公式技，T4.3 CD 收尾测试用
+		Skills:  []uint32{1110103, 1110203, 1110301},
+		Attrs:   map[string]uint64{"iAttack": testIAttack, "iQiangdi": 120},
 		QuestID: "zhixian_zyM001", ZhanmoKills: 0, ZhanmoNeed: 5,
 	}
 	st.Normalize()

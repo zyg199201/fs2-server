@@ -268,7 +268,8 @@ func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	scope["iGrade"] = grade
 
 	// 伤害：Formula 求值（0 与求值失败都拒绝——客户端不会对 0 伤害技发包，
-	// 算不出伤害还发流会静默劣化）
+	// 算不出伤害还发流会静默劣化）；skillMaxDamage 封顶后必 < MaxInt32，
+	// int32 收窄安全（死分支检查已删，T3.3 打磨项）
 	dmg64, err := evalSkillExpr(*info.Formula, scope)
 	if err != nil {
 		return nil, fmt.Errorf("fight: 技能 %s 伤害公式求值失败: %w", cmd.SkillID, err)
@@ -278,9 +279,6 @@ func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	}
 	if dmg64 > skillMaxDamage {
 		dmg64 = skillMaxDamage
-	}
-	if dmg64 > math.MaxInt32 {
-		return nil, fmt.Errorf("fight: 技能 %s 伤害 %d 超出 int32", cmd.SkillID, dmg64)
 	}
 	dmg := int32(dmg64)
 

@@ -246,10 +246,11 @@ func (s *Server) maybeSettleTurn(sess *session, force bool) {
 //	④ 敌方全灭 → 胜利收场；逃跑标记 → 失败收场（保留 T4.1 检查位置：
 //	   enemyTurn 之前，规格评审已判定优于指示）；
 //	⑤ 敌方行动（enemyTurn）→ 玩家死亡 → 失败收场；
-//	⑥ 防御标志收尾清除 → 20（整回合唯一一次，T4.1 遗留④决策：20 由
-//	   settleTurn 统一发送，composer 各条 7…8 均不带，Build/CheckSeq 失败
-//	   不再造成 20 缺失）→ 18/19/16 → 下一回合队列。
-//	   42/CD 递减与 17 收尾序列归 T4.3（设计 §4.5）。
+//	⑥ 防御标志收尾清除 → 17（等待指令结束，关 16,60 窗口）→ 20（整回合唯一
+//	   一次，T4.1 遗留④决策：20 由 settleTurn 统一发送，composer 各条 7…8 均
+//	   不带，Build/CheckSeq 失败不再造成 20 缺失）→ CD 表递减 + 42 技能CD 包
+//	   （42 在 20 之后，设计 §4.5；Python 基线同款，否则客户端 cmd_bout_end
+//	   会把刚设的值又减 1）→ 18/19/16 → 下一回合队列。
 func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd) {
 	fs := sess.battle
 	if fs.Finishing {
@@ -305,8 +306,16 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 	for _, op := range ops {
 		fs.Ctx.ClearFlag(op, FlagDefending)
 	}
+	// 17 等待指令结束：关 16,60 等待窗口（客户端 cmd_wait_cmd_end 置我方
+	// ready=true），设计 §3.3 收尾序列首位、20 之前
+	s.sendPacket(sess, buildFightMsgString("17", false))
 	// 20 只在整回合全部动作（含敌方反击）之后发一次（设计 §4.5）
 	s.sendPacket(sess, buildFightMsgString("20", false))
+	// CD 表递减 + 42 技能CD 包（设计 §4.5：42 在 20 之后；Python 基线同款，
+	// 先 20 再发避免客户端 cmd_bout_end(20) 把刚设的值又减 1。42 值取递减后
+	// 的 CDLeft，与服务端 CDLeft、客户端显示逐回合同步）
+	fs.Ctx.TickCDs()
+	s.sendPendingCDs(sess)
 	// 下一回合
 	fs.Turn++
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
@@ -334,7 +343,27 @@ func (s *Server) resolveOperatorCmd(sess *session, cmd FightCmd, tables *FightTa
 		return
 	}
 	for i := range plans {
-		s.castPlan(sess, &plans[i], tables)
+		if !s.castPlan(sess, &plans[i], tables) {
+			// 组流失败：本计划不落库也不发 42（客户端没看到的施法不洗 CD 显示，
+			// 保证"客户端看到的流"与"服务端状态"同进退）
+			fs.Ctx.dropCDNotice(plans[i].CasterID, plans[i].SkillID)
+		}
+	}
+}
+
+// sendPendingCDs 下发本回合 SetCD 登记过的 42 技能CD 包（设计 §4.5：42 在
+// 20 之后；调用前 settleTurn 已 TickCDs，故值取递减后的 CDLeft——含 0，保留
+// "42,uid,skill,0"完整信息）。发送集合只含本回合实际施放登记项（含 cd=0）：
+// 双端在每次 20 同步整表减 1（客户端 cmd_bout_end / 服务端 TickCDs），历史
+// 条目无需重发（Python 基线发整表绝对值覆盖是保守做法，两端口径见任务报告）。
+func (s *Server) sendPendingCDs(sess *session) {
+	fs := sess.battle
+	for _, n := range fs.Ctx.takeCDNotices() {
+		left, ok := fs.Ctx.CDLeft(n.uid, n.skill)
+		if !ok {
+			continue
+		}
+		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("42,%d,%s,%d", n.uid, n.skill, left), false))
 	}
 }
 
@@ -362,8 +391,8 @@ func (s *Server) castPlan(sess *session, plan *CastPlan, tables *FightTables) bo
 // markDies 引擎侧死亡结算（设计 §4.2：Dies/82 归回合引擎，handler 只产出
 // 伤害行）：把本计划各动作组内被打死的单位补进该组 Dies——同组负伤害由计划
 // 行保证，15 血条 0 击杀时 handler 已算 0（否则 composer 自动补），三条件
-// 由 composer 校验后产出 50,die + 82。纯状态推演：以当前血量为基线按组累加
-// hp 行，不改状态（落库归 applyPlan，且 composer 失败时不落库）。
+// 由 composer 校验后产出 50,die + 82。只读 BattleState 当前血量、只写
+// plan.Groups[].Dies，不触碰战斗状态（落库归 applyPlan）。
 func markDies(fs *BattleState, plan *CastPlan) {
 	for gi := range plan.Groups {
 		g := &plan.Groups[gi]

@@ -5,6 +5,7 @@ package fs2server
 // Ctx.RegisterAt(UnitSummon) + beginTurn 重新收集 66 列表。
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
@@ -114,7 +115,7 @@ func TestFightTurnQueueDualOperators(t *testing.T) {
 	}
 	// T4.2 内核口径：玩家普攻走 attackHandler（伤害=iAttack=307），灵兽攻击
 	// 因无 iAttack 属性被 error 跳过——只有玩家这一击落库：5000-307
-	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP-307 {
+	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP-testIAttack {
 		t.Fatalf("双操作者结算：玩家 iAttack 307 应落库，灵兽无属性跳过，实得 hp=%d", hp)
 	}
 	if n := countCmd(frames, "20"); n != 1 {
@@ -266,7 +267,7 @@ func TestOperatorAttackIAttackFlow(t *testing.T) {
 	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
 	frames := drainFrames(ch, 120*time.Millisecond)
 
-	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP-307 {
+	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP-testIAttack {
 		t.Fatalf("attack 应按 iAttack=307 落库（而非旧 100 兜底），实得 hp=%d", hp)
 	}
 	if n := countCmd(frames, "20"); n != 1 {
@@ -279,8 +280,8 @@ func TestOperatorAttackIAttackFlow(t *testing.T) {
 	want := &CastPlan{
 		CasterID: uid, SkillID: "1110101", Force: 2, Order: 13,
 		Groups: []ActionGroup{{
-			Rows:     []EffectRow{{Target: zhanmoFighterID, Value: -307, Kind: "hp", Hit: true}},
-			Percents: []PercentRow{{Target: zhanmoFighterID, Prop: "iHpPercent", Value: 93}},
+			Rows:     []EffectRow{{Target: zhanmoFighterID, Value: -testIAttack, Kind: "hp", Hit: true}},
+			Percents: []PercentRow{{Target: zhanmoFighterID, Prop: "iHpPercent", Value: testHpPct(testIAttack)}},
 		}},
 	}
 	if err := compareWithPlan(want, msg); err != nil {
@@ -457,5 +458,138 @@ func TestEscapeFlowFinishesWithOracle(t *testing.T) {
 	}
 	if err := compareWithPlan(want, escMsg); err != nil {
 		t.Fatalf("逃跑回环比对失败: %v", err)
+	}
+}
+
+// ---------- T4.3 收尾序列 + CD（设计 §3.3 收尾、§4.5 42/43 位置）----------
+
+// posOfCmd 返回 frames 中首次出现 cmd 的帧下标（找不到返回 -1）。
+func posOfCmd(frames [][]byte, cmd string) int {
+	for i := range frames {
+		if countCmd(frames[i:i+1], cmd) > 0 {
+			return i
+		}
+	}
+	return -1
+}
+
+// TestSettleTurnFullTailSequence 一回合完整序列快照（任务验证项①）：开场
+// （18/19/16,60）→ 玩家动作 → 敌方反击 → 17 → 20 → 18,2/19/16,60 续场。
+// 17/20/19/16,60/18,2 各恰一次；顺序符合设计 §3.3 收尾（敌方 < 17 < 20 <
+// 18,2 < 19 < 16,60）；普攻回合未登记 CD，不应有 42。
+func TestSettleTurnFullTailSequence(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	open := drainFrames(ch, 50*time.Millisecond)
+	if fightCmdLine(open, "16,60") != "16,60" {
+		t.Fatalf("开场应发 16,60 等待指令窗口，实得 %q", fightCmdLine(open, "16,60"))
+	}
+	uid := int32(sess.actor.State.UID)
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+
+	for _, cmd := range []string{"17", "20", "18,2", "19", "16,60"} {
+		if n := countCmd(frames, cmd); n != 1 {
+			t.Fatalf("收尾序列 %q 应恰 1 次，实得 %d", cmd, n)
+		}
+	}
+	if n := countCmd(frames, "42"); n != 0 {
+		t.Fatalf("普攻回合未登记 CD，不应发 42，实得 %d", n)
+	}
+	enemies := map[int32]bool{}
+	for _, e := range sess.battle.Enemies {
+		enemies[e.ID] = true
+	}
+	lastEnemy := -1
+	for i := range frames {
+		for _, c := range CastsIn(DecodeMsgs(fightMsgPayload(frames[i]))) {
+			if enemies[c.Caster] {
+				lastEnemy = i
+			}
+		}
+	}
+	prev := lastEnemy
+	for _, cmd := range []string{"17", "20", "18,2", "19", "16,60"} {
+		p := posOfCmd(frames, cmd)
+		if p < 0 || p <= prev {
+			t.Fatalf("收尾序列顺序错：前一节点@%d，%s@%d", prev, cmd, p)
+		}
+		prev = p
+	}
+}
+
+// TestSkillCastCD42AndTick 技能 CD 全链（任务验证项②③）：祭剑 1110301
+// （真实表内 cd=3 的单体单公式技）施放后——
+//   - 20 之后恰一条 42,uid,1110301,2（cd=3 经 20 处 TickCDs 递减为 2，
+//     Python 基线 stub_login.py:6687 同款：42 在 20 之后发，否则客户端
+//     cmd_bout_end 会把刚设的值又减 1）；
+//   - 服务端 CDLeft 同步为 2；
+//   - 下回合 CD 中再施放被拒（无该技能施法帧、不重发 42），回合照常推进，
+//     回合尾 CDLeft 再递减为 1。
+func TestSkillCastCD42AndTick(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "skill", "1110301", "2", "13"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+	if n := countCmd(frames, fmt.Sprintf("42,%d,1110301,2", uid)); n != 1 {
+		t.Fatalf("应恰一条 42,%d,1110301,2（cd=3 经 20 后递减），实得 %d", uid, n)
+	}
+	if left, _ := sess.battle.Ctx.CDLeft(uid, "1110301"); left != 2 {
+		t.Fatalf("20 后 CDLeft 应为 2，实得 %d", left)
+	}
+	if p20, p42 := posOfCmd(frames, "20"), posOfCmd(frames, "42"); p42 < p20 {
+		t.Fatalf("42 应在 20 之后（20@%d 42@%d）", p20, p42)
+	}
+
+	// 下回合：CD 中拒绝（不产施法帧、不重发 42），回合尾 CD 递减
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "skill", "1110301", "2", "13"))
+	frames = drainFrames(ch, 120*time.Millisecond)
+	for _, f := range frames {
+		for _, c := range CastsIn(DecodeMsgs(fightMsgPayload(f))) {
+			if c.Skill == "1110301" {
+				t.Fatalf("CD 中 1110301 不应产出施法帧: %q", fightMsgPayload(f))
+			}
+		}
+	}
+	if n := countCmd(frames, "42"); n != 0 {
+		t.Fatalf("未施放回合不应重发 42，实得 %d", n)
+	}
+	if left, _ := sess.battle.Ctx.CDLeft(uid, "1110301"); left != 1 {
+		t.Fatalf("回合 2 结束后 CDLeft 应为 1，实得 %d", left)
+	}
+}
+
+// TestFinishTurnSkipsTailAndTick 收场回合不走进收尾（T4.2 规格评审口径：收场
+// 无 20 无消费方）：敌方全灭走 FinishFight 直接返回，17/20/42/18/19/16,60 均
+// 不发，TickCDs 不执行（CDLeft 保持登记值）。
+func TestFinishTurnSkipsTailAndTick(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+	sess.battle.Enemies[0].HP = 1 // 一击必杀 → 胜利收场
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "skill", "1110301", "2", "13"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+	for _, cmd := range []string{"17", "20", "18,2", "19", "16,60", "42"} {
+		if n := countCmd(frames, cmd); n != 0 {
+			t.Fatalf("收场回合不应发 %s，实得 %d", cmd, n)
+		}
+	}
+	if left, _ := sess.battle.Ctx.CDLeft(uid, "1110301"); left != 3 {
+		t.Fatalf("收场回合 TickCDs 不应执行，CDLeft 应保持登记值 3，实得 %d", left)
+	}
+	if sess.battle.Active || sess.battle.Turn != 1 {
+		t.Fatalf("收场后应 Active=false Turn=1，实得 (%v,%d)", sess.battle.Active, sess.battle.Turn)
 	}
 }

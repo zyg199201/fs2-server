@@ -117,7 +117,7 @@ func TestSkillResolveFormulaFlow(t *testing.T) {
 		t.Fatalf("应有 2 条行（4 伤害 + 5 扣蓝），实得 %d 条", len(g.Rows))
 	}
 	dmg := g.Rows[0]
-	if dmg.Target != 900001 || dmg.Value != -1289 || dmg.Kind != "hp" || dmg.Crit || !dmg.Hit {
+	if dmg.Target != 900001 || dmg.Value != -(testIAttack+982) || dmg.Kind != "hp" || dmg.Crit || !dmg.Hit {
 		t.Fatalf("负 4 行不符（hit=true 应进 3 受击）: %+v", dmg)
 	}
 	cost := g.Rows[1]
@@ -128,7 +128,7 @@ func TestSkillResolveFormulaFlow(t *testing.T) {
 		t.Fatalf("应有 2 条 15 行（血条 + 蓝条），实得 %d 条", len(g.Percents))
 	}
 	hpPct := g.Percents[0]
-	if hpPct.Target != 900001 || hpPct.Prop != "iHpPercent" || hpPct.Value != 74 {
+	if hpPct.Target != 900001 || hpPct.Prop != "iHpPercent" || hpPct.Value != testHpPct(testIAttack+982) {
 		t.Fatalf("血条行不符（(5000-1289)*100/5000=74）: %+v", hpPct)
 	}
 	mpPct := g.Percents[1]
@@ -311,6 +311,56 @@ func TestSkillOracleLoop(t *testing.T) {
 	}
 }
 
+// TestSkillResolveCostZero cost==0 分支（T3.3 打磨项）：火种 1510201（真实表内
+// need="0"，CostExpr 为空串）——零耗蓝：组内只有 1 条 4 伤害行 + 1 条血条 15 行，
+// 不产 5 扣蓝行与 iMpPercent 行，蓝量不动；cd=0 照常登记（T4.3 发 42 用）。
+func TestSkillResolveCostZero(t *testing.T) {
+	ctx := newSkillCtx()
+	src := ctx.src.(*stubUnitSource)
+	src.skills[100001] = []uint32{1510201}
+	src.attrs[100001]["iQianghuo"] = 689 // (689+111)*0.5=400
+
+	plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: "1510201", Force: 2, Order: 13})
+	if err != nil {
+		t.Fatalf("Resolve 失败: %v", err)
+	}
+	g := plans[0].Groups[0]
+	if len(g.Rows) != 1 {
+		t.Fatalf("零耗蓝应只有 1 条 4 伤害行，实得 %d 条: %+v", len(g.Rows), g.Rows)
+	}
+	if g.Rows[0].Target != 900001 || g.Rows[0].Value != -400 || g.Rows[0].Kind != "hp" || !g.Rows[0].Hit {
+		t.Fatalf("伤害行不符（(689+111)*0.5=400）: %+v", g.Rows[0])
+	}
+	if len(g.Percents) != 1 {
+		t.Fatalf("零耗蓝应只有血条 1 条 15 行，实得 %d 条: %+v", len(g.Percents), g.Percents)
+	}
+	if left, ok := ctx.CDLeft(100001, "1510201"); !ok || left != 0 {
+		t.Fatalf("施法后应登记 CD 0，实得 (%d,%v)", left, ok)
+	}
+}
+
+// TestSkillResolveDamageClamp dmg 钳制用例（T3.3 打磨项）：1110301 伤害公式
+// "#k(iAttack)+111"，iAttack 抬到 500 万使求值远超 skillMaxDamage——伤害应封顶
+// 100 万（钳制后必 < MaxInt32，int32 收窄安全），血条钳 0。
+func TestSkillResolveDamageClamp(t *testing.T) {
+	ctx := newSkillCtx()
+	src := ctx.src.(*stubUnitSource)
+	src.skills[100001] = []uint32{1110301} // 祭剑：伤害公式 "#k(iAttack)+111"
+	src.attrs[100001]["iAttack"] = 5000000
+
+	plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: "1110301", Force: 2, Order: 13})
+	if err != nil {
+		t.Fatalf("Resolve 失败: %v", err)
+	}
+	g := plans[0].Groups[0]
+	if g.Rows[0].Value != -int32(skillMaxDamage) {
+		t.Fatalf("伤害应封顶 skillMaxDamage=%d，实得 %d", skillMaxDamage, -g.Rows[0].Value)
+	}
+	if g.Percents[0].Value != 0 {
+		t.Fatalf("溢出血量血条应钳 0，实得 %d", g.Percents[0].Value)
+	}
+}
+
 // ---------- attackHandler（T3.2，设计 §3.2）----------
 
 // stubUnitSource 单测桩：map 存属性与血量，模拟 BattleState 的实时状态源
@@ -360,6 +410,20 @@ func (s *stubUnitSource) SkillList(id int32) ([]uint32, bool) {
 	return sk, ok
 }
 
+// testIAttack 测试玩家攻击力常量（T4.2 评审项：常量收拢）：newAttackCtx /
+// newSkillCtx fixture 与各测试的期望伤害/血条统一从它推导，防改一处漏一处。
+const testIAttack = 307
+
+// testHpPct 血条百分比推导（与 handler 口径一致：伤害后剩余血量整除，
+// 0 下限）。fightEnemyHP=5000：dmg=307 → 93、dmg=1289 → 74。
+func testHpPct(dmg int32) int32 {
+	remain := fightEnemyHP - dmg
+	if remain < 0 {
+		remain = 0
+	}
+	return remain * 100 / fightEnemyHP
+}
+
 // newAttackCtx 构造寻址与状态源就绪的上下文：玩家 100001（我方 order 8，
 // 攻击力 playerAtk）、敌 900001（敌方 order 13，血 5000/5000）、
 // 敌 900002（敌方 order 8，血 100/500）。站位口径与 StartFight 的 62 下发一致。
@@ -384,7 +448,7 @@ func newAttackCtx(playerAtk uint64) *TurnCtx {
 // 被动/区间各一，见 test/skills_data_test.go）、法力 1000/2000、
 // 属性 iAttack=307/iHpMax=12800/iMpMax=2000。
 func newSkillCtx() *TurnCtx {
-	ctx := newAttackCtx(307)
+	ctx := newAttackCtx(testIAttack)
 	src := ctx.src.(*stubUnitSource)
 	src.skills = map[int32][]uint32{100001: {1110103, 1110203, 1110601, 1110801}}
 	src.mps = map[int32][2]int32{100001: {1000, 2000}}
@@ -396,7 +460,7 @@ func newSkillCtx() *TurnCtx {
 // TestAttackResolvePlan 普攻解析：13 用 1110101、单动作组、负 4 行 + 15 iHpPercent 行
 // 成对（§4.7① damage 模板），血条按伤害后百分比（iAttack=307 打 5000 血 → 93）。
 func TestAttackResolvePlan(t *testing.T) {
-	ctx := newAttackCtx(307)
+	ctx := newAttackCtx(testIAttack)
 	plans, err := attackHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "attack", Force: 2, Order: 13})
 	if err != nil {
 		t.Fatalf("Resolve 失败: %v", err)
@@ -417,27 +481,27 @@ func TestAttackResolvePlan(t *testing.T) {
 		t.Fatalf("应恰 1 条 4 行，实得 %d 条", len(g.Rows))
 	}
 	row := g.Rows[0]
-	if row.Target != 900001 || row.Value != -307 || row.Kind != "hp" || row.Crit || !row.Hit {
+	if row.Target != 900001 || row.Value != -testIAttack || row.Kind != "hp" || row.Crit || !row.Hit {
 		t.Fatalf("负 4 行不符（hit=true 应进 3 受击）: %+v", row)
 	}
 	if len(g.Percents) != 1 {
 		t.Fatalf("应恰 1 条 15 行（§4.7① damage 模板），实得 %d 条", len(g.Percents))
 	}
 	pct := g.Percents[0]
-	if pct.Target != 900001 || pct.Prop != "iHpPercent" || pct.Value != 93 {
+	if pct.Target != 900001 || pct.Prop != "iHpPercent" || pct.Value != testHpPct(testIAttack) {
 		t.Fatalf("血条行不符（(5000-307)*100/5000=93）: %+v", pct)
 	}
 }
 
 // TestAttackPercentFloor 伤害溢出血量：血条钳 0 下限（负数先钳再乘 100，防溢出）。
 func TestAttackPercentFloor(t *testing.T) {
-	ctx := newAttackCtx(307)
+	ctx := newAttackCtx(testIAttack)
 	plans, err := attackHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "attack", Force: 2, Order: 8})
 	if err != nil {
 		t.Fatalf("Resolve 失败: %v", err)
 	}
 	g := plans[0].Groups[0]
-	if g.Percents[0].Value != 0 || g.Rows[0].Value != -307 {
+	if g.Percents[0].Value != 0 || g.Rows[0].Value != -testIAttack {
 		t.Fatalf("100 血打 307 伤害应剩 0 血条: %+v", g)
 	}
 }
@@ -451,9 +515,9 @@ func TestAttackResolveErrors(t *testing.T) {
 		ctx  func() *TurnCtx
 		cmd  FightCmd
 	}{
-		{"无效 order", func() *TurnCtx { return newAttackCtx(307) },
+		{"无效 order", func() *TurnCtx { return newAttackCtx(testIAttack) },
 			FightCmd{OpID: 100001, Action: "attack", Force: 2, Order: 99}},
-		{"我方无效位", func() *TurnCtx { return newAttackCtx(307) },
+		{"我方无效位", func() *TurnCtx { return newAttackCtx(testIAttack) },
 			FightCmd{OpID: 100001, Action: "attack", Force: 1, Order: 13}},
 		{"状态源未注入", func() *TurnCtx {
 			ctx := NewTurnCtx()
@@ -475,7 +539,7 @@ func TestAttackResolveErrors(t *testing.T) {
 			ctx.RegisterAt(100001, UnitHero, 1, 8)
 			ctx.RegisterAt(900001, UnitEnemy, 2, 13)
 			ctx.SetSource(&stubUnitSource{
-				attrs: map[int32]map[string]uint64{100001: {"iAttack": 307}},
+				attrs: map[int32]map[string]uint64{100001: {"iAttack": testIAttack}},
 			})
 			return ctx
 		}, FightCmd{OpID: 100001, Action: "attack", Force: 2, Order: 13}},
@@ -484,7 +548,7 @@ func TestAttackResolveErrors(t *testing.T) {
 			ctx.RegisterAt(100001, UnitHero, 1, 8)
 			ctx.RegisterAt(900001, UnitEnemy, 2, 13)
 			ctx.SetSource(&stubUnitSource{
-				attrs: map[int32]map[string]uint64{100001: {"iAttack": 307}},
+				attrs: map[int32]map[string]uint64{100001: {"iAttack": testIAttack}},
 				hps:   map[int32][2]int32{900001: {0, 5000}},
 			})
 			return ctx
@@ -507,7 +571,7 @@ func TestAttackResolveErrors(t *testing.T) {
 // ComposeCast（真实 client_skill 白名单校验 1110101）→ 321 串行化 → 解码 →
 // compareWithPlan 逐项比对应全绿。
 func TestAttackOracleLoop(t *testing.T) {
-	ctx := newAttackCtx(307)
+	ctx := newAttackCtx(testIAttack)
 	plans, err := attackHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "attack", Force: 2, Order: 13})
 	if err != nil {
 		t.Fatalf("Resolve 失败: %v", err)
@@ -528,7 +592,7 @@ func TestAttackOracleLoop(t *testing.T) {
 // TestDefenseResolveFlagAndNoPlan 防御：设计 §3.2"无动作组"——不产出任何 CastPlan，
 // 只在 TurnCtx 给施法者置本回合免伤标志，敌方结算（enemyTurn）据此把伤害减半。
 func TestDefenseResolveFlagAndNoPlan(t *testing.T) {
-	ctx := newAttackCtx(307)
+	ctx := newAttackCtx(testIAttack)
 	plans, err := defenseHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "defense"})
 	if err != nil {
 		t.Fatalf("Resolve 失败: %v", err)
@@ -547,7 +611,7 @@ func TestDefenseResolveFlagAndNoPlan(t *testing.T) {
 // 自施法口径（force=1, order=fightSelfOrder）；同时置 FlagEscapeRequested
 // 供收场结算触发 FinishFight（不记斩妖，T4.2 回合引擎消费）。
 func TestEscapeResolvePlanAndFlag(t *testing.T) {
-	ctx := newAttackCtx(307)
+	ctx := newAttackCtx(testIAttack)
 	plans, err := escapeHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "escape"})
 	if err != nil {
 		t.Fatalf("Resolve 失败: %v", err)
@@ -579,7 +643,7 @@ func TestEscapeResolvePlanAndFlag(t *testing.T) {
 // ComposeCast（内置键 escape 过白名单）→ 321 串行化 → 解码 → compareWithPlan
 // 逐项比对全绿，且客户端视角确有 [83,uid]。
 func TestEscapeOracleLoop(t *testing.T) {
-	ctx := newAttackCtx(307)
+	ctx := newAttackCtx(testIAttack)
 	plans, err := escapeHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "escape"})
 	if err != nil {
 		t.Fatalf("Resolve 失败: %v", err)
@@ -613,8 +677,8 @@ func TestFightCtxWiredForAttack(t *testing.T) {
 		t.Fatalf("FighterAt(1,8) 应寻址玩家 100002，实得 (%d,%v)", self, ok)
 	}
 	atk, ok := ctx.AttrOf(100002, "iAttack")
-	if !ok || atk != 307 {
-		t.Fatalf("玩家 iAttack 应为 307（实时引用 PlayerState.Attrs），实得 (%d,%v)", atk, ok)
+	if !ok || atk != testIAttack {
+		t.Fatalf("玩家 iAttack 应为 testIAttack（实时引用 PlayerState.Attrs），实得 (%d,%v)", atk, ok)
 	}
 	hp, maxHP, ok := ctx.HPInfoOf(zhanmoFighterID)
 	if !ok || hp != fightEnemyHP || maxHP != fightEnemyHP {

@@ -94,3 +94,38 @@ func TestFightPlanLingers(t *testing.T) {
 		t.Fatalf("RemoveLinger 后应只剩 burn: %+v", ctx.Lingers)
 	}
 }
+
+// ---------- CD 待发 42 登记（T4.3：SetCD 记录 → settleTurn 20 之后消费）----------
+
+// TestSetCDRecordsPendingNotice SetCD 除登记 CD 表外同时记录"本回合待发 42"
+// 列表：cd=0 的登记也记录（保留 42,uid,skill,0 完整信息）；同 (uid,skill)
+// 去重；takeCDNotices 取走即清空；dropCDNotice 按（施法者,技能）撤销
+// （CastPlan 组流失败时由 settleTurn 调，客户端没看到的施法不发 42）。
+func TestSetCDRecordsPendingNotice(t *testing.T) {
+	ctx := NewTurnCtx()
+	ctx.SetCD(100001, "1110301", 3)
+	ctx.SetCD(100001, "1110103", 0)
+	ctx.SetCD(100001, "1110301", 3) // 重复登记去重
+	ns := ctx.takeCDNotices()
+	if len(ns) != 2 {
+		t.Fatalf("去重后应记录 2 条待发，实得 %d：%+v", len(ns), ns)
+	}
+	if ns[0].uid != 100001 || ns[0].skill != "1110301" {
+		t.Fatalf("第 1 条待发不符: %+v", ns[0])
+	}
+	if ns[1].uid != 100001 || ns[1].skill != "1110103" {
+		t.Fatalf("第 2 条待发不符: %+v", ns[1])
+	}
+	if len(ctx.takeCDNotices()) != 0 {
+		t.Fatal("takeCDNotices 取走即清空，二次取应为空")
+	}
+
+	// 撤销：再登记两条后 drop 其中一条
+	ctx.SetCD(100001, "1110301", 3)
+	ctx.SetCD(100001, "1110103", 0)
+	ctx.dropCDNotice(100001, "1110301")
+	ns = ctx.takeCDNotices()
+	if len(ns) != 1 || ns[0].skill != "1110103" {
+		t.Fatalf("drop 后应只剩 1110103，实得 %+v", ns)
+	}
+}
