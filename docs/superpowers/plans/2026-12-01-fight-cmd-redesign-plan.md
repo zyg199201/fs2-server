@@ -75,7 +75,7 @@
   - 内容：伤害 = `Attrs["iAttack"]`（含浮动 ±10%？——不加浮动，固定值先跑通，浮动属调参）；13 用 1110101；目标 = cmd.Force/Order 换算 fighter_id（寻址函数进 TurnCtx）
   - 验证：单测——CastPlan.SkillID=="1110101"、有负 4 行 + 15 iHpPercent 行；oracle 回环通过
 
-- [ ] **T3.3 skillHandler（hero 路由）**
+- [x] **T3.3 skillHandler（hero 路由）** ✅ 7f06411（接手完成：表外回退 defense/CD 防续杯/扣蓝/#k 补壳求值/fabao 双重防呆/oracle 回环；双评审通过；打磨项归 T4.3：死分支/grade 口径合一/补用例）
   - 文件：`fighthandler.go`
   - 内容：UnitType 路由骨架（hero 走 skills_data.json；summon/fabao 目前返回"未接入"error——M5 填）；校验 skillID∈玩家技能表（否则按 defense 处理）；CD 检查；扣蓝（Need 公式 EvalExpr）+ 组内 15 iMpPercent；命中后 42,uid,skill,cd（在 composer 之外、20 之前由回合引擎发——见 T4.3）
   - 验证：单测——合法技能产出公式伤害流（EvalExpr 已有）；无效技能回退 defense；CD 中拒绝（发 43 提示？——按现实现核对，不确定处参考现有 fightflow 行为）；oracle 回环通过；**fabao 防呆（T3.1 评审要求）：断言注册表 fabao 键类型为 skillHandler**（替换 stubHandler 时同步替换并加测试）
