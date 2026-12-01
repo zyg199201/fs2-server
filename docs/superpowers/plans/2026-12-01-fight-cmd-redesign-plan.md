@@ -102,7 +102,7 @@
   - 内容：17 → 20 → 服务端 CD 表递减 + 42/43 CD 包在 20 之后 → 18(next)/19/16,60 续场；战斗结束走 T0.2 的 FinishFight
   - 验证：单测——一回合完整序列快照（开场→动作→敌方→17→20→CD→续场）；20 全回合仅一次；技能使用后下回合 CD 可用性正确
 
-- [ ] **T4.4 效果闸①：applyEffect 穷尽 switch**
+- [x] **T4.4 效果闸①：applyEffect 穷尽 switch** ✅ e266d44+9915bd2（20 类型全实证出现；6 真实映射+14 sentinel；ErrUnknownEffectType 类型化 default 闸；双评审通过）
   - 文件：`fighteffect.go`（新）
   - 内容：20 种效果类型 switch + default 报错（错误信息含技能 id）；每类型产出 ActionGroup 行 + 引擎登记（本任务只装骨架：damage/heal/dot/buff/debuff/control 五类真实映射，其余十五类映射到"预留模板"占位行——M5 逐类充实）
   - 验证：**扫描测试**——读 fs2_emu_dev/data/skills.json（测试期路径引用，非 embed），收集实际出现的类型集合，断言全部被 switch 覆盖、无 default 触发
