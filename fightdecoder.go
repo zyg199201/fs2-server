@@ -21,6 +21,7 @@ package fs2server
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -304,22 +305,36 @@ func compareWithPlan(plan *CastPlan, msg string) error {
 		delete(dmgByGroup, gi+1)
 	}
 	if n := len(dmgByGroup); n > 0 {
-		return fmt.Errorf("回环: 解码流有 %d 个 plan 之外的组带 4/5 行", n)
+		leftover := make([]string, 0, n)
+		for g, rs := range dmgByGroup {
+			leftover = append(leftover, fmt.Sprintf("组%d×%d条", g, len(rs)))
+		}
+		sort.Strings(leftover) // map 遍历无序，排序保证错误信息确定
+		return fmt.Errorf("回环: 解码流有 %d 个 plan 之外的组带 4/5 行: %s", n, strings.Join(leftover, " "))
 	}
 
-	// 谁死亡：各组 Dies 集合（顺序不敏感；DeathsIn 已去重）
+	// 谁死亡：各组 Dies 集合（顺序不敏感）。want 侧同样去重，与 got 侧
+	// DeathsIn 的全局去重口径对齐（plan 同一目标跨组重复 Dies 不至于假失败）。
 	var wantDies []int32
 	for _, g := range plan.Groups {
-		wantDies = append(wantDies, g.Dies...)
+		for _, d := range g.Dies {
+			if !hasI32(wantDies, d) {
+				wantDies = append(wantDies, d)
+			}
+		}
 	}
 	if got := DeathsIn(cmds); !sameI32Set(got, wantDies) {
 		return fmt.Errorf("回环: 死亡目标不符，期望 %v 实得 %v", wantDies, got)
 	}
 
-	// 谁逃跑：各组 Escapes 集合（顺序不敏感；EscapesIn 已去重）
+	// 谁逃跑：各组 Escapes 集合（顺序不敏感；去重口径同 wantDies）
 	var wantEscapes []int32
 	for _, g := range plan.Groups {
-		wantEscapes = append(wantEscapes, g.Escapes...)
+		for _, e := range g.Escapes {
+			if !hasI32(wantEscapes, e) {
+				wantEscapes = append(wantEscapes, e)
+			}
+		}
 	}
 	if got := EscapesIn(cmds); !sameI32Set(got, wantEscapes) {
 		return fmt.Errorf("回环: 逃跑目标不符，期望 %v 实得 %v", wantEscapes, got)

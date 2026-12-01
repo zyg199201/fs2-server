@@ -358,7 +358,11 @@ func TestCompareWithPlanRoundTrip(t *testing.T) {
 			plan: &CastPlan{
 				CasterID: 100001, SkillID: "1110103", Force: 2, Order: 13,
 				Groups: []ActionGroup{{
-					Rows:     []EffectRow{{Target: 900001, Value: -1289, Kind: "hp", Hit: true}},
+					// hp 伤害 + mp 回蓝双行：锁住 4/5 两条比对路径
+					Rows: []EffectRow{
+						{Target: 900001, Value: -1289, Kind: "hp", Hit: true},
+						{Target: 100001, Value: 30, Kind: "mp"},
+					},
 					Percents: []PercentRow{{Target: 900001, Prop: "iHpPercent", Value: 74}},
 				}},
 			},
@@ -446,5 +450,28 @@ func TestCompareWithPlanNegative(t *testing.T) {
 				t.Fatalf("篡改意图后比对应失败: %s", tc.name)
 			}
 		})
+	}
+}
+
+// TestCompareWithPlanKnownBlindSpots §4.7-B 已知盲区测试化：compareWithPlan 只比对
+// 施法/伤害/死亡/逃跑四个维度，15 百分比与 50/51/52 状态细节不在比对范围
+// （fightdecoder.go 注释已声明）。本用例篡改 plan 侧盲区字段后断言比对仍通过——
+// 防止未来读者误以为它是全字段 oracle；若未来扩大比对范围，此用例应同步更新。
+func TestCompareWithPlanKnownBlindSpots(t *testing.T) {
+	bout := int32(3)
+	plan := &CastPlan{
+		CasterID: 100001, SkillID: "1110103", Force: 2, Order: 13,
+		Groups: []ActionGroup{{
+			Rows:     []EffectRow{{Target: 900001, Value: -1289, Kind: "hp", Hit: true}},
+			Percents: []PercentRow{{Target: 900001, Prop: "iHpPercent", Value: 74}},
+			Addons:   []AddonRow{{Target: 900001, Key: "dujian", Bout: &bout, Params: []int32{42}}},
+		}},
+	}
+	msg := planToMsg(t, plan)
+	// 篡改盲区：15 百分比数值 与 52 状态附加参数（dujian 为 fight_status 真实键）
+	plan.Groups[0].Percents[0].Value = 99
+	plan.Groups[0].Addons[0].Params = []int32{43}
+	if err := compareWithPlan(plan, msg); err != nil {
+		t.Fatalf("盲区字段（15/50/51/52）不在比对范围，篡改后仍应通过: %v", err)
 	}
 }
