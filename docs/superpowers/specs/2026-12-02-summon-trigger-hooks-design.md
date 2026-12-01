@@ -35,7 +35,7 @@ M5 之后角色技能效果引擎全量可用，灵兽/法宝主动技 97+48 条
 
 - 技能引擎已有架构：EffectDef JSON → applyEffect switch 收口 → 目标几何（fighttargets.go）→ per-level 公式索引。触发体系必须同构，不另起炉灶。
 - **灵兽技能表有两个集合**：`SummonInstance.Skills`（wield 出战槽，fighthandler.go:102 主动施放校验用）与 `SkillLib`（技能库，handlers/summon.go:260）。被动触发技大多只存在 SkillLib，触发源必须取 **SkillLib ∪ Skills 双集合**，base id 去等级后缀后查 by_id（归一逻辑复用 resolveUnitSkill 现有套路）。
-- **基线无暴击掷骰**：stub_login.py 的 `crit` 只是客户端飘字显示字段，从未置 True。引擎不新增暴击掷骰，暴击类技走属性注入（见 §6.5），与基线口径一致。
+- **暴击判定补全（用户已拍板）**：服务器当前无暴击掷骰，但数据底子齐全——灵兽存档有 PhyBaoji/MagicBaoji（state.go:100），客户端协议有 phy_baoji_rate/magic_baoji_rate/iWuliBaojidu/iKangWuliBaoji（rpc.cfg:311-321，net/summon.lua:87,291）。客户端源里无换算公式（率是服务端算好下发的派生属性），基线桩给常数 5。引擎补真实掷骰，率换算集中单函数用近似口径（见 §6.5），日后续有官方公式只改一个函数。
 - **灵兽离场只有死亡离场一条路**（逃跑立即 FinishFight 收场、无替换机制）：leave 事件接线在死亡离场点，与 death 同点先后触发。
 - skills.json 审核表属他人 WIP，一律不动；全部修改走 merge_effectdefs.py 的覆盖层。
 - Go 公式求值已有 `^` 幂运算、#k 变量、per-level 索引解析，触发几率公式直接复用。
@@ -120,9 +120,24 @@ func (e *engine) fireTriggers(fid int32, event string, tctx *TriggerCtx)
 | round | 回合开始钩子处 |
 | cast | skillHandler resolveSkill 成功后：按施放技能名查施法者 trigger(on=cast, cast_of 含该名) |
 
-### 6.5 暴击类 13 条：属性注入通道
+### 6.5 暴击引擎补全 + 暴击类 13 条属性注入
 
-新增效果类型 `{"type":"stat_mod","attr":"iCritLevel"|"iCritPct"|...,"formula":"..."}`。灵兽登记上场时读技能表中的 stat_mod，一次性注入单位属性（与 SUMMON_CATALOG 属性快照同层）；战斗中不重复结算。这类不进 fireTriggers。引擎伤害链**不新增暴击掷骰**（基线无此实现）；「攻击降低 10%」这类有真实消费方的减益属性照常生效，无消费方的面板键注记声明。
+**体系属性键（客户端 data_prop_rule.lua 确认，物理法术各一套）**：
+
+| 键 | 语义 | 来源 |
+|---|---|---|
+| iWuliBaoji / iFashuBaoji | 物理/法术暴击等级 | 灵兽存档 PhyBaoji/MagicBaoji + stat_mod 注入 |
+| phy_baoji_rate / magic_baoji_rate | 物理/法术暴击率(%) | 服务端由等级换算（近似公式，单函数可替换） |
+| iWuliBaojidu / iFashuBaojidu | 物理/法术暴击程度（暴伤加成%） | stat_mod/buff 注入（怒目/灵犀） |
+| iKangWuliBaoji / iKangFashuBaoji | 目标抗暴击 | 体系占位，缺省 0，注记声明 |
+
+**引擎实现**：
+
+1. **率换算（单函数，集中可替换）**：`baojiRate(lv) = lv*100/(lv+1500)`（clamp 0~75）。量级校准：lv≈79 → 5%（对齐基线 402 桩常数）；desc 量级（奇袭高级版≈等级 31、装备叠加数百）落在个位数~几十百分比。**此公式为发明口径**，why_impl 与头注释声明，拿到官方公式后只改此函数。
+2. **伤害链掷骰**：emitDamage 咽喉内在基础伤害算出后、减免前掷骰（物理伤害用物理率、法术用法术率，按 skill 属性分轨），命中则伤害 ×`(1.5 + 程度/100)`，程度缺省 0 → 基础倍率 1.5×（发明口径注记）。飘字 addition_list 带「暴击」标记（客户端 add_float_tip string.find 命中放大显示——协议已有，补真实置位）。
+3. **灵兽属性快照**：summonAttrs 补 PhyBaoji/MagicBaoji 注入（存档字段现成，此前未带进战斗），派生率键同步进 402 面板下发（替换常数 5）。
+4. **暴击类 13 条 stat_mod**：怒目/高级怒目/灵犀/高级灵犀挂程度（iWuliBaojidu/iFashuBaojidu），暴虎冯河/灵光一闪/狂怒/震爆挂等级+减攻，直取要害挂双程度。灵兽登记时一次性注入（同 §6.5 原方案），狂怒/震爆的「攻击/法术攻击降低10%」照常生效。
+5. 目标抗暴击字段预留（iKangWuliBaoji），当前数据源无值恒 0，公式里保留位置不生效，注记声明。
 
 ### 6.9 同仇敌忾：替补灵兽真实上场（BattleState 扩展）
 
@@ -149,6 +164,8 @@ func (e *engine) fireTriggers(fid int32, event string, tctx *TriggerCtx)
 
 ### 6.8 已知近似（why_impl 逐条声明）
 
+- 暴击率换算 `lv*100/(lv+1500)` 与暴击倍率基础 1.5× 均为发明口径（官方公式不在客户端任何源文件、基线未实现），集中单函数可替换；目标抗暴击字段预留不生效。
+
 - 天威「较小几率使魔族/魂族灵兽中邪」：单位种族字段若缺失则该子效果跳过并注记。
 - 显圣「清除自身所有状态」：增益/减益全清，与基线逐状态口径若有出入注记。
 - 重生「回复 200000 点」：desc 固定值直接用。
@@ -157,9 +174,9 @@ func (e *engine) fireTriggers(fid int32, event string, tctx *TriggerCtx)
 
 ## 7. 测试策略
 
-1. 引擎单测：fireTriggers 事件路由/几率掷骰边界/Depth 防互递归；reflect、heal_pct_of_damage、mp_drain_pct_of_damage、swap_hp 四原语；stat_mod 注入；触发源 SkillLib ∪ Skills 归一。
+1. 引擎单测：fireTriggers 事件路由/几率掷骰边界/Depth 防互递归；reflect、heal_pct_of_damage、mp_drain_pct_of_damage、swap_hp 四原语；触发源 SkillLib ∪ Skills 归一；暴击率换算函数（边界值/对齐 5% 量级）/掷骰伤害放大/程度加成/物理法术分轨。
 2. 数据校验：merge 后脚本自校验 70 条全部挂载、trigger def 字段合法（on 枚举/effects 非空）；Go 侧加载 skills_data.json 时对 trigger 类型断言不进主动施放 switch。
-3. 集成测试（test/fight_test.go）：灵兽带反震被击反弹；复仇反击；暗渡命中回主人血；入场保佑上状态；死亡同仇敌忾替补登记 + 62/66 帧序列断言 + FinishFight 双实例落库；灵魂隔断对换气血比例；悔梦 cast 触发。
+3. 集成测试（test/fight_test.go）：灵兽带反震被击反弹；复仇反击；暗渡命中回主人血；入场保佑上状态；死亡同仇敌忾替补登记 + 62/66 帧序列断言 + FinishFight 双实例落库；灵魂隔断对换气血比例；悔梦 cast 触发；暴击掷骰命中后伤害 1.5 倍+飘字「暴击」标记（钉住随机种子）。
 4. 回归：现有 build/vet/test 全绿（被动技 defense 兜底路径不变）。
 
 ## 8. 留给构建者的部分
@@ -174,6 +191,7 @@ func (e *engine) fireTriggers(fid int32, event string, tctx *TriggerCtx)
 - [ ] 12 条 special/swap_hp 挂载生效，why_impl 更新
 - [ ] 58 条 passive_trigger 挂载生效（13 条走 stat_mod）
 - [ ] 引擎 6 事件点接线 + 防递归
+- [ ] 暴击补全：率换算单函数 + 伤害链掷骰物理/法术分轨 + 1.5×程度倍率 + 飘字标记 + 402 面板真实率
 - [ ] 4 个新原语 + 特化钩子（重生/显圣/下凡/同仇敌忾）
 - [ ] 同仇敌忾替补真实上场：BattleState.Summons 扩展 + 中途 62/15/66 帧同步 + FinishFight 全实例落库
 - [ ] 管道 merge_trigger_passives + TRIGGER_OVERRIDES 70 条
