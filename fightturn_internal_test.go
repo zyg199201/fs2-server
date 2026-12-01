@@ -626,3 +626,316 @@ func TestResolveOperatorCmdComposeFailUndoesCD(t *testing.T) {
 		t.Fatalf("组流失败不应落库伤害，实得 hp=%d", hp)
 	}
 }
+
+// ---------- T4.6 效果闸③：Linger 回合结算 + 控制 Flags（设计 §4.7③）----------
+
+// lingerFixture 经 applyEffect 真实路径登记一个效果引擎项（fixture Effect +
+// AddLinger/SetFlag，设计 §4.7③"引擎级登记，不靠 handler 记性"）：施放当回合
+// 的 50 状态行下发归 M5 handler，这里只做登记；formula 传空串用于 control。
+func lingerFixture(t *testing.T, sess *session, effType, state, formula string, turns int32, target int32) {
+	t.Helper()
+	params := map[string]any{"state": state, "turns": float64(turns)}
+	if formula != "" {
+		params["formula"] = formula
+	}
+	g := &ActionGroup{}
+	eff := Effect{Type: effType, Params: params}
+	scope := map[string]uint64{"iAttack": testIAttack}
+	if err := applyEffect(sess.battle.Ctx, g, eff, "131010", scope, target); err != nil {
+		t.Fatalf("applyEffect(%s) 登记失败: %v", effType, err)
+	}
+}
+
+// posOfDamageFrame 返回 frames 中首个含 "4,<target>,<value>," 的帧下标
+// （tick 跳伤帧定位用；找不到返回 -1）。
+func posOfDamageFrame(frames [][]byte, target int32, value int32) int {
+	want := fmt.Sprintf("4,%d,%d,", target, value)
+	for i := range frames {
+		if strings.Contains(fightMsgPayload(frames[i]), want) {
+			return i
+		}
+	}
+	return -1
+}
+
+// TestTickLingersOracle tick 结算的 oracle 回环（设计 §4.7③：tick CastPlan 走
+// 同一 composer）：登记 turns=3 的 dot，直调 tickLingers——
+//   - 计划产出跳伤 4 行（-123）+ 15 血条（97，整除截断）+ 续期 50（3-1=2）；
+//   - 真实下发帧与计划 compareTickWithPlan 逐项比对通过，壳无 13 放法
+//     （基线 _xk_tick："DOT 掉血没有施法动作（不发 13）"）；
+//   - 剩余回合递减落库（Rounds 3→2）、跳伤落库（applyPlan）。
+func TestTickLingersOracle(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	lingerFixture(t, sess, "dot", "xiezigu", "123", 3, zhanmoFighterID)
+
+	plan := srv.tickLingers(sess, tables)
+	frames := drainFrames(ch, 80*time.Millisecond)
+	if plan == nil || len(frames) != 1 {
+		t.Fatalf("有登记项时 tickLingers 应产出 1 条计划 1 帧，实得 plan=%v frames=%d", plan, len(frames))
+	}
+	g := plan.Groups[0]
+	if len(g.Rows) != 1 || g.Rows[0].Target != zhanmoFighterID ||
+		g.Rows[0].Value != -123 || g.Rows[0].Kind != "hp" || !g.Rows[0].Hit {
+		t.Fatalf("tick 计划 4 行不符: %+v", g.Rows)
+	}
+	if len(g.Percents) != 1 || g.Percents[0].Prop != "iHpPercent" || g.Percents[0].Value != 97 {
+		t.Fatalf("tick 计划 15 行不符（(5000-123)×100/5000=97）: %+v", g.Percents)
+	}
+	if len(g.Addons) != 1 || g.Addons[0].Clear || g.Addons[0].Key != "xiezigu" ||
+		g.Addons[0].Bout == nil || *g.Addons[0].Bout != 2 {
+		t.Fatalf("tick 计划续期 50 行不符（应 50,xiezigu,2）: %+v", g.Addons)
+	}
+	if len(sess.battle.Ctx.Lingers) != 1 || sess.battle.Ctx.Lingers[0].Rounds != 2 {
+		t.Fatalf("tick 后剩余回合应递减为 2，实得 %+v", sess.battle.Ctx.Lingers)
+	}
+	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP-123 {
+		t.Fatalf("tick 跳伤应落库，实得 hp=%d", hp)
+	}
+	msg := fightMsgPayload(frames[0])
+	if err := compareTickWithPlan(plan, msg); err != nil {
+		t.Fatalf("tick 回环比对失败: %v", err)
+	}
+	if len(CastsIn(DecodeMsgs(msg))) != 0 {
+		t.Fatal("tick 壳不应有 13 放法（基线 _xk_tick：DOT 掉血没有施法动作）")
+	}
+}
+
+// TestDotTickTailPacketsAndExpiry 端到端两回合（任务验证项①③）：回合 1 打一
+// 次中毒登记（applyEffect+AddLinger）→ 当回合收尾段出现 tick 包（位置在 20
+// 之后、18,2 之前——基线 _fight_round_tail 同款），跳伤落库；回合 2 尾第二跳 +
+// 到期自动 51 清除 + RemoveLinger（不再续期）。
+func TestDotTickTailPacketsAndExpiry(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+	lingerFixture(t, sess, "dot", "xiezigu", "123", 2, zhanmoFighterID)
+
+	// 回合 1：普攻完成结算 → 收尾段 tick 第一跳
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+	p20, p18 := posOfCmd(frames, "20"), posOfCmd(frames, "18,2")
+	pTick := posOfDamageFrame(frames, zhanmoFighterID, -123)
+	if p20 < 0 || p18 < 0 || pTick < 0 || !(p20 < pTick && pTick < p18) {
+		t.Fatalf("tick 包应在 20 之后、18,2 之前（20@%d tick@%d 18@%d）", p20, pTick, p18)
+	}
+	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP-testIAttack-123 {
+		t.Fatalf("回合 1：普攻+跳伤应落库（5000-307-123），实得 hp=%d", hp)
+	}
+	if len(sess.battle.Ctx.Lingers) != 1 || sess.battle.Ctx.Lingers[0].Rounds != 1 {
+		t.Fatalf("回合 1 尾剩余回合应递减为 1，实得 %+v", sess.battle.Ctx.Lingers)
+	}
+
+	// 回合 2：第二跳 + 到期 51 + RemoveLinger
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames = drainFrames(ch, 120*time.Millisecond)
+	if hp := sess.battle.Enemies[0].HP; hp != fightEnemyHP-2*testIAttack-2*123 {
+		t.Fatalf("回合 2：两跳伤害应都落库，实得 hp=%d", hp)
+	}
+	if n := len(sess.battle.Ctx.Lingers); n != 0 {
+		t.Fatalf("回合数用尽应 RemoveLinger，实得 %d 项", n)
+	}
+	foundClear := false
+	for _, f := range frames {
+		if strings.Contains(fightMsgPayload(f), fmt.Sprintf("51,%d,xiezigu", zhanmoFighterID)) {
+			foundClear = true
+		}
+	}
+	if !foundClear {
+		t.Fatal("dot 到期应自动发 51 清除状态行")
+	}
+	for _, f := range frames {
+		if strings.Contains(fightMsgPayload(f), fmt.Sprintf("50,%d,xiezigu", zhanmoFighterID)) {
+			t.Fatal("到期回合不应再发 50 续期行")
+		}
+	}
+}
+
+// TestDotTickLethalEnemyWin 毒伤打死最后一怪 → 胜利收场（基线 _xk_tick 末尾
+// 全灭补查同款）：hold 空过保证玩家攻击不抢杀，tail tick 致死——死亡三条件
+// （3/4/15=0/50,die/82）落同一动作组，FinishFight(true) 记斩妖，不再发下一回合。
+func TestDotTickLethalEnemyWin(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+	lingerFixture(t, sess, "dot", "xiezigu", "200", 3, zhanmoFighterID)
+	sess.battle.Enemies[0].HP = 100
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "hold", "hold", "0", "0"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+
+	if sess.battle.Active || !sess.battle.Finishing {
+		t.Fatalf("tick 致死应收场：Active=%v Finishing=%v", sess.battle.Active, sess.battle.Finishing)
+	}
+	if sess.actor.State.ZhanmoKills != 1 {
+		t.Fatalf("毒伤全灭应记斩妖，实得 %d", sess.actor.State.ZhanmoKills)
+	}
+	if n := countCmd(frames, "18,2"); n != 0 {
+		t.Fatalf("收场回合不应发 18,2，实得 %d", n)
+	}
+	var tickMsg string
+	for _, f := range frames {
+		s := fightMsgPayload(f)
+		if strings.Contains(s, fmt.Sprintf("50,%d,die", zhanmoFighterID)) {
+			tickMsg = s
+		}
+	}
+	if tickMsg == "" {
+		t.Fatal("tick 致死帧应含 50,die")
+	}
+	cmds := DecodeMsgs(tickMsg)
+	if got := DeathsIn(cmds); len(got) != 1 || got[0] != zhanmoFighterID {
+		t.Fatalf("tick 致死目标不符: %v", got)
+	}
+	if n := len(DamagesIn(cmds)); n != 1 {
+		t.Fatalf("tick 致死组应恰 1 条伤害行，实得 %d", n)
+	}
+}
+
+// TestDotTickLethalPlayerFail 毒伤打死玩家 → 失败收场：tick 伤害走 castPlan →
+// markDies 补同组 50,die+82（与敌方反击打死同构），FinishFight(false) 不记斩妖。
+// PlayerHP 预置 1000：敌方反击 450~550 打不死，tick 99999 必死。
+func TestDotTickLethalPlayerFail(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+	lingerFixture(t, sess, "dot", "xiezigu", "99999", 3, uid)
+	sess.battle.PlayerHP = 1000
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+
+	if sess.battle.Active || !sess.battle.Finishing {
+		t.Fatalf("tick 打死玩家应收场：Active=%v Finishing=%v", sess.battle.Active, sess.battle.Finishing)
+	}
+	if sess.actor.State.ZhanmoKills != 0 {
+		t.Fatalf("失败不记斩妖，实得 %d", sess.actor.State.ZhanmoKills)
+	}
+	if sess.battle.PlayerHP != 0 {
+		t.Fatalf("tick 致死伤害应把 PlayerHP 落到 0，实得 %d", sess.battle.PlayerHP)
+	}
+	var tickMsg string
+	for _, f := range frames {
+		if strings.Contains(fightMsgPayload(f), fmt.Sprintf("4,%d,-99999", uid)) {
+			tickMsg = fightMsgPayload(f)
+		}
+	}
+	if tickMsg == "" {
+		t.Fatal("应有一条对玩家的 tick 跳伤帧")
+	}
+	assertPlayerDeathGroup(t, DecodeMsgs(tickMsg), uid)
+	if n := countCmd(frames, "18,2"); n != 0 {
+		t.Fatalf("收场回合不应发 18,2，实得 %d", n)
+	}
+}
+
+// TestControlFilters66ThenExpires 控制全链（任务验证项②，设计 §4.7③）：
+// applyEffect control 真实路径置 FlagNoAct → 被控灵兽不在下一回合 66 列表 →
+// 控制到期（turns=2：施放当回合尾递减 2→1、下回合尾 1→0）发 51 清状态行 +
+// ClearFlag → 再下一回合恢复操作者资格。倒计时口径与基线封印（XK_TIMED）一致。
+func TestControlFilters66ThenExpires(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+	petID := injectSummon(t, sess)
+	petStr := strconv.FormatInt(int64(petID), 10)
+	lingerFixture(t, sess, "control", "seal", "", 2, petID)
+
+	// 回合 1：玩家+灵兽两条 325 集齐（Flag 不影响已建队列，灵兽交指令仍被收）
+	srv.handleLogin(sess, 325, buildFightPayload(petID, "attack", "attack", "2", "13"))
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+	if !sess.battle.Ctx.HasFlag(petID, FlagNoAct) {
+		t.Fatal("turns=2 的控制第一回合尾不应解除")
+	}
+	if sess.battle.operatorInTurn(petID) {
+		t.Fatal("被控灵兽不应进回合 2 的 66 操作者列表")
+	}
+	foundRenewal := false
+	for _, f := range frames {
+		if strings.Contains(fightMsgPayload(f), "50,"+petStr+",seal,1") {
+			foundRenewal = true
+		}
+	}
+	if !foundRenewal {
+		t.Fatal("存活的控制项应发 50 续期行（剩余 1 回合）")
+	}
+
+	// 回合 2：灵兽不在列表，仅玩家 325 即集齐；尾 tick 到期 → 51 + ClearFlag
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames = drainFrames(ch, 120*time.Millisecond)
+	if sess.battle.Ctx.HasFlag(petID, FlagNoAct) {
+		t.Fatal("控制到期应 ClearFlag(FlagNoAct)")
+	}
+	if !sess.battle.operatorInTurn(petID) {
+		t.Fatal("控制到期后灵兽应恢复操作者资格")
+	}
+	foundClear := false
+	for _, f := range frames {
+		if strings.Contains(fightMsgPayload(f), "51,"+petStr+",seal") {
+			foundClear = true
+		}
+	}
+	if !foundClear {
+		t.Fatal("控制到期应发 51,pet,seal 清状态行")
+	}
+}
+
+// TestDotTickMultiStateOneGroup 同目标双 dot（基线 test_dot_tick_hit_list_dedups
+// 同款）：一组内逐 dot 一条 4+15（血条按顺序累计扣减：先 123 后 100 → 97/95）、
+// 3 受击去重一条、各自一条 50 续期。
+func TestDotTickMultiStateOneGroup(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	lingerFixture(t, sess, "dot", "xiezigu", "123", 2, zhanmoFighterID)
+	lingerFixture(t, sess, "dot", "fenghan", "100", 2, zhanmoFighterID)
+
+	plan := srv.tickLingers(sess, tables)
+	frames := drainFrames(ch, 80*time.Millisecond)
+	if plan == nil || len(frames) != 1 || len(plan.Groups) != 1 {
+		t.Fatalf("同回合双 dot 应合成一条计划一帧一组，实得 plan=%v frames=%d", plan, len(frames))
+	}
+	g := plan.Groups[0]
+	if len(g.Rows) != 2 || g.Rows[0].Value != -123 || g.Rows[1].Value != -100 {
+		t.Fatalf("应逐 dot 一条 4 行（-123/-100），实得 %+v", g.Rows)
+	}
+	if len(g.Percents) != 2 || g.Percents[0].Value != 97 || g.Percents[1].Value != 95 {
+		t.Fatalf("血条应按顺序累计扣减（97/95），实得 %+v", g.Percents)
+	}
+	if len(g.Addons) != 2 {
+		t.Fatalf("应各有一条 50 续期，实得 %+v", g.Addons)
+	}
+	msg := fightMsgPayload(frames[0])
+	if err := compareTickWithPlan(plan, msg); err != nil {
+		t.Fatalf("tick 回环比对失败: %v", err)
+	}
+	nHits := 0
+	for _, c := range DecodeMsgs(msg) {
+		if c.ID == 3 {
+			nHits++
+		}
+	}
+	if nHits != 1 {
+		t.Fatalf("同目标受击 3 应去重为一条，实得 %d", nHits)
+	}
+}

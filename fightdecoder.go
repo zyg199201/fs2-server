@@ -271,6 +271,20 @@ func compareWithPlan(plan *CastPlan, msg string) error {
 		}
 	}
 
+	return comparePlanDamageDiesEscapes(cmds, plan)
+}
+
+// compareTickWithPlan tick 壳回环（T4.6，设计 §4.7③）：ComposeTick 产出的
+// 无 11/12/13 壳（DOT 回合结算，基线 _xk_tick 同款）与 CastPlan 意图逐项比对。
+// 与 compareWithPlan 的差异仅在"谁施法"一项——tick 壳没有 13 放法，跳过该检查；
+// 伤害/死亡/逃跑的比对口径完全一致。
+func compareTickWithPlan(plan *CastPlan, msg string) error {
+	return comparePlanDamageDiesEscapes(DecodeMsgs(msg), plan)
+}
+
+// comparePlanDamageDiesEscapes 伤害/死亡/逃跑三项比对（compareWithPlan 与
+// compareTickWithPlan 共用，防两份副本漂移）。
+func comparePlanDamageDiesEscapes(cmds []DecodedCmd, plan *CastPlan) error {
 	// 谁掉血多少：4/5 行按组窗口序号聚合，逐组与 Rows 对齐
 	dmgByGroup := map[int][]DecodedDamage{}
 	for _, c := range cmds {

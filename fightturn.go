@@ -316,6 +316,27 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 	// 的 CDLeft，与服务端 CDLeft、客户端显示逐回合同步）
 	fs.Ctx.TickCDs()
 	s.sendPendingCDs(sess)
+	// dot/控制回合结算（T4.6，设计 §4.7③；基线 stub_login._fight_round_tail
+	// 末尾 _xk_tick 同款时序：20/42 之后、下一回合 18 之前）——跳伤、到期 51、
+	// 控制解除都在这一步
+	s.tickLingers(sess, tables)
+	// tick 可能致死/全灭 → 补收场判定（基线 _xk_tick 末尾全灭补查同款：
+	// 全灭检查在 tick 之前已跑过，毒伤打死最后一只/玩家必须在这里收口，
+	// 否则"敌人都死完了还卡在战斗里"）
+	if fs.PlayerHP <= 0 {
+		s.FinishFight(sess, false) // 毒伤打死玩家 = 失败收场
+		return
+	}
+	alive = 0
+	for _, e := range fs.Enemies {
+		if e.HP > 0 {
+			alive++
+		}
+	}
+	if alive == 0 {
+		s.FinishFight(sess, true) // 毒伤打死最后一只 = 胜利收场
+		return
+	}
 	// 下一回合
 	fs.Turn++
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
@@ -365,14 +386,155 @@ func (s *Server) sendPendingCDs(sess *session) {
 	}
 }
 
+// tickShellSkillID tick 壳的 SkillID（基线 _xk_tick"DOT 结算下发"壳同款：
+// 7,1110101;1;…;2;8——壳上 skill id 仅占位过白名单，无 13 不播施法动画）。
+const tickShellSkillID = "1110101"
+
+// tickLingers 回合收尾的 dot/控制统一结算（T4.6，设计 §4.7③"引擎级登记，
+// 不靠 handler 记性"；基线 _fight_round_tail 末尾 _xk_tick 同款时序：20/42
+// 之后、下一回合 18 之前）。逐登记项：
+//   - 回合数递减（施放当回合尾即递减——与基线封印 XK_TIMED 同款，turns=N
+//     恰好 N 次跳伤/控 N-1 个后续整回合）；
+//   - dot 项按登记时冻结的公式+变量快照求值跳伤（基线 _xk_set 施放时冻结
+//     dmg 的同款口径）；同目标多 dot 顺序累计扣减，血条按累计后的剩余血量算
+//     （基线 _frames 逐帧结算同款）；目标已死或缺血量信息跳过本跳；
+//   - 到期项发 51 清状态行；控制项（Flag 非空）同步 ClearFlag 并移除登记；
+//   - 存活项发 50 续期行（服务端权威模型：每回合按最新剩余回合重发 50，
+//     手册 §8.6——否则客户端 bout 自减到 0 自删图标而状态实际还在）。
+//
+// 全部行合成一条 tick CastPlan 走 castPlan（composer 唯一出口：markDies 补
+// 死亡 50,die+82 → ComposeTick 壳 → CheckSeq → 发包 → applyPlan 落库）。
+// 组流失败只记日志跳过本次结算（登记项原样保留，下回合重试——"客户端看到
+// 的流"与"服务端状态"同进退）。返回实际下发的 CastPlan（测试 oracle 用，
+// 生产忽略）。
+func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
+	fs := sess.battle
+	if len(fs.Ctx.Lingers) == 0 {
+		return nil
+	}
+	// 快照递减 + 跳伤求值（不写 ctx——写回以 tick 包成功下发为前提，同进退）
+	type tickItem struct {
+		lt     LingerTick
+		rounds int32 // 递减后的剩余回合
+		dmg    int32
+		pct    int32
+		hasDmg bool
+	}
+	items := make([]tickItem, 0, len(fs.Ctx.Lingers))
+	acc := map[int32]int32{} // 本回合各目标已累计扣减（同目标多 dot 顺序结算）
+	for _, lt := range fs.Ctx.Lingers {
+		it := tickItem{lt: lt, rounds: lt.Rounds - 1}
+		if lt.Formula != "" {
+			if hp, maxHP, ok := fs.Ctx.HPInfoOf(lt.Target); ok && hp > 0 {
+				v, err := evalSkillExpr(lt.Formula, lt.Scope)
+				if err != nil {
+					log.Printf("fight: tick 公式求值失败 target=%d state=%s: %v", lt.Target, lt.Key, err)
+				} else if v == 0 {
+					log.Printf("fight: tick 公式求值为 0（state=%s scope=%v），本跳跳过", lt.Key, lt.Scope)
+				} else {
+					if v > skillMaxDamage {
+						v = skillMaxDamage
+					}
+					dmg := int32(v)
+					acc[lt.Target] += dmg
+					remain := hp - acc[lt.Target]
+					if remain < 0 {
+						remain = 0
+					}
+					it.dmg = dmg
+					it.pct = int32(int64(remain) * 100 / int64(maxHP))
+					it.hasDmg = true
+				}
+			}
+		}
+		items = append(items, it)
+	}
+	// 到期键集合（同键多项一起到期/共存续期——同键叠层属 M5，此处按键归并）
+	type lingerKey struct {
+		t int32
+		k string
+	}
+	expired := map[lingerKey]bool{}
+	for _, it := range items {
+		if it.rounds <= 0 {
+			expired[lingerKey{it.lt.Target, it.lt.Key}] = true
+		}
+	}
+	plan := CastPlan{CasterID: fs.Ctx.Lingers[0].Target, SkillID: tickShellSkillID,
+		Groups: []ActionGroup{{}}, Tick: true}
+	g := &plan.Groups[0]
+	for _, it := range items { // 跳伤行：4 负值 + 15 血条（hit=true 进 3 受击）
+		if it.hasDmg {
+			g.Rows = append(g.Rows, EffectRow{Target: it.lt.Target, Value: -it.dmg, Kind: "hp", Hit: true})
+			g.Percents = append(g.Percents, PercentRow{Target: it.lt.Target, Prop: "iHpPercent", Value: it.pct})
+		}
+	}
+	type renewal struct {
+		t, rounds int32
+		k         string
+	}
+	var renewals []renewal
+	seen := map[lingerKey]int{}
+	for _, it := range items { // 存活项续期 50（同键多项取最大剩余回合）
+		k := lingerKey{it.lt.Target, it.lt.Key}
+		if expired[k] {
+			continue
+		}
+		if i, ok := seen[k]; ok {
+			if it.rounds > renewals[i].rounds {
+				renewals[i].rounds = it.rounds
+			}
+			continue
+		}
+		seen[k] = len(renewals)
+		renewals = append(renewals, renewal{t: it.lt.Target, k: it.lt.Key, rounds: it.rounds})
+	}
+	cleared := map[lingerKey]bool{}
+	for _, it := range items { // 到期项 51 清除行（同键去重）
+		k := lingerKey{it.lt.Target, it.lt.Key}
+		if expired[k] && !cleared[k] {
+			cleared[k] = true
+			g.Addons = append(g.Addons, AddonRow{Target: it.lt.Target, Key: it.lt.Key, Clear: true})
+		}
+	}
+	for _, r := range renewals {
+		bt := r.rounds
+		g.Addons = append(g.Addons, AddonRow{Target: r.t, Key: r.k, Bout: &bt})
+	}
+	if !s.castPlan(sess, &plan, tables) {
+		return nil // 组流失败：登记项原样保留，下回合重试
+	}
+	// 写回：移除到期项（控制项同步清 Flag）、存活项递减后的剩余回合
+	kept := make([]LingerTick, 0, len(items))
+	for _, it := range items {
+		if expired[lingerKey{it.lt.Target, it.lt.Key}] {
+			if it.lt.Flag != "" {
+				fs.Ctx.ClearFlag(it.lt.Target, it.lt.Flag)
+			}
+			continue
+		}
+		nk := it.lt
+		nk.Rounds = it.rounds
+		kept = append(kept, nk)
+	}
+	fs.Ctx.Lingers = kept
+	return &plan
+}
+
 // castPlan 单条 CastPlan 的下发（composer 唯一出口，设计 §4.5——handler 与
-// 敌方 AI 都不允许直接拼字节）：markDies 补死亡结算 → ComposeCast 组流 →
-// CheckSeq 守卫 → 发包 → applyPlan 数值落库。组流/守卫失败只记日志跳过本条
-// 且不落库（保证"客户端看到的流"与"服务端状态"同进退），其余操作者与回合
-// 收尾不受单条废计划阻断。返回是否成功下发。
+// 敌方 AI 都不允许直接拼字节）：markDies 补死亡结算 → ComposeCast/ComposeTick
+// （Tick 计划走无施法动作壳）组流 → CheckSeq 守卫 → 发包 → applyPlan 数值落库。
+// 组流/守卫失败只记日志跳过本条且不落库（保证"客户端看到的流"与"服务端状态"
+// 同进退），其余操作者与回合收尾不受单条废计划阻断。返回是否成功下发。
 func (s *Server) castPlan(sess *session, plan *CastPlan, tables *FightTables) bool {
 	markDies(sess.battle, plan)
-	cmds, err := ComposeCast(plan, tables)
+	// tick 壳计划走 ComposeTick（无 11/12/13 壳，基线 _xk_tick 同款）；
+	// 白名单/序列守卫/落库与其余步骤两路完全一致（composer 唯一出口不破）。
+	compose := ComposeCast
+	if plan.Tick {
+		compose = ComposeTick
+	}
+	cmds, err := compose(plan, tables)
 	if err != nil {
 		log.Printf("fight: CastPlan 组流失败 caster=%d skill=%s: %v", plan.CasterID, plan.SkillID, err)
 		return false

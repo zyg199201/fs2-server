@@ -66,6 +66,7 @@ type WireBuilder struct {
 	skillID  string
 	groups   []*group
 	cast     bool
+	noCast   bool // tick 壳模式：Build 省略 11/12/13（DOT 回合结算，见 MarkNoCast）
 	pos      [2]int32
 	built    bool
 }
@@ -76,6 +77,18 @@ func NewWireBuilder(casterID int32, skillID string) *WireBuilder {
 		casterID: casterID, skillID: skillID,
 		groups: []*group{newGroup()},
 	}
+}
+
+// MarkNoCast 标记无施法动作的 tick 壳（DOT 回合结算用，T4.6）：Build 时省略
+// 11/12/13——基线 _xk_tick 明确注释"DOT 掉血没有施法动作（不发 13）"，每回合
+// 重播施法动画属多余演出。W1 的"缺 13 特效不出现"只约束技能施法；tick 本就
+// 不需要特效，受击/掉血/状态行照常消费（基线契约 P7 测试锁定的组形状）。
+func (b *WireBuilder) MarkNoCast() {
+	if b.cast {
+		panic("MarkNoCast 与 Cast 只能二选一")
+	}
+	b.cast = true
+	b.noCast = true
 }
 
 // Cast 写 11 攻击者列表与 12 受击位置，并定 13 的落点。
@@ -234,11 +247,16 @@ func (b *WireBuilder) Build(boutEnd bool) ([]Cmd, error) {
 		}
 	}
 
-	out := []Cmd{{7, b.skillID}, {11, b.casterID}, {12, b.pos[0], b.pos[1]}}
+	out := []Cmd{{7, b.skillID}}
+	if !b.noCast {
+		out = append(out, Cmd{11, b.casterID}, Cmd{12, b.pos[0], b.pos[1]})
+	}
 	for _, g := range b.groups {
 		out = append(out, Cmd{1})
-		// 13 是施法动画与技能特效的唯一开关
-		out = append(out, Cmd{13, b.casterID, b.skillID, b.pos[0], b.pos[1]})
+		// 13 是施法动画与技能特效的唯一开关（tick 壳模式不带，见 MarkNoCast）
+		if !b.noCast {
+			out = append(out, Cmd{13, b.casterID, b.skillID, b.pos[0], b.pos[1]})
+		}
 		if len(g.hits) > 0 {
 			c := Cmd{3}
 			for _, t := range g.hits {

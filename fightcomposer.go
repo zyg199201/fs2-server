@@ -33,26 +33,8 @@ const hpZeroPercent = "iHpPercent"
 
 // ComposeCast 把一次施法计划组装成命令流（一条 7…8 消息，不含回合收尾 20）。
 func ComposeCast(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error) {
-	if plan == nil {
-		return nil, fmt.Errorf("compose: CastPlan 为空")
-	}
-	if tables == nil {
-		return nil, fmt.Errorf("compose: FightTables 为空，无法做白名单校验")
-	}
-
-	// 白名单：SkillID ∈ client_skill（内置键除外）
-	if !builtinSkillKeys[plan.SkillID] {
-		if _, ok := tables.ClientSkills[plan.SkillID]; !ok {
-			return nil, fmt.Errorf("compose: SkillID %q 不在 client_skill 表也不在内置键集，拒绝组装", plan.SkillID)
-		}
-	}
-	// 白名单：AddonID ∈ fight_status（50/51/52 全部行）
-	for gi, g := range plan.Groups {
-		for _, a := range g.Addons {
-			if !tables.HasStatus(a.Key) {
-				return nil, fmt.Errorf("compose: 第 %d 组 AddonID %q 不在 fight_status 表，拒绝组装", gi+1, a.Key)
-			}
-		}
+	if err := checkComposeWhitelist(plan, tables); err != nil {
+		return nil, err
 	}
 
 	targets := planTargets(plan)
@@ -64,10 +46,69 @@ func ComposeCast(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error
 	if err := b.Cast(targets, plan.Force, plan.Order); err != nil {
 		return nil, fmt.Errorf("compose: cast: %w", err)
 	}
+	if err := emitGroups(b, plan); err != nil {
+		return nil, err
+	}
 
+	cmds, err := b.Build(false)
+	if err != nil {
+		return nil, fmt.Errorf("compose: build: %w", err)
+	}
+	return cmds, nil
+}
+
+// ComposeTick dot/控制回合结算壳（T4.6，设计 §4.7③；基线 stub_login._xk_tick
+// "DOT 结算下发"同款）：与 ComposeCast 同一套白名单与行路由，但壳不带 11/12/13
+// ——DOT 掉血没有施法动作，每回合重播施法动画属多余演出（基线明确注释）。
+// SkillID 仍须 ∈ client_skill（基线壳用普攻 id 1110101 占位，见 tickShellSkillID）。
+func ComposeTick(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error) {
+	if err := checkComposeWhitelist(plan, tables); err != nil {
+		return nil, err
+	}
+
+	b := fightbuilder.NewWireBuilder(plan.CasterID, plan.SkillID)
+	b.MarkNoCast()
+	if err := emitGroups(b, plan); err != nil {
+		return nil, err
+	}
+
+	cmds, err := b.Build(false)
+	if err != nil {
+		return nil, fmt.Errorf("compose: build: %w", err)
+	}
+	return cmds, nil
+}
+
+// checkComposeWhitelist 施法白名单（ComposeCast/ComposeTick 共用，防两份副本
+// 漂移）：SkillID ∈ client_skill（内置键除外）、AddonID ∈ fight_status。
+func checkComposeWhitelist(plan *CastPlan, tables *FightTables) error {
+	if plan == nil {
+		return fmt.Errorf("compose: CastPlan 为空")
+	}
+	if tables == nil {
+		return fmt.Errorf("compose: FightTables 为空，无法做白名单校验")
+	}
+	if !builtinSkillKeys[plan.SkillID] {
+		if _, ok := tables.ClientSkills[plan.SkillID]; !ok {
+			return fmt.Errorf("compose: SkillID %q 不在 client_skill 表也不在内置键集，拒绝组装", plan.SkillID)
+		}
+	}
+	for gi, g := range plan.Groups {
+		for _, a := range g.Addons {
+			if !tables.HasStatus(a.Key) {
+				return fmt.Errorf("compose: 第 %d 组 AddonID %q 不在 fight_status 表，拒绝组装", gi+1, a.Key)
+			}
+		}
+	}
+	return nil
+}
+
+// emitGroups 组内行路由（ComposeCast/ComposeTick 共用，防两份副本漂移）：
+// 4/5 → 15 → 50/51/52 → die → 82 → 83，组内铺序由 WireBuilder.Build 保证。
+func emitGroups(b *fightbuilder.WireBuilder, plan *CastPlan) error {
 	for gi, g := range plan.Groups {
 		if groupEmpty(&g) {
-			return nil, fmt.Errorf("compose: 第 %d 组为空动作组（会静默并组，拒绝）", gi+1)
+			return fmt.Errorf("compose: 第 %d 组为空动作组（会静默并组，拒绝）", gi+1)
 		}
 		if gi > 0 {
 			b.BeginGroup()
@@ -75,7 +116,7 @@ func ComposeCast(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error
 		// 4 加血/5 加法（W3：hit=true 的目标由 builder 自动进 3 受击）
 		for _, r := range g.Rows {
 			if r.Kind != "hp" && r.Kind != "mp" {
-				return nil, fmt.Errorf("compose: 第 %d 组 EffectRow.Kind %q 非法（只支持 hp/mp）", gi+1, r.Kind)
+				return fmt.Errorf("compose: 第 %d 组 EffectRow.Kind %q 非法（只支持 hp/mp）", gi+1, r.Kind)
 			}
 			b.Damage(r.Target, r.Value, r.Kind, r.Crit, r.Hit)
 		}
@@ -88,20 +129,20 @@ func ComposeCast(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error
 				continue
 			}
 			if err := b.Addon(a.Target, a.Key, a.Bout, a.Params); err != nil {
-				return nil, fmt.Errorf("compose: 第 %d 组挂状态 %s: %w", gi+1, a.Key, err)
+				return fmt.Errorf("compose: 第 %d 组挂状态 %s: %w", gi+1, a.Key, err)
 			}
 		}
 		// Dies 同组三条件（W2）：负伤害同组必须已有，缺则 error；
 		// 15 血条 0 由 composer 补，3 受击由 builder.Die 补。
 		for _, d := range g.Dies {
 			if !groupHasNegativeDamage(&g, d) {
-				return nil, fmt.Errorf("compose: 第 %d 组 die(%d) 前没有对它的同组负伤害，拒绝组装", gi+1, d)
+				return fmt.Errorf("compose: 第 %d 组 die(%d) 前没有对它的同组负伤害，拒绝组装", gi+1, d)
 			}
 			if !groupHasHPZero(&g, d) {
 				b.Percent(d, hpZeroPercent, 0)
 			}
 			if err := b.Die(d); err != nil {
-				return nil, fmt.Errorf("compose: 第 %d 组 die(%d): %w", gi+1, d, err)
+				return fmt.Errorf("compose: 第 %d 组 die(%d): %w", gi+1, d, err)
 			}
 		}
 		for _, q := range g.Quits {
@@ -111,12 +152,7 @@ func ComposeCast(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error
 			b.Escape(e)
 		}
 	}
-
-	cmds, err := b.Build(false)
-	if err != nil {
-		return nil, fmt.Errorf("compose: build: %w", err)
-	}
-	return cmds, nil
+	return nil
 }
 
 // planTargets 从各组行里按出现顺序收集 13 受击位置目标（去重）。

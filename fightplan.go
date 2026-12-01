@@ -14,6 +14,7 @@ type CastPlan struct {
 	Force    int32         // 13 放法落点 force
 	Order    int32         // 13 放法落点 order
 	Groups   []ActionGroup // 1..2 动作组（1 组或多组连击）
+	Tick     bool          // tick 壳计划（T4.6 dot/控制回合结算）：castPlan 走 ComposeTick——壳无 11/12/13（基线 _xk_tick 同款），Force/Order/CasterID 不上线
 }
 
 // ActionGroup 一个动作组（321 消息内部 1…2 一段）。
@@ -78,14 +79,16 @@ const (
 	FlagNoAct = "noact"
 )
 
-// LingerTick dot 持续伤害登记（设计 §4.7③）：施法时登记，
-// 引擎在回合头统一跳伤（tick CastPlan 走同一 composer），回合数用尽自动 51 清除。
-// 跳伤结算逻辑属 T4.6，本文件只做存取。
+// LingerTick 挂账效果登记（设计 §4.7③）：施法时登记，引擎在回合收尾统一
+// 结算（tick CastPlan 走同一 composer），回合数用尽自动 51 清除。
+// 结算逻辑属 T4.6（fightturn.go tickLingers），本文件只做存取。
 type LingerTick struct {
-	Target  int32  // 目标 fighter_id
-	Key     string // fight_status addon_id（回合用尽后按它发 51）
-	Formula string // 伤害公式（EvalExpr，scope 由结算侧注入）
-	Rounds  int32  // 剩余回合数
+	Target  int32             // 目标 fighter_id
+	Key     string            // fight_status addon_id（回合用尽后按它发 51）
+	Formula string            // 伤害公式（EvalExpr）；空串 = 纯控制登记（无跳伤，到期只清状态与 Flag）
+	Rounds  int32             // 剩余回合数
+	Scope   map[string]uint64 // 公式变量快照（登记时冻结——基线 _xk_set 在施放时冻结 dmg 的同款口径，跳伤不受中途 buff 干扰）
+	Flag    string            // 控制项到期要清的 Flags 键（如 FlagNoAct）；空 = dot（到期只发 51）
 }
 
 // UnitStateSource 单位实时状态源（设计 §4.2 属性源的最小接口）。

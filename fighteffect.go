@@ -116,9 +116,11 @@ func applyDamageHeal(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, s
 }
 
 // applyDot dot 模板（设计 §4.7③）：施法回合只发 50 状态行（state/turns），
-// 同时登记 LingerTick——每回合跳伤由引擎在回合头按 Linger 表统一结算，
-// 回合数用尽自动 51 清除；漏跳伤 = 回合头没查 Linger 表（T4.6 单测锁定）。
-// instant（施放当回合先结算一次）等语义属 M5 精确化，本层不做。
+// 同时登记 LingerTick（公式 + 变量快照冻结）——每回合跳伤由引擎在回合收尾
+// 按 Linger 表统一结算（基线 _fight_round_tail 末尾同款，见 fightturn.go
+// tickLingers），回合数用尽自动 51 清除；漏跳伤 = 收尾没查 Linger 表
+// （T4.6 单测锁定）。instant（施放当回合先结算一次）等语义属 M5 精确化，
+// 本层不做。
 func applyDot(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, scope map[string]uint64, target int32) error {
 	expr, err := effectFormula(eff, skillID)
 	if err != nil {
@@ -136,8 +138,17 @@ func applyDot(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, scope ma
 		return fmt.Errorf("效果 %q（技能 %s）缺 turns 或非正数，dot 无法登记跳伤回合数", eff.Type, skillID)
 	}
 	g.Addons = append(g.Addons, AddonRow{Target: target, Key: state, Bout: &turns})
-	ctx.AddLinger(LingerTick{Target: target, Key: state, Formula: expr, Rounds: turns})
+	ctx.AddLinger(LingerTick{Target: target, Key: state, Formula: expr, Rounds: turns, Scope: copyScope(scope)})
 	return nil
+}
+
+// copyScope 公式变量快照（防外部 map 后续变更污染跳伤求值口径）。
+func copyScope(scope map[string]uint64) map[string]uint64 {
+	out := make(map[string]uint64, len(scope))
+	for k, v := range scope {
+		out[k] = v
+	}
+	return out
 }
 
 // applyBuffDebuff buff/debuff 共用模板：50/52 状态行（state/turns）+ 15 属性行
@@ -179,6 +190,10 @@ func applyBuffDebuff(g *ActionGroup, eff Effect, skillID string, target int32) e
 // applyControl control 模板（设计 §4.7③）：50 状态行之外，必须在 TurnCtx 置
 // FlagNoAct——下一回合 66 可操作列表生成时读取 Flags 过滤被控单位，控制自然
 // 持续到 51 清除；漏控制 = 列表生成没查 Flags（T4.6 单测锁定）。
+// 到期清理（T4.6 补设计缝隙）：带 turns 的控制同时登记 LingerTick（Formula 空、
+// Flag=FlagNoAct），回合收尾统一递减，到 0 发 51 + ClearFlag——倒计时口径与
+// 基线封印一致（XK_TIMED 同款：施放当回合尾即递减，turns=2 控住下一整回合）。
+// 不带 turns 的控制不登记（无到期机制，持续到被驱散——M5 dispel 接入）。
 func applyControl(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, target int32) error {
 	state, err := effectString(eff, skillID, "state", true)
 	if err != nil {
@@ -194,6 +209,9 @@ func applyControl(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, targ
 	}
 	g.Addons = append(g.Addons, row)
 	ctx.SetFlag(target, FlagNoAct)
+	if hasTurns && turns > 0 {
+		ctx.AddLinger(LingerTick{Target: target, Key: state, Rounds: turns, Flag: FlagNoAct})
+	}
 	return nil
 }
 
