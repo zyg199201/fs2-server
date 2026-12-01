@@ -80,7 +80,7 @@
   - 内容：UnitType 路由骨架（hero 走 skills_data.json；summon/fabao 目前返回"未接入"error——M5 填）；校验 skillID∈玩家技能表（否则按 defense 处理）；CD 检查；扣蓝（Need 公式 EvalExpr）+ 组内 15 iMpPercent；命中后 42,uid,skill,cd（在 composer 之外、20 之前由回合引擎发——见 T4.3）
   - 验证：单测——合法技能产出公式伤害流（EvalExpr 已有）；无效技能回退 defense；CD 中拒绝（发 43 提示？——按现实现核对，不确定处参考现有 fightflow 行为）；oracle 回环通过；**fabao 防呆（T3.1 评审要求）：断言注册表 fabao 键类型为 skillHandler**（替换 stubHandler 时同步替换并加测试）
 
-- [ ] **T3.4 defenseHandler + escapeHandler**
+- [x] **T3.4 defenseHandler + escapeHandler** ✅ 35d38d5（escape 内置键三链证据；两处偏离均判定优于指示；双评审通过；逃跑接线注释澄清归 T3.3/T4.2）
   - 文件：`figthandler.go`（同一文件，注意拼写 fighthandler.go）
   - 内容：defense→ctx 置本回合免伤标志，敌方伤害减半（enemyTurn 读）；escape→动作组内 83,uid + 触发 FinishFight（不记斩妖）
   - 验证：单测——防御后 enemyTurn 伤害减半；逃跑后收到 83 与收场包；oracle 回环通过
