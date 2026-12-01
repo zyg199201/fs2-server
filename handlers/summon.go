@@ -313,16 +313,18 @@ func summonInfoValues(s *fs2server.SummonInstance) []interface{} {
 }
 
 // summonElementMap 打包 struct64 summon_element_t（6 个 int32）。
-// 除暴击率取自实例外，其余成长系数没有配置表，固定 0（待真机调）。
+// 暴击率由 BaojiRate 从存档暴击等级换算（fightcrit.go，设计 §6.5）——
+// 旧实现把等级当率直传（402 桩常数 5 口径），已修正；其余成长系数
+// 没有配置表，固定 0（待真机调）。
 func summonElementMap(s *fs2server.SummonInstance) map[string]interface{} {
 	if s == nil {
 		s = &fs2server.SummonInstance{}
 	}
 	return map[string]interface{}{
-		"phy_baoji_rate":   int32(s.PhyBaoji),
+		"phy_baoji_rate":   int32(fs2server.BaojiRate(uint64(s.PhyBaoji))),
 		"pofang":           int32(0),
 		"phy_anti":         int32(0),
-		"magic_baoji_rate": int32(s.MagicBaoji),
+		"magic_baoji_rate": int32(fs2server.BaojiRate(uint64(s.MagicBaoji))),
 		"magic_chuantou":   int32(0),
 		"magic_kangxing":   int32(0),
 	}

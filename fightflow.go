@@ -151,8 +151,12 @@ func summonAttrs(s *SummonInstance) map[string]uint64 {
 		"iHpMax":     uint64(s.MaxHP),
 		"iMp":        uint64(s.MP),
 		"iMpMax":     uint64(s.MaxMP),
-		"iJingjie":   uint64(s.Jingjie),
-		"iGrade":     uint64(s.Level),
+		"iJingjie":     uint64(s.Jingjie),
+		"iGrade":       uint64(s.Level),
+		// 暴击等级（设计 §6.5）：存档字段首次带进战斗；率在引擎内由
+		// BaojiRate 换算（fightcrit.go），程度由 stat_mod/buff 注入（缺省 0）。
+		"iWuliBaoji":  uint64(s.PhyBaoji),
+		"iFashuBaoji": uint64(s.MagicBaoji),
 	}
 }
 
@@ -399,6 +403,12 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	// 未出战（id=0）或实例缺失时不登记，避免幽灵单位进 66 列表。
 	if s := fs.summonInstance(st.FightSummonID); s != nil {
 		fs.Ctx.RegisterAt(int32(s.SummonID), UnitSummon, 1, fightSummonOrder)
+		// 体感修复（#68）：灵兽被动组登记（SkillLib ∪ Skills 双集合）——
+		// 旧实现只登记玩家 UID，灵兽被动钩子（反震/化灵等）永不触发。
+		raw := make([]string, 0, len(s.SkillLib)+len(s.Skills))
+		raw = append(raw, s.SkillLib...)
+		raw = append(raw, s.Skills...)
+		registerSummonPassives(fs.Ctx, int32(s.SummonID), raw)
 	}
 	if f := fs.fabaoInstance(st.FightFabaoID); f != nil {
 		fs.Ctx.RegisterAt(fabaoFighterID(f.FabaoID), UnitFabao, 1, fightFabaoOrder)
@@ -525,6 +535,14 @@ func (s *Server) FinishFight(sess *session, win bool) {
 	}
 	fs.Finishing = true
 	fs.Active = false
+	// 体感修复（#70）：参战灵兽收场恢复——与玩家同口径回满血蓝，写回实例。
+	// 旧实现只回玩家：战死灵兽 HP=0/MaxHP>0 永残，再出战即 0 血。
+	// 必须在 PlayerState 置 nil 前处理（summonByID 走 PlayerState 实时引用）。
+	for _, sid := range fs.Ctx.SummonIDs() {
+		if su := fs.summonByID(sid); su != nil {
+			su.HP, su.MP = su.MaxHP, su.MaxMP
+		}
+	}
 	// 生命周期收口（M2）：收场后战斗不再持有 PlayerState 实时引用，
 	// 残留定时器/在途结算不会继续读写玩家实例状态（后续回血蓝走 st 本身）。
 	fs.PlayerState = nil

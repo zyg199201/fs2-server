@@ -414,6 +414,13 @@ func (e *engine) emitDamage(target int32, amount int64, physical bool) int64 {
 		return 0
 	}
 	dmg := amount
+	// ①½ 暴击掷骰（设计 §6.5）：物理/法术分轨取攻击者暴击率，命中
+	// ×(1.5 + 程度/100)；放大后进易伤/吸收（先放大后减免，口径注记）。
+	crit := false
+	if e.baojiRoll(e.env.Caster, physical) {
+		crit = true
+		dmg = dmg * (baojiBasePct + e.baojiDegreePct(e.env.Caster, physical)) / 100
+	}
 	// ② 受击易伤（吸血蛊 +20%）
 	for _, s := range e.ctx.StatesOf(target) {
 		if v, ok := stateParamFloat(s.Params, "vulnerable"); ok && v > 0 {
@@ -451,7 +458,7 @@ func (e *engine) emitDamage(target int32, amount int64, physical bool) int64 {
 	if !ok {
 		return 0
 	}
-	e.g.Rows = append(e.g.Rows, EffectRow{Target: target, Value: delta, Kind: "hp", Hit: true})
+	e.g.Rows = append(e.g.Rows, EffectRow{Target: target, Value: delta, Kind: "hp", Hit: true, Crit: crit})
 	e.g.Percents = append(e.g.Percents, PercentRow{Target: target, Prop: "iHpPercent", Value: pct})
 	// ⑦ 被动钩子（受击侧/攻击侧）
 	e.passiveOnDamage(e.env.Caster, target, int32(dmg), physical)
