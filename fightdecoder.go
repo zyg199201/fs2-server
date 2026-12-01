@@ -304,7 +304,7 @@ func compareWithPlan(plan *CastPlan, msg string) error {
 		delete(dmgByGroup, gi+1)
 	}
 	if n := len(dmgByGroup); n > 0 {
-		return fmt.Errorf("回环: 解码流出现 plan 之外的 %d 条 4/5 行", n)
+		return fmt.Errorf("回环: 解码流有 %d 个 plan 之外的组带 4/5 行", n)
 	}
 
 	// 谁死亡：各组 Dies 集合（顺序不敏感；DeathsIn 已去重）
