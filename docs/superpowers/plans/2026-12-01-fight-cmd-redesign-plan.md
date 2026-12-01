@@ -53,7 +53,7 @@
   - 内容：解析 `E:\封神2\_offline\exported\data\info\skill\client_skill.lua.dec`（skill_effect/effect_type/skill_type）与 `data\info\info_fight_status.lua.dec`（addon_id 清单）→ JSON；Go 侧 LoadFightTables（仿 LoadSkillData 的 FromFS 模式）
   - 验证：加载单测 + 锚点断言：1110101∈client_skill 且 skill_effect="11101"；die/seal/xuli∈fight_status
 
-- [ ] **T2.2 composer：CastPlan → WireBuilder 命令流**
+- [x] **T2.2 composer：CastPlan → WireBuilder 命令流** ✅ 3bbf282+cbe6986（Hits-only 响亮失败；双评审通过）
   - 文件：`fightplan.go`（compose 函数）或独立 `fightcomposer.go`
   - 内容：每个 CastPlan → 一条 7…8 消息（内部 1…2 组，组内行按 P11 顺序铺）；Dies 与负伤害/3受击/15血条0 的同组三条件由 composer 保证；SkillID∈client_skill、AddonID∈fight_status 违规即 error（不发脏流）；handler 不允许直接拼字节
   - 验证：表驱动单测——单组伤害/多组连击/带死亡/带逃跑各一条，断言命令序列与 P10/P11 顺序；违规 SkillID/addon 返回 error
