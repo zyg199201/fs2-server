@@ -291,6 +291,8 @@ func (s *Server) HandleFightCmd(sess *session, payload []byte) {
 	b.Damage(target.ID, -dmg, "hp", false, true)
 	pct := int32(100)
 	if target.MaxHP > 0 && target.HP > 0 {
+		// TODO(T4.2)：hp*100 与 attackHandler 同款 int32 回绕风险（hp 上界 MaxHP，
+		// >~2.1×10⁷ 时溢出）；修不修旧路径由 T4.2 统一决定，先标注
 		pct = target.HP * 100 / target.MaxHP
 	}
 	if target.HP <= 0 {

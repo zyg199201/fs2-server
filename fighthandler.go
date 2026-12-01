@@ -30,7 +30,10 @@ const attackSkillID = "1110101"
 // 血条按伤害后百分比计算（0 下限）——composer 只补 die 的血条 0，普通伤害的
 // 15 行归 handler。目标 = cmd.Force/Order 经 FighterAt 换算 fighter_id；
 // 寻址失败、缺属性、缺血量信息一律 error（客户端不会发无效目标，发了就是异常，
-// 不静默改打别的目标）。死亡结算（Dies/82）不在此处，属 T4.2 回合引擎。
+// 不静默改打别的目标）。注意：客户端 auto 热键选目标（random_get_fighter_id）
+// 不过滤 is_die，可能发来已死目标——消费侧（T4.2）需定策略（error 兜底或换目标），
+// 避免无意保留旧"静默改打"fallback 与本口径打架。死亡结算（Dies/82）不在此处，
+// 属 T4.2 回合引擎。
 type attackHandler struct{}
 
 func (attackHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
@@ -53,11 +56,13 @@ func (attackHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	if hp <= 0 {
 		return nil, fmt.Errorf("fight: attack 目标 %d 已死亡，不可选中", target)
 	}
-	// 伤害后血条百分比：先钳 0 再乘 100，避免负数溢出（口径同 StartFight 的 15 行）
+	// 伤害后血条百分比：remain 钳 0 下限；乘法走 int64 防 int32 回绕
+	//（remain 上界为 maxHP，>~2.1×10⁷ 时 int32 溢出）
 	remain := hp - dmg
 	if remain < 0 {
 		remain = 0
 	}
+	pct := int32(int64(remain) * 100 / int64(maxHP))
 	plan := CastPlan{
 		CasterID: cmd.OpID,
 		SkillID:  attackSkillID,
@@ -65,7 +70,7 @@ func (attackHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 		Order:    cmd.Order,
 		Groups: []ActionGroup{{
 			Rows:     []EffectRow{{Target: target, Value: -dmg, Kind: "hp", Hit: true}},
-			Percents: []PercentRow{{Target: target, Prop: "iHpPercent", Value: remain * 100 / maxHP}},
+			Percents: []PercentRow{{Target: target, Prop: "iHpPercent", Value: pct}},
 		}},
 	}
 	return []CastPlan{plan}, nil

@@ -87,7 +87,7 @@ type UnitStateSource interface {
 // unitPos 一格站位：62 添加战士下发的阵营与站位号（FighterAt 寻址用）。
 type unitPos struct {
 	force int32 // 1=我方 2=敌方（fightflow 62 下发口径，设计 §3.3）
-	order int32 // 站位号（我方 8，敌方槽位表 13/8/18/12/14/7）
+	order int32 // 站位号，取值见 StartFight 敌方槽位表（此处不逐值列举，防双份数据漂移）
 }
 
 // TurnCtx 回合上下文：单位表 / 控制标记 / Linger 注册口。
