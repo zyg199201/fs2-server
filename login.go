@@ -479,6 +479,8 @@ func (s *Server) spawnActor(sess *session, st *PlayerState) {
 	a := &PlayerActor{
 		UID:   st.UID,
 		State: st,
+		// 养成 handler 拿不到 Server.Cfg，注入存档目录供 SaveMsg 在 Dir 留空时回退。
+		PlayersDir: s.Cfg.PlayersDir,
 		// Conn 是**下行包装器** wireConn，不是原始 net.Conn：
 		// actor.Run() 的 `a.Conn.Write(b)` 原样写的是 handler 打的裸 FPacket，
 		// EncodeChunk 与发送锁都在 wireConn.Write 里（见 server.go 的 wireConn 说明），

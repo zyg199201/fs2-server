@@ -24,6 +24,10 @@ type PlayerActor struct {
 	In    chan Msg
 	Out   chan []byte
 
+	// PlayersDir 是角色存档目录，登录时由 spawnActor 从 server cfg 注入，
+	// 供 SaveMsg 在调用方未指定 Dir 时回退使用（零值可用）。
+	PlayersDir string
+
 	closeOnce sync.Once
 }
 
@@ -73,6 +77,7 @@ type ApplyMsg struct{ F Msg }
 // SaveMsg 触发存档；Done 在 actor goroutine 内完成 SavePlayer 后关闭。
 // 调用方往 a.In 投递本消息后等待 Done，即可保证"存档已落盘"再继续下线，
 // 消除 logout 与测试 TempDir 清理之间的竞态（审核 P1-5）。
+// Dir 留空时回退到 a.PlayersDir（养成 handler 拿不到 Server.Cfg，见 SaveAfter）。
 type SaveMsg struct {
 	Dir  string
 	UID  uint32
@@ -95,7 +100,11 @@ func (m SaveMsg) Apply(st *PlayerState, a *PlayerActor) {
 	if st == nil {
 		return
 	}
-	if err := SavePlayer(m.Dir, m.UID, st); err != nil {
+	dir := m.Dir
+	if dir == "" && a != nil {
+		dir = a.PlayersDir
+	}
+	if err := SavePlayer(dir, m.UID, st); err != nil {
 		log.Printf("SaveMsg: uid=%d 存档失败: %v", m.UID, err)
 	}
 }
