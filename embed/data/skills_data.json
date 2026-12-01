@@ -24234,7 +24234,24 @@
      }
     }
    ],
-   "_why": "人工审计(buff)；「使3*3己方获得生杀（破防提升），需梦魇」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(buff)；「使3*3己方获得生杀（破防提升），需梦魇」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "turns": 3,
+     "state": "生杀",
+     "value_formula": "1/(#k(iJingjie)-5+1)*(2+0.15*#k(iGrade))^1.5"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=489，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "9136": {
    "name": "神行",
@@ -24304,7 +24321,24 @@
      }
     }
    ],
-   "_why": "人工审计(buff)；「使3*3己方获得荒歌（法暴提升），需梦魇」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(buff)；「使3*3己方获得荒歌（法暴提升），需梦魇」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "turns": 3,
+     "state": "梦魇",
+     "value_formula": "1/(#k(iJingjie)-5+1)*(6+0.45*#k(iGrade))^1.5"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=487，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4915": {
    "name": "莫测",
@@ -24339,7 +24373,24 @@
      }
     }
    ],
-   "_why": "人工审计(buff)；「使3*3己方获得莫测（法穿提升），需梦魇」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(buff)；「使3*3己方获得莫测（法穿提升），需梦魇」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "turns": 3,
+     "state": "莫测",
+     "value_formula": "1/(#k(iJingjie)-5+1)*(2+0.15*#k(iGrade))^1.5"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=491，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "9116": {
    "name": "蛮力",
@@ -24408,7 +24459,24 @@
      }
     }
    ],
-   "_why": "人工审计(buff)；「使3*3己方获得魂殇（物暴提升），需梦魇」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(buff)；「使3*3己方获得魂殇（物暴提升），需梦魇」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "turns": 3,
+     "state": "梦魇",
+     "value_formula": "1/(#k(iJingjie)-5+1)*(6+0.45*#k(iGrade))^1.5"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=485，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3615": {
    "name": "乱眼",
@@ -24440,7 +24508,20 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(control)；「几率强制目标的敌对技能必须指向自己」= 嘲讽；机制:taunt；分类依据=audit"
+   "_why": "人工审计(control)；「几率强制目标的敌对技能必须指向自己」= 嘲讽；机制:taunt；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "control",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 1,
+     "state": "强制",
+     "hit_chance_formula": "0.5^(#k(iJingjie)-5)*100"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=361，来源 skill_catalog 客户端全量目录+人工校对）：category=control，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6315": {
    "name": "劝化",
@@ -24473,7 +24554,19 @@
      }
     }
    ],
-   "_why": "人工审计(control)；「劝化一个敌方灵兽使其逃跑」目标敌方；机制:zhumu；分类依据=audit；注意：主动技未提取到 #f 公式，伤害公式待补"
+   "_why": "人工审计(control)；「劝化一个敌方灵兽使其逃跑」目标敌方；机制:zhumu；分类依据=audit；注意：主动技未提取到 #f 公式，伤害公式待补",
+   "effect_defs": [
+    {
+     "type": "control",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "瞩目"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=631，来源 skill_catalog 客户端全量目录+人工校对）：category=control，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "5125": {
    "name": "惊梦",
@@ -24512,7 +24605,27 @@
      }
     }
    ],
-   "_why": "人工审计(control)；「破除目标隐身 + 造成水系伤害」= 伤害 + 破隐（视作减益标记）；用户确认：消耗梦魇，没梦魇不能放；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(control)；「破除目标隐身 + 造成水系伤害」= 伤害 + 破隐（视作减益标记）；用户确认：消耗梦魇，没梦魇不能放；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "#k(iSpeed)*5+1202*3/2"
+    },
+    {
+     "type": "debuff",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 2,
+     "state": "隐身"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=512，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7735": {
    "name": "护盾",
@@ -24545,7 +24658,19 @@
      }
     }
    ],
-   "_why": "人工审计(control)；「使己方玩家获得护盾：防御+771、抗法+25%」纯增益；机制:xuli；分类依据=audit；注意：主动技未提取到 #f 公式，伤害公式待补"
+   "_why": "人工审计(control)；「使己方玩家获得护盾：防御+771、抗法+25%」纯增益；机制:xuli；分类依据=audit；注意：主动技未提取到 #f 公式，伤害公式待补",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 2,
+     "state": "蓄力"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=773，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "8035": {
    "name": "断后",
@@ -24580,7 +24705,20 @@
      }
     }
    ],
-   "_why": "人工审计(control)；「给己方目标隐身2回合」；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(control)；「给己方目标隐身2回合」；机制:yinshen；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 2,
+     "state": "隐身",
+     "value_formula": "100*0.5^(#k(iJingjie)-5)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=803，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "5095": {
    "name": "缚魂",
@@ -24615,7 +24753,20 @@
      }
     }
    ],
-   "_why": "人工审计(control)；「几率附身目标灵兽进入缚魂（混乱）」目标敌方，需梦魇；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(control)；「几率附身目标灵兽进入缚魂（混乱）」目标敌方，需梦魇；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "control",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 2,
+     "state": "缚魂",
+     "hit_chance_formula": "100*0.5^(#k(iJingjie)-5)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=509，来源 skill_catalog 客户端全量目录+人工校对）：category=control，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4805": {
    "name": "邪视",
@@ -24657,7 +24808,30 @@
      }
     }
    ],
-   "_why": "人工审计(control)；「使目标无法行动 + 每回合受水伤」双效果（之前 effects 漏写）；用户确认：消耗梦魇，没梦魇不能放；状态名改为客户端存在的「封印」；DOT 状态名 梦魇（不在 XK_DOT 里就不结算）；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(control)；「使目标无法行动 + 每回合受水伤」双效果（之前 effects 漏写）；用户确认：消耗梦魇，没梦魇不能放；状态名改为客户端存在的「封印」；DOT 状态名 梦魇（不在 XK_DOT 里就不结算）；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "dot",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 3,
+     "instant": true,
+     "state": "梦魇",
+     "formula": "#k(iSpeed)*3+1202*3/2"
+    },
+    {
+     "type": "control",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "封印"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=480，来源 skill_catalog 客户端全量目录+人工校对）：category=dot，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7925": {
    "name": "仇恨",
@@ -24689,7 +24863,23 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「对3*3敌方造成物理伤害，主人血越少伤害越高」；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「对3*3敌方造成物理伤害，主人血越少伤害越高」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2147*3/2)*0.4"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=792，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3455": {
    "name": "山崩",
@@ -24721,7 +24911,22 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「3*3敌方地伤」；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「3*3敌方地伤」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "formula": "(#k(iQiangdi)+2198*3/2)*0.4"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=345，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6395": {
    "name": "巨灵",
@@ -24753,7 +24958,23 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「5*1敌方物伤」；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「5*1敌方物伤」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2147*3/2)*0.6"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=639，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1875": {
    "name": "火瀑",
@@ -24785,7 +25006,22 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「3*1敌方火伤」；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「3*1敌方火伤」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "formula": "(#k(iQianghuo)+2168*3/2)*0.7"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=187，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3445": {
    "name": "狂滔",
@@ -24818,7 +25054,22 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「对敌方目标水伤 + 相邻4个目标半伤」；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「对敌方目标水伤 + 相邻4个目标半伤」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "formula": "(#k(iQiangshui)+2168*3/2)*0.8"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=344，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3215": {
    "name": "破障",
@@ -24851,7 +25102,23 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「敌方物伤 + 十字范围显形」；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「敌方物伤 + 十字范围显形」；机制:yinshen；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2384*3/2)*0.8"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=321，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6245": {
    "name": "驱鬼",
@@ -24883,7 +25150,22 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「十字范围风伤，对魂族+50%」；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「十字范围风伤，对魂族+50%」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "formula": "(#k(iQiangfeng)+2641*3/2)*0.5"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=624，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6405": {
    "name": "高级巨灵",
@@ -24915,7 +25197,23 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「5*1敌方物伤（高级巨灵）」；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「5*1敌方物伤（高级巨灵）」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2147*3/2)*0.75"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=640，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1885": {
    "name": "高级火瀑",
@@ -24947,7 +25245,22 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「3*1敌方火伤（高级火瀑）」；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「3*1敌方火伤（高级火瀑）」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "formula": "(#k(iQianghuo)+2168*3/2)*0.85"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=188，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3505": {
    "name": "高级破障",
@@ -24980,7 +25293,23 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「敌方物伤 + 显形（高级破障）」；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「敌方物伤 + 显形（高级破障）」；机制:yinshen；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2384*3/2)*1"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=350，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6255": {
    "name": "高级驱鬼",
@@ -25012,7 +25341,22 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_aoe)；「十字风伤（高级驱鬼）」；分类依据=audit"
+   "_why": "人工审计(damage_aoe)；「十字风伤（高级驱鬼）」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "formula": "(#k(iQiangfeng)+2641*3/2)*0.6"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=625，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1915": {
    "name": "业火",
@@ -25059,7 +25403,37 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方造成火伤 + 降低其抗火 + 自己进入业火」三段；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方造成火伤 + 降低其抗火 + 自己进入业火」三段；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQianghuo)+2168*3/2)*0.8"
+    },
+    {
+     "type": "debuff",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "业火",
+     "value_formula": "#k(iQianghuo)*0.07+910"
+    },
+    {
+     "type": "buff",
+     "target": {
+      "side": "self",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "业火"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=191，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4625": {
    "name": "冥咒",
@@ -25091,7 +25465,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方造成地伤，同时使自己进入梦魇」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方造成地伤，同时使自己进入梦魇」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+2404*3/2)*1"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=462，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "405": {
    "name": "化烬",
@@ -25123,7 +25508,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方目标造成火属性伤害」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方目标造成火属性伤害」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "#k(iQianghuo)+1670*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=40，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "8015": {
    "name": "反馈",
@@ -25162,7 +25558,28 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方造成物伤 + 为主人加吸收50%的护盾」；机制:shield；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方造成物伤 + 为主人加吸收50%的护盾」；机制:shield；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2147*3/2)*1.4"
+    },
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "护盾"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=801，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "395": {
    "name": "地裂",
@@ -25194,7 +25611,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方目标造成地伤」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方目标造成地伤」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "#k(iQiangdi)+1670*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=39，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7945": {
    "name": "嫁祸",
@@ -25233,7 +25661,26 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「水伤 + 清除主人最多3个负面状态」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「水伤 + 清除主人最多3个负面状态」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+2404*3/2)*1"
+    },
+    {
+     "type": "dispel",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "count": 3
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=794，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3235": {
    "name": "巧击",
@@ -25272,7 +25719,28 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「物伤，命中后自己进入隐身」；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(damage_single)；「物伤，命中后自己进入隐身」；机制:yinshen；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2384*3/2)*1"
+    },
+    {
+     "type": "buff",
+     "target": {
+      "side": "self",
+      "selector": "single"
+     },
+     "turns": 2,
+     "state": "隐身"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=323，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4645": {
    "name": "幽击",
@@ -25304,7 +25772,19 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「物伤，同时使自己进入梦魇」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(damage_single)；「物伤，同时使自己进入梦魇」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2404*3/2)*1"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=464，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3175": {
    "name": "恐吓",
@@ -25344,7 +25824,29 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「造成物伤，几率使目标恐吓（强制待机）」；机制:resist；分类依据=audit"
+   "_why": "人工审计(damage_single)；「造成物伤，几率使目标恐吓（强制待机）」；机制:resist；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "#k(iAttack)+2384*3/2"
+    },
+    {
+     "type": "control",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 1,
+     "state": "恐吓",
+     "hit_chance_formula": "MAX2(0)(0.25*((#k(iAttack)-6000)/#k(iAttack)+#k(iWuliPofang)^0.67/(20+#k(iGrade)*1.5))/(#k(iJingjie)-5+1)*100)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=317，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "5115": {
    "name": "掠魄",
@@ -25389,7 +25891,30 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「造成伤害，梦魇状态降低目标防御一回合」→ 条件效果；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(damage_single)；「造成伤害，梦魇状态降低目标防御一回合」→ 条件效果；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2404*3/2)*1.4"
+    },
+    {
+     "type": "debuff",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 1,
+     "state": "梦魇",
+     "attr": "defence",
+     "value": -0.25
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=511，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4815": {
    "name": "残景",
@@ -25438,7 +25963,18 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「造成伤害，目标灵兽主动技能+1CD，梦魇额外+1」→ 拆两条；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(damage_single)；「造成伤害，目标灵兽主动技能+1CD，梦魇额外+1」→ 拆两条；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+2404*3/2)*1.2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=481，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "5105": {
    "name": "残魂",
@@ -25483,7 +26019,29 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「造成伤害，梦魇状态降低目标攻击强法一回合」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(damage_single)；「造成伤害，梦魇状态降低目标攻击强法一回合」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+2404*3/2)*1.4"
+    },
+    {
+     "type": "debuff",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 1,
+     "state": "梦魇",
+     "attr": "attack",
+     "value": -0.5
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=510，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1715": {
    "name": "毁劫",
@@ -25519,7 +26077,19 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方造成物伤，并使其进入毁劫状态」；毁劫=不能被复活，单列 no_revive；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方造成物伤，并使其进入毁劫状态」；毁劫=不能被复活，单列 no_revive；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iHpMax)/5+2068*3/2)*0.8"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=171，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3415": {
    "name": "水牢",
@@ -25561,7 +26131,28 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「水伤 + 几率水牢」；水牢在 info_fight_status 里是具名减益状态，走 control；分类依据=audit"
+   "_why": "人工审计(damage_single)；「水伤 + 几率水牢」；水牢在 info_fight_status 里是具名减益状态，走 control；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+2168*3/2)*0.5"
+    },
+    {
+     "type": "control",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 1,
+     "state": "水牢",
+     "hit_chance_formula": "0.5^(#k(iJingjie)-5)*75"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=341，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1745": {
    "name": "沸血",
@@ -25594,7 +26185,19 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「消耗气血30%，若本次消耗致死则追加X伤害由单位与相邻分担」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「消耗气血30%，若本次消耗致死则追加X伤害由单位与相邻分担」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "#k(iAttack)+2515*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=174，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "415": {
    "name": "滔天",
@@ -25626,7 +26229,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方目标造成水伤」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方目标造成水伤」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "#k(iQiangshui)+1670*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=41，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1895": {
    "name": "焚魄",
@@ -25658,7 +26272,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「消耗气血30%，致死则追加地/水/风属性伤害」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「消耗气血30%，致死则追加地/水/风属性伤害」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "#k(iQianghuo)+2168*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=189，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "8025": {
    "name": "百川归海",
@@ -25698,7 +26323,27 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「水伤 + 为主人加吸收50%的护盾」；机制:shield；分类依据=audit"
+   "_why": "人工审计(damage_single)；「水伤 + 为主人加吸收50%的护盾」；机制:shield；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+2404*3/2)*1.4"
+    },
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "护盾"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=802，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6455": {
    "name": "秘法",
@@ -25730,7 +26375,23 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「2至5次连击，每次X风伤」→ multi_hit；分类依据=audit"
+   "_why": "人工审计(damage_single)；「2至5次连击，每次X风伤」→ multi_hit；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "repeat_range": {
+      "min": 2,
+      "max": 5
+     },
+     "repeat_decay": 0.5,
+     "formula": "(#k(iQiangfeng)+2641*3/2)*0.3"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=645，来源 skill_catalog 客户端全量目录+人工校对）：category=multi_hit，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7705": {
    "name": "舍生",
@@ -25762,7 +26423,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「耗费所有气血造成水伤，目标血>90%则1.5倍」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「耗费所有气血造成水伤，目标血>90%则1.5倍」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "#k(iQiangshui)+2404*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=770，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1765": {
    "name": "血影",
@@ -25801,7 +26473,28 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「物伤 + 自己获得血影（攻击+20%）」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「物伤 + 自己获得血影（攻击+20%）」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2515*3/2)*0.8"
+    },
+    {
+     "type": "buff",
+     "target": {
+      "side": "self",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "血影"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=176，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1785": {
    "name": "裁决",
@@ -25834,7 +26527,19 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「造成X至Y的物伤」区间伤害；分类依据=audit"
+   "_why": "人工审计(damage_single)；「造成X至Y的物伤」区间伤害；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2515*3/2)*0.9"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=178，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3195": {
    "name": "连击",
@@ -25873,7 +26578,28 @@
      "formula": 1
     }
    ],
-   "_why": "人工审计(damage_single)；「造成X物伤，并再次造成0.3X」两段取不同公式；分类依据=audit"
+   "_why": "人工审计(damage_single)；「造成X物伤，并再次造成0.3X」两段取不同公式；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2384*3/2)*0.7"
+    },
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2384*3/2)*0.3"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=319，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4825": {
    "name": "逝魂",
@@ -25922,7 +26648,19 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；同上（逝魂）；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(damage_single)；同上（逝魂）；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2404*3/2)*1.2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=482，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6505": {
    "name": "雷击",
@@ -25962,7 +26700,28 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「风伤 + 几率中邪（随机放法术或自伤）」；机制:zhongxie；分类依据=audit"
+   "_why": "人工审计(damage_single)；「风伤 + 几率中邪（随机放法术或自伤）」；机制:zhongxie；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "#k(iQiangfeng)+2641*3/2"
+    },
+    {
+     "type": "control",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "中邪",
+     "hit_chance_formula": "MAX2(0)(0.25*((#k(iQiangfeng)-6000)/#k(iQiangfeng)+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5))/(#k(iJingjie)-5+1)*100)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=650，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3435": {
    "name": "风刺",
@@ -25994,7 +26753,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方一竖条目标造成风伤」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方一竖条目标造成风伤」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangfeng)+2198*3/2)*0.7"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=343，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4635": {
    "name": "高级冥咒",
@@ -26026,7 +26796,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「地伤 + 自己进入梦魇」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(damage_single)；「地伤 + 自己进入梦魇」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+2404*3/2)*1.2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=463，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "515": {
    "name": "高级化烬",
@@ -26058,7 +26839,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方目标造成火伤（高级化烬）」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方目标造成火伤（高级化烬）」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQianghuo)+1670*3/2)*1.4"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=51，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "505": {
    "name": "高级地裂",
@@ -26090,7 +26882,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方目标造成地伤（高级地裂）」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方目标造成地伤（高级地裂）」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+1670*3/2)*1.4"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=50，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7955": {
    "name": "高级嫁祸",
@@ -26129,7 +26932,26 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；「水伤 + 清除主人最多3个负面状态」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「水伤 + 清除主人最多3个负面状态」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+2404*3/2)*1"
+    },
+    {
+     "type": "dispel",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "count": 3
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=795，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4655": {
    "name": "高级幽击",
@@ -26161,7 +26983,19 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「物伤 + 自己进入梦魇」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(damage_single)；「物伤 + 自己进入梦魇」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2404*3/2)*1.2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=465，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3185": {
    "name": "高级恐吓",
@@ -26201,7 +27035,29 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；同上（高级恐吓）；机制:resist；分类依据=audit"
+   "_why": "人工审计(damage_single)；同上（高级恐吓）；机制:resist；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "#k(iAttack)+2384*3/2"
+    },
+    {
+     "type": "control",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 1,
+     "state": "恐吓",
+     "hit_chance_formula": "MAX2(0)(0.35*((#k(iAttack)-6000)/#k(iAttack)+#k(iWuliPofang)^0.67/(20+#k(iGrade)*1.5))/(#k(iJingjie)-5+1)*100)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=318，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1725": {
    "name": "高级毁劫",
@@ -26237,7 +27093,19 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；同上（高级毁劫）；分类依据=audit"
+   "_why": "人工审计(damage_single)；同上（高级毁劫）；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iHpMax)/5+2068*3/2)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=172，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3425": {
    "name": "高级水牢",
@@ -26279,7 +27147,28 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；同上（高级水牢，速度-40）；分类依据=audit"
+   "_why": "人工审计(damage_single)；同上（高级水牢，速度-40）；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+2168*3/2)*0.5"
+    },
+    {
+     "type": "control",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 1,
+     "state": "水牢",
+     "hit_chance_formula": "0.5^(#k(iJingjie)-5)*100"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=342，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1755": {
    "name": "高级沸血",
@@ -26312,7 +27201,19 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；同上（高级沸血，倍率更高）；分类依据=audit"
+   "_why": "人工审计(damage_single)；同上（高级沸血，倍率更高）；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2515*3/2)*1.2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=175，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "525": {
    "name": "高级滔天",
@@ -26344,7 +27245,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方目标造成水伤（高级滔天）」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方目标造成水伤（高级滔天）」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+1670*3/2)*1.4"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=52，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1905": {
    "name": "高级焚魄",
@@ -26376,7 +27288,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；同上（高级焚魄）；分类依据=audit"
+   "_why": "人工审计(damage_single)；同上（高级焚魄）；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQianghuo)+2168*3/2)*1.2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=190，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6575": {
    "name": "高级秘法",
@@ -26408,7 +27331,23 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「3至6次连击」→ multi_hit（高级秘法）；分类依据=audit"
+   "_why": "人工审计(damage_single)；「3至6次连击」→ multi_hit（高级秘法）；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "repeat_range": {
+      "min": 3,
+      "max": 6
+     },
+     "repeat_decay": 0.5,
+     "formula": "(#k(iQiangfeng)+2641*3/2)*0.3"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=657，来源 skill_catalog 客户端全量目录+人工校对）：category=multi_hit，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3205": {
    "name": "高级连击",
@@ -26447,7 +27386,28 @@
      "formula": 1
     }
    ],
-   "_why": "人工审计(damage_single)；「造成X物伤，并再次造成0.4X」两段取不同公式；分类依据=audit"
+   "_why": "人工审计(damage_single)；「造成X物伤，并再次造成0.4X」两段取不同公式；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2384*3/2)*0.8"
+    },
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2384*3/2)*0.4"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=320，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6515": {
    "name": "高级雷击",
@@ -26487,7 +27447,28 @@
      }
     }
    ],
-   "_why": "人工审计(damage_single)；同上（高级雷击）；机制:zhongxie；分类依据=audit"
+   "_why": "人工审计(damage_single)；同上（高级雷击）；机制:zhongxie；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "#k(iQiangfeng)+2641*3/2"
+    },
+    {
+     "type": "control",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "中邪",
+     "hit_chance_formula": "MAX2(0)(0.35*((#k(iQiangfeng)-6000)/#k(iQiangfeng)+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5))/(#k(iJingjie)-5+1)*100)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=651，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "535": {
    "name": "高级龙卷",
@@ -26519,7 +27500,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方目标造成风伤（高级龙卷）」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方目标造成风伤（高级龙卷）」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangfeng)+1670*3/2)*1.4"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=53，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "425": {
    "name": "龙卷",
@@ -26551,7 +27543,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(damage_single)；「对敌方目标造成风伤」；分类依据=audit"
+   "_why": "人工审计(damage_single)；「对敌方目标造成风伤」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "#k(iQiangfeng)+1670*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=42，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6295": {
    "name": "除秽",
@@ -26593,7 +27596,28 @@
      }
     }
    ],
-   "_why": "人工审计(dispel)；「为己方驱除1个负面，并获得除秽（每回合几率再驱散一个）」；分类依据=audit"
+   "_why": "人工审计(dispel)；「为己方驱除1个负面，并获得除秽（每回合几率再驱散一个）」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "dispel",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "count": 1
+    },
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "除秽",
+     "value_formula": "50*0.5^(#k(iJingjie)-5)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=629，来源 skill_catalog 客户端全量目录+人工校对）：category=dispel，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3145": {
    "name": "隐身",
@@ -26635,7 +27659,28 @@
      }
     }
    ],
-   "_why": "人工审计(dispel)；「给自己隐身 + 几率脱离控制」；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(dispel)；「给自己隐身 + 几率脱离控制」；机制:yinshen；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 2,
+     "state": "隐身",
+     "value_formula": "100/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "dispel",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "count": 1
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=314，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "5135": {
    "name": "高级召梦",
@@ -26677,7 +27722,28 @@
      }
     }
    ],
-   "_why": "人工审计(dispel)；「清除敌方所有魂兽的梦魇 + 给己方魂兽加梦魇」转移资源；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(dispel)；「清除敌方所有魂兽的梦魇 + 给己方魂兽加梦魇」转移资源；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "purge",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "count": 9
+    },
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "梦魇",
+     "value_formula": "100*0.5^(#k(iJingjie)-5)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=513，来源 skill_catalog 客户端全量目录+人工校对）：category=purge，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6305": {
    "name": "高级除秽",
@@ -26719,7 +27785,28 @@
      }
     }
    ],
-   "_why": "人工审计(dispel)；同上（高级除秽）；分类依据=audit"
+   "_why": "人工审计(dispel)；同上（高级除秽）；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "dispel",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "count": 1
+    },
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "除秽",
+     "value_formula": "80*0.5^(#k(iJingjie)-5)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=630，来源 skill_catalog 客户端全量目录+人工校对）：category=dispel，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6385": {
    "name": "明鉴",
@@ -26755,7 +27842,34 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(dot)；「十字范围物伤 + 使隐身单位显形，2回合无法隐身」；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(dot)；「十字范围物伤 + 使隐身单位显形，2回合无法隐身」；机制:yinshen；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2641*3/2)*0.8"
+    },
+    {
+     "type": "reveal",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     }
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=638，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6565": {
    "name": "高级明鉴",
@@ -26791,7 +27905,34 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(dot)；同上（高级明鉴，3*3）；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(dot)；同上（高级明鉴，3*3）；机制:yinshen；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2641*3/2)*0.8"
+    },
+    {
+     "type": "reveal",
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     }
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=656，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7885": {
    "name": "借花献佛",
@@ -26830,7 +27971,27 @@
      }
     }
    ],
-   "_why": "人工审计(heal)；「物伤 + 清除目标最多3个增益」；分类依据=audit"
+   "_why": "人工审计(heal)；「物伤 + 清除目标最多3个增益」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2147*3/2)*1"
+    },
+    {
+     "type": "purge",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "count": 3
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=788，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4705": {
    "name": "化魄",
@@ -26862,7 +28023,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(heal)；「1*3敌方物伤，梦魇时回血」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(heal)；「1*3敌方物伤，梦魇时回血」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "drain",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iAttack)+2404*3/2)*0.8"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=470，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6595": {
    "name": "天降甘霖",
@@ -26894,7 +28066,18 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(heal)；「消耗最大法力30%，为三个己方单位恢复气血」；分类依据=audit"
+   "_why": "人工审计(heal)；「消耗最大法力30%，为三个己方单位恢复气血」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "#k(iHpMax)*6/100+2068*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=659，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4725": {
    "name": "摄灵",
@@ -26926,7 +28109,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(heal)；「物伤，梦魇时回法力」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(heal)；「物伤，梦魇时回法力」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "drain",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iAttack)+2404*3/2)*1"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=472，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6415": {
    "name": "普渡",
@@ -26958,7 +28152,18 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(heal)；「消耗最大法力30%，为一个己方单位恢复气血」；分类依据=audit"
+   "_why": "人工审计(heal)；「消耗最大法力30%，为一个己方单位恢复气血」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "#k(iHpMax)/10+2068*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=641，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4665": {
    "name": "汲命",
@@ -26990,7 +28195,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(heal)；「1*3敌方地伤，梦魇时回血」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(heal)；「1*3敌方地伤，梦魇时回血」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "drain",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+2404*3/2)*0.8"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=466，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4685": {
    "name": "灵诱",
@@ -27022,7 +28238,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(heal)；「地伤，梦魇时回法力」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(heal)；「地伤，梦魇时回法力」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "drain",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+2404*3/2)*1"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=468，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4745": {
    "name": "生兆",
@@ -27055,7 +28282,18 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(heal)；「消耗自身20%气血为己方回复，需梦魇」治疗 + 前置梦魇；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(heal)；「消耗自身20%气血为己方回复，需梦魇」治疗 + 前置梦魇；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "#k(iHpMax)*0.2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=474，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3625": {
    "name": "自疗",
@@ -27087,7 +28325,18 @@
      "target": "self"
     }
    ],
-   "_why": "人工审计(heal)；「自身回复气血」；分类依据=audit"
+   "_why": "人工审计(heal)；「自身回复气血」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "self",
+      "selector": "single"
+     },
+     "formula": "#k(iHpMax)*25/100+4746"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=362，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1735": {
    "name": "醉生",
@@ -27129,7 +28378,30 @@
      }
     }
    ],
-   "_why": "人工审计(heal)；「物伤 + 醉生（受治疗效果降低）」；分类依据=audit"
+   "_why": "人工审计(heal)；「物伤 + 醉生（受治疗效果降低）」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2515*3/2)*1"
+    },
+    {
+     "type": "debuff",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 2,
+     "state": "醉生",
+     "attr": "heal_rate",
+     "value": -50
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=173，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7895": {
    "name": "高级借花献佛",
@@ -27168,7 +28440,27 @@
      }
     }
    ],
-   "_why": "人工审计(heal)；同上（高级借花献佛）；分类依据=audit"
+   "_why": "人工审计(heal)；同上（高级借花献佛）；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+2147*3/2)*1.2"
+    },
+    {
+     "type": "purge",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "count": 3
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=789，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6425": {
    "name": "高级普渡",
@@ -27200,7 +28492,18 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(heal)；同上（高级普渡）；分类依据=audit"
+   "_why": "人工审计(heal)；同上（高级普渡）；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "#k(iHpMax)/6+2068*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=642，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4755": {
    "name": "易灵",
@@ -27233,7 +28536,22 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(heal_aoe)；「消耗自身20%法力为己方3*3回复法力，需梦魇」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(heal_aoe)；「消耗自身20%法力为己方3*3回复法力，需梦魇」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "formula": "#k(iMpMax)*0.2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=475，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7855": {
    "name": "自焚",
@@ -27266,7 +28584,22 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(heal_aoe)；「消耗气血上限50%，为十字范围己方恢复气血和法力」；分类依据=audit"
+   "_why": "人工审计(heal_aoe)；「消耗气血上限50%，为十字范围己方恢复气血和法力」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "formula": "(#k(iHpMax)/4+5347*3/2)*0.6"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=785，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7865": {
    "name": "高级自焚",
@@ -27299,7 +28632,22 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(heal_aoe)；同上（高级自焚）；分类依据=audit"
+   "_why": "人工审计(heal_aoe)；同上（高级自焚）；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     },
+     "formula": "(#k(iHpMax)/4+5347*3/2)*1"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=786，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7611": {
    "name": "傀儡",
@@ -27400,7 +28748,30 @@
      }
     }
    ],
-   "_why": "人工审计(passive_immune)；被动:药品效果+25%、主人存活时免疫控制；主动:物伤(公式1)+降全抗(公式2)；分类依据=audit"
+   "_why": "人工审计(passive_immune)；被动:药品效果+25%、主人存活时免疫控制；主动:物伤(公式1)+降全抗(公式2)；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "#k(iHpMax)/5"
+    },
+    {
+     "type": "debuff",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "免疫",
+     "attr": "kangfa",
+     "value": null
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=960，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "285": {
    "name": "高级气贯",
@@ -27902,7 +29273,37 @@
      }
     }
    ],
-   "_why": "人工审计(passive_stat)；被动:入场获得梦魇；主动:范围地伤+降气血上限，「需要消耗梦魇，没有梦魇伤害减半」-> if/unless 两条；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(passive_stat)；被动:入场获得梦魇；主动:范围地伤+降气血上限，「需要消耗梦魇，没有梦魇伤害减半」-> if/unless 两条；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+111)*0.8"
+    },
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+111)*0.4"
+    },
+    {
+     "type": "debuff",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "turns": 5,
+     "state": "梦魇",
+     "attr": "hp_max",
+     "value": null
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=940，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "175": {
    "name": "炎阳",
@@ -28182,7 +29583,26 @@
      "formula": 1
     }
    ],
-   "_why": "人工审计(passive_stat)；连击（低阶版）同上；分类依据=audit"
+   "_why": "人工审计(passive_stat)；连击（低阶版）同上；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "1/(#k(iJingjie)-5+1)*30"
+    },
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "default_attack": true
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=48，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "475": {
    "name": "铁壁",
@@ -30511,7 +31931,18 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(revive)；「耗费所有气血复活队伍成员并回复气血法力」；分类依据=audit"
+   "_why": "人工审计(revive)；「耗费所有气血复活队伍成员并回复气血法力」；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "revive",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "#k(iHp)*0.1+4278*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=793，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4775": {
    "name": "还阳",
@@ -30543,7 +31974,18 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(revive)；「消耗法力上限50%复活队伍成员，需梦魇」；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(revive)；「消耗法力上限50%复活队伍成员，需梦魇」；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "revive",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "#k(iHpMax)/8+2404*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=477，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "8045": {
    "name": "高级报恩",
@@ -30576,7 +32018,18 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(revive)；同上（高级报恩）；分类依据=audit"
+   "_why": "人工审计(revive)；同上（高级报恩）；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "revive",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "#k(iHp)*0.2+4278*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=804，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4785": {
    "name": "高级还阳",
@@ -30608,7 +32061,18 @@
      "target": "ally"
     }
    ],
-   "_why": "人工审计(revive)；同上（高级还阳）；用户确认：消耗梦魇，没梦魇不能放；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(revive)；同上（高级还阳）；用户确认：消耗梦魇，没梦魇不能放；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "revive",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "#k(iHpMax)/4+2404*3/2"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=478，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7995": {
    "name": "减速",
@@ -30668,7 +32132,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(special)；「将敌方灵兽身上的梦魇转移给自己」= 从敌方取资源；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(special)；「将敌方灵兽身上的梦魇转移给自己」= 从敌方取资源；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "drain",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "100*0.5^(#k(iJingjie)-5)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=484，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1675": {
    "name": "复仇",
@@ -30729,7 +32204,18 @@
      "target": "self"
     }
    ],
-   "_why": "人工审计(special)；「将当前法力1:1转化成气血」= 自身治疗（消耗走 convert 机制）；机制:convert；分类依据=audit"
+   "_why": "人工审计(special)；「将当前法力1:1转化成气血」= 自身治疗（消耗走 convert 机制）；机制:convert；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "self",
+      "selector": "single"
+     },
+     "formula": "#k(iMpMax)*0.3+1160*3"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=192，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4935": {
    "name": "悔梦",
@@ -30792,7 +32278,20 @@
      }
     }
    ],
-   "_why": "人工审计(special)；「使主人获得保护状态：主人减伤40%，施术者承受60%」；状态名改为客户端存在的「护主」；机制:shield；分类依据=audit"
+   "_why": "人工审计(special)；「使主人获得保护状态：主人减伤40%，施术者承受60%」；状态名改为客户端存在的「护主」；机制:shield；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "护主",
+     "value_formula": "40/(#k(iJingjie)-5+1)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=771，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7905": {
    "name": "暗渡",
@@ -30854,7 +32353,20 @@
      }
     }
    ],
-   "_why": "人工审计(special)；「几率使己方所有魂类灵兽进入梦魇」= 给己方加资源；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(special)；「几率使己方所有魂类灵兽进入梦魇」= 给己方加资源；机制:mengyan；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "梦魇",
+     "value_formula": "100*0.5^(#k(iJingjie)-5)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=483，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4765": {
    "name": "沉梦",
@@ -31060,7 +32572,20 @@
      }
     }
    ],
-   "_why": "人工审计(special)；同上（高级护主）；状态名改为客户端存在的「护主」；机制:shield；分类依据=audit"
+   "_why": "人工审计(special)；同上（高级护主）；状态名改为客户端存在的「护主」；机制:shield；分类依据=audit",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "turns": 3,
+     "state": "护主",
+     "value_formula": "60/(#k(iJingjie)-5+1)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=772，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7915": {
    "name": "高级暗渡",
@@ -31139,7 +32664,19 @@
     "debuff",
     "damage"
    ],
-   "_why": "关键词命中: debuff,damage；分类依据=keyword"
+   "_why": "关键词命中: debuff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+340)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181010，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810102": {
    "name": "神通降魔",
@@ -31164,7 +32701,19 @@
     "debuff",
     "damage"
    ],
-   "_why": "关键词命中: debuff,damage；分类依据=keyword"
+   "_why": "关键词命中: debuff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+340)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181010，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810103": {
    "name": "神通降魔",
@@ -31189,7 +32738,19 @@
     "debuff",
     "damage"
    ],
-   "_why": "关键词命中: debuff,damage；分类依据=keyword"
+   "_why": "关键词命中: debuff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+340)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181010，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810104": {
    "name": "神通降魔",
@@ -31214,7 +32775,19 @@
     "debuff",
     "damage"
    ],
-   "_why": "关键词命中: debuff,damage；分类依据=keyword"
+   "_why": "关键词命中: debuff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "element": "物理",
+     "formula": "(#k(iAttack)+340)"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181010，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810201": {
    "name": "雾露真水",
@@ -31236,7 +32809,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+340)*6/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810202": {
    "name": "雾露真水",
@@ -31258,7 +32842,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+340)*6/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810203": {
    "name": "雾露真水",
@@ -31280,7 +32875,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+340)*6/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810204": {
    "name": "雾露真水",
@@ -31302,7 +32908,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+340)*6/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810301": {
    "name": "地蕴五毒",
@@ -31324,7 +32941,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+340)*5/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810302": {
    "name": "地蕴五毒",
@@ -31346,7 +32974,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+340)*5/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810303": {
    "name": "地蕴五毒",
@@ -31368,7 +33007,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+340)*5/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810304": {
    "name": "地蕴五毒",
@@ -31390,7 +33040,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangdi)+340)*5/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810401": {
    "name": "连珠火箭",
@@ -31414,7 +33075,24 @@
    "effects": [
     "damage"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "火",
+     "formula": "(#k(iQianghuo)+340)*4/10",
+     "repeat_range": {
+      "min": 2,
+      "max": 5
+     },
+     "target": {
+      "side": "enemy",
+      "selector": "single",
+      "random": true
+     }
+    }
+   ],
+   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；递减无——desc 未写递减，与灵兽秘法 repeat_decay 不同）。"
   },
   "1810402": {
    "name": "连珠火箭",
@@ -31438,7 +33116,24 @@
    "effects": [
     "damage"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "火",
+     "formula": "(#k(iQianghuo)+340)*4/10",
+     "repeat_range": {
+      "min": 2,
+      "max": 5
+     },
+     "target": {
+      "side": "enemy",
+      "selector": "single",
+      "random": true
+     }
+    }
+   ],
+   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；递减无——desc 未写递减，与灵兽秘法 repeat_decay 不同）。"
   },
   "1810403": {
    "name": "连珠火箭",
@@ -31462,7 +33157,24 @@
    "effects": [
     "damage"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "火",
+     "formula": "(#k(iQianghuo)+340)*4/10",
+     "repeat_range": {
+      "min": 2,
+      "max": 5
+     },
+     "target": {
+      "side": "enemy",
+      "selector": "single",
+      "random": true
+     }
+    }
+   ],
+   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；递减无——desc 未写递减，与灵兽秘法 repeat_decay 不同）。"
   },
   "1810404": {
    "name": "连珠火箭",
@@ -31486,7 +33198,24 @@
    "effects": [
     "damage"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "火",
+     "formula": "(#k(iQianghuo)+340)*4/10",
+     "repeat_range": {
+      "min": 2,
+      "max": 5
+     },
+     "target": {
+      "side": "enemy",
+      "selector": "single",
+      "random": true
+     }
+    }
+   ],
+   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；递减无——desc 未写递减，与灵兽秘法 repeat_decay 不同）。"
   },
   "1810501": {
    "name": "天昏地暗",
@@ -31508,7 +33237,22 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "风",
+     "formula": "(#k(iQiangfeng)+340)*7/20",
+     "repeat": 4,
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "cross",
+      "count": 4
+     }
+    }
+   ],
+   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」）。"
   },
   "1810502": {
    "name": "天昏地暗",
@@ -31530,7 +33274,22 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "风",
+     "formula": "(#k(iQiangfeng)+340)*7/20",
+     "repeat": 4,
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "cross",
+      "count": 4
+     }
+    }
+   ],
+   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」）。"
   },
   "1810503": {
    "name": "天昏地暗",
@@ -31552,7 +33311,22 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "风",
+     "formula": "(#k(iQiangfeng)+340)*7/20",
+     "repeat": 4,
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "cross",
+      "count": 4
+     }
+    }
+   ],
+   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」）。"
   },
   "1810504": {
    "name": "天昏地暗",
@@ -31574,7 +33348,22 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "风",
+     "formula": "(#k(iQiangfeng)+340)*7/20",
+     "repeat": 4,
+     "target": {
+      "side": "enemy",
+      "selector": "area",
+      "shape": "cross",
+      "count": 4
+     }
+    }
+   ],
+   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」）。"
   },
   "1810601": {
    "name": "氤氲紫气",
@@ -31594,7 +33383,23 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "水镜",
+     "turns": 3,
+     "value_formula": "#k(iAttack)",
+     "target": {
+      "side": "ally",
+      "selector": "sort",
+      "by": "hp_percent",
+      "order": "asc",
+      "count": 2
+     }
+    }
+   ],
+   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）。"
   },
   "1810602": {
    "name": "氤氲紫气",
@@ -31614,7 +33419,23 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "水镜",
+     "turns": 3,
+     "value_formula": "#k(iAttack)",
+     "target": {
+      "side": "ally",
+      "selector": "sort",
+      "by": "hp_percent",
+      "order": "asc",
+      "count": 2
+     }
+    }
+   ],
+   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）。"
   },
   "1810603": {
    "name": "氤氲紫气",
@@ -31634,7 +33455,23 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "水镜",
+     "turns": 3,
+     "value_formula": "#k(iAttack)",
+     "target": {
+      "side": "ally",
+      "selector": "sort",
+      "by": "hp_percent",
+      "order": "asc",
+      "count": 2
+     }
+    }
+   ],
+   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）。"
   },
   "1810604": {
    "name": "氤氲紫气",
@@ -31654,7 +33491,23 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "水镜",
+     "turns": 3,
+     "value_formula": "#k(iAttack)",
+     "target": {
+      "side": "ally",
+      "selector": "sort",
+      "by": "hp_percent",
+      "order": "asc",
+      "count": 2
+     }
+    }
+   ],
+   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）。"
   },
   "1810701": {
    "name": "四海升平",
@@ -31676,7 +33529,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+340)*6/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810702": {
    "name": "四海升平",
@@ -31698,7 +33562,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+340)*6/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810703": {
    "name": "四海升平",
@@ -31720,7 +33595,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+340)*6/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810704": {
    "name": "四海升平",
@@ -31742,7 +33628,18 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "target": {
+      "side": "ally",
+      "selector": "single"
+     },
+     "formula": "(#k(iQiangshui)+340)*6/10"
+    }
+   ],
+   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810801": {
    "name": "夺魄一刀",
@@ -31764,7 +33661,19 @@
    "effects": [
     "damage"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "物理",
+     "span": {
+      "by": "target_hp",
+      "lo_formula": "#k(iAttack)*0.4",
+      "hi_formula": "#k(iAttack)*1.5"
+     }
+    }
+   ],
+   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链。"
   },
   "1810802": {
    "name": "夺魄一刀",
@@ -31786,7 +33695,19 @@
    "effects": [
     "damage"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "物理",
+     "span": {
+      "by": "target_hp",
+      "lo_formula": "#k(iAttack)*0.4",
+      "hi_formula": "#k(iAttack)*1.5"
+     }
+    }
+   ],
+   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链。"
   },
   "1810803": {
    "name": "夺魄一刀",
@@ -31808,7 +33729,19 @@
    "effects": [
     "damage"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "物理",
+     "span": {
+      "by": "target_hp",
+      "lo_formula": "#k(iAttack)*0.4",
+      "hi_formula": "#k(iAttack)*1.5"
+     }
+    }
+   ],
+   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链。"
   },
   "1810804": {
    "name": "夺魄一刀",
@@ -31830,7 +33763,19 @@
    "effects": [
     "damage"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "element": "物理",
+     "span": {
+      "by": "target_hp",
+      "lo_formula": "#k(iAttack)*0.4",
+      "hi_formula": "#k(iAttack)*1.5"
+     }
+    }
+   ],
+   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链。"
   },
   "1810901": {
    "name": "乾坤清定",
@@ -31853,7 +33798,17 @@
     "dispel",
     "control"
    ],
-   "_why": "关键词命中: dispel,control；分类依据=keyword"
+   "_why": "关键词命中: dispel,control；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "dispel",
+     "states": [
+      "封印"
+     ],
+     "count": -1
+    }
+   ],
+   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）。"
   },
   "1810902": {
    "name": "乾坤清定",
@@ -31876,7 +33831,17 @@
     "dispel",
     "control"
    ],
-   "_why": "关键词命中: dispel,control；分类依据=keyword"
+   "_why": "关键词命中: dispel,control；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "dispel",
+     "states": [
+      "封印"
+     ],
+     "count": -1
+    }
+   ],
+   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）。"
   },
   "1810903": {
    "name": "乾坤清定",
@@ -31899,7 +33864,17 @@
     "dispel",
     "control"
    ],
-   "_why": "关键词命中: dispel,control；分类依据=keyword"
+   "_why": "关键词命中: dispel,control；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "dispel",
+     "states": [
+      "封印"
+     ],
+     "count": -1
+    }
+   ],
+   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）。"
   },
   "1810904": {
    "name": "乾坤清定",
@@ -31922,7 +33897,17 @@
     "dispel",
     "control"
    ],
-   "_why": "关键词命中: dispel,control；分类依据=keyword"
+   "_why": "关键词命中: dispel,control；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "dispel",
+     "states": [
+      "封印"
+     ],
+     "count": -1
+    }
+   ],
+   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）。"
   },
   "1811001": {
    "name": "万妖降服",
@@ -31946,7 +33931,21 @@
    "effects": [
     "buff"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "attr": "iAttack",
+     "value_formula": "(#k(iAttack)+340)*2/10",
+     "turns": 3,
+     "state": "万妖降服",
+     "target": {
+      "side": "ally",
+      "selector": "all"
+     }
+    }
+   ],
+   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（desc 公式）。"
   },
   "1811002": {
    "name": "万妖降服",
@@ -31970,7 +33969,21 @@
    "effects": [
     "buff"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "attr": "iAttack",
+     "value_formula": "(#k(iAttack)+340)*2/10",
+     "turns": 3,
+     "state": "万妖降服",
+     "target": {
+      "side": "ally",
+      "selector": "all"
+     }
+    }
+   ],
+   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（desc 公式）。"
   },
   "1811003": {
    "name": "万妖降服",
@@ -31994,7 +34007,21 @@
    "effects": [
     "buff"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "attr": "iAttack",
+     "value_formula": "(#k(iAttack)+340)*2/10",
+     "turns": 3,
+     "state": "万妖降服",
+     "target": {
+      "side": "ally",
+      "selector": "all"
+     }
+    }
+   ],
+   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（desc 公式）。"
   },
   "1811004": {
    "name": "万妖降服",
@@ -32018,7 +34045,21 @@
    "effects": [
     "buff"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "attr": "iAttack",
+     "value_formula": "(#k(iAttack)+340)*2/10",
+     "turns": 3,
+     "state": "万妖降服",
+     "target": {
+      "side": "ally",
+      "selector": "all"
+     }
+    }
+   ],
+   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（desc 公式）。"
   },
   "1811101": {
    "name": "风驰电掣",
@@ -32040,7 +34081,24 @@
    "effects": [
     "buff"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "attr": "iSpeed",
+     "value_formula": "(#k(iQiangfeng)+340)*2/10",
+     "turns": 3,
+     "state": "风驰电掣",
+     "target": {
+      "side": "ally",
+      "selector": "sort",
+      "by": "speed",
+      "order": "asc",
+      "count": 2
+     }
+    }
+   ],
+   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）。"
   },
   "1811102": {
    "name": "风驰电掣",
@@ -32062,7 +34120,24 @@
    "effects": [
     "buff"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "attr": "iSpeed",
+     "value_formula": "(#k(iQiangfeng)+340)*2/10",
+     "turns": 3,
+     "state": "风驰电掣",
+     "target": {
+      "side": "ally",
+      "selector": "sort",
+      "by": "speed",
+      "order": "asc",
+      "count": 2
+     }
+    }
+   ],
+   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）。"
   },
   "1811103": {
    "name": "风驰电掣",
@@ -32084,7 +34159,24 @@
    "effects": [
     "buff"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "attr": "iSpeed",
+     "value_formula": "(#k(iQiangfeng)+340)*2/10",
+     "turns": 3,
+     "state": "风驰电掣",
+     "target": {
+      "side": "ally",
+      "selector": "sort",
+      "by": "speed",
+      "order": "asc",
+      "count": 2
+     }
+    }
+   ],
+   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）。"
   },
   "1811104": {
    "name": "风驰电掣",
@@ -32106,7 +34198,24 @@
    "effects": [
     "buff"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "attr": "iSpeed",
+     "value_formula": "(#k(iQiangfeng)+340)*2/10",
+     "turns": 3,
+     "state": "风驰电掣",
+     "target": {
+      "side": "ally",
+      "selector": "sort",
+      "by": "speed",
+      "order": "asc",
+      "count": 2
+     }
+    }
+   ],
+   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）。"
   },
   "1811201": {
    "name": "不可侵犯",
@@ -32126,7 +34235,24 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "不可侵犯",
+     "turns": 3,
+     "value_formula": "(#k(iQiangdi)+340)*1/10",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     }
+    }
+   ],
+   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）。"
   },
   "1811202": {
    "name": "不可侵犯",
@@ -32146,7 +34272,24 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "不可侵犯",
+     "turns": 3,
+     "value_formula": "(#k(iQiangdi)+340)*1/10",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     }
+    }
+   ],
+   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）。"
   },
   "1811203": {
    "name": "不可侵犯",
@@ -32166,7 +34309,24 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "不可侵犯",
+     "turns": 3,
+     "value_formula": "(#k(iQiangdi)+340)*1/10",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     }
+    }
+   ],
+   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）。"
   },
   "1811204": {
    "name": "不可侵犯",
@@ -32186,7 +34346,24 @@
    "kind": "fabao",
    "category": "special",
    "effects": [],
-   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword"
+   "_why": "描述未命中任何关键词规则，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "不可侵犯",
+     "turns": 3,
+     "value_formula": "(#k(iQiangdi)+340)*1/10",
+     "target": {
+      "side": "ally",
+      "selector": "area",
+      "shape": "around",
+      "w": 3,
+      "h": 3,
+      "count": 4
+     }
+    }
+   ],
+   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）。"
   },
   "1820101": {
    "name": "风行术",
@@ -36229,7 +38406,7 @@
      "repeat": 2
     }
    ],
-   "why_impl": "desc「多次攻击目标，连击次数为冲盈叠加层数/2，每次攻击造成2204-#f[3273+(#k(iQiangshui)]的水伤害，蓄锐值越高伤害越高」-> 多次攻击 damage 公式0 (3273+强水)，repeat 基础版(min2 max2)；★连击次数=冲盈层数/2、伤害随蓄锐值依赖门派资源(冲盈/蓄锐)引擎未覆盖(先配固定连击)；cd=4"
+   "why_impl": "玄牝之门近似实现：damage repeat=2。desc「连击次数为冲盈叠加层数/2」动态层数需冲盈每回合+1层的动态叠层原语，基线 stub 未实现 161 系（无权威口径），近似固定 2 段。"
   },
   "161070": {
    "name": "熄灭",
@@ -36382,7 +38559,7 @@
      }
     }
    ],
-   "why_impl": "desc「施放5级碎镜同时进入隐身状态，道生一状态下每回合获得一层冲盈状态，持续2回合」-> 隐身 buff self(隐身 yinshen 已在 STATE_DEFS，「进入隐身状态」=施法者自己，target self) + control 道生一状态(施法者自己)；5级碎镜伤害来自碎镜公式(道生一自身无公式段，伤害部分待补)；冲盈每回合叠层引擎未覆盖；cd=6"
+   "why_impl": "道生一已实现：cast_skill 嵌套施放碎镜5级(1610405，公式走 by_id per-level) + 隐身/冲盈/道生一 buff。desc「每回合获得一层冲盈」动态叠层无原语且基线未实现 161 系，冲盈近似固定层数。"
   },
   "162070": {
    "name": "清谈",
@@ -36828,7 +39005,7 @@
      "heal_from_value": true
     }
    ],
-   "why_impl": "desc「使目标持续回复#f[(#k(iQiangdi)+3273)*0.6]气血同时使目标处于元清散状态」-> 单体持续回血(hot)+元清散状态；引擎无独立 hot 基元，用 heal 立即回血 + buff 挂元清散近似（持续部分待补）；基线是对敌人发伤害包，接入后 heal 才走对；cd=0"
+   "why_impl": "玉枢已实现：buff 元清散 turns3 heal_from_value hot（组级 Formulas[0] 回血公式，逐回合跳血——不再用 heal 立即回血近似）。"
   },
   "163030": {
    "name": "回魂丹",
@@ -37456,7 +39633,7 @@
      }
     }
    ],
-   "why_impl": "desc「对敌方速度最高4单位持续风伤#f0，造成的直接+持续伤害30%转化为己方血量最少单位气血」-> dot 星落 + heal ratio0.3(吃 damage_total)；「血量最少单位」自动寻敌引擎未覆盖(heal 暂按点选/默认友方, 待补)；cd=2"
+   "why_impl": "星落已实现：dot 星落 + heal ratio0.3 自动寻敌方血量最少（sort by hp_percent asc，desc「转化为己方血量最少单位的气血」；基线 stub_login.py:2668 XK_STATE_TURNS 星落=4）。"
   },
   "141030": {
    "name": "风魂",
@@ -37504,7 +39681,7 @@
      "spread_on_expire": true
     }
    ],
-   "why_impl": "desc「单体#f0持续风伤，此状态回合数为0时感染敌方随机一个单位」-> dot 风魂；「回合归0传染随机敌人」引擎未覆盖(待补)；cd=0"
+   "why_impl": "风魂已实现：dot 风魂 turns3 + spread_on_expire 到期随机传染敌方一个单位（desc「此状态回合数为0时感染敌方场上随机一个单位」；基线 stub_login.py:3171 _xk_set 风魂口径）。"
   },
   "141040": {
    "name": "逝血",
@@ -37566,7 +39743,7 @@
      "turns": 4
     }
    ],
-   "why_impl": "desc「吸取#f0气血和#f0/2法力转化自身，自身气血<30%转换比例加倍，并刷新目标风寒/星落回合」-> drain(吸血)+caster_hp_below30 翻倍；吸蓝+刷新风寒/星落引擎未覆盖(待补)；cd=4"
+   "why_impl": "逝血已实现：drain(吸血, caster_hp_below30 ×2) + 吸蓝半额 + refresh 风寒/星落 turns4（desc「同时会刷新目标身上风寒、星落技能的回合数」；基线 stub_login.py:2668 权威 4/4）。"
   },
   "141050": {
    "name": "西风烈",
@@ -37623,7 +39800,7 @@
      }
     }
    ],
-   "why_impl": "desc「#f0风伤，目标有星落则爆炸对目标及周围单位造成相同伤害，爆炸后星落消失」-> damage 风 + target_has_state星落 追加一击(引擎 bonus 只能倍率, 追加同额用 multiply1 二次结算近似)；「爆炸波及周围单位+消耗星落」引擎未覆盖(待补)；cd=3"
+   "why_impl": "西风烈已实现：bonus when target_has_state 星落 → multiply2 + explode 同额波及 + consume_state 星落（desc「有星落则爆炸对目标及周围造成相同伤害，爆炸后星落消失」；基线 explode 语义）。"
   },
   "141060": {
    "name": "殇阳祭",
@@ -37773,7 +39950,7 @@
      }
     }
    ],
-   "why_impl": "desc「对敌方所有中风寒/星落/风魂的单位#f0风伤，并使三层dot层数+1刷新持续回合，使用后本方所有人挽歌进入冷却」-> damage 风命中带三dot的目标(按状态筛选引擎未覆盖,暂单体, 待补)；「dot层数+1/刷新/全队挽歌进CD」引擎未覆盖(待补)；cd=4"
+   "why_impl": "挽歌已实现四段（基线 stub_login.py:3321-3355）：①挂风魂=公式/3 turns6；②对全部中风寒/星落/风魂单位 f0 风伤（cond_state 筛选）；③风寒/星落 refresh turns4 + 层数+1；④风魂 refresh turns6 + 层数+1。「全队挽歌进CD」基线未实现（:3355 只 _xk_set_cd 自己），跟随基线。"
   },
   "142010": {
    "name": "冰封术",
@@ -37816,10 +39993,11 @@
      "turns": 2,
      "traits": [
       "untargetable"
-     ]
+     ],
+     "hit_chance_formula": "100 - #k(iKangshui)/#k(iQiangshui)*100 + #k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
     }
    ],
-   "why_impl": "desc「封印目标，无法行动也不会被攻击到」-> control 封印(cannot_act)；「也不会被攻击到」untargetable 由封印附带(封印未含untargetable,待补)；命中率公式待接；cd=0"
+   "why_impl": "冰封术已实现：control 封印 turns2 + untargetable + hit_chance_formula 逐目标掷骰（基线 _xk_seal_rate stub_login.py:3370-3378：100-抗水/强水*100+法穿^0.67/(20+等级*1.5)*100；iKangshui 逐目标注入，敌方无属性表默认 0）。"
   },
   "142020": {
    "name": "冰释",
@@ -37931,7 +40109,7 @@
      }
     }
    ],
-   "why_impl": "desc「使被封印目标爆裂，使被封印目标及周围3*3受到#f0水伤，受伤单位有几率被封印」-> damage 水 area around(3x3 取4)；「仅有被封印目标才爆裂+溅射封印几率」引擎未覆盖(待补)"
+   "why_impl": "六棱飞霜已实现：中心必须已封印否则整条白放（require_center_state 组级闸，基线 stub_login.py:3434 无伤害包+照常进CD）+ 爆裂解除中心封印（consume_state）+ 波及 around3x3 50% 封印 turns4 附带 untargetable（allow_sealed + exclude_center：desc「除了选中爆裂的目标」封印只落波及者；基线 :3430-3475）。"
   },
   "142040": {
    "name": "伤寒",
@@ -37995,7 +40173,7 @@
      ]
     }
    ],
-   "why_impl": "desc「施放伤寒状态，#f0持续水伤，带此状态目标死亡时伤寒有几率传染周围单位」-> dot 伤寒 水；「死亡传染」引擎未覆盖(待补)；cd=2"
+   "why_impl": "伤寒已实现：dot 伤寒 turns3 + on_death 死亡 50% 传染 around 4 格 turns3（desc「带此状态目标死亡时伤寒有几率传染周围单位」；基线 stub_login.py:2878-2895）。"
   },
   "142050": {
    "name": "声声慢",
@@ -38094,7 +40272,7 @@
      "turns_up": 1
     }
    ],
-   "why_impl": "desc「使目标的施法蓄力延时+1」-> 目标蓄力+1回合；「给敌方目标挂/延蓄力」引擎无直接原语(buff蓄力仅近似,精确延时待补)；cd=2"
+   "why_impl": "招差术已实现：buff 蓄力 turns_up=1 精确延时（desc「使目标的施法蓄力延时+1」——只对已有蓄力目标+1回合，无蓄力者不挂新状态）。"
   },
   "142070": {
    "name": "镜天",
@@ -38169,7 +40347,7 @@
      ]
     }
    ],
-   "why_impl": "desc「封印己方一个单位，处于封印下无法被攻击到并持续回复#f0/2气血和#f0/4法力」-> buff 镜天(untargetable,hp/mp每回合回) + heal formula0 + restore_mp formula0；镜天 STATE_DEF 已有(untargetable 未挂,待补)；cd=4"
+   "why_impl": "镜天已实现：buff 镜天 turns3 heal_from_value（组级 Formulas[0]，无 formula 键时引擎取组级公式冻结 __base）+ traits untargetable + instant 首跳 + restore_mp（desc「受到的伤害转化为治疗」hot 口径）。"
   },
   "142080": {
    "name": "凌梦",
@@ -38495,7 +40673,7 @@
      }
     }
    ],
-   "why_impl": "desc「#f0物伤，目标有火箭则引爆使目标及周围受到#f1(0.6)火伤，爆炸消耗火箭」-> damage 物理 formula0 + 有火箭 bonus；「引爆AoE+消耗火箭」引擎未覆盖(待补)；cd=3"
+   "why_impl": "伏火已实现：bonus when target_has_state 火箭 → multiply1.6 + explode_formula 0.6 倍 AoE + consume_state 火箭（desc「中火箭则引爆：目标及周围受 f1 火伤，爆炸消耗火箭」；基线 stub_login.py:3430 同构）。"
   },
   "143050": {
    "name": "聚劲",
@@ -38557,7 +40735,7 @@
      }
     }
    ],
-   "why_impl": "desc「#f0物伤，攻击后获得连弩状态，有连弩的单位使用见血封喉可2-4次额外攻击」-> damage 物理 formula0 + buff 连弩(给施法者 self)；「连弩驱动见血封喉多段」引擎未覆盖(待补)；cd=3"
+   "why_impl": "聚劲已实现：damage + buff 连弩 self turns3；连弩驱动见血封喉多段由 143060 repeat_all_from_state 消费。"
   },
   "143060": {
    "name": "见血封喉",
@@ -38631,7 +40809,7 @@
      "max_layers": 5
     }
    ],
-   "why_impl": "desc「#f0(0.2)物伤，目标中毒箭则撕裂伤口毒加深并重算毒回合，最多叠加5层」-> damage formula0 + 有毒箭追加 + dot 毒箭 max_layers5；cd=0"
+   "why_impl": "见血封喉已实现：连弩触发整条效果流重复 2~4 次 + 删连弩（repeat_all_from_state 组级口径；基线 stub_login.py:3716-3730 连击 N 次=N 段伤害+毒箭叠 N 层）。"
   },
   "143070": {
    "name": "落星",
@@ -38703,7 +40881,7 @@
      "skill": "143080"
     }
    ],
-   "why_impl": "desc「对十字范围#f0(0.6)物伤，范围内有火箭则引爆，有毒箭则加深毒层数，施放后后羿射日CD-1」-> damage formula0 area cross + dot 毒箭 formula1(max_layers)；「火箭引爆/后羿射日CD-1」引擎未覆盖(待补)；cd=4"
+   "why_impl": "落星已实现：bonus when target_has_state 火箭 → multiply1.6 引爆 + consume_state 火箭 + dot 毒箭 max_layers + cd_up 单技能后羿射日 CD-1（desc「施放后后羿射日的技能冷却回合-1」；基线 stub_login.py:3778-3781）。"
   },
   "143080": {
    "name": "后羿射日",
@@ -38759,9 +40937,19 @@
      "element": "物理"
     },
     {
+     "type": "damage",
+     "formula": "(#k(iAttack)+3273)/3",
+     "element": "物理"
+    },
+    {
      "type": "buff",
      "state": "火箭",
      "turns": 3
+    },
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+3273)/3",
+     "element": "物理"
     },
     {
      "type": "dot",
@@ -38770,7 +40958,7 @@
      "turns": 3
     }
    ],
-   "why_impl": "desc「连续射3箭，第一箭#f0(1.5)物伤，第二箭火箭，第三箭毒箭」-> damage formula0(1.5) + buff 火箭 + dot 毒箭 formula1；「连续3箭分段结算」引擎按顺序效果近似(待补精确分段)；cd=4"
+   "why_impl": "后羿射日已实现：三连箭分段（基线 stub_login.py:3790-3815）——第一箭主伤 formula0、第二箭 dot 伤害+挂火箭、第三箭 dot 伤害+挂毒箭（_dot=主伤/3 :3595），三段同一动作列表。"
   },
   "143090": {
    "name": "凝血箭",
@@ -39115,7 +41303,7 @@
      "repeat": 2
     }
    ],
-   "why_impl": "「2次攻击目标造成物伤（地属性）」-> repeat min2/max2 + damage 公式0 地属性，每段 (iAttack+3273)/2（由 values_for 算出传入）；照八景宫多次攻击 repeat 写法；cd=4"
+   "why_impl": "扬威已实现：damage repeat=2（desc「2次攻击目标」）。"
   },
   "111070": {
    "name": "破势",

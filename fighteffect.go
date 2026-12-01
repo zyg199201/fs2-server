@@ -237,6 +237,47 @@ func (e *engine) hitChance(p map[string]any) bool {
 	return rand.Intn(100) < int(ch)
 }
 
+// hitChanceFor 逐目标命中率闸（冰封术 142010：desc/基线 _xk_seal_rate
+// stub_login.py:3370-3378 公式——命中率依赖目标抗水，必须逐目标求值）：
+//   - hit_chance_formula 存在 → scope = 施法者属性（env.Scope 已含
+//     iQiangshui/iFashuChuantou/iGrade）+ 注入目标 iKangshui（敌方无属性表
+//     默认 0，对齐基线 "tgt 抗水默认 0（无抗 -> 高命中）"）→ 求值后
+//     clamp 0~100 掷骰（基线 max(0,min(100,_r))，且命中率是百分比必须掷骰）；
+//   - 否则回退静态 hit_chance（整批口径不变）。
+func (e *engine) hitChanceFor(target int32, p map[string]any) bool {
+	if expr, ok := effString(p, "hit_chance_formula"); ok && expr != "" {
+		scope := make(map[string]uint64, len(e.env.Scope)+1)
+		for k, v := range e.env.Scope {
+			scope[k] = v
+		}
+		if ks, ok2 := e.ctx.AttrOf(target, "iKangshui"); ok2 {
+			scope["iKangshui"] = ks
+		} else {
+			scope["iKangshui"] = 0
+		}
+		// 基线 `_qf = attrs.get("qiangshui", 0) or 1`：强水 0 时按 1（防除零）
+		if scope["iQiangshui"] == 0 {
+			scope["iQiangshui"] = 1
+		}
+		v, err := evalSkillExpr(expr, scope)
+		if err != nil {
+			return false // 公式坏：视为未命中（服务端保守，不发控制）
+		}
+		ch := float64(v)
+		if ch < 0 {
+			ch = 0
+		}
+		if ch > 100 {
+			ch = 100
+		}
+		if ch >= 100 {
+			return true
+		}
+		return rand.Intn(100) < int(ch)
+	}
+	return e.hitChance(p)
+}
+
 // condPass 条件闸（cond: target_has_state / target_mp_at_or_below）。
 func (e *engine) condPass(target int32, cond any) bool {
 	m := mapOf(cond)
@@ -716,13 +757,39 @@ func (e *engine) applyDamage(def Effect) error {
 	} else {
 		v, err := e.formulaParam(p, "formula")
 		if err != nil {
-			return err
+			// default_attack（灵兽技无公式段：基线 skill_value 无公式 fallback
+			// 普攻攻击力，stub_login.py:5274 同口径）
+			if _, isDA := p["default_attack"]; isDA {
+				base = int64(e.env.Scope["iAttack"])
+			} else {
+				return err
+			}
+		} else {
+			base = v
 		}
-		base = v
 	}
 	repeat := int32(1)
 	if n, ok := effInt(p, "repeat"); ok && n > 1 {
 		repeat = n
+	}
+	// repeat_range（灵兽秘法：desc「2至5次」随机段数，基线 effect_multi_hit
+	// stub skill_effects.py 同口径）
+	if rr := mapOf(p["repeat_range"]); rr != nil {
+		mn, _ := effInt(rr, "min")
+		mx, _ := effInt(rr, "max")
+		if mn < 1 {
+			mn = 1
+		}
+		if mx < mn {
+			mx = mn
+		}
+		repeat = int32(mn) + int32(rand.Intn(int(mx-mn+1)))
+	}
+	// repeat_decay（灵兽秘法：每段是上一段的一半，基线 skill_effects.py:
+	// effect_multi_hit 用户确认规则）
+	decay := 1.0
+	if dv, ok := effFloat(p, "repeat_decay"); ok && dv > 0 && dv < 1 {
+		decay = dv
 	}
 	// repeat_from_state（聚劲连弩：desc「有连弩状态的单位在使用见血封喉技能时
 	// 可进行2-4次额外攻击，释放后状态消失」，基线 stub_login.py:3716-3730）：
@@ -803,9 +870,10 @@ func (e *engine) applyDamage(def Effect) error {
 			e.emitMP(target, -dmg)
 			continue
 		}
-		// 多段（扬威/玄牝之门 repeat N）
+		// 多段（扬威/玄牝之门 repeat N；秘法 repeat_range + repeat_decay 逐段递减）
 		for i := int32(0); i < repeat; i++ {
 			e.emitDamage(target, dmg, physical)
+			dmg = int64(math.Round(float64(dmg) * decay))
 		}
 		// 连击状态消费（战击 lianji_state：祭剑层数 → 追加一段）
 		if ls, ok := effString(p, "lianji_state"); ok {
@@ -847,6 +915,13 @@ func spanValue(ctx *TurnCtx, env *EffectEnv, by any, target int32, lo, hi int64)
 			return 0, fmt.Errorf("span target_mp 无法力信息")
 		}
 		cur, max = int64(mp), int64(maxMP)
+	case "target_hp":
+		// 夺魄一刀：desc「目标气血越低伤害越高」——气血低 → ratio 低 → 接近 hi
+		hp, maxHP, ok := ctx.HPInfoOf(target)
+		if !ok {
+			return 0, fmt.Errorf("span target_hp 无血量信息")
+		}
+		cur, max = int64(hp), int64(maxHP)
 	default:
 		return 0, fmt.Errorf("span by=%q 未支持", byStr)
 	}
@@ -1242,7 +1317,7 @@ func (e *engine) applyControl(def Effect) error {
 		if !e.condPass(target, p["cond"]) {
 			continue
 		}
-		if !e.hitChance(p) {
+		if !e.hitChanceFor(target, p) {
 			continue
 		}
 		// 免控（众妙之门 trait immune_control）

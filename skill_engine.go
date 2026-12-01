@@ -24,9 +24,8 @@ import (
 // 会退化成 75*0=0，与客户端行为不符。
 //
 // 已知与 Python 的差异：
-//   - Python 支持 ** 幂（`^` 被换成 `**`）。Go 版暂不支持幂——
-//     配置表里"配置里用 ^ 表示幂"的场景（iFashuChuantou^0.67 一类）
-//     需要接入时在 parser 里补一层 pow；本任务只覆盖四则运算 + 括号。
+//   - 幂：Python 用 **（`^` 被换成 `**`），Go 版 tokenizer/parser 已支持
+//     '^'（右结合，math.Pow 承载）——冰封术命中率 iFashuChuantou^0.67 场景。
 //   - 前导负号：Python 支持任意中间结果取负。本实现的 parseFactor 里
 //     '-' 分支按 brief 原样返回 0（真实技能公式不会走到，负号只会出现在
 //     parseExpr 的二元减法里，那里有 uint64 截为 0 的下溢处理）。
@@ -65,7 +64,8 @@ type token struct {
 }
 
 // tokenize 把 "iAttack*2" / "(iAttack+100)*0.5" 之类的表达式切成 token 列表。
-// 支持：标识符（变量名）、整数、小数（0.5 等）。
+// 支持：标识符（变量名）、整数、小数（0.5 等）、幂 '^'（Python ** 同款，
+// 冰封术命中率公式 iFashuChuantou^0.67 场景——T3.3 注释预告的接入点）。
 func tokenize(s string, scope map[string]uint64) []token {
 	var out []token
 	i := 0
@@ -74,7 +74,7 @@ func tokenize(s string, scope map[string]uint64) []token {
 		switch c {
 		case ' ', '\t', '\n', '\r':
 			i++
-		case '+', '-', '*', '/', '(', ')':
+		case '+', '-', '*', '/', '(', ')', '^':
 			out = append(out, token{kind: c})
 			i++
 		default:
@@ -125,7 +125,8 @@ func resolveNumber(word string, scope map[string]uint64) float64 {
 // evalTokens 递归下降解析：
 //
 //	expr := term (('+'|'-') term)*
-//	term := factor (('*'|'/') factor)*
+//	term := pow (('*'|'/') pow)*
+//	pow  := factor ('^' pow)?      // 右结合，对齐 Python **
 //	factor := NUMBER | '(' expr ')' | '-' factor
 //
 // 减法下溢（a<b）截为 0；除零直接返回 0（与 Python `return None` 语义
@@ -196,7 +197,7 @@ func (p *parser) parseExpr() (float64, error) {
 
 // parseTerm 处理 * / 二元运算。返回 float64。
 func (p *parser) parseTerm() (float64, error) {
-	a, err := p.parseFactor()
+	a, err := p.parsePow()
 	if err != nil {
 		return 0, err
 	}
@@ -206,7 +207,7 @@ func (p *parser) parseTerm() (float64, error) {
 			break
 		}
 		p.next()
-		b, err := p.parseFactor()
+		b, err := p.parsePow()
 		if err != nil {
 			return 0, err
 		}
@@ -219,6 +220,24 @@ func (p *parser) parseTerm() (float64, error) {
 			}
 			a /= b
 		}
+	}
+	return a, nil
+}
+
+// parsePow 幂层（'^' = Python **，右结合：a^b^c = a^(b^c)）。
+// 负指数/0^0：math.Pow 语义直接用（Python eval float 同底）。
+func (p *parser) parsePow() (float64, error) {
+	a, err := p.parseFactor()
+	if err != nil {
+		return 0, err
+	}
+	if t := p.peek(); t != nil && t.kind == '^' {
+		p.next()
+		b, err := p.parsePow() // 右结合递归
+		if err != nil {
+			return 0, err
+		}
+		return math.Pow(a, b), nil
 	}
 	return a, nil
 }

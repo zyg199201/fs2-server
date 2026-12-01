@@ -17,6 +17,14 @@ func TestEvalExpr(t *testing.T) {
 		{"#f[iAttack*2]", map[string]uint64{"iAttack": 10}, 20},
 		{"#f[(iAttack+100)*0.5]", map[string]uint64{"iAttack": 50}, 75},
 		{"#f[iAttack-iDefence]", map[string]uint64{"iAttack": 100, "iDefence": 30}, 70},
+		// 幂（'^' = Python **）：冰封术命中率公式场景
+		{"#f[iFashuChuantou^0.67]", map[string]uint64{"iFashuChuantou": 100}, 22}, // 100^0.67≈21.85
+		{"#f[2^3]", map[string]uint64{}, 8},
+		{"#f[2^3^2]", map[string]uint64{}, 512}, // 右结合：2^(3^2)=2^9
+		// 冰封术完整口径（基线 _xk_seal_rate 化简式）：100 - 抗水/强水*100 + 法穿^0.67/(20+等级*1.5)*100
+		// （EvalExpr 只吃纯变量名，#k(X) 替换在 evalSkillExpr 层；clamp 0~100 在 hitChanceFor）
+		{"#f[100 - iKangshui/iQiangshui*100 + iFashuChuantou^0.67/(20+iGrade*1.5)*100]",
+			map[string]uint64{"iKangshui": 10, "iQiangshui": 100, "iFashuChuantou": 100, "iGrade": 5}, 170},
 	}
 	for _, c := range cases {
 		got, err := fs2server.EvalExpr(c.in, c.scope)
