@@ -342,9 +342,32 @@ func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 		tid, ok := ctx.FighterAt(cmd.Force, cmd.Order)
 		skipEffects = !ok || !ctx.HasState(tid, req)
 	}
+	// 组级整体重复（见血封喉+连弩：desc「有连弩状态则额外释放2~4次」，
+	// 基线 stub_login.py:3716-3730 连击 N 次 = N 段伤害+毒箭叠 N 层+删连弩
+	// ——单条 repeat_from_state 原语覆盖不了 dot 叠层同步，须整条效果流
+	// 重复 N 次；次数一次掷定、连弩一次消费）。
+	effectRuns := int32(1)
+	if ras, ok := info.Target["repeat_all_from_state"].(map[string]interface{}); ok && !skipEffects {
+		if st, _ := ras["state"].(string); st != "" && ctx.HasState(cmd.OpID, st) {
+			mn, mx := int32(2), int32(2)
+			if v, ok := ras["min"].(float64); ok {
+				mn = int32(v)
+			}
+			if v, ok := ras["max"].(float64); ok {
+				mx = int32(v)
+			}
+			if mx < mn {
+				mx = mn
+			}
+			effectRuns += mn + int32(rand.Intn(int(mx-mn+1)))
+			(&engine{ctx: ctx, g: g, env: env}).removeStateRows(cmd.OpID, st)
+		}
+	}
 	if !skipEffects {
-		if err := runEffectDefs(ctx, g, defs, env); err != nil {
-			return nil, fmt.Errorf("fight: 技能 %s 效果结算失败: %w", cmd.SkillID, err)
+		for i := int32(0); i < effectRuns; i++ {
+			if err := runEffectDefs(ctx, g, defs, env); err != nil {
+				return nil, fmt.Errorf("fight: 技能 %s 效果结算失败: %w", cmd.SkillID, err)
+			}
 		}
 	}
 	// 风生被动（123050）：使用技能时 20% 几率回蓝（公式随级）

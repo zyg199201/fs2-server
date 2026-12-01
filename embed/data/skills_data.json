@@ -38575,7 +38575,12 @@
    "legacy": false,
    "target": {
     "side": "enemy",
-    "selector": "single"
+    "selector": "single",
+    "repeat_all_from_state": {
+     "state": "连弩",
+     "min": 2,
+     "max": 4
+    }
    },
    "kind": "hero",
    "category": "damage",
