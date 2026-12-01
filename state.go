@@ -1,5 +1,7 @@
 package fs2server
 
+import "math"
+
 // PlayerState 对齐 fs2_emu/accounts.py 中 characters 表字段。
 // 字段命名保留原 Python 命名以便 msgpack 迁移无歧义。
 type PlayerState struct {
@@ -62,7 +64,7 @@ type PlayerState struct {
 	Friends map[uint32]string
 }
 
-// SummonInstance 灵兽实例。
+// SummonInstance 灵兽实例，必须用 NewSummonInstance 创建（保证扩展字段非 nil）。
 // 前 34 个字段严格按 rpc.cfg class_name=summon_t（struct63）的顺序排列，
 // 便于 S2C 406 打包时逐字段对齐；其后为服务端扩展字段。
 type SummonInstance struct {
@@ -91,26 +93,27 @@ type SummonInstance struct {
 	KangShui   uint32
 	KangHuo    uint32
 	KangFeng   uint32
-	TattooID   uint32 // tattooId
-	TattooTO   uint32 // tattooTO
+	TattooID   uint32 // tattooId 纹身 id
+	TattooTO   uint32 // tattooTO 纹身等级
 	Jingjie    uint32
 	FightPoint uint32
-	PhyBaoji   uint32 // phy_baoji
-	MagicBaoji uint32 // magic_baoji
-	Resid      uint32
-	Qinmi      uint32
+	PhyBaoji   uint32 // phy_baoji 物理暴击
+	MagicBaoji uint32 // magic_baoji 法术暴击
+	Resid      uint32 // 客户端资源 id
+	Qinmi      uint32 // 亲密值
 	OldTypeID  uint32 // old_type_id
 	Rarity     uint32
 
 	// 服务端扩展：struct66 summon_skill_t 三数组 + 内丹槽 + 养成等级
-	Level        uint32
+	Level        uint32 // 服务端养成等级（struct63 无此字段）
 	Skills       []string
 	SkillLib     []string
 	TalentSkills []string
-	Neidans      []NeidanSlot
+	Neidans      []NeidanSlot // 内丹槽
 }
 
-// FabaoInstance 法宝实例。Name 为法阵名（fabao_set_chant 修改）。
+// FabaoInstance 法宝实例，必须用 NewFabaoInstance 创建（保证 Props/Fazhen 非 nil）。
+// Name 为法阵名（fabao_set_chant 修改）。
 type FabaoInstance struct {
 	FabaoID uint32 // 实例 id
 	TypeID  uint32 // 配置 id
@@ -122,6 +125,7 @@ type FabaoInstance struct {
 }
 
 // FazhenSlot 法宝法阵槽：Index 为法阵下标，Props 为属性 kv。
+// 必须用 NewFazhenSlot 创建，直接写 FazhenSlot{} 会得到不可写的 nil Props。
 type FazhenSlot struct {
 	Index int32
 	Props map[int32]int32
@@ -135,7 +139,7 @@ type NeidanSlot struct {
 	Pos     int32
 	Exp     uint32
 	Level   uint32
-	SType   string
+	SType   string // 内丹类型
 }
 
 // 默认灵兽/法宝配置 id：info_summon_prop.lua.dec[11011]、
@@ -144,6 +148,34 @@ const (
 	defaultSummonTypeID uint32 = 11011
 	defaultFabaoTypeID  uint32 = 101
 )
+
+// NewSummonInstance 是灵兽实例的唯一创建入口：起始等级/境界与内丹槽在此初始化。
+func NewSummonInstance(summonID, typeID uint32) SummonInstance {
+	return SummonInstance{
+		SummonID: summonID,
+		TypeID:   typeID,
+		Level:    1,
+		Grade:    1,
+		Jingjie:  1,
+		Neidans:  []NeidanSlot{},
+	}
+}
+
+// NewFabaoInstance 是法宝实例的唯一创建入口：Props/Fazhen 在此初始化，
+// 后续 handler 可直接对 Props 赋值而不必先 make。
+func NewFabaoInstance(typeID uint32) FabaoInstance {
+	return FabaoInstance{
+		TypeID:  typeID,
+		Jingjie: 1,
+		Fazhen:  []FazhenSlot{},
+		Props:   make(map[int32]int32),
+	}
+}
+
+// NewFazhenSlot 创建可写的法阵槽。
+func NewFazhenSlot(index int32) FazhenSlot {
+	return FazhenSlot{Index: index, Props: make(map[int32]int32)}
+}
 
 // Normalize 修正旧档缺字段与运行期脏数据（对齐 Python 进图时的校正）：
 //   - scene/pos 零值兜底为 1001/(100,100)
@@ -180,42 +212,29 @@ func (st *PlayerState) Normalize() {
 	// 老档没有实例列表：Pets 是 parsePets 的只读兼容层，按其中的 typeid
 	// 生成灵兽实例（id 从 1 递增）；完全没有宠物时用建号赠送的默认灵兽。
 	newSummons := st.Summons == nil
-	newFabao := st.FabaoList == nil
+	newFabaos := st.FabaoList == nil
 	if newSummons {
 		if len(st.Pets) > 0 {
 			st.Summons = make([]SummonInstance, 0, len(st.Pets))
 			for i, pet := range st.Pets {
-				st.Summons = append(st.Summons, SummonInstance{
-					SummonID: uint32(i + 1),
-					TypeID:   petTypeID(pet),
-					Pos:      int32(i),
-					Level:    1,
-					Grade:    1,
-					Jingjie:  1,
-				})
+				s := NewSummonInstance(uint32(i+1), petTypeID(pet))
+				s.Pos = int32(i)
+				st.Summons = append(st.Summons, s)
 			}
 		} else {
-			st.Summons = []SummonInstance{{
-				SummonID: 1,
-				TypeID:   defaultSummonTypeID,
-				Level:    1,
-				Grade:    1,
-				Jingjie:  1,
-			}}
+			st.Summons = []SummonInstance{NewSummonInstance(1, defaultSummonTypeID)}
 		}
 	}
-	if newFabao {
-		st.FabaoList = []FabaoInstance{{
-			FabaoID: 1,
-			TypeID:  defaultFabaoTypeID,
-			Jingjie: 1,
-		}}
+	if newFabaos {
+		fabao := NewFabaoInstance(defaultFabaoTypeID)
+		fabao.FabaoID = 1
+		st.FabaoList = []FabaoInstance{fabao}
 	}
 	// 刚完成老档起步的实例给一个默认出战位；已有存档尊重玩家的取消出战。
 	if newSummons && st.FightSummonID == 0 && len(st.Summons) > 0 {
 		st.FightSummonID = st.Summons[0].SummonID
 	}
-	if newFabao && st.FightFabaoID == 0 && len(st.FabaoList) > 0 {
+	if newFabaos && st.FightFabaoID == 0 && len(st.FabaoList) > 0 {
 		st.FightFabaoID = st.FabaoList[0].FabaoID
 	}
 	if st.FightSummonID != 0 && !hasSummon(st.Summons, st.FightSummonID) {
@@ -228,14 +247,23 @@ func (st *PlayerState) Normalize() {
 
 // petTypeID 从 parsePets 的 {"typeid": 11011} 项中取配置 id。
 // JSON 解出的数字是 float64，手工构造的 map 可能是整型，两边都兼容。
+// 非正数/超过 uint32 范围的值会回绕成非法 typeid，统一回退到默认灵兽。
 func petTypeID(pet map[string]interface{}) uint32 {
 	switch v := pet["typeid"].(type) {
 	case uint32:
-		return v
+		if v > 0 {
+			return v
+		}
 	case uint64:
-		return uint32(v)
+		if v > 0 && v <= uint64(^uint32(0)) {
+			return uint32(v)
+		}
+	default:
+		if n := toInt64(pet["typeid"]); n > 0 && n <= math.MaxUint32 {
+			return uint32(n)
+		}
 	}
-	return uint32(toInt64(pet["typeid"]))
+	return defaultSummonTypeID
 }
 
 func hasSummon(list []SummonInstance, id uint32) bool {

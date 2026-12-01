@@ -1,6 +1,11 @@
 package fs2server
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+
+	"fs2server/proto"
+)
 
 // 老档零值 Normalize：默认灵兽 + 默认法宝，并给出战位一个有效实例。
 func TestNormalizeOldStateDefaults(t *testing.T) {
@@ -14,8 +19,8 @@ func TestNormalizeOldStateDefaults(t *testing.T) {
 	if got.SummonID != 1 || got.TypeID != defaultSummonTypeID {
 		t.Errorf("默认灵兽 id/typeid=(%d,%d) want=(1,%d)", got.SummonID, got.TypeID, defaultSummonTypeID)
 	}
-	if !hasSummon(st.Summons, st.FightSummonID) || st.FightSummonID == 0 {
-		t.Errorf("FightSummonID=%d 未指向有效灵兽", st.FightSummonID)
+	if st.FightSummonID != 1 {
+		t.Errorf("FightSummonID=%d want=1", st.FightSummonID)
 	}
 	if len(st.FabaoList) != 1 {
 		t.Fatalf("默认法宝数量=%d want=1", len(st.FabaoList))
@@ -24,8 +29,19 @@ func TestNormalizeOldStateDefaults(t *testing.T) {
 	if fa.FabaoID != 1 || fa.TypeID != defaultFabaoTypeID {
 		t.Errorf("默认法宝 id/typeid=(%d,%d) want=(1,%d)", fa.FabaoID, fa.TypeID, defaultFabaoTypeID)
 	}
-	if !hasFabao(st.FabaoList, st.FightFabaoID) || st.FightFabaoID == 0 {
-		t.Errorf("FightFabaoID=%d 未指向有效法宝", st.FightFabaoID)
+	if st.FightFabaoID != 1 {
+		t.Errorf("FightFabaoID=%d want=1", st.FightFabaoID)
+	}
+	// 默认实例的 map/slice 必须可写，否则后续 handler 赋值会 panic。
+	if fa.Props == nil || fa.Fazhen == nil {
+		t.Fatalf("默认法宝 Props/Fazhen 未初始化: %#v", fa)
+	}
+	fa.Props[1] = 10
+	if fa.Props[1] != 10 {
+		t.Errorf("默认法宝 Props 不可写: %#v", fa.Props)
+	}
+	if got.Neidans == nil {
+		t.Errorf("默认灵兽 Neidans 未初始化: %#v", got)
 	}
 
 	// Normalize 在登录/建号/任务里会被重复调用，默认数据不能重复生成。
@@ -116,4 +132,131 @@ func TestNormalizeClearsDanglingFightIDs(t *testing.T) {
 	if cancelled.FightSummonID != 0 || cancelled.FightFabaoID != 0 {
 		t.Errorf("主动取消出战被重置: summon=%d fabao=%d", cancelled.FightSummonID, cancelled.FightFabaoID)
 	}
+}
+
+// 非 nil 的空切片是"玩家没有实例"，不属于老档缺字段，不应被注入默认实例；
+// 其中的悬空出战 id 仍要清零。
+func TestNormalizeKeepsEmptyNonNilInstances(t *testing.T) {
+	st := &PlayerState{
+		Summons:       []SummonInstance{},
+		FabaoList:     []FabaoInstance{},
+		FightSummonID: 5,
+		FightFabaoID:  6,
+	}
+	st.Normalize()
+	if len(st.Summons) != 0 || len(st.FabaoList) != 0 {
+		t.Errorf("空切片被注入默认实例: summons=%d fabaos=%d", len(st.Summons), len(st.FabaoList))
+	}
+	if st.FightSummonID != 0 || st.FightFabaoID != 0 {
+		t.Errorf("空列表中的出战 id 未清零: summon=%d fabao=%d", st.FightSummonID, st.FightFabaoID)
+	}
+}
+
+// petTypeID 对非正数/越界值回退默认灵兽，避免 uint32 回绕出非法 typeid。
+func TestPetTypeIDInvalidValues(t *testing.T) {
+	bad := []interface{}{
+		float64(-1), int64(0), -5,
+		uint32(0), uint64(1) << 40,
+		float64(1 << 40), int64(1) << 40, "4294967296",
+		"-3", "abc", nil, struct{}{},
+	}
+	for _, v := range bad {
+		if got := petTypeID(map[string]interface{}{"typeid": v}); got != defaultSummonTypeID {
+			t.Errorf("petTypeID(%T(%v))=%d want=%d", v, v, got, defaultSummonTypeID)
+		}
+	}
+	for _, tc := range []struct {
+		in   interface{}
+		want uint32
+	}{
+		{float64(11011), 11011}, // parsePets 的 JSON 形状
+		{11012, 11012},
+		{uint32(11013), 11013},
+		{uint64(11014), 11014},
+		{"11015", 11015},
+	} {
+		if got := petTypeID(map[string]interface{}{"typeid": tc.in}); got != tc.want {
+			t.Errorf("petTypeID(%T(%v))=%d want=%d", tc.in, tc.in, got, tc.want)
+		}
+	}
+}
+
+// struct63 字段序是 S2C 406 的 wire 契约：前 34 个 Go 字段必须与 rpc.cfg
+// 的 summon_t 逐项同序，且 cfg 本身的字段序列也不能漂移。
+func TestSummonInstanceMatchesStruct63FieldOrder(t *testing.T) {
+	raw, err := embedAll.ReadFile("embed/rpc.cfg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := proto.LoadRpcCfg(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var st *proto.StructT
+	for i := range cfg.Structs {
+		if cfg.Structs[i].Name == "summon_t" {
+			st = &cfg.Structs[i]
+			break
+		}
+	}
+	if st == nil {
+		t.Fatal("rpc.cfg 缺少 summon_t")
+	}
+
+	wantCfg := []string{
+		"summid", "typeid", "pos", "lockinfo", "name", "grade", "life", "grow",
+		"exp", "hp", "maxhp", "mp", "maxmp", "att", "spe", "def",
+		"qiangdi", "qiangshui", "qianghuo", "qiangfeng",
+		"kangdi", "kangshui", "kanghuo", "kangfeng",
+		"tattooId", "tattooTO", "jingjie", "fightpoint",
+		"phy_baoji", "magic_baoji", "resid", "qinmi", "old_type_id", "rarity",
+	}
+	if len(st.Fields) != len(wantCfg) {
+		t.Fatalf("summon_t 字段数=%d want=%d", len(st.Fields), len(wantCfg))
+	}
+	for i, f := range st.Fields {
+		if f.FieldName != wantCfg[i] {
+			t.Errorf("summon_t 第 %d 字段=%q want=%q", i, f.FieldName, wantCfg[i])
+		}
+	}
+
+	wantGo := []string{
+		"SummonID", "TypeID", "Pos", "LockInfo", "Name", "Grade", "Life", "Grow",
+		"Exp", "HP", "MaxHP", "MP", "MaxMP", "Att", "Spe", "Def",
+		"QiangDi", "QiangShui", "QiangHuo", "QiangFeng",
+		"KangDi", "KangShui", "KangHuo", "KangFeng",
+		"TattooID", "TattooTO", "Jingjie", "FightPoint",
+		"PhyBaoji", "MagicBaoji", "Resid", "Qinmi", "OldTypeID", "Rarity",
+	}
+	typ := reflect.TypeOf(SummonInstance{})
+	if typ.NumField() < len(wantGo) {
+		t.Fatalf("SummonInstance 字段数=%d want>=%d", typ.NumField(), len(wantGo))
+	}
+	for i, want := range wantGo {
+		if got := typ.Field(i).Name; got != want {
+			t.Errorf("SummonInstance 第 %d 字段=%q want=%q", i, got, want)
+		}
+	}
+}
+
+// 构造函数是所有实例/槽位的唯一入口，map 与 slice 必须开箱可写。
+func TestInstanceConstructorsInitializeMaps(t *testing.T) {
+	fa := NewFabaoInstance(defaultFabaoTypeID)
+	if fa.TypeID != defaultFabaoTypeID || fa.Jingjie != 1 || fa.Props == nil || fa.Fazhen == nil {
+		t.Fatalf("NewFabaoInstance 初始化不完整: %#v", fa)
+	}
+	fa.Props[1] = 2
+
+	slot := NewFazhenSlot(3)
+	if slot.Index != 3 || slot.Props == nil {
+		t.Fatalf("NewFazhenSlot 初始化不完整: %#v", slot)
+	}
+	slot.Props[4] = 5
+	fa.Fazhen = append(fa.Fazhen, slot)
+
+	s := NewSummonInstance(7, 11011)
+	if s.SummonID != 7 || s.TypeID != 11011 || s.Level != 1 || s.Grade != 1 || s.Jingjie != 1 || s.Neidans == nil {
+		t.Fatalf("NewSummonInstance 初始化不完整: %#v", s)
+	}
+	s.Neidans = append(s.Neidans, NeidanSlot{ID: 1})
 }
