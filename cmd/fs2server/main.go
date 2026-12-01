@@ -54,6 +54,8 @@ func main() {
 	} else if err != nil {
 		log.Fatalf("读 %s: %v", iniPath, err)
 	}
+	// -addr 覆盖已生成 ini 的 addr（上一分支只在"自动生成"时写 flag 值；
+	// ini 已存在走不到那里，所以这里再兜一次，保证 flag 永远生效）。
 	if *addrFlag != "" {
 		cfg.Addr = *addrFlag
 	}
