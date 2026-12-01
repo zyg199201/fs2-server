@@ -131,6 +131,8 @@ func main() {
 		Participants: map[uint32]*fs2server.FightMember{},
 		Bout:         1,
 	})
+	// T3 法宝 8 条 C2S（fid 1105-1112）：同上，按 rpc.cfg 函数名挂进同一张表。
+	handlers.RegisterFabaoHandlers(dispatch, rpcCfg)
 	logger.Printf("dispatch: %d 个 handler 已注册", len(dispatch))
 
 	// 客户端 RSA 私钥（握手 chunk2 要用它推出的公钥加密）
