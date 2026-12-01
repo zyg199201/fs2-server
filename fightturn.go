@@ -4,10 +4,11 @@ package fs2server
 //（设计 §3.3/§4.5，Task 4.2）。手册 §7.2 的"玩家指令缓存等灵兽"机制，作为
 // 引擎通用能力实现：按 66 列表驱动，不写死"只有一个玩家"。
 //
-// 流程：66 可操作列表 = 玩家 + 存活参战灵兽（读 Flags，被控单位不在列表）；
+// 流程：66 可操作列表 = 玩家 + 存活参战灵兽 + 出战法宝（读 Flags，被控单位
+// 不在列表；T7 C2 法宝必须列入，否则客户端拿不到 op、325 到不了 handler）；
 // 每收到 325：校验 op ∈ 本回合列表 → 缓存 → 发 6,op 熄角标（设计 §3.2）；
 // 集齐全部操作者（或 30s 超时，超时者按 defense 兜底）才进入结算，
-// 顺序按 66 列表（玩家先、灵兽后）。
+// 顺序按 66 列表（玩家先、灵兽后、法宝再后）。
 //
 // 结算内核（T4.2，替换 T1.2 过渡 damage 流程）：操作者侧每条缓存指令走
 // handler 注册表 Resolve → composer（ComposeCast）组流发包，一条 CastPlan
@@ -41,21 +42,26 @@ const (
 // ---------- 队列状态（BattleState 的方法） ----------
 
 // turnOperators 生成本回合 66 可操作列表（设计 §4.4）：玩家先、存活参战
-// 灵兽后（Ctx 登记 UnitSummon 的单位，fighter_id 升序保证稳定）；带控制标记
-// （FlagNoAct）的单位不在列表。存活判定：HPInfoOf 查得到且 hp<=0 视为死亡
-// （灵兽血量源 M5 接入，查不到的单位视作存活）。
+// 灵兽后（Ctx 登记 UnitSummon 的单位，fighter_id 升序保证稳定），再后是
+// 出战法宝（Ctx 登记 UnitFabao；T7 C2 让客户端拿到 op 才能发 325）；
+// 带控制标记（FlagNoAct）的单位不在列表。存活判定：HPInfoOf 查得到且 hp<=0
+// 视为死亡（灵兽血量源 §5.5 接入，查不到的单位视作存活；法宝固定 1/1）。
 // Ctx 不判 nil（T4.1 遗留②口径统一）：StartFight 在赋 sess.battle 前完成
 // 登记，「battle 可见 ⇒ Ctx 就绪」是全局不变量，零散 nil 防御已去除。
 func (fs *BattleState) turnOperators() []int32 {
 	ops := []int32{int32(fs.PlayerUID)}
-	for _, id := range fs.Ctx.SummonIDs() {
-		if fs.Ctx.HasFlag(id, FlagNoAct) {
-			continue
+	// 灵兽、法宝共用同一套过滤口径（被控/死亡不入 66）；分段遍历保证
+	// 顺序稳定：玩家 → 灵兽（id 升序）→ 法宝（编码 id 升序）。
+	for _, ids := range [][]int32{fs.Ctx.SummonIDs(), fs.Ctx.FabaoIDs()} {
+		for _, id := range ids {
+			if fs.Ctx.HasFlag(id, FlagNoAct) {
+				continue
+			}
+			if hp, _, ok := fs.Ctx.HPInfoOf(id); ok && hp <= 0 {
+				continue
+			}
+			ops = append(ops, id)
 		}
-		if hp, _, ok := fs.Ctx.HPInfoOf(id); ok && hp <= 0 {
-			continue
-		}
-		ops = append(ops, id)
 	}
 	return ops
 }
@@ -586,10 +592,11 @@ func markDies(fs *BattleState, plan *CastPlan) {
 	}
 }
 
-// applyPlan 把 CastPlan 的数值行落库到 BattleState（HPInfo/MPInfo 源直读
-// 字段，就地维护口径不变）：目标为玩家写 PlayerHP/PlayerMP，否则查 Enemies
-// 写对应字段。血/蓝钳 0 下限兜底状态非负（计划行数值与 15 百分比的一致性
-// 由 handler/markDies 保证，这里只管状态）。
+// applyPlan 把 CastPlan 的数值行落库到 BattleState：目标为玩家写
+// PlayerHP/PlayerMP，为灵兽写回 SummonInstance.HP/MP（T7 M1：灵兽真掉血，
+// 与 HPInfo/S2C 406 的实例 HP 一致），否则查 Enemies 写对应字段。
+// 法宝无血蓝字段，不落库（固定 1/1）。血/蓝钳 0 下限兜底状态非负（计划行
+// 数值与 15 百分比的一致性由 handler/markDies 保证，这里只管状态）。
 func applyPlan(fs *BattleState, plan *CastPlan) {
 	uid := int32(fs.PlayerUID)
 	for _, g := range plan.Groups {
@@ -606,6 +613,23 @@ func applyPlan(fs *BattleState, plan *CastPlan) {
 					if fs.PlayerMP < 0 {
 						fs.PlayerMP = 0
 					}
+				}
+				continue
+			}
+			if s := fs.summonByID(r.Target); s != nil {
+				switch r.Kind {
+				case "hp":
+					v := int32(s.HP) + r.Value
+					if v < 0 {
+						v = 0
+					}
+					s.HP = uint32(v)
+				case "mp":
+					v := int32(s.MP) + r.Value
+					if v < 0 {
+						v = 0
+					}
+					s.MP = uint32(v)
 				}
 				continue
 			}

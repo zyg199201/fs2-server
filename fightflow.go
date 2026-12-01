@@ -14,15 +14,33 @@ import (
 // fightflow.go —— 战斗四入口（Python stub_login.py:2111-2500 简化移植）。
 // 范围：开战 → 玩家 325 指令 → 回合结算（WireBuilder 命令流）→ 敌方反击 →
 // 全灭 → 结束回城。技能伤害走 skills_data.json 公式 + EvalExpr。
-// 灵兽/状态/DOT/三系专用效果属于 M5 延后项。
+// 出战灵兽/法宝的单位登记与属性源见 §5.5；状态/DOT/三系专用效果仍属 M5 延后项。
 
 const (
-	fightSelfOrder  = int32(8)
+	fightSelfOrder = int32(8)
+	// 灵兽/法宝站位：英雄 8、敌方占 7/8/12/13/14/18，取 10/11 连续且不与
+	// 现有槽位冲突（62 同步下发、FighterAt 寻址均用这两个值）。
+	fightSummonOrder = int32(10)
+	fightFabaoOrder  = int32(11)
+	// 法宝实例没有 HP/MP 字段：给 1/1 让 15 初始气血帧可下发，存活判定不误伤。
+	fightFabaoHP    = int32(1)
 	fightEnemyBase  = int32(900001)
 	fightEnemyHP    = int32(5000)
 	fightEnemyATK   = int32(500)
 	zhanmoFighterID = int32(299999)
+	// fabaoFighterIDOffset 法宝战斗 fighter_id 编码偏移（T7 C3）：默认档灵兽
+	// 与法宝实例 id 都是 1，直接拿实例 id 登记会互相覆盖 units/positions，
+	// 属性源先查 summonByID 还会把法宝读成灵兽（HP=0）。法宝统一用
+	// offset+实例 id 作为战斗 id：Ctx 登记/62/15/66/325 全用编码值，状态源
+	// 按偏移反解回实例 id；客户端 op 来自 66 列表天然一致，S2C fabao_setfight
+	// 传的仍是实例 id 不受影响。玩家 uid/怪 id 均远小于偏移，不冲突。
+	fabaoFighterIDOffset int32 = 1000000
 )
+
+// fabaoFighterID 把法宝实例 id 编码成战斗 fighter_id。
+func fabaoFighterID(instanceID uint32) int32 {
+	return fabaoFighterIDOffset + int32(instanceID)
+}
 
 // FightEnemy 是一只敌方战士。
 type FightEnemy struct {
@@ -55,6 +73,9 @@ type BattleState struct {
 	Finishing    bool // 幂等：结束只发一次
 	CD           map[string]int32
 	Ctx          *TurnCtx // 回合上下文：单位表/Flags/Linger（设计 §4.1/§4.3）
+	// PlayerState 实时引用：UnitStateSource 查询灵兽/法宝实例属性与技能表的入口
+	// （StartFight 赋值；nil 时退化为仅玩家/敌方，兼容手工构造 BattleState 的测试）。
+	PlayerState *PlayerState
 
 	// —— 操作者队列（设计 §4.4，T4.1）——
 	TurnTimeout     time.Duration      // 操作者收集超时阈值（<=0 用 fightTurnTimeoutDefault；测试注入短阈值）
@@ -66,9 +87,136 @@ type BattleState struct {
 	TurnTimerKilled bool               // 定时器终止旗标：置位后 arm 不再武装（测试收尾断链用）
 }
 
-// Attr 实现 UnitStateSource：玩家查 PlayerState.Attrs（实时引用），敌方暂无属性表
-// （敌方伤害固定值，设计 §3.3）。
+// summonInstance / fabaoInstance 按实例 id 在 PlayerState 里查实例（设计 §5.5）。
+// 返回的是切片内元素指针，结算引擎 applyPlan 对血量的就地写回对状态源实时可见
+// （灵兽真掉血，且与 S2C 406 发的实例 HP 一致）。
+func (fs *BattleState) summonInstance(instanceID uint32) *SummonInstance {
+	if fs.PlayerState == nil || instanceID == 0 {
+		return nil
+	}
+	for i := range fs.PlayerState.Summons {
+		if fs.PlayerState.Summons[i].SummonID == instanceID {
+			return &fs.PlayerState.Summons[i]
+		}
+	}
+	return nil
+}
+
+func (fs *BattleState) fabaoInstance(instanceID uint32) *FabaoInstance {
+	if fs.PlayerState == nil || instanceID == 0 {
+		return nil
+	}
+	for i := range fs.PlayerState.FabaoList {
+		if fs.PlayerState.FabaoList[i].FabaoID == instanceID {
+			return &fs.PlayerState.FabaoList[i]
+		}
+	}
+	return nil
+}
+
+// summonByID / fabaoByID 由战斗 fighter_id 反解实例：灵兽直接用实例 id，
+// 法宝按 fabaoFighterIDOffset 偏移反解（T7 C3）。两段编码空间必须互斥，
+// 否则 id=1 的默认法宝会被当成灵兽读到 0 血。
+func (fs *BattleState) summonByID(fighterID int32) *SummonInstance {
+	if fighterID <= 0 || fighterID >= fabaoFighterIDOffset {
+		return nil
+	}
+	return fs.summonInstance(uint32(fighterID))
+}
+
+func (fs *BattleState) fabaoByID(fighterID int32) *FabaoInstance {
+	if fighterID <= fabaoFighterIDOffset {
+		return nil
+	}
+	return fs.fabaoInstance(uint32(fighterID - fabaoFighterIDOffset))
+}
+
+// summonAttrs 把灵兽实例的五维/五行/血蓝映射成战斗属性键（设计 §5.5：
+// "实例五维映射到 iAttack/iDefence/iSpeed/iQianghuo/..."，与 skills_data.json
+// 宠物技能公式引用的键名同源，不新造公式）。
+func summonAttrs(s *SummonInstance) map[string]uint64 {
+	return map[string]uint64{
+		"iAttack":    uint64(s.Att),
+		"iDefence":   uint64(s.Def),
+		"iSpeed":     uint64(s.Spe),
+		"iQiangdi":   uint64(s.QiangDi),
+		"iQiangshui": uint64(s.QiangShui),
+		"iQiangfeng": uint64(s.QiangFeng),
+		"iQianghuo":  uint64(s.QiangHuo),
+		"iKangdi":    uint64(s.KangDi),
+		"iKangshui":  uint64(s.KangShui),
+		"iKangfeng":  uint64(s.KangFeng),
+		"iKanghuo":   uint64(s.KangHuo),
+		"iHp":        uint64(s.HP),
+		"iHpMax":     uint64(s.MaxHP),
+		"iMp":        uint64(s.MP),
+		"iMpMax":     uint64(s.MaxMP),
+		"iJingjie":   uint64(s.Jingjie),
+		"iGrade":     uint64(s.Level),
+	}
+}
+
+// fabaoPropNames 是 fabao_prop_rule.lua.dec 的 map_id2name（1 起）中与战斗
+// 公式相关的子集：1=iAttack 2=iQiangfeng 3=iQiangshui 4=iQiangdi 5=iQianghuo
+// 6=iDefence 7=iAgile 8=iSpeed 41=iGrade 42=iJingjie。法宝 Props 用 int32 键
+// 存这些属性，转成公式变量名后与 skills_data.json 的 kind=fabao 公式对齐。
+var fabaoPropNames = map[int32]string{
+	1: "iAttack", 2: "iQiangfeng", 3: "iQiangshui", 4: "iQiangdi", 5: "iQianghuo",
+	6: "iDefence", 7: "iAgile", 8: "iSpeed", 41: "iGrade", 42: "iJingjie",
+}
+
+// fabaoSkillIDs 由 info_fabao_config 的 skill1..skill4 口径推导：resid 340NN
+// 对应 181NN0{1..4}。已核对 embed/info/info_fabao_config.lua.dec 的
+// [104] skill1..4=1810401..1810404 与推导一致（设计 §3 约束 6：配置表不硬编码）。
+// 当前 Go 侧没有该表的加载器——LoadFightTables 只加载 client_skill/fight_status
+// 的导出 JSON，lua.dec 未导出；故保留按 TypeID 101..109 推导，待加载器接入后
+// 改为读配置表。
+func fabaoSkillIDs(typeID uint32) []uint32 {
+	if typeID < 101 || typeID > 109 {
+		return nil
+	}
+	base := (typeID-100)*100 + 1810000
+	return []uint32{base + 1, base + 2, base + 3, base + 4}
+}
+
+// fabaoAttrs 把法宝 Props 的 int32 属性键转成公式变量名（设计 §5.5）。
+// Props 为空时返回全零表——handler 的效果闸会把 0 伤害明确拒绝，不静默放行。
+func fabaoAttrs(f *FabaoInstance) map[string]uint64 {
+	m := map[string]uint64{}
+	if f != nil {
+		for k, v := range f.Props {
+			name, ok := fabaoPropNames[k]
+			if !ok {
+				continue
+			}
+			if v > 0 {
+				m[name] = uint64(v)
+			} else {
+				m[name] = 0
+			}
+		}
+	}
+	// iAgile/iSpeed 双写：配置里两键都可能出现，公式按引用名取值。
+	if m["iSpeed"] == 0 {
+		m["iSpeed"] = m["iAgile"]
+	}
+	if m["iAgile"] == 0 {
+		m["iAgile"] = m["iSpeed"]
+	}
+	return m
+}
+
+// Attr 实现 UnitStateSource：玩家查 PlayerState.Attrs（实时引用）；灵兽查实例
+// 五维/五行映射；法宝查 Props 映射；敌方暂无属性表（敌方伤害固定值，§3.3）。
 func (fs *BattleState) Attr(fighterID int32, key string) (uint64, bool) {
+	if s := fs.summonByID(fighterID); s != nil {
+		v, ok := summonAttrs(s)[key]
+		return v, ok
+	}
+	if f := fs.fabaoByID(fighterID); f != nil {
+		v, ok := fabaoAttrs(f)[key]
+		return v, ok
+	}
 	if fs.PlayerAttrs == nil || fighterID != int32(fs.PlayerUID) {
 		return 0, false
 	}
@@ -76,10 +224,18 @@ func (fs *BattleState) Attr(fighterID int32, key string) (uint64, bool) {
 	return v, ok
 }
 
-// HPInfo 实现 UnitStateSource：玩家血量在 PlayerHP/PlayerMax，敌方在 Enemies。
-// 血量由结算引擎就地维护（fightturn.go applyPlan 直改字段），
-// 源只读不做快照，保证 handler 结算前看到的始终是实时值。
+// HPInfo 实现 UnitStateSource：玩家在 PlayerHP/PlayerMax，灵兽在 SummonInstance，
+// 法宝在固定 1/1（无血量字段），敌方在 Enemies。血量由结算引擎就地维护
+// （fightturn.go applyPlan 直改字段），源只读不做快照，保证 handler 结算前
+// 看到的始终是实时值。
 func (fs *BattleState) HPInfo(fighterID int32) (int32, int32, bool) {
+	if s := fs.summonByID(fighterID); s != nil {
+		return int32(s.HP), int32(s.MaxHP), true
+	}
+	if f := fs.fabaoByID(fighterID); f != nil {
+		_ = f
+		return fightFabaoHP, fightFabaoHP, true
+	}
 	if fighterID == int32(fs.PlayerUID) {
 		return fs.PlayerHP, fs.PlayerMax, true
 	}
@@ -91,9 +247,16 @@ func (fs *BattleState) HPInfo(fighterID int32) (int32, int32, bool) {
 	return 0, 0, false
 }
 
-// MPInfo 实现 UnitStateSource（T3.3）：玩家法力在 PlayerMP/PlayerMaxMP，
-// 敌方在 Enemies（FightEnemy.MP/MaxMP，StartFight 下发 15 时同一来源）。
+// MPInfo 实现 UnitStateSource（T3.3）：玩家在 PlayerMP/PlayerMaxMP，灵兽在
+// SummonInstance，法宝无法力概念（0/0，零耗蓝技能不查此源），敌方在 Enemies
+// （StartFight 下发 15 时同一来源）。
 func (fs *BattleState) MPInfo(fighterID int32) (int32, int32, bool) {
+	if s := fs.summonByID(fighterID); s != nil {
+		return int32(s.MP), int32(s.MaxMP), true
+	}
+	if fs.fabaoByID(fighterID) != nil {
+		return 0, 0, true
+	}
 	if fighterID == int32(fs.PlayerUID) {
 		return fs.PlayerMP, fs.PlayerMaxMP, true
 	}
@@ -105,18 +268,41 @@ func (fs *BattleState) MPInfo(fighterID int32) (int32, int32, bool) {
 	return 0, 0, false
 }
 
-// Attrs 实现 UnitStateSource（T3.3）：玩家整套属性表（实时引用），
-// 公式求值 scope 需全量注入；敌方暂无属性表（敌方伤害固定值，设计 §3.3）。
+// Attrs 实现 UnitStateSource（T3.3 + §5.5）：玩家整套属性表（实时引用），
+// 灵兽/法宝按实例字段映射，公式求值 scope 需全量注入；敌方暂无属性表
+// （敌方伤害固定值，设计 §3.3）。
 func (fs *BattleState) Attrs(fighterID int32) (map[string]uint64, bool) {
+	if s := fs.summonByID(fighterID); s != nil {
+		return summonAttrs(s), true
+	}
+	if f := fs.fabaoByID(fighterID); f != nil {
+		return fabaoAttrs(f), true
+	}
 	if fs.PlayerAttrs == nil || fighterID != int32(fs.PlayerUID) {
 		return nil, false
 	}
 	return fs.PlayerAttrs, true
 }
 
-// SkillList 实现 UnitStateSource（T3.3）：玩家技能表（PlayerState.Skills 实时
-// 引用，与 StartFight 67 技能列表下发同一集合）；敌方无技能表。
+// SkillList 实现 UnitStateSource（T3.3 + §5.5）：玩家技能表（PlayerState.Skills
+// 实时引用，与 67 下发同一集合）；灵兽用 SummonInstance.Skills（字符串转 uint32，
+// 非数字跳过）；法宝用 info_fabao_config 的 skill1..4（fabaoSkillIDs）；敌方无技能表。
+// 技能公式仍从 skills_data.json 同一张表取（按 Kind 区分），不另建技能目录。
 func (fs *BattleState) SkillList(fighterID int32) ([]uint32, bool) {
+	if s := fs.summonByID(fighterID); s != nil {
+		ids := make([]uint32, 0, len(s.Skills))
+		for _, raw := range s.Skills {
+			v, err := strconv.ParseUint(strings.TrimSpace(raw), 10, 32)
+			if err != nil || v == 0 {
+				continue
+			}
+			ids = append(ids, uint32(v))
+		}
+		return ids, true
+	}
+	if f := fs.fabaoByID(fighterID); f != nil {
+		return fabaoSkillIDs(f.TypeID), true
+	}
 	if fighterID != int32(fs.PlayerUID) {
 		return nil, false
 	}
@@ -159,7 +345,8 @@ func buildFightMsgString(msg string, utf8 bool) []byte {
 // BuildFightOperatorCmd 构造 66 可操作列表命令串。
 // 客户端契约（fight_protocol.lua.dec「可操作列表」分支）：从第 2 个字段起
 // 每个字段都必须是已登记 fighter_id（谁能下指令），混入其它数字会产生
-// 幽灵单位。fighters 需按操作优先级排列（玩家在前，灵兽在后）。
+// 幽灵单位。fighters 需按操作优先级排列（玩家在前，灵兽、法宝随后；
+// 法宝用 fabaoFighterID 编码后的 id——T7 C3）。
 func BuildFightOperatorCmd(fighters []int32) string {
 	parts := make([]string, len(fighters)+1)
 	parts[0] = "66"
@@ -205,8 +392,17 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	fs.PlayerUID = st.UID
 	fs.PlayerAttrs = st.Attrs
 	fs.PlayerSkills = st.Skills // 实时引用：与 67 技能列表、skillHandler 校验同一集合（T3.3）
+	fs.PlayerState = st         // §5.5：UnitStateSource 查灵兽/法宝实例的入口
 	fs.Ctx = NewTurnCtx()
 	fs.Ctx.RegisterAt(int32(st.UID), UnitHero, 1, fightSelfOrder)
+	// §5.5：出战灵兽/法宝按存档 id 追加登记（force=1，站位取英雄之后连续值）。
+	// 未出战（id=0）或实例缺失时不登记，避免幽灵单位进 66 列表。
+	if s := fs.summonInstance(st.FightSummonID); s != nil {
+		fs.Ctx.RegisterAt(int32(s.SummonID), UnitSummon, 1, fightSummonOrder)
+	}
+	if f := fs.fabaoInstance(st.FightFabaoID); f != nil {
+		fs.Ctx.RegisterAt(fabaoFighterID(f.FabaoID), UnitFabao, 1, fightFabaoOrder)
+	}
 	for _, e := range fs.Enemies {
 		fs.Ctx.RegisterAt(e.ID, UnitEnemy, 2, e.Order)
 	}
@@ -228,6 +424,25 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	for _, e := range fs.Enemies {
 		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,2,%d,%d,",
 			e.ID, e.Name, e.Order, e.Shape), true))
+	}
+	// 62 同步多发灵兽/法宝（force=1，name/shape 取实例字段；法宝无 resid，
+	// 用 TypeID 作 shape——设计 §5.5 允许 TypeID 或固定值）。
+	if su := fs.summonInstance(st.FightSummonID); su != nil {
+		name := su.Name
+		if name == "" {
+			name = strconv.FormatUint(uint64(su.TypeID), 10)
+		}
+		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
+			su.SummonID, name, fightSummonOrder, su.Resid), true))
+	}
+	if fa := fs.fabaoInstance(st.FightFabaoID); fa != nil {
+		name := fa.Name
+		if name == "" {
+			name = strconv.FormatUint(uint64(fa.TypeID), 10)
+		}
+		// 法宝 62 的 fighter_id 用编码值，与 Ctx 登记/66/325 同一空间（T7 C3）
+		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
+			fabaoFighterID(fa.FabaoID), name, fightFabaoOrder, fa.TypeID), true))
 	}
 	// 15 初始气血/法力（包在 7..8 里，因为 15 只在动作列表内生效）
 	init := []fightbuilder.Cmd{{7, "1110101"}, {1}}
@@ -253,14 +468,22 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	for _, e := range fs.Enemies {
 		addProps(e.ID, e.HP, e.MaxHP, e.MP, e.MaxMP)
 	}
+	// 15 初始气血帧：灵兽取实例 HP/MP/上限，法宝无血量字段用固定 1/1。
+	if su := fs.summonInstance(st.FightSummonID); su != nil {
+		addProps(int32(su.SummonID), int32(su.HP), int32(su.MaxHP), int32(su.MP), int32(su.MaxMP))
+	}
+	if fa := fs.fabaoInstance(st.FightFabaoID); fa != nil {
+		addProps(fabaoFighterID(fa.FabaoID), fightFabaoHP, fightFabaoHP, 0, 0)
+	}
 	init = append(init, fightbuilder.Cmd{2}, fightbuilder.Cmd{8})
 	s.sendPacket(sess, BuildFightMsg(init, false))
 	// 67/70/66 技能与操作面板（严格对齐 stub_login.py:2490-2537）：
 	//   67 = [67, uid, skillId...] —— 第二个字段必须是 uid
 	//   70 = [70, uid, "attack","skill",...] —— 必须是英文操作名，
 	//        客户端拿它查本地文本；发技能 id 会显示 ???（真机踩过）
-	//   66 = [66, uid...] —— 可操作列表（设计 §4.4：玩家 + 存活参战灵兽，
-	//        被控单位不在列表；本版本灵兽未接入 M5，实际只有玩家）；
+	//   66 = [66, uid...] —— 可操作列表（设计 §4.4：玩家 + 存活参战灵兽 +
+	//        出战法宝，被控单位不在列表；T7 C2 法宝必须出现在 66 里客户端
+	//        才拿得到 op 发 325，否则 fabao 指令永远到不了 handler）；
 	//        准备完毕是独立命令 6，曾误拼成 "66,uid,6,uid"，6 会被客户端
 	//        当成 fighter_id=6 的幽灵单位
 	skillIDs := []string{}
@@ -300,6 +523,9 @@ func (s *Server) FinishFight(sess *session, win bool) {
 	}
 	fs.Finishing = true
 	fs.Active = false
+	// 生命周期收口（M2）：收场后战斗不再持有 PlayerState 实时引用，
+	// 残留定时器/在途结算不会继续读写玩家实例状态（后续回血蓝走 st 本身）。
+	fs.PlayerState = nil
 	s.sendPacket(sess, buildFightMsgString("战斗立即结束", true))
 	// 回满血蓝 + 回场景
 	st := sess.actor.State

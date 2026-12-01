@@ -94,12 +94,22 @@ func (itemHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	return nil, nil
 }
 
-// summonHandler 召唤灵兽（TODO M5：灵兽体系接入后实现）。
+// summonHandler 灵兽出手（设计 §5.5）：施法者必须是已登记的 UnitSummon。
+// 无 SkillID 走普攻——按实例 Att 映射的 iAttack 复用 attackHandler 同口径
+// （含 3 受击/4 伤害/15 血条，composer 白名单 1110101 可出 7..8 流）；
+// SkillID 非空走技能路径（SummonInstance.Skills 校验 + skills_data.json 公式）。
+// 不支持的技能仍由效果闸 error 拒绝，不静默空过。
 type summonHandler struct{}
 
 func (summonHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
-	log.Printf("fight: summon 指令未接入（TODO M5：灵兽召唤），本回合空过")
-	return nil, nil
+	ut, ok := ctx.UnitOf(cmd.OpID)
+	if !ok || ut != UnitSummon {
+		return nil, fmt.Errorf("fight: summon 施法者 %d 不是已登记灵兽单位（type=%v,ok=%v）", cmd.OpID, ut, ok)
+	}
+	if cmd.SkillID != "" {
+		return resolveUnitSkill(ctx, cmd, UnitSummon)
+	}
+	return attackHandler{}.Resolve(ctx, cmd)
 }
 
 // catchHandler 捕捉灵兽（TODO M5：灵兽体系接入后实现）。
@@ -151,9 +161,11 @@ func (escapeHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 // skillMaxDamage 伤害上限（calcDamage 同款封顶，防异常配置打出天文数字）。
 const skillMaxDamage = uint64(1000000)
 
-// skillHandler 技能（fabao 复用同 handler，设计 §4.2/§4.3）：按施法者 op 的
-// 单位类型路由技能目录——hero 走 skills_data.json 公式表；summon/fabao/enemy
-// 的技能目录属 M5，就位前一律 error（不静默空过）。hero 流程（设计 §3.2）：
+// skillHandler 技能（fabao 复用同 handler，设计 §4.2/§4.3/§5.5）：按施法者 op
+// 的单位类型路由技能表来源——hero 用 PlayerState.Skills；灵兽用实例 Skills；
+// 法宝用 info_fabao_config 的 skill1..4。三者公式统一走 skills_data.json 同一张
+// 表（按 Kind 区分），按单位类型强制 Kind 匹配；enemy 无技能目录，error 拒绝。
+// hero 流程（设计 §3.2）：
 //   - skillID∈玩家技能表（UnitStateSource.SkillList），否则按 defense 处理
 //     （置 FlagDefending、零 CastPlan——客户端发的表外 id 视为放弃操作改防御）；
 //   - CD 检查：TurnCtx.CDLeft 剩余 >0 拒绝（error，由消费侧决定兜底口径）；
@@ -181,14 +193,34 @@ func (skillHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	switch ut {
 	case UnitHero:
 		return resolveHeroSkill(ctx, cmd)
+	case UnitSummon, UnitFabao:
+		return resolveUnitSkill(ctx, cmd, ut)
 	default:
-		return nil, fmt.Errorf("fight: skill 施法者 %d 单位类型 %d 的技能目录未接入（M5：宠物/法宝）",
+		return nil, fmt.Errorf("fight: skill 施法者 %d 单位类型 %d 的技能目录未接入（敌方无技能表）",
 			cmd.OpID, int32(ut))
 	}
 }
 
 // resolveHeroSkill hero 技能：skills_data.json 公式流（上文 skillHandler 注释）。
 func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
+	return resolveSkill(ctx, cmd, "")
+}
+
+// resolveUnitSkill 灵兽/法宝技能（设计 §5.5）：技能表用 UnitStateSource.SkillList
+// 按单位实例取（灵兽 Skills / 法宝 skill1..4），但公式仍从 skills_data.json 的
+// 同一张表按 id 取，不新建技能目录；wantKind 强制表中 Kind 匹配（pet/fabao），
+// 防止跨单位类型借技能。其余流程（效果闸/CD/扣蓝/伤害/15 行）与 hero 同构。
+func resolveUnitSkill(ctx *TurnCtx, cmd FightCmd, ut UnitType) ([]CastPlan, error) {
+	kind := "pet"
+	if ut == UnitFabao {
+		kind = "fabao"
+	}
+	return resolveSkill(ctx, cmd, kind)
+}
+
+// resolveSkill 是 hero/summon/fabao 共用的公式流；wantKind="" 表示 hero（不校验
+// Kind，保持既有行为），非空则要求 skills_data.json 的 Kind 与之相等。
+func resolveSkill(ctx *TurnCtx, cmd FightCmd, wantKind string) ([]CastPlan, error) {
 	// skillID∈玩家技能表，否则按 defense 处理（设计 §3.2）：
 	// 置免伤标志、零 CastPlan 无 error，回合照常推进。
 	skills, ok := ctx.SkillsOf(cmd.OpID)
@@ -222,7 +254,13 @@ func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	}
 	info := data.ByID[cmd.SkillID]
 	if info == nil {
-		return nil, fmt.Errorf("fight: 技能 %s 在玩家技能表但不在 skills_data.json", cmd.SkillID)
+		return nil, fmt.Errorf("fight: 技能 %s 在单位技能表但不在 skills_data.json", cmd.SkillID)
+	}
+	// 按 Kind 路由（设计 §5.5）：灵兽只能施放 kind=pet、法宝只能施放
+	// kind=fabao 的技能；公式仍取同一张表，不按单位类型另建公式目录。
+	if wantKind != "" && info.Kind != wantKind {
+		return nil, fmt.Errorf("fight: 技能 %s kind=%q 与施法者要求的 %q 不符（拒绝跨单位类型借技）",
+			cmd.SkillID, info.Kind, wantKind)
 	}
 	// 效果闸（§4.7 接入前的防漏口径）：非"单体单公式技"一律拒绝
 	if info.Passive {
@@ -295,12 +333,18 @@ func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 		}
 		cost = int32(c64)
 	}
-	mp, maxMP, ok := ctx.MPInfoOf(cmd.OpID)
-	if !ok || maxMP <= 0 {
-		return nil, fmt.Errorf("fight: skill 施法者 %d 无法力信息", cmd.OpID)
-	}
-	if mp < cost {
-		return nil, fmt.Errorf("fight: skill 施法者 %d 蓝量不足（需 %d 实有 %d）", cmd.OpID, cost, mp)
+	// 零耗蓝技能不查法力源：法宝实例没有 MP 字段（MPInfo 返回 0/0），
+	// 若仍强制查源会把所有零耗蓝法宝技误判为"无法力信息"。
+	var mp, maxMP int32
+	if cost > 0 {
+		var ok bool
+		mp, maxMP, ok = ctx.MPInfoOf(cmd.OpID)
+		if !ok || maxMP <= 0 {
+			return nil, fmt.Errorf("fight: skill 施法者 %d 无法力信息", cmd.OpID)
+		}
+		if mp < cost {
+			return nil, fmt.Errorf("fight: skill 施法者 %d 蓝量不足（需 %d 实有 %d）", cmd.OpID, cost, mp)
+		}
 	}
 
 	// 组内行：负 4 行（hit=true 进 3 受击）+ 15 iHpPercent 行（伤害后百分比，
@@ -367,8 +411,8 @@ func evalSkillExpr(expr string, scope map[string]uint64) (uint64, error) {
 
 // actionHandlers 指令注册表：键集合必须与 fightCmdWhitelist 十值一致
 // （由 TestActionHandlersCoverWhitelist 守护）。fabao 复用 skillHandler
-// （设计 §4.2/§4.3：客户端发包前已把 op 换成法宝 fighter_id，handler 内按
-// UnitOf(op) 路由；法宝技能目录 M5 接入前 op=UnitFabao 走"未接入"error）。
+// （设计 §4.2/§4.3/§5.5：客户端发包前已把 op 换成法宝 fighter_id，handler 内按
+// UnitOf(op) 路由；灵兽 summon 指令无 SkillID 走普攻、有 SkillID 走技能路径）。
 var actionHandlers = map[string]ActionHandler{
 	"attack":  attackHandler{},
 	"skill":   skillHandler{},
