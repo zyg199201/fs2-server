@@ -153,8 +153,10 @@ func planTargets(plan *CastPlan) []int32 {
 	return out
 }
 
+// groupEmpty 判空动作组：Hits 不算内容（它是派生字段，见 fightplan.go 注释），
+// hits-only 组会被判空而响亮报错，避免 BeginGroup 静默并组。
 func groupEmpty(g *ActionGroup) bool {
-	return len(g.Hits) == 0 && len(g.Rows) == 0 && len(g.Percents) == 0 &&
+	return len(g.Rows) == 0 && len(g.Percents) == 0 &&
 		len(g.Addons) == 0 && len(g.Dies) == 0 && len(g.Quits) == 0 && len(g.Escapes) == 0
 }
 

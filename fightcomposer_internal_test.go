@@ -145,6 +145,24 @@ func TestComposeCast(t *testing.T) {
 	}
 }
 
+// hits-only 组：Hits 是派生字段（W3），不可独立成组——
+// 只填 Hits 会走"空动作组"响亮报错，而不是静默并入前段动作组。
+func TestComposeCastHitsOnlyGroup(t *testing.T) {
+	tables, err := LoadFightTables()
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := &CastPlan{
+		CasterID: 100001, SkillID: "1110103", Force: 2, Order: 13,
+		Groups: []ActionGroup{{
+			Hits: []int32{900001}, // 只有派生字段，无实际行
+		}},
+	}
+	if _, err := ComposeCast(plan, tables); err == nil || !strings.Contains(err.Error(), "空动作组") {
+		t.Fatalf("hits-only 组应报空动作组错，实得 %v", err)
+	}
+}
+
 // 白名单违规：SkillID 不在 client_skill 也不在内置键 → error，不发脏流。
 func TestComposeCastBadSkillID(t *testing.T) {
 	tables, err := LoadFightTables()

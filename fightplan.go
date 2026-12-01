@@ -17,7 +17,7 @@ type CastPlan struct {
 // ActionGroup 一个动作组（321 消息内部 1…2 一段）。
 // 行类型字段与 fightbuilder.WireBuilder 的方法签名一一对应（composer 直接映射）。
 type ActionGroup struct {
-	Hits     []int32      // 3 受击
+	Hits     []int32      // 3 受击；派生字段（W3）：由 Rows(hit=true)/Dies 派生，不可独立成组
 	Rows     []EffectRow  // 4 加血/5 加法（负=伤害）
 	Percents []PercentRow // 15 属性（iHpPercent/iMpPercent/…）
 	Addons   []AddonRow   // 50/51/52（addon_id 必须在 fight_status 表）
