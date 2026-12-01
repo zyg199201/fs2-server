@@ -13,8 +13,8 @@ func TestSkillsDataLoad(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadSkillData: %v", err)
 	}
-	if len(data.ByID) != 444 {
-		t.Fatalf("by_id 共 %d 条，期望 444", len(data.ByID))
+	if len(data.ByID) != 714 {
+		t.Fatalf("by_id 共 %d 条，期望 714", len(data.ByID))
 	}
 	if len(data.ByGroup) != 111 {
 		t.Fatalf("by_group 共 %d 条，期望 111", len(data.ByGroup))
