@@ -23,6 +23,13 @@ func fightSession(t *testing.T, srv *Server) (*session, <-chan []byte) {
 	}
 	st.Normalize()
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
+	// 测试收尾断链残余 30s 超时定时器：否则测试进程存活期间它会继续驱动
+	// 闲置战斗逐回合结算，占住 server 级发送锁卡死后续测试。
+	t.Cleanup(func() {
+		if sess.battle != nil {
+			sess.battle.killTurnTimer()
+		}
+	})
 	return sess, ch
 }
 
@@ -150,7 +157,7 @@ func TestHandleFightCmd_MalformedIgnored(t *testing.T) {
 		}
 	}
 	// 对照：合法新格式包仍触发施法命令流
-	srv.handleLogin(sess, 325, buildFightPayload(325, "skill", "1110103", "1", "13"))
+	srv.handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "1", "13"))
 	frames := drainFrames(ch, 80*time.Millisecond)
 	if n := countCmd(frames, "20"); n != 1 {
 		t.Fatalf("合法新格式包应触发 1 个 20，实得 %d", n)
@@ -191,7 +198,7 @@ func TestFightStartAndTurn(t *testing.T) {
 	}
 
 	// 325 指令（设计 §2.1 新格式）：[i32 opID][str cmd][str skill][str force][str order]
-	p := buildFightPayload(325, "skill", "1110103", "1", "13")
+	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "1", "13")
 	if !srv.handleLogin(sess, 325, p) {
 		t.Fatal("325 应由登录链路处理")
 	}
@@ -220,7 +227,7 @@ func TestFightKillAndZhadoCount(t *testing.T) {
 
 	// 一击必杀
 	sess.battle.Enemies[0].HP = 1
-	p := buildFightPayload(325, "skill", "1110103", "1", "13")
+	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "1", "13")
 	srv.handleLogin(sess, 325, p)
 	frames := drainFrames(ch, 80*time.Millisecond)
 
@@ -324,7 +331,7 @@ func TestFightSeqGuardBlocksBadTurn(t *testing.T) {
 	srv.StartFight(sess, false) // 6 怪，不会一回合全灭
 	drainFrames(ch, 50*time.Millisecond)
 
-	p := buildFightPayload(325, "skill", "1110103", "1", "13")
+	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "1", "13")
 	srv.handleLogin(sess, 325, p)
 	srv.handleLogin(sess, 325, p)
 	frames := drainFrames(ch, 100*time.Millisecond)
@@ -382,7 +389,7 @@ func TestFightDefenseClearedNextTurn(t *testing.T) {
 	uid := int32(sess.actor.State.UID)
 	sess.battle.Ctx.SetFlag(uid, FlagDefending)
 
-	srv.handleLogin(sess, 325, buildFightPayload(325, "attack", "attack", "2", "13"))
+	srv.handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "attack", "attack", "2", "13"))
 	frames := drainFrames(ch, 80*time.Millisecond)
 	if n := countCmd(frames, "20"); n != 1 {
 		t.Fatalf("普攻回合应有 1 个 20，实得 %d", n)
@@ -409,7 +416,7 @@ func TestFightEscapeFinishesFight(t *testing.T) {
 	uid := int32(sess.actor.State.UID)
 	sess.battle.Ctx.SetFlag(uid, FlagEscapeRequested)
 
-	srv.handleLogin(sess, 325, buildFightPayload(325, "attack", "attack", "2", "13"))
+	srv.handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "attack", "attack", "2", "13"))
 	frames := drainFrames(ch, 80*time.Millisecond)
 	foundEnd := false
 	for _, f := range frames {

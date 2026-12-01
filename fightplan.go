@@ -1,5 +1,7 @@
 package fs2server
 
+import "sort"
+
 // fightplan.go —— 施法计划中间表示（IR）与回合上下文（设计 §4.1/§4.3/§4.5）。
 // 所有指令（attack/skill/defense/escape/item/fabao…）的产出物统一为 CastPlan，
 // composer（T2.2）把每个 CastPlan 机械映射成一条 WireBuilder 命令流（321 帧下发）。
@@ -71,6 +73,9 @@ const (
 	// FlagEscapeRequested 已发逃跑指令：收场结算读到即 FinishFight(sess,false)
 	//（不记斩妖，设计 §3.2/§3.4）。
 	FlagEscapeRequested = "escape_requested"
+	// FlagNoAct 本回合被控（不可操作）：写入归 T4.6 控制效果；操作者队列
+	// 生成 66 列表时过滤带此标记的单位（设计 §4.4"被控单位不在列表"）。
+	FlagNoAct = "noact"
 )
 
 // LingerTick dot 持续伤害登记（设计 §4.7③）：施法时登记，
@@ -210,6 +215,19 @@ func (c *TurnCtx) SkillsOf(fighterID int32) ([]uint32, bool) {
 func (c *TurnCtx) UnitOf(fighterID int32) (UnitType, bool) {
 	ut, ok := c.units[fighterID]
 	return ut, ok
+}
+
+// SummonIDs 返回已登记的灵兽（UnitSummon）fighter_id，升序排列保证
+// 66 可操作列表生成稳定可复现（设计 §4.4，操作者队列用）。
+func (c *TurnCtx) SummonIDs() []int32 {
+	ids := []int32{}
+	for id, ut := range c.units {
+		if ut == UnitSummon {
+			ids = append(ids, id)
+		}
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	return ids
 }
 
 // SetFlag 给单位设置控制标记（如 FlagDefending 防御减伤）。

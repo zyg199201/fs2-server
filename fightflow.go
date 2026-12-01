@@ -5,6 +5,7 @@ import (
 	"log"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"fs2server/fightbuilder"
@@ -54,6 +55,15 @@ type BattleState struct {
 	Finishing    bool // 幂等：结束只发一次
 	CD           map[string]int32
 	Ctx          *TurnCtx // 回合上下文：单位表/Flags/Linger（设计 §4.1/§4.3）
+
+	// —— 操作者队列（设计 §4.4，T4.1）——
+	TurnTimeout     time.Duration      // 操作者收集超时阈值（<=0 用 fightTurnTimeoutDefault；测试注入短阈值）
+	TurnMu          sync.Mutex         // 队列状态锁（325 收包与超时定时器双 goroutine）
+	TurnOps         []int32            // 本回合待收集操作者（66 顺序：玩家先、灵兽后）；nil=结算中/已取走
+	TurnCmds        map[int32]FightCmd // 已缓存指令 op -> cmd
+	TurnTimer       *time.Timer        // 超时定时器（超时者按 defense 兜底）
+	TurnSeq         uint64             // 定时器世代号：arm/stop 递增使旧回调失效（防链式续 timer 漏停）
+	TurnTimerKilled bool               // 定时器终止旗标：置位后 arm 不再武装（测试收尾断链用）
 }
 
 // Attr 实现 UnitStateSource：玩家查 PlayerState.Attrs（实时引用），敌方暂无属性表
@@ -249,7 +259,8 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	//   67 = [67, uid, skillId...] —— 第二个字段必须是 uid
 	//   70 = [70, uid, "attack","skill",...] —— 必须是英文操作名，
 	//        客户端拿它查本地文本；发技能 id 会显示 ???（真机踩过）
-	//   66 = [66, uid] —— 可操作列表（本版本无灵兽，操作者只有玩家）；
+	//   66 = [66, uid...] —— 可操作列表（设计 §4.4：玩家 + 存活参战灵兽，
+	//        被控单位不在列表；本版本灵兽未接入 M5，实际只有玩家）；
 	//        准备完毕是独立命令 6，曾误拼成 "66,uid,6,uid"，6 会被客户端
 	//        当成 fighter_id=6 的幽灵单位
 	skillIDs := []string{}
@@ -262,125 +273,17 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	}
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf(
 		"70,%d,attack,skill,defense,item,auto,escape,hold,summon,fabao,catch", st.UID), false))
-	s.sendPacket(sess, buildFightMsgString(BuildFightOperatorCmd([]int32{int32(st.UID)}), false))
+	s.sendPacket(sess, buildFightMsgString(BuildFightOperatorCmd(fs.turnOperators()), false))
 	// 6 准备完毕：独立命令（stub_login.py 同款），不属于 66 的 fighter_id 列表
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("6,%d", st.UID), false))
 	// 18 当前回合 + 19 回合开始 + 16 等待指令（整回合 19 只发一次）
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
 	s.sendPacket(sess, buildFightMsgString("19", false))
 	s.sendPacket(sess, buildFightMsgString("16,60", false))
+	// 开启第 1 回合操作者队列并武装 30s 超时定时器（设计 §4.4）
+	fs.beginTurn()
+	s.armTurnFightTimer(sess)
 	log.Printf("fight: uid=%d 开战 zhanmo=%v 敌人=%d", st.UID, zhanmo, len(fs.Enemies))
-}
-
-// HandleFightCmd 处理 pid=325 战斗指令。
-// 设计 §3.1：payload = [i32 op_id][str cmd][str skill_id][str force][str order]，
-// 由 parseFightCmd 严格解析；畸形包/白名单外命令一律忽略（静默 return）。
-// 分支语义（attack/skill/defense/escape）属 T3.x，本版接线只把解析出的
-// SkillID/Order 传入现有伤害流程。
-func (s *Server) HandleFightCmd(sess *session, payload []byte) {
-	if sess == nil || sess.battle == nil || !sess.battle.Active {
-		return
-	}
-	fs := sess.battle
-	if fs.Finishing {
-		return
-	}
-	cmd, ok := parseFightCmd(payload)
-	if !ok {
-		// 契约（fightcmd.go / 设计 §3.1）：畸形包与白名单外命令由调用侧忽略并日志
-		log.Printf("fight: 325 指令解析失败忽略 uid=%d len=%d", sess.actor.State.UID, len(payload))
-		return
-	}
-	skillID := cmd.SkillID
-	targetOrder := cmd.Order
-	// 13 是首槽怪的 order（槽位表见 StartFight）：defense/hold 等不带目标的
-	// 指令 order 缺省为 0 时，兜底打首槽
-	if targetOrder == 0 {
-		targetOrder = 13
-	}
-	var target *FightEnemy
-	for _, e := range fs.Enemies {
-		if e.Order == targetOrder && e.HP > 0 {
-			target = e
-			break
-		}
-	}
-	if target == nil {
-		for _, e := range fs.Enemies {
-			if e.HP > 0 {
-				target = e
-				break
-			}
-		}
-	}
-	if target == nil {
-		return
-	}
-
-	// 用 WireBuilder 组一次施法命令流
-	b := fightbuilder.NewWireBuilder(int32(sess.actor.State.UID), skillID)
-	_ = b.Cast([]int32{target.ID}, 2, target.Order)
-	dmg := s.calcDamage(sess, skillID)
-	target.HP -= dmg
-	b.Damage(target.ID, -dmg, "hp", false, true)
-	pct := int32(100)
-	if target.MaxHP > 0 && target.HP > 0 {
-		// TODO(T4.2)：hp*100 与 attackHandler 同款 int32 回绕风险（hp 上界 MaxHP，
-		// >~2.1×10⁷ 时溢出）；修不修旧路径由 T4.2 统一决定，先标注
-		pct = target.HP * 100 / target.MaxHP
-	}
-	if target.HP <= 0 {
-		pct = 0
-	}
-	b.Percent(target.ID, "iHpPercent", pct)
-	if target.HP <= 0 {
-		_ = b.Die(target.ID)
-	}
-	// 20 只在玩家动作包末尾发一次
-	cmds, err := b.Build(true)
-	if err != nil {
-		log.Printf("fight: WireBuilder 失败: %v", err)
-		return
-	}
-	if err := fightbuilder.CheckSeq(cmds); err != nil {
-		log.Printf("fight: 序列守卫失败: %v", err)
-		return
-	}
-	s.sendPacket(sess, BuildFightMsg(cmds, false))
-
-	// 全灭检查
-	alive := 0
-	for _, e := range fs.Enemies {
-		if e.HP > 0 {
-			alive++
-		}
-	}
-	if alive == 0 {
-		s.FinishFight(sess, true) // 敌方全灭 = 胜利收场
-		return
-	}
-	// 逃跑最小接线（T3.4）：escapeHandler 置 FlagEscapeRequested，读到即收场——
-	// 逃跑成功直接 FinishFight(false)（不记斩妖，设计 §3.2/§3.4），不再进行敌方
-	// 反击（Python stub 同口径：escape → 直接结束战斗）。HandleFightCmd 接入
-	// handler 注册表后此检查移入 T4.2 回合引擎结算。当前生产路径（HandleFightCmd
-	// 的现有 damage 流程）未接入注册表，置标志侧由 T4.2 接管，本消费端暂由
-	// 集成测试手动置标志验证。
-	if fs.Ctx != nil && fs.Ctx.HasFlag(int32(fs.PlayerUID), FlagEscapeRequested) {
-		s.FinishFight(sess, false)
-		return
-	}
-	// 敌方反击（简化：每只活怪打玩家一次，20 不重复发）
-	s.enemyTurn(sess)
-	// 防御免伤标志回合收尾清除（设计 §3.2"回合收尾清除"，与回合推进同点；
-	// T4.2 回合引擎接管后同口径，防减伤常驻）
-	if fs.Ctx != nil {
-		fs.Ctx.ClearFlag(int32(fs.PlayerUID), FlagDefending)
-	}
-	// 下一回合
-	fs.Turn++
-	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
-	s.sendPacket(sess, buildFightMsgString("19", false))
-	s.sendPacket(sess, buildFightMsgString("16,60", false))
 }
 
 // enemyTurn 敌方反击（不发 19/20，避免 CD/状态减倍）。
