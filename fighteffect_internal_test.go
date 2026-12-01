@@ -351,3 +351,222 @@ func TestScanSkillsJSONEffectTypesCovered(t *testing.T) {
 		}
 	}
 }
+
+// ---------- 效果闸②：manifest 覆盖校验（设计 §4.7②，Task 4.5）----------
+//
+// 闸①封"类型→行映射缺失"（穷尽 switch），闸②封"handler 忘写效果"：对每个
+// 多效果技能渲染 CastPlan，逐声明效果断言 planCovers——声明的每种效果都在
+// 产出的行里有对应物。composer 不丢行（W1-W7 结构守卫只管顺序不管语义），
+// 语义完整性由这条 manifest 断言兜底。
+//
+// 放置说明：applyEffect 未导出，闸②测试与其 fixture 渲染函数放根包 internal
+// test（追加本文件），而非计划原文的 test/fighteffect_test.go 外部包。
+// planCovers 签名含 ctx：dot 的 LingerTick 登记与 control 的 FlagNoAct 都在
+// TurnCtx 上（引擎登记与产出行同时完成，§4.7③），CastPlan 结构里没有这两样，
+// 不带 ctx 无法断言"登记存在"。
+
+// planCovers 判定一个效果声明在 CastPlan（行结构）与引擎登记（ctx）里是否有
+// 对应物（语义层检查，不经过解码——解码回环属闸 B/compareWithPlan）。
+// 按效果类型分派，判定规则：
+//
+//	damage     → 存在负值 hp 行（4 行，任意目标——目标精确匹配归闸 B）
+//	heal       → 存在正值 hp 行
+//	dot        → 存在 50 状态行（state 匹配）+ ctx.Lingers 有登记
+//	buff/debuff→ 存在 50 状态行（state 匹配）
+//	control    → 存在 50 状态行（state 匹配）+ 存在单位带 FlagNoAct
+//	其余类型   → true（"不适用"而非 false）：占位 14 类渲染即 sentinel 报错、
+//	             不产出行（闸①测试锁定），manifest 层无可断言的对应物；表外
+//	             未知类型渲染即 ErrUnknownEffectType 报错（渲染阶段先红），归
+//	             闸① default 闸管辖。返回 true 避免闸②对这类效果误报。
+func planCovers(ctx *TurnCtx, plan *CastPlan, eff Effect) bool {
+	switch eff.Type {
+	case "damage":
+		return planHasHPRow(plan, func(v int32) bool { return v < 0 })
+	case "heal":
+		return planHasHPRow(plan, func(v int32) bool { return v > 0 })
+	case "dot":
+		if !planHasAddon(plan, effectStateKey(eff)) {
+			return false
+		}
+		return ctxHasLinger(ctx, effectStateKey(eff))
+	case "buff", "debuff":
+		return planHasAddon(plan, effectStateKey(eff))
+	case "control":
+		if !planHasAddon(plan, effectStateKey(eff)) {
+			return false
+		}
+		return ctxHasNoActFlag(ctx)
+	default:
+		// 占位 14 类与表外未知类型：true（"不适用"而非 false）——占位类型渲染
+		// 即 sentinel 报错、不产出行（闸①锁定），未知类型渲染即 ErrUnknownEffectType
+		// 报错（渲染阶段先红，归闸①管辖）。manifest 层对这类效果无可断言的
+		// 对应物，返回 true 避免误报。
+		return true
+	}
+}
+
+// effectStateKey 取效果声明的 state 参数（50 状态行的 addon_id）；无该参数返回
+// 空串（匹配退化为"任意状态行即可"）。
+func effectStateKey(eff Effect) string {
+	if s, ok := eff.Params["state"].(string); ok {
+		return s
+	}
+	return ""
+}
+
+// planHasHPRow 遍历全部动作组的 4 行，断言存在满足谓词（damage 负值/heal 正值）
+// 的 hp 行。
+func planHasHPRow(plan *CastPlan, pred func(int32) bool) bool {
+	for _, g := range plan.Groups {
+		for _, r := range g.Rows {
+			if r.Kind == "hp" && pred(r.Value) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// planHasAddon 遍历全部动作组的 50 状态行，断言存在未清除（Clear=false）且
+// Key 匹配（key 为空串时不匹配 Key）的状态行。
+func planHasAddon(plan *CastPlan, key string) bool {
+	for _, g := range plan.Groups {
+		for _, a := range g.Addons {
+			if !a.Clear && (key == "" || a.Key == key) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// ctxHasLinger 断言 ctx.Lingers 有 dot 登记（key 非空时按 Key 匹配）——
+// 施法回合只发 50 行，跳伤靠 Linger 表（§4.7③），漏登记 = 回合头无从跳伤。
+func ctxHasLinger(ctx *TurnCtx, key string) bool {
+	for _, lt := range ctx.Lingers {
+		if key == "" || lt.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+// ctxHasNoActFlag 断言存在单位带 FlagNoAct——control 的引擎登记（§4.7③，
+// 下一回合 66 可操作列表生成读取）。ctx.flags 为同包未导出字段，internal test
+// 直接遍历。
+func ctxHasNoActFlag(ctx *TurnCtx) bool {
+	for _, flags := range ctx.flags {
+		if flags[FlagNoAct] {
+			return true
+		}
+	}
+	return false
+}
+
+// renderSkillEffects 标准渲染 fixture：模拟 handler 把技能声明的每个效果逐个
+// 映射进 CastPlan 首组（applyEffect 单目标口径：调用侧解析目标后逐效果调用，
+// 一个多效果技能的多条效果 append 进同一动作组）。占位类型（sentinel）跳过
+// 不渲染——闸②对其断言"不适用"，sentinel 行为由闸①测试锁定；其余渲染错误
+// 即 fatal（渲染失败时 manifest 断言无意义）。
+func renderSkillEffects(t *testing.T, ctx *TurnCtx, plan *CastPlan, skillID string, scope map[string]uint64, target int32, effects []Effect) {
+	t.Helper()
+	if len(plan.Groups) == 0 {
+		plan.Groups = append(plan.Groups, ActionGroup{})
+	}
+	for _, eff := range effects {
+		err := applyEffect(ctx, &plan.Groups[0], eff, skillID, scope, target)
+		if errors.Is(err, ErrEffectNotImplemented) {
+			continue
+		}
+		if err != nil {
+			t.Fatalf("渲染技能 %s 效果 %q 失败: %v", skillID, eff.Type, err)
+		}
+	}
+}
+
+// renderSkillEffectsMissingLast 劣质渲染 fixture：模拟"handler 忘写效果"——
+// 故意丢弃最后一个声明效果，只渲染其余效果（漏效果演示专用，非生产代码）。
+func renderSkillEffectsMissingLast(t *testing.T, ctx *TurnCtx, plan *CastPlan, skillID string, scope map[string]uint64, target int32, effects []Effect) {
+	t.Helper()
+	if len(effects) <= 1 {
+		t.Fatal("劣质渲染 fixture 需要多效果技能（否则无效果可漏）")
+	}
+	renderSkillEffects(t, ctx, plan, skillID, scope, target, effects[:len(effects)-1])
+}
+
+// TestManifestCatchesMissingEffect 漏效果演示（闸②机制固化）：劣质渲染漏掉
+// 控制效果后，planCovers 必须对被漏的效果报 false——handler 忘写效果 = 测试红
+// （设计 §4.7②"语义完整性由 manifest 测试兜底"）。control 被漏时 50 行与
+// FlagNoAct 两条判定路径同时缺失，演示最典型的漏法。
+func TestManifestCatchesMissingEffect(t *testing.T) {
+	ctx := newEffectCtx(testIAttack)
+	plan := &CastPlan{CasterID: 100001, SkillID: "112080", Force: 2, Order: 13}
+	effects := []Effect{
+		{Type: "damage", Params: map[string]any{"formula": "#k(iAttack)+100"}},
+		{Type: "control", Params: map[string]any{"state": "seal", "turns": float64(1)}},
+	}
+	renderSkillEffectsMissingLast(t, ctx, plan, "112080", map[string]uint64{"iAttack": testIAttack}, 900001, effects)
+	// 未漏的效果不受劣质渲染殃及，仍应覆盖
+	if !planCovers(ctx, plan, effects[0]) {
+		t.Fatal("已渲染的 damage 效果应被 planCovers 覆盖")
+	}
+	// 被漏的 control 必须被抓住
+	if planCovers(ctx, plan, effects[1]) {
+		t.Fatal("漏渲染的 control 效果未被 manifest 校验抓住——效果闸②失效")
+	}
+}
+
+// manifestAssertCovers 逐声明效果断言 planCovers（manifest 覆盖断言本体，
+// 设计 §4.7② 伪码 for eff := range skill.Effects: assert planCovers(plan, eff)）。
+func manifestAssertCovers(t *testing.T, ctx *TurnCtx, plan *CastPlan, effects []Effect) {
+	t.Helper()
+	for i, eff := range effects {
+		if !planCovers(ctx, plan, eff) {
+			t.Errorf("技能 %s 声明效果 #%d %q 在 CastPlan 行/引擎登记中无对应物（manifest 覆盖失败）", plan.SkillID, i, eff.Type)
+		}
+	}
+}
+
+// TestManifestDamagePlusControl 多效果组合①伤害+控制（fixture 技能 112080）：
+// damage → 负 4 行；control → 50 状态行 + FlagNoAct 登记。
+func TestManifestDamagePlusControl(t *testing.T) {
+	ctx := newEffectCtx(testIAttack)
+	plan := &CastPlan{CasterID: 100001, SkillID: "112080", Force: 2, Order: 13}
+	effects := []Effect{
+		{Type: "damage", Params: map[string]any{"formula": "#k(iAttack)+100"}},
+		{Type: "control", Params: map[string]any{"state": "seal", "turns": float64(1)}},
+	}
+	renderSkillEffects(t, ctx, plan, "112080", map[string]uint64{"iAttack": testIAttack}, 900001, effects)
+	manifestAssertCovers(t, ctx, plan, effects)
+}
+
+// TestManifestDamagePlusDot 多效果组合②伤害+dot：damage → 负 4 行；dot →
+// 50 状态行（state 匹配）+ LingerTick 登记（跳伤靠引擎回合头结算，§4.7③）。
+func TestManifestDamagePlusDot(t *testing.T) {
+	ctx := newEffectCtx(testIAttack)
+	plan := &CastPlan{CasterID: 100001, SkillID: "131010", Force: 2, Order: 13}
+	effects := []Effect{
+		{Type: "damage", Params: map[string]any{"formula": "#k(iAttack)+100"}},
+		{Type: "dot", Params: map[string]any{
+			"formula": "#k(iAttack)*2", "state": "蝎子蛊", "turns": float64(3),
+		}},
+	}
+	renderSkillEffects(t, ctx, plan, "131010", map[string]uint64{"iAttack": testIAttack}, 900001, effects)
+	manifestAssertCovers(t, ctx, plan, effects)
+}
+
+// TestManifestHealPlusDispel 多效果组合③治疗+驱散（fixture 技能 142010）：
+// heal → 正 4 行（治疗目标 900002，血 100/500，maxHP 上限钳制不影响行值符号）；
+// dispel 为占位类型——渲染跳过（sentinel，闸①锁定），planCovers 返回 true 表
+// "不适用"而非 false（manifest 层无可断言的对应物，M5 充实后此断言自然变为
+// 真实 51 清除行校验）。
+func TestManifestHealPlusDispel(t *testing.T) {
+	ctx := newEffectCtx(testIAttack)
+	plan := &CastPlan{CasterID: 100001, SkillID: "142010", Force: 2, Order: 8}
+	effects := []Effect{
+		{Type: "heal", Params: map[string]any{"formula": "#k(iAttack)*2"}},
+		{Type: "dispel"},
+	}
+	renderSkillEffects(t, ctx, plan, "142010", map[string]uint64{"iAttack": testIAttack}, 900002, effects)
+	manifestAssertCovers(t, ctx, plan, effects)
+}
