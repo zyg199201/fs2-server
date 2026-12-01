@@ -178,3 +178,24 @@ Go 版 `fs2_server` 目前是"高质量协议层 + 多玩家社交/交易框架"
 未能完成；进图后 NPC/任务/战斗的真机目视验证留待用户配合。测试侧已用
 `TestEnterGameFrameOrder`（14 帧序）、`TestFightStartAndTurn`（19/20 唯一）、
 `TestFightKillAndZhadoCount`（斩妖计数+回城）等严格锁定。
+
+
+## 10. 真机回退 bug 复盘（2026-12-01 晚）
+
+**现象**：点创建角色 → 进加载界面 → 回退到创建角色界面。
+
+**根因**：客户端有两条 TCP 连接——验证服（conn 1）发 pid=60 verify 带 ums，
+游戏服（conn 2）只发 pid=63 use_login_key 不带 ums。Python stub 用全局
+`ACTIVE_UMS`（stub_login.py:68/7740）把验证服账号传给游戏服；Go 版没有，
+导致 conn 2 建号时 `sess.ums=""`：角色 UMS 空、`UIDsForUMS("")` 返回空
+273 列表 → 客户端看不到刚建的角色 → 回退。
+
+**修复**（commit `79c8e93`）：新增 `active_ums.go` 移植 ACTIVE_UMS 语义
+（RWMutex 保护），verify 时 SetActiveUMS，use_login_key/new_uid 用
+`resolveUMS(sess.ums)` 兜底；回归测试 `TestActiveUMSInheritance` 模拟
+"verify 在连接 A、63/66 在连接 B"锁死该场景。
+
+**真机复验**：重启服务后建号"姜晓博"(uid=100003, icon=10008, school=3 九黎)，
+日志出现 `pid=66 → pid=64`（进游戏请求），此前从未出现 pid=64；随后 conn 2
+持续发 523/304/309/316/360/504/524/982 等进图后常规包，无 panic/存档失败。
+**回退问题解决，建号→进图链路打通。**
