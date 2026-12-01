@@ -14,6 +14,10 @@
 // 分桶；回放侧与 321 解析同一套代码，故摘要解码直接复用根包 fs2server 的
 // DecodeMsgs（一份解码逻辑，方案 a）。
 //
+// 客户端 fight_replay.lua.dec:108-114 的 fix_fight_msg 旧样本归一化
+// （",死亡,"→",die," 等）未移植——仅显示层差异，不影响分桶与解码语义，
+// 官方老样本到达后再补。
+//
 // 用法：fsreplay <file.fsrep> [--no-redact]
 // 默认数值脱敏（纯整数字段 → "#"），--no-redact 全量输出。
 package main
@@ -58,6 +62,8 @@ type replayInfoField struct {
 // 与客户端一致：录像信息行单独收纳；其余消息按出现顺序进桶，
 // "回合结束"（20）本身留在当前桶内再开新桶（fight_replay.lua.dec:291-300）；
 // 文件末尾无 20 收尾的残留消息进尾桶。
+// 客户端同处还按 msg_no_replay 名单（fight_replay.lua.dec:3-16）过滤交互类
+// 消息，Go 侧有意不过滤——保留全部消息便于排查服务器多发命令。
 func ParseReplay(raw []byte) (*Replay, error) {
 	dec := xorLeonink(raw)
 	if !bytes.HasPrefix(dec, []byte("FSRE;")) {
@@ -180,6 +186,11 @@ func main() {
 	noRedact := false
 	file := ""
 	for _, a := range os.Args[1:] {
+		if strings.HasPrefix(a, "-") && strings.TrimLeft(a, "-") != "no-redact" {
+			// 防 fsreplay file --verbose 这类笔误落进文件参数报"读文件失败"的误导错误
+			fmt.Fprintf(os.Stderr, "未知参数 %q\n用法: fsreplay <file.fsrep> [--no-redact]\n", a)
+			os.Exit(2)
+		}
 		switch strings.TrimLeft(a, "-") {
 		case "no-redact":
 			noRedact = true

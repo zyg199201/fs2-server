@@ -199,6 +199,25 @@ func TestSummaryRedact(t *testing.T) {
 	}
 }
 
+// TestSummaryGBKFallback 混合编码兜底回归（评审意见 1）：utf8 头 + 消息流中
+// 名字字段为 GBK 字节（真机实证：mini 客户端录的服务器 321 GBK 流原样拼接），
+// 摘要须按 GBK 转码显示而非乱码。
+func TestSummaryGBKFallback(t *testing.T) {
+	nameGBK, err := simplifiedchinese.GBK.NewEncoder().Bytes([]byte("独孤向彤"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := "62,900001," + string(nameGBK) + ",1,2,9," // string() 携带非 UTF-8 字节
+	r, err := ParseReplay(packFSREP(t, "utf8", "cn1", 100001, msg))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := Summary(r, true)
+	if !strings.Contains(sum, "添加战士") || !strings.Contains(sum, "独孤向彤") {
+		t.Fatalf("GBK 名字字段应转码显示:\n%s", sum)
+	}
+}
+
 func TestParseRejectsGarbage(t *testing.T) {
 	if _, err := ParseReplay([]byte("not encrypted at all")); err == nil {
 		t.Fatal("缺 FSRE 头应报错")
