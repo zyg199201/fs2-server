@@ -20,13 +20,13 @@ func TestFightPlanUnitRegistration(t *testing.T) {
 	if ctx == nil {
 		t.Fatal("StartFight 应构造 TurnCtx（单位表）")
 	}
-	if ut, ok := ctx.UnitType(100002); !ok || ut != UnitHero {
+	if ut, ok := ctx.UnitOf(100002); !ok || ut != UnitHero {
 		t.Fatalf("玩家 100002 应登记为 UnitHero，实得 (%v,%v)", ut, ok)
 	}
-	if ut, ok := ctx.UnitType(zhanmoFighterID); !ok || ut != UnitEnemy {
+	if ut, ok := ctx.UnitOf(zhanmoFighterID); !ok || ut != UnitEnemy {
 		t.Fatalf("怪 %d 应登记为 UnitEnemy，实得 (%v,%v)", zhanmoFighterID, ut, ok)
 	}
-	if _, ok := ctx.UnitType(12345); ok {
+	if _, ok := ctx.UnitOf(12345); ok {
 		t.Fatal("未登记 id 不应查到类型")
 	}
 
@@ -37,7 +37,7 @@ func TestFightPlanUnitRegistration(t *testing.T) {
 	srv2.StartFight(sess2, false)
 	drainFrames(ch2, 50*time.Millisecond)
 	for _, e := range sess2.battle.Enemies {
-		if ut, ok := sess2.battle.Ctx.UnitType(e.ID); !ok || ut != UnitEnemy {
+		if ut, ok := sess2.battle.Ctx.UnitOf(e.ID); !ok || ut != UnitEnemy {
 			t.Fatalf("怪 %d 应登记为 UnitEnemy，实得 (%v,%v)", e.ID, ut, ok)
 		}
 	}
@@ -45,20 +45,20 @@ func TestFightPlanUnitRegistration(t *testing.T) {
 
 // 64 添加法宝登记接口：法宝单位登记为 UnitFabao（64 接线属 M5，先留接口）。
 func TestFightPlanFabaoRegister(t *testing.T) {
-	ctx := NewTurnCtx(1)
+	ctx := NewTurnCtx()
 	ctx.Register(888001, UnitFabao)
 	ctx.Register(888002, UnitSummon)
-	if ut, ok := ctx.UnitType(888001); !ok || ut != UnitFabao {
+	if ut, ok := ctx.UnitOf(888001); !ok || ut != UnitFabao {
 		t.Fatalf("法宝 888001 应登记为 UnitFabao，实得 (%v,%v)", ut, ok)
 	}
-	if ut, ok := ctx.UnitType(888002); !ok || ut != UnitSummon {
+	if ut, ok := ctx.UnitOf(888002); !ok || ut != UnitSummon {
 		t.Fatalf("灵兽 888002 应登记为 UnitSummon，实得 (%v,%v)", ut, ok)
 	}
 }
 
 // Flags 控制标记存取：Set/Has/Clear（T4.1/T4.6 消费，如"本回合不可操作"）。
 func TestFightPlanFlags(t *testing.T) {
-	ctx := NewTurnCtx(1)
+	ctx := NewTurnCtx()
 	if ctx.HasFlag(100002, "noact") {
 		t.Fatal("未设置前 HasFlag 应为 false")
 	}
@@ -77,7 +77,7 @@ func TestFightPlanFlags(t *testing.T) {
 
 // Linger 注册口：dot 登记与移除（跳伤结算是 T4.6，这里只验存取）。
 func TestFightPlanLingers(t *testing.T) {
-	ctx := NewTurnCtx(2)
+	ctx := NewTurnCtx()
 	if len(ctx.Lingers) != 0 {
 		t.Fatalf("初始 Lingers 应为空，实得 %d", len(ctx.Lingers))
 	}

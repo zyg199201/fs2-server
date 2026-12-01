@@ -128,15 +128,15 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 			})
 		}
 	}
-	sess.battle = fs
-
 	// 单位登记（设计 §4.3）：62 添加战士时同步登记类型，
 	// skillHandler/敌方 AI 按单位类型路由（64 添加法宝属 M5，接口已备）。
-	fs.Ctx = NewTurnCtx(fs.Turn)
+	// 在赋给 sess.battle 之前完成，保证「battle 可见 ⇒ Ctx 就绪」不变量。
+	fs.Ctx = NewTurnCtx()
 	fs.Ctx.Register(int32(st.UID), UnitHero)
 	for _, e := range fs.Enemies {
 		fs.Ctx.Register(e.ID, UnitEnemy)
 	}
+	sess.battle = fs
 
 	// 60 开战
 	s.sendPacket(sess, buildFightMsgString("60,1,1,1001,0,0,0", false))

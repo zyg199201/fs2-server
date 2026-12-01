@@ -76,17 +76,16 @@ type LingerTick struct {
 // TurnCtx 回合上下文：单位表 / 控制标记 / Linger 注册口。
 // handler 只依赖 TurnCtx、只产出 CastPlan（设计 §4.2）。挂在 BattleState 上，
 // 与战斗同生命周期，无跨协程共享（StartFight/325 处理在同一收包链路）。
+// 回合号由 BattleState.Turn 持有（避免双字段分叉），T4.x 回合引擎需要时再引入。
 type TurnCtx struct {
-	Turn    int32                     // 当前回合号
 	units   map[int32]UnitType        // fighter_id -> 单位类型（62/64 登记时写入）
 	flags   map[int32]map[string]bool // fighter_id -> 控制标记集（如 "noact" 本回合不可操作）
 	Lingers []LingerTick              // dot 注册口（回合头由 T4.6 消费）
 }
 
 // NewTurnCtx 创建空上下文。
-func NewTurnCtx(turn int32) *TurnCtx {
+func NewTurnCtx() *TurnCtx {
 	return &TurnCtx{
-		Turn:  turn,
 		units: map[int32]UnitType{},
 		flags: map[int32]map[string]bool{},
 	}
@@ -97,13 +96,14 @@ func (c *TurnCtx) Register(fighterID int32, ut UnitType) {
 	c.units[fighterID] = ut
 }
 
-// UnitType 查询单位类型；未登记返回 ok=false。
-func (c *TurnCtx) UnitType(fighterID int32) (UnitType, bool) {
+// UnitOf 查询单位类型；未登记返回 ok=false。
+func (c *TurnCtx) UnitOf(fighterID int32) (UnitType, bool) {
 	ut, ok := c.units[fighterID]
 	return ut, ok
 }
 
 // SetFlag 给单位设置控制标记（如 "noact"：下一回合 66 可操作列表生成时排除它）。
+// flag 取值常量在 T4.1 接入时统一定义，避免 handler 间魔法串不一致。
 func (c *TurnCtx) SetFlag(fighterID int32, flag string) {
 	if c.flags[fighterID] == nil {
 		c.flags[fighterID] = map[string]bool{}
