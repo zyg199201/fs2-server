@@ -326,6 +326,15 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 		} else {
 			s.sendPacket(sess, BuildShowQuestPanel(474, taskID, m.Name, 10001, npcID))
 		}
+	case "zhanmo_fight":
+		// 斩妖怪战斗入口：只有接过斩妖任务才开打
+		if st.QuestID == "zhixian_zyM001" {
+			s.StartFight(sess, true)
+		} else {
+			s.sendPacket(sess, BuildNPCTalk(10001, "", "", "这里已经没有可斩的妖了。"))
+		}
+	case "fight":
+		s.StartFight(sess, false)
 	case "nothing":
 		// 不做任何事
 	}

@@ -285,7 +285,8 @@ type session struct {
 	carry         [][]byte // wait_verify 阶段收到的非 verify 包
 	ums           string
 	actor         *PlayerActor
-	menuNPC       int32 // 当前点击的 NPC 实体 id（36 记、331 用）
+	menuNPC       int32        // 当前点击的 NPC 实体 id（36 记、331 用）
+	battle        *BattleState // 当前战斗状态（nil 表示不在战斗中）
 	logoutOnce    sync.Once
 }
 

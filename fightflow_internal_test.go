@@ -1,0 +1,179 @@
+package fs2server
+
+import (
+	"strings"
+	"testing"
+	"time"
+)
+
+// fightflow_internal_test.go —— 战斗四入口白盒测试（M4/Task 9）。
+
+func fightSession(t *testing.T, srv *Server) (*session, <-chan []byte) {
+	t.Helper()
+	sess, ch := captureSession(t, srv)
+	st := &PlayerState{
+		UID: 100002, UMS: "tester", Name: "战士", Icon: 10001,
+		Level: 60, JIngjie: 3, School: 1,
+		HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400,
+		SceneID: 1002, PosX: 483, PosY: 330,
+		Skills:  []uint32{1110103, 1110203},
+		Attrs:   map[string]uint64{"iAttack": 307, "iQiangdi": 120},
+		QuestID: "zhixian_zyM001", ZhanmoKills: 0, ZhanmoNeed: 5,
+	}
+	st.Normalize()
+	sess.actor = &PlayerActor{UID: st.UID, State: st}
+	return sess, ch
+}
+
+func drainFrames(ch <-chan []byte, wait time.Duration) [][]byte {
+	out := [][]byte{}
+	for {
+		select {
+		case p := <-ch:
+			out = append(out, p)
+		case <-time.After(wait):
+			return out
+		}
+	}
+}
+
+// fightMsgPayload 从 321 帧里解出命令流字符串。
+func fightMsgPayload(p []byte) string {
+	if len(p) < 8 || payloadPID(p) != 321 {
+		return ""
+	}
+	n := uint32(p[4]) | uint32(p[5])<<8 | uint32(p[6])<<16 | uint32(p[7])<<24
+	if int(n)+8 > len(p) {
+		return ""
+	}
+	return string(p[8 : 8+n])
+}
+
+func countCmd(frames [][]byte, cmd string) int {
+	n := 0
+	for _, p := range frames {
+		s := fightMsgPayload(p)
+		if s == "" {
+			continue
+		}
+		for _, seg := range strings.Split(s, ";") {
+			if seg == cmd || strings.HasPrefix(seg, cmd+",") {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+func TestFightStartAndTurn(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+
+	srv.StartFight(sess, true)
+	if sess.battle == nil || !sess.battle.Active || sess.battle.Turn != 1 {
+		t.Fatalf("开战状态错: %+v", sess.battle)
+	}
+	if len(sess.battle.Enemies) != 1 {
+		t.Fatalf("斩妖战斗应只有 1 只怪，实得 %d", len(sess.battle.Enemies))
+	}
+	frames := drainFrames(ch, 80*time.Millisecond)
+	if len(frames) < 8 {
+		t.Fatalf("开战帧太少: %d", len(frames))
+	}
+	if n := countCmd(frames, "19"); n != 1 {
+		t.Fatalf("19 回合开始出现 %d 次，期望 1", n)
+	}
+	if n := countCmd(frames, "18"); n != 1 {
+		t.Fatalf("18 当前回合出现 %d 次，期望 1", n)
+	}
+	foundGoal := false
+	for _, p := range frames {
+		s := fightMsgPayload(p)
+		if strings.HasPrefix(s, "65,") && strings.Contains(s, "斩妖怪") {
+			foundGoal = true
+		}
+	}
+	if !foundGoal {
+		t.Fatal("65 战斗目的应含中文「击杀斩妖怪」且 UTF-8 编码")
+	}
+
+	// 325 指令：[325][i32 skill=1110103][i32 target_order=13]
+	p := append(le32t(325), le32t(1110103)...)
+	p = append(p, le32t(13)...)
+	if !srv.handleLogin(sess, 325, p) {
+		t.Fatal("325 应由登录链路处理")
+	}
+	frames2 := drainFrames(ch, 80*time.Millisecond)
+	if len(frames2) == 0 {
+		t.Fatal("325 后应有战斗命令流帧")
+	}
+	if n := countCmd(frames2, "20"); n != 1 {
+		t.Fatalf("本回合 20 出现 %d 次，期望 1", n)
+	}
+	hp := sess.battle.Enemies[0].HP
+	if hp >= fightEnemyHP {
+		t.Fatalf("怪物未掉血: hp=%d", hp)
+	}
+	if sess.battle.Turn != 2 {
+		t.Fatalf("回合应推进到 2，实得 %d", sess.battle.Turn)
+	}
+}
+
+func TestFightKillAndZhadoCount(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+
+	// 一击必杀
+	sess.battle.Enemies[0].HP = 1
+	p := append(le32t(325), le32t(1110103)...)
+	p = append(p, le32t(13)...)
+	srv.handleLogin(sess, 325, p)
+	frames := drainFrames(ch, 80*time.Millisecond)
+
+	if sess.battle.Active {
+		t.Fatal("全灭后战斗应结束")
+	}
+	if sess.actor.State.ZhanmoKills != 1 {
+		t.Fatalf("斩妖计数应为 1，实得 %d", sess.actor.State.ZhanmoKills)
+	}
+	foundEnd := false
+	for _, f := range frames {
+		if strings.Contains(fightMsgPayload(f), "战斗立即结束") {
+			foundEnd = true
+		}
+	}
+	if !foundEnd {
+		t.Fatal("应发 UTF-8 的「战斗立即结束」")
+	}
+	if countCmd(frames, "61") > 0 {
+		t.Fatal("61 与「战斗立即结束」互斥，不应同时发")
+	}
+	st := sess.actor.State
+	if st.SceneID != 1002 || st.PosX != 483 || st.PosY != 330 {
+		t.Fatalf("战后坐标未恢复: scene=%d pos=(%d,%d)", st.SceneID, st.PosX, st.PosY)
+	}
+}
+
+func TestFightSeqGuardBlocksBadTurn(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, false) // 6 怪，不会一回合全灭
+	drainFrames(ch, 50*time.Millisecond)
+
+	p := append(le32t(325), le32t(1110103)...)
+	p = append(p, le32t(13)...)
+	srv.handleLogin(sess, 325, p)
+	srv.handleLogin(sess, 325, p)
+	frames := drainFrames(ch, 100*time.Millisecond)
+	if n := countCmd(frames, "20"); n != 2 {
+		t.Fatalf("两回合应有 2 个 20，实得 %d", n)
+	}
+	if n := countCmd(frames, "19"); n != 2 {
+		t.Fatalf("两回合应有 2 个 19（每回合一次），实得 %d", n)
+	}
+}

@@ -1,0 +1,362 @@
+package fs2server
+
+import (
+	"fmt"
+	"log"
+	"strconv"
+	"strings"
+	"time"
+
+	"fs2server/fightbuilder"
+)
+
+// fightflow.go —— 战斗四入口（Python stub_login.py:2111-2500 简化移植）。
+// 范围：开战 → 玩家 325 指令 → 回合结算（WireBuilder 命令流）→ 敌方反击 →
+// 全灭 → 结束回城。技能伤害走 skills_data.json 公式 + EvalExpr。
+// 灵兽/状态/DOT/三系专用效果属于 M5 延后项。
+
+const (
+	fightSelfOrder  = int32(8)
+	fightEnemyBase  = int32(900001)
+	fightEnemyHP    = int32(5000)
+	fightEnemyATK   = int32(500)
+	zhanmoFighterID = int32(299999)
+)
+
+// FightEnemy 是一只敌方战士。
+type FightEnemy struct {
+	ID    int32
+	Name  string
+	Shape int32
+	HP    int32
+	MaxHP int32
+	MP    int32
+	MaxMP int32
+	Order int32
+}
+
+// BattleState 一场战斗的状态，挂在 session 上。
+type BattleState struct {
+	Active      bool
+	Turn        int32
+	Enemies     []*FightEnemy
+	PlayerHP    int32
+	PlayerMax   int32
+	PlayerMP    int32
+	PlayerMaxMP int32
+	BackScene   int32
+	BackX       int32
+	BackY       int32
+	Zhado       bool // 是否斩妖战斗
+	Finishing   bool // 幂等：结束只发一次
+	CD          map[string]int32
+}
+
+// BuildFightMsg 把命令流转成 321 帧（GBK 默认；中文命令需 UTF-8）。
+func BuildFightMsg(cmds []fightbuilder.Cmd, utf8 bool) []byte {
+	parts := make([]string, len(cmds))
+	for i, c := range cmds {
+		fs := make([]string, len(c))
+		for j, v := range c {
+			fs[j] = fmt.Sprint(v)
+		}
+		parts[i] = strings.Join(fs, ",")
+	}
+	return buildFightMsgString(strings.Join(parts, ";"), utf8)
+}
+
+// buildFightMsgString 构造 pid=321：[u32 len][bytes]。
+// Python 用 GBK（errors=replace），个别命令（65/立即结束）用 UTF-8。
+func buildFightMsgString(msg string, utf8 bool) []byte {
+	p := u32LE(321)
+	var b []byte
+	if utf8 {
+		b = []byte(msg)
+	} else {
+		// GBK 路径只发数字/英文，非 ASCII 用 ? 替换（与 Python errors=replace 一致）
+		b = []byte(strings.Map(func(r rune) rune {
+			if r < 128 {
+				return r
+			}
+			return '?'
+		}, msg))
+	}
+	p = append(p, u32LE(uint32(len(b)))...)
+	return append(p, b...)
+}
+
+// StartFight 开战（60/65/62/15/67/70/66/18/19/16）。
+func (s *Server) StartFight(sess *session, zhanmo bool) {
+	if sess == nil || sess.actor == nil || sess.actor.State == nil {
+		return
+	}
+	st := sess.actor.State
+	fs := &BattleState{
+		Active: true, Turn: 1,
+		PlayerMax: int32(st.HPMax), PlayerHP: int32(st.HPMax),
+		PlayerMaxMP: int32(st.MPMax), PlayerMP: int32(st.MPMax),
+		BackScene: st.SceneID, BackX: st.PosX, BackY: st.PosY,
+		Zhado: zhanmo, CD: map[string]int32{},
+	}
+	// 敌方阵容
+	if zhanmo {
+		fs.Enemies = []*FightEnemy{{ID: zhanmoFighterID, Name: "斩妖怪", Shape: 21001,
+			HP: fightEnemyHP, MaxHP: fightEnemyHP, MP: fightEnemyHP / 2, MaxMP: fightEnemyHP / 2, Order: 13}}
+	} else {
+		slots := []int32{13, 8, 18, 12, 14, 7}
+		names := []string{"刀客", "剑客", "道士", "和尚", "妖狐", "山贼"}
+		shapes := []int32{24001, 24002, 24003, 24004, 24005, 24006}
+		for i, order := range slots {
+			fs.Enemies = append(fs.Enemies, &FightEnemy{
+				ID: fightEnemyBase + int32(i), Name: names[i], Shape: shapes[i],
+				HP: fightEnemyHP, MaxHP: fightEnemyHP, MP: fightEnemyHP / 2, MaxMP: fightEnemyHP / 2,
+				Order: order,
+			})
+		}
+	}
+	sess.battle = fs
+
+	// 60 开战
+	s.sendPacket(sess, buildFightMsgString("60,1,1,1001,0,0,0", false))
+	// 65 战斗目的：UTF-8（Python 专门踩过这个坑）
+	goal := "击败所有刀客"
+	if zhanmo {
+		goal = "击杀斩妖怪"
+	}
+	s.sendPacket(sess, buildFightMsgString("65,"+goal, true))
+	// 62 添加战士：自己 + 敌人
+	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
+		st.UID, st.Name, fightSelfOrder, st.Icon), true))
+	for _, e := range fs.Enemies {
+		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,2,%d,%d,",
+			e.ID, e.Name, e.Order, e.Shape), true))
+	}
+	// 15 初始气血/法力（包在 7..8 里，因为 15 只在动作列表内生效）
+	init := []fightbuilder.Cmd{{7, "1110101"}, {1}}
+	addProps := func(id int32, hp, hpMax, mp, mpMax int32) {
+		pct := int32(100)
+		if hpMax > 0 {
+			pct = hp * 100 / hpMax
+		}
+		mpPct := int32(100)
+		if mpMax > 0 {
+			mpPct = mp * 100 / mpMax
+		}
+		init = append(init,
+			fightbuilder.Cmd{15, id, "iHpMax", hpMax},
+			fightbuilder.Cmd{15, id, "iHp", hp},
+			fightbuilder.Cmd{15, id, "iHpPercent", pct},
+			fightbuilder.Cmd{15, id, "iMpMax", mpMax},
+			fightbuilder.Cmd{15, id, "iMp", mp},
+			fightbuilder.Cmd{15, id, "iMpPercent", mpPct},
+		)
+	}
+	addProps(int32(st.UID), fs.PlayerHP, fs.PlayerMax, fs.PlayerMP, fs.PlayerMaxMP)
+	for _, e := range fs.Enemies {
+		addProps(e.ID, e.HP, e.MaxHP, e.MP, e.MaxMP)
+	}
+	init = append(init, fightbuilder.Cmd{2}, fightbuilder.Cmd{8})
+	s.sendPacket(sess, BuildFightMsg(init, false))
+	// 67 技能列表 + 70 操作面板 + 66 可操作（简化：只挂玩家）
+	skillIDs := []string{}
+	for _, sid := range st.Skills {
+		skillIDs = append(skillIDs, strconv.FormatUint(uint64(sid), 10))
+	}
+	s.sendPacket(sess, buildFightMsgString("67,"+strings.Join(skillIDs, ","), false))
+	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("70,%d,%s", st.UID, strings.Join(skillIDs, ",")), false))
+	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("66,%d", st.UID), false))
+	// 18 当前回合 + 19 回合开始 + 16 等待指令（整回合 19 只发一次）
+	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
+	s.sendPacket(sess, buildFightMsgString("19", false))
+	s.sendPacket(sess, buildFightMsgString("16,60", false))
+	log.Printf("fight: uid=%d 开战 zhanmo=%v 敌人=%d", st.UID, zhanmo, len(fs.Enemies))
+}
+
+// HandleFightCmd 处理 pid=325 战斗指令。
+// payload 布局按 Python 实测：[i32 cmd][i32 target_order]... 取前两个 i32。
+func (s *Server) HandleFightCmd(sess *session, payload []byte) {
+	if sess == nil || sess.battle == nil || !sess.battle.Active {
+		return
+	}
+	fs := sess.battle
+	if fs.Finishing {
+		return
+	}
+	skillID := pickSkillID(payload, sess.actor.State)
+	if skillID == "" {
+		return
+	}
+	targetOrder := readI32(payload, 8)
+	if targetOrder == 0 {
+		targetOrder = 13
+	}
+	var target *FightEnemy
+	for _, e := range fs.Enemies {
+		if e.Order == targetOrder && e.HP > 0 {
+			target = e
+			break
+		}
+	}
+	if target == nil {
+		for _, e := range fs.Enemies {
+			if e.HP > 0 {
+				target = e
+				break
+			}
+		}
+	}
+	if target == nil {
+		return
+	}
+
+	// 用 WireBuilder 组一次施法命令流
+	b := fightbuilder.NewWireBuilder(int32(sess.actor.State.UID), skillID)
+	_ = b.Cast([]int32{target.ID}, 2, target.Order)
+	dmg := s.calcDamage(sess, skillID)
+	target.HP -= dmg
+	b.Damage(target.ID, -dmg, "hp", false, true)
+	pct := int32(100)
+	if target.MaxHP > 0 && target.HP > 0 {
+		pct = target.HP * 100 / target.MaxHP
+	}
+	if target.HP <= 0 {
+		pct = 0
+	}
+	b.Percent(target.ID, "iHpPercent", pct)
+	if target.HP <= 0 {
+		_ = b.Die(target.ID)
+	}
+	// 20 只在玩家动作包末尾发一次
+	cmds, err := b.Build(true)
+	if err != nil {
+		log.Printf("fight: WireBuilder 失败: %v", err)
+		return
+	}
+	if err := fightbuilder.CheckSeq(cmds); err != nil {
+		log.Printf("fight: 序列守卫失败: %v", err)
+		return
+	}
+	s.sendPacket(sess, BuildFightMsg(cmds, false))
+
+	// 全灭检查
+	alive := 0
+	for _, e := range fs.Enemies {
+		if e.HP > 0 {
+			alive++
+		}
+	}
+	if alive == 0 {
+		s.FinishFight(sess)
+		return
+	}
+	// 敌方反击（简化：每只活怪打玩家一次，20 不重复发）
+	s.enemyTurn(sess)
+	// 下一回合
+	fs.Turn++
+	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
+	s.sendPacket(sess, buildFightMsgString("19", false))
+	s.sendPacket(sess, buildFightMsgString("16,60", false))
+}
+
+// enemyTurn 敌方反击（不发 19/20，避免 CD/状态减倍）。
+func (s *Server) enemyTurn(sess *session) {
+	fs := sess.battle
+	total := int32(0)
+	for _, e := range fs.Enemies {
+		if e.HP > 0 {
+			total += fightEnemyATK
+		}
+	}
+	if total == 0 {
+		return
+	}
+	fs.PlayerHP -= total
+	pct := int32(0)
+	if fs.PlayerMax > 0 && fs.PlayerHP > 0 {
+		pct = fs.PlayerHP * 100 / fs.PlayerMax
+	}
+	b := fightbuilder.NewWireBuilder(fightEnemyBase, "1110101")
+	_ = b.Cast([]int32{int32(sess.actor.State.UID)}, 1, fightSelfOrder)
+	b.Damage(int32(sess.actor.State.UID), -total, "hp", false, true)
+	b.Percent(int32(sess.actor.State.UID), "iHpPercent", pct)
+	cmds, err := b.Build(false) // 敌方不发 20
+	if err == nil {
+		s.sendPacket(sess, BuildFightMsg(cmds, false))
+	}
+}
+
+// FinishFight 结束战斗：只发"战斗立即结束"(UTF-8) + 回满血蓝 + enter_scene。
+// 注意 61 与"立即结束"不能都发（Python 踩坑：_really_end 二次执行崩客户端）。
+func (s *Server) FinishFight(sess *session) {
+	fs := sess.battle
+	if fs == nil || fs.Finishing {
+		return
+	}
+	fs.Finishing = true
+	fs.Active = false
+	s.sendPacket(sess, buildFightMsgString("战斗立即结束", true))
+	// 回满血蓝 + 回场景
+	st := sess.actor.State
+	st.HPMax = uint32(fs.PlayerMax)
+	st.HP = uint32(fs.PlayerMax)
+	st.MPMax = uint32(fs.PlayerMaxMP)
+	st.MP = uint32(fs.PlayerMaxMP)
+	st.SceneID, st.PosX, st.PosY = fs.BackScene, fs.BackX, fs.BackY
+	go func() {
+		time.Sleep(1500 * time.Millisecond)
+		s.sendPacket(sess, BuildEnterScene(fs.BackScene, fs.BackX*16, fs.BackY*16))
+		s.pushSceneNPCs(sess, fs.BackScene)
+	}()
+	// 斩妖计数 +1
+	if fs.Zhado {
+		st.ZhanmoKills++
+		log.Printf("fight: uid=%d 斩妖击杀 %d/%d", st.UID, st.ZhanmoKills, st.ZhanmoNeed)
+	}
+	log.Printf("fight: uid=%d 战斗结束回城 scene=%d", st.UID, fs.BackScene)
+}
+
+// calcDamage 用 skills_data.json 的公式算伤害（含 iGrade 注入）。
+func (s *Server) calcDamage(sess *session, skillID string) int32 {
+	data, err := LoadSkillData()
+	if err != nil {
+		return 100
+	}
+	expr := data.DamageFormula(skillID)
+	if expr == "" {
+		return 100
+	}
+	info := data.ByID[skillID]
+	scope := map[string]uint64{}
+	if info != nil {
+		for k, v := range sess.actor.State.Attrs {
+			scope[k] = v
+		}
+		grade := info.Grade
+		if grade == 0 && len(skillID) >= 2 {
+			grade, _ = strconv.Atoi(skillID[len(skillID)-2:])
+		}
+		scope["iGrade"] = uint64(grade)
+	}
+	v, err := EvalExpr(expr, scope)
+	if err != nil || v == 0 {
+		return 100
+	}
+	if v > 1000000 {
+		v = 1000000
+	}
+	return int32(v)
+}
+
+// pickSkillID 从 325 payload 里找技能 id（容错：优先 payload 里的 7 位 id，再取玩家技能表首项）。
+func pickSkillID(payload []byte, st *PlayerState) string {
+	for pos := 4; pos+4 <= len(payload); pos += 4 {
+		v := readI32(payload, pos)
+		if v >= 1000000 && v <= 9999999 {
+			return strconv.FormatInt(int64(v), 10)
+		}
+	}
+	if len(st.Skills) > 0 {
+		return strconv.FormatUint(uint64(st.Skills[0]), 10)
+	}
+	return "1110103"
+}

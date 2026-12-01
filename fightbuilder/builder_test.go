@@ -7,7 +7,7 @@ import (
 
 // fightbuilder/builder_test.go —— W1-W7 规则守卫（移植 Python test_wire_builder.py 的核心断言）。
 
-func cmdIDs(cmds []cmd) []int {
+func cmdIDs(cmds []Cmd) []int {
 	out := []int{}
 	for _, c := range cmds {
 		out = append(out, c[0].(int))
@@ -15,7 +15,7 @@ func cmdIDs(cmds []cmd) []int {
 	return out
 }
 
-func hasCmd(cmds []cmd, head int) bool {
+func hasCmd(cmds []Cmd, head int) bool {
 	for _, c := range cmds {
 		if c[0] == head {
 			return true
@@ -44,7 +44,7 @@ func TestBuildBasic(t *testing.T) {
 	}
 	for i := range want {
 		if ids[i] != want[i] {
-			t.Fatalf("第 %d 条 cmd=%d 期望 %d: %v", i, ids[i], want[i], ids)
+			t.Fatalf("第 %d 条 Cmd=%d 期望 %d: %v", i, ids[i], want[i], ids)
 		}
 	}
 }
@@ -133,20 +133,20 @@ func TestW6BoutEndOnce(t *testing.T) {
 }
 
 func TestCheckSeq(t *testing.T) {
-	good := []cmd{{7, "1110103"}, {11, int32(1)}, {12, int32(2), int32(13)},
+	good := []Cmd{{7, "1110103"}, {11, int32(1)}, {12, int32(2), int32(13)},
 		{1}, {13, int32(1), "1110103", int32(2), int32(13)}, {2}, {8}, {20}}
 	if err := CheckSeq(good); err != nil {
 		t.Fatalf("合法序列应通过: %v", err)
 	}
-	bad := []cmd{{1}, {15, int32(1), "x", int32(2)}, {2}} // 15 在动作列表内其实合法
+	bad := []Cmd{{1}, {15, int32(1), "x", int32(2)}, {2}} // 15 在动作列表内其实合法
 	if err := CheckSeq(bad); err != nil {
 		t.Fatalf("15 在 1..2 内应通过: %v", err)
 	}
-	bad2 := []cmd{{15, int32(1), "x", int32(2)}} // 15 在列表外
+	bad2 := []Cmd{{15, int32(1), "x", int32(2)}} // 15 在列表外
 	if err := CheckSeq(bad2); err == nil {
 		t.Fatal("15 在动作列表外应报错")
 	}
-	bad3 := []cmd{{20}, {20}}
+	bad3 := []Cmd{{20}, {20}}
 	if err := CheckSeq(bad3); err == nil {
 		t.Fatal("20 出现两次应报错")
 	}

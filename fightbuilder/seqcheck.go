@@ -9,7 +9,7 @@ import "fmt"
 //   T：20 最多出现一次（回合桶边界）；19 最多一次；18 最多一次
 
 // CheckSeq 校验一条命令流（来自 WireBuilder.Build 或手工拼装）。
-func CheckSeq(cmds []cmd) error {
+func CheckSeq(cmds []Cmd) error {
 	inAction := false
 	inCast := false
 	n19, n20, n18 := 0, 0, 0

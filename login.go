@@ -34,6 +34,7 @@ const (
 	pidFinishMission   = 489  // rpc_server_try_finish_mission
 	pidMove            = 37   // rpc_server_player_move
 	pidGoto            = 498  // rpc_server_goto_position
+	pidFightCmd        = 325  // rpc_server_fight_cmd
 	pidPing            = 1040 // rpc_server_ping
 )
 
@@ -275,7 +276,7 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 	case pidVersionCheck, pidVerify, pidRequestLoginKey, pidUseLoginKey,
 		pidLogin, pidNewUID, pidFastRegister, pidUpdatePlayer,
 		pidClickNPC, pidMenuReturn, pidAcceptMission, pidFinishMission,
-		pidMove, pidGoto, pidPing:
+		pidMove, pidGoto, pidFightCmd, pidPing:
 	default:
 		return false
 	}
@@ -361,6 +362,8 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 	case pidGoto:
 		// 498 点地面：落库 + 回 494。
 		s.HandleMove(sess, payload, true)
+	case pidFightCmd:
+		s.HandleFightCmd(sess, payload)
 	case pidPing:
 		// [i32 time][i32 fps] -> 1039 原样回显 time。
 		s.sendPacket(sess, BuildPingReturn(readI32(payload, 4)))

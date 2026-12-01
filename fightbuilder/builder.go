@@ -28,11 +28,11 @@ func errf(format string, args ...interface{}) error {
 	return &WireError{Msg: fmt.Sprintf(format, args...)}
 }
 
-// cmd 是一条命令（[]interface{}，元素为 int/int32/string）。
-type cmd []interface{}
+// Cmd 是一条命令（[]interface{}，元素为 int/int32/string）。
+type Cmd []interface{}
 
 type damageRow struct {
-	cmd    int
+	Cmd    int
 	target int32
 	value  int32
 	crit   bool
@@ -42,7 +42,7 @@ type group struct {
 	hits      []int32
 	damages   []damageRow
 	percents  [][3]interface{} // target, prop, value
-	addons    []cmd
+	addons    []Cmd
 	dies      []int32
 	quits     []int32
 	escapes   []int32
@@ -105,7 +105,7 @@ func (b *WireBuilder) Damage(target, value int32, kind string, crit bool, hit bo
 		cmdID = 5
 	}
 	g := b.groups[len(b.groups)-1]
-	g.damages = append(g.damages, damageRow{cmd: cmdID, target: target, value: value, crit: crit})
+	g.damages = append(g.damages, damageRow{Cmd: cmdID, target: target, value: value, crit: crit})
 	// W3：只有真受击的目标进 3；治疗/回蓝不进
 	if hit && !containsI32(g.hits, target) {
 		g.hits = append(g.hits, target)
@@ -146,13 +146,13 @@ func (b *WireBuilder) Addon(target int32, key string, bout *int32, params []int3
 		return errf("同一动作组内重复挂 %s 到 %d：会重置 bout，状态清不掉", key, target)
 	}
 	g.addonKeys[marker] = true
-	c := cmd{50, target, key}
+	c := Cmd{50, target, key}
 	if bout != nil {
 		c = append(c, *bout)
 	}
 	g.addons = append(g.addons, c)
 	if len(params) > 0 {
-		c2 := cmd{52, target, key}
+		c2 := Cmd{52, target, key}
 		for _, p := range params {
 			c2 = append(c2, p)
 		}
@@ -163,7 +163,7 @@ func (b *WireBuilder) Addon(target int32, key string, bout *int32, params []int3
 
 // ClearAddon 写 51 清除状态。
 func (b *WireBuilder) ClearAddon(target int32, key string) {
-	b.groups[len(b.groups)-1].addons = append(b.groups[len(b.groups)-1].addons, cmd{51, target, key})
+	b.groups[len(b.groups)-1].addons = append(b.groups[len(b.groups)-1].addons, Cmd{51, target, key})
 }
 
 // Die 标记目标死亡（W2：必须有同组负伤害）。
@@ -204,7 +204,7 @@ func (b *WireBuilder) Escape(target int32) {
 }
 
 // Build 产出命令流 [][]interface{}；boutEnd 控制是否追加 20。
-func (b *WireBuilder) Build(boutEnd bool) ([]cmd, error) {
+func (b *WireBuilder) Build(boutEnd bool) ([]Cmd, error) {
 	if !b.cast {
 		return nil, errf("没有 cast()：缺 13 放法，客户端不会画任何特效")
 	}
@@ -234,43 +234,43 @@ func (b *WireBuilder) Build(boutEnd bool) ([]cmd, error) {
 		}
 	}
 
-	out := []cmd{{7, b.skillID}, {11, b.casterID}, {12, b.pos[0], b.pos[1]}}
+	out := []Cmd{{7, b.skillID}, {11, b.casterID}, {12, b.pos[0], b.pos[1]}}
 	for _, g := range b.groups {
-		out = append(out, cmd{1})
+		out = append(out, Cmd{1})
 		// 13 是施法动画与技能特效的唯一开关
-		out = append(out, cmd{13, b.casterID, b.skillID, b.pos[0], b.pos[1]})
+		out = append(out, Cmd{13, b.casterID, b.skillID, b.pos[0], b.pos[1]})
 		if len(g.hits) > 0 {
-			c := cmd{3}
+			c := Cmd{3}
 			for _, t := range g.hits {
 				c = append(c, t)
 			}
 			out = append(out, c)
 		}
 		for _, d := range g.damages {
-			row := cmd{d.cmd, d.target, d.value, ""}
+			row := Cmd{d.Cmd, d.target, d.value, ""}
 			if d.crit {
 				row = append(row, "暴击")
 			}
 			out = append(out, row)
 		}
 		for _, p := range g.percents {
-			out = append(out, cmd{15, p[0], p[1], p[2]})
+			out = append(out, Cmd{15, p[0], p[1], p[2]})
 		}
 		out = append(out, g.addons...)
 		for _, t := range g.dies {
-			out = append(out, cmd{50, t, "die"}, cmd{82, t})
+			out = append(out, Cmd{50, t, "die"}, Cmd{82, t})
 		}
 		for _, t := range g.quits {
-			out = append(out, cmd{82, t})
+			out = append(out, Cmd{82, t})
 		}
 		for _, t := range g.escapes {
-			out = append(out, cmd{83, t})
+			out = append(out, Cmd{83, t})
 		}
-		out = append(out, cmd{2})
+		out = append(out, Cmd{2})
 	}
-	out = append(out, cmd{8})
+	out = append(out, Cmd{8})
 	if boutEnd {
-		out = append(out, cmd{20}) // W6：只在最末一次
+		out = append(out, Cmd{20}) // W6：只在最末一次
 	}
 	b.built = true
 	return out, nil
