@@ -157,14 +157,22 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	}
 	init = append(init, fightbuilder.Cmd{2}, fightbuilder.Cmd{8})
 	s.sendPacket(sess, BuildFightMsg(init, false))
-	// 67 技能列表 + 70 操作面板 + 66 可操作（简化：只挂玩家）
+	// 67/70/66 技能与操作面板（严格对齐 stub_login.py:2490-2537）：
+	//   67 = [67, uid, skillId...] —— 第二个字段必须是 uid
+	//   70 = [70, uid, "attack","skill",...] —— 必须是英文操作名，
+	//        客户端拿它查本地文本；发技能 id 会显示 ???（真机踩过）
+	//   66 = [66, uid, 6, uid] —— 可操作列表 + 准备完毕
 	skillIDs := []string{}
 	for _, sid := range st.Skills {
 		skillIDs = append(skillIDs, strconv.FormatUint(uint64(sid), 10))
 	}
-	s.sendPacket(sess, buildFightMsgString("67,"+strings.Join(skillIDs, ","), false))
-	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("70,%d,%s", st.UID, strings.Join(skillIDs, ",")), false))
-	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("66,%d", st.UID), false))
+	if len(skillIDs) > 0 {
+		s.sendPacket(sess, buildFightMsgString("67,"+strconv.FormatUint(uint64(st.UID), 10)+","+
+			strings.Join(skillIDs, ","), false))
+	}
+	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf(
+		"70,%d,attack,skill,defense,item,auto,escape,hold,summon,fabao,catch", st.UID), false))
+	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("66,%d,6,%d", st.UID, st.UID), false))
 	// 18 当前回合 + 19 回合开始 + 16 等待指令（整回合 19 只发一次）
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
 	s.sendPacket(sess, buildFightMsgString("19", false))

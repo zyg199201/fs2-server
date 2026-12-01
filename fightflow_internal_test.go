@@ -65,6 +65,45 @@ func countCmd(frames [][]byte, cmd string) int {
 	return n
 }
 
+// fightCmdLine 取以 cmd 开头的那条战斗命令的完整字符串。
+func fightCmdLine(frames [][]byte, cmd string) string {
+	for _, p := range frames {
+		s := fightMsgPayload(p)
+		for _, seg := range strings.Split(s, ";") {
+			if seg == cmd || strings.HasPrefix(seg, cmd+",") {
+				return seg
+			}
+		}
+	}
+	return ""
+}
+
+// 战斗面板 ??? 根因守卫：67 必须 [67, uid, skill...]；
+// 70 必须是英文操作名 [70, uid, "attack","skill",...]，客户端据此查本地文本。
+func TestFightPanelCommands(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	frames := drainFrames(ch, 80*time.Millisecond)
+
+	uid := "100002"
+	line67 := fightCmdLine(frames, "67")
+	if !strings.HasPrefix(line67, "67,"+uid+",") {
+		t.Fatalf("67 技能列表应为 [67,uid,skill...]，实得 %q", line67)
+	}
+	line70 := fightCmdLine(frames, "70")
+	for _, op := range []string{"attack", "skill", "defense", "item", "auto", "escape", "hold"} {
+		if !strings.Contains(line70, op) {
+			t.Fatalf("70 操作面板缺 %q（客户端显示 ???）：%q", op, line70)
+		}
+	}
+	line66 := fightCmdLine(frames, "66")
+	if line66 != "66,"+uid+",6,"+uid {
+		t.Fatalf("66 可操作列表应为 [66,uid,6,uid]（含准备完毕），实得 %q", line66)
+	}
+}
+
 func TestFightStartAndTurn(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
