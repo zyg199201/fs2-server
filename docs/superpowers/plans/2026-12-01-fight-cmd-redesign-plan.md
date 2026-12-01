@@ -58,7 +58,7 @@
   - 内容：每个 CastPlan → 一条 7…8 消息（内部 1…2 组，组内行按 P11 顺序铺）；Dies 与负伤害/3受击/15血条0 的同组三条件由 composer 保证；SkillID∈client_skill、AddonID∈fight_status 违规即 error（不发脏流）；handler 不允许直接拼字节
   - 验证：表驱动单测——单组伤害/多组连击/带死亡/带逃跑各一条，断言命令序列与 P10/P11 顺序；违规 SkillID/addon 返回 error
 
-- [ ] **T2.4 解码回环 oracle**（§4.7-B，验收硬项）
+- [x] **T2.4 解码回环 oracle**（§4.7-B，验收硬项）✅ 2b6c855+b8f6793+80d911c（33 命令映射逐分支核对；8 反例+盲区断言；双评审通过）
   - 文件：`fightdecoder_test.go`（根包 internal test，或 `fightdecoder.go` + 测试）
   - 内容：移植客户端 fight_protocol.lua.dec 的字符串解析规则（数字 id→命令名、7/8 消息边界、1/2 组边界、cur_action 窗口语义）约 200 行；测试：composer 输出 → 解码 → 与原 CastPlan 意图逐项比对（谁施法/谁掉血多少/谁死亡/谁逃跑）
   - 验证：对 T2.2 全部表驱动用例跑回环，全绿；后续每个 handler 测试复用此 oracle
