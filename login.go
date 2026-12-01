@@ -341,7 +341,21 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 		// [i32 time][i32 fps] -> 1039 原样回显 time。
 		s.sendPacket(sess, BuildPingReturn(readI32(payload, 4)))
 	case pidNewUID:
-		s.sendPacket(sess, BuildNewUIDReturn(0, ""))
+		// [i32 icon][i32 unk][str name]（stub_login.py:8252-8255 实测布局）
+		icon := readI32(payload, 4)
+		namePos := 12
+		name, _ := readStrLE(payload, namePos)
+		result := int32(0)
+		if name != "" {
+			if _, err := s.NewCharacter(sess.ums, icon, name); err != nil {
+				log.Printf("new_uid: 建号失败 name=%q: %v", name, err)
+				result = -1
+			}
+		} else {
+			result = -1
+		}
+		s.sendPacket(sess, BuildNewUIDReturn(result, ""))
+		s.sendPacket(sess, BuildUIDList(s.UIDsForUMS(sess.ums)))
 	case pidUpdatePlayer:
 		// [i32 uid] -> 回 290（stub_login.py:7662-7669 是发 290，
 		// 文件头那条"82/290"按 Python 真值取 290）
@@ -442,19 +456,23 @@ func (s *Server) spawnActor(sess *session, st *PlayerState) {
 	go a.Run()
 	if s.World != nil {
 		s.World.Register(a)
-		s.World.JoinScene(defaultScene, a, float32(defaultGrid), float32(defaultGrid))
+		s.World.JoinScene(st.SceneID, a, float32(st.PosX), float32(st.PosY))
 	}
 	sess.actor = a
-	log.Printf("login: uid=%d 上线 name=%q scene=%d", st.UID, st.Name, defaultScene)
+	log.Printf("login: uid=%d 上线 name=%q scene=%d", st.UID, st.Name, st.SceneID)
 }
 
-// sendEnterGame 是"进图三连"，顺序不能乱（stub_login.py:7676-7996）：
+// sendEnterGame 是进图全量下发，顺序严格对齐 stub_login.py:7920-8250：
 //
 //	270 -> 28 enter_scene -> 284 hero_prop -> 290 player_detail
-//	    -> time.Sleep(600ms) -> 17 add_player -> 300 user_login_finish
+//	    -> sleep(600ms) -> 17 add_player -> 284 rebind
+//	    -> [406 pets] -> 497 skill_list -> 293 shortcut
+//	    -> 471/467/482 任务三连 -> 82 player_info -> NPC 推送
+//	    -> 495/491 属性 -> 300 user_login_finish -> 472 mission_login_finish
 //
-// 600ms 的 sleep 是 7739-7746 行把原来的 15 秒缩下来的结果，
-// 给客户端建 uid->icon 缓存条目留时间。
+// 坑（PROJECT.md §10）：不推 29（goto 会让角色漂移、名字消失）；
+// 284 必须发两次（第一次 add_player 前预加载，第二次 rebind 控制角色）；
+// 497/293 有技能才发（空表卡"正在进入游戏"）；472 必须补（否则任务追踪不生效）。
 func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	uid := int32(st.UID)
 	icon := st.Icon
@@ -469,9 +487,10 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	if name == "" {
 		name = fmt.Sprintf("hero%d", st.UID)
 	}
+	st.Normalize()
 
-	// 1) enter_scene：坐标是像素 = 格坐标 * 16
-	s.sendPacket(sess, BuildEnterScene(defaultScene, defaultGrid*16, defaultGrid*16))
+	// 1) enter_scene：坐标是像素 = 格坐标 * 16，取存档坐标
+	s.sendPacket(sess, BuildEnterScene(st.SceneID, st.PosX*16, st.PosY*16))
 	// 2) hero_prop 必须先于 290：客户端内部异步预加载角色动作资源
 	s.sendPacket(sess, BuildHeroProp(uid, name, icon, 0, grade, st.Title, st.Faction,
 		int32(st.Cash), int32(st.Yuanbao), 0, 1))
@@ -479,11 +498,72 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	s.sendPlayerDetail(sess, st)
 	// 4) 给客户端建缓存条目的时间（原 15 秒缩到 0.6 秒）
 	time.Sleep(600 * time.Millisecond)
-	// 5) add_player：pos 是打包坐标
-	s.sendPacket(sess, BuildAddPlayer(uid, icon, packPos(defaultGrid, defaultGrid), 1))
-	// 6) user_login_finish：无参数
+	// 5) add_player：pos 是打包坐标，取存档坐标
+	s.sendPacket(sess, BuildAddPlayer(uid, icon, packPos(st.PosX, st.PosY), 1))
+	// 6) hero_prop rebind：让 set_control_char_id 真正生效（第一次时角色实体还不存在）
+	s.sendPacket(sess, BuildHeroProp(uid, name, icon, 0, grade, st.Title, st.Faction,
+		int32(st.Cash), int32(st.Yuanbao), 0, 1))
+
+	// 7) 技能列表 + 快捷栏（每组只发最高级，客户端按 sub(skill_id,1,-3) 聚合）
+	data, err := LoadSkillData()
+	if err == nil {
+		entries := []SkillEntry{}
+		for _, sid := range st.Skills {
+			sidStr := fmt.Sprintf("%07d", sid)
+			info := data.ByID[sidStr]
+			lv := int32(1)
+			if info != nil {
+				lv = int32(info.Req)
+				if lv < 1 {
+					lv = 1
+				}
+			}
+			desc := ""
+			if info != nil {
+				desc = info.Name
+			}
+			entries = append(entries, SkillEntry{ID: sidStr, Level: lv, Desc: desc})
+		}
+		if len(entries) > 0 {
+			s.sendPacket(sess, BuildSkillList(entries))
+			ids := make([]string, 0, len(entries))
+			for i, e := range entries {
+				if i >= 6 { // 快捷栏先填前 6 格
+					break
+				}
+				ids = append(ids, e.ID)
+			}
+			s.sendPacket(sess, BuildShortcutAddSkill(ids))
+		}
+	}
+
+	// 8) 任务三连：登录时只给面板显示用的测试任务；
+	//    真正的斩妖任务由 NPC 菜单 488 接取（见 Task 7）。
+	s.sendPacket(sess, BuildMissionInfo("stub_test_mission_1", "初入封神", "【主线剧情】",
+		"来自本地 Go 服务端的测试任务。", [][2]interface{}{{0, "去找守卫聊聊"}}))
+	s.sendPacket(sess, BuildAddMission("stub_test_mission_1", 0))
+	s.sendPacket(sess, BuildTrackDesc("stub_test_mission_1", 0, "去找守卫聊聊",
+		[]string{"去找守卫聊聊"}, []TrackTarget{{8002, 78, 104, "守卫"}}))
+
+	// 9) player_info
+	s.sendPacket(sess, BuildPlayerInfo(uid, name))
+
+	// 10) 场景 NPC 推送（Task 6 实装，当前留空）
+	s.pushSceneNPCs(sess, st.SceneID)
+
+	// 11) 属性
+	s.sendPacket(sess, BuildIAttribute(CharAttributes(st)))
+	s.sendPacket(sess, BuildCAttribute([][2]interface{}{
+		{propCName, st.Name}, {propCTitle, st.Title}, {propCFaction, st.Faction},
+	}))
+
+	// 12) user_login_finish + mission_login_finish（472 必须补，否则任务追踪不切换类型）
 	s.sendPacket(sess, BuildUserLoginFinish())
+	s.sendPacket(sess, BuildMissionLoginFinish())
 }
+
+// pushSceneNPCs 由 Task 6（npcs.go）实现；这里留默认空实现便于先跑通进图链路。
+func (s *Server) pushSceneNPCs(sess *session, sceneID int32) {}
 
 // sendPlayerDetail 发 290。80 update_player 与进图三连共用。
 func (s *Server) sendPlayerDetail(sess *session, st *PlayerState) {

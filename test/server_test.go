@@ -35,9 +35,27 @@ const (
 	pidPlayerDetailTest  = 290
 	pidAddPlayerTest     = 17
 	pidLoginFinishTest   = 300
+	pidSkillListTest     = 497
+	pidShortcutTest      = 293
+	pidMissionInfoTest   = 471
+	pidAddMissionTest    = 467
+	pidTrackDescTest     = 482
+	pidPlayerInfoTest    = 82
+	pidIAttrTest         = 495
+	pidCAttrTest         = 491
+	pidMissionFinishTest = 472
 	pidLoginKeyTest      = 264
 	pidVerifyReturnTest  = 266
 )
+
+// enterGamePIDs 是进图全量下发的帧序（无技能存档：跳过 497/293）。
+// 对齐 stub_login.py:7920-8250 与 login.go:sendEnterGame。
+var enterGamePIDs = []uint32{
+	pidLoginReturnTest, pidEnterSceneTest, pidHeroPropTest, pidPlayerDetailTest,
+	pidAddPlayerTest, pidHeroPropTest, // 284 rebind
+	pidMissionInfoTest, pidAddMissionTest, pidTrackDescTest, pidPlayerInfoTest,
+	pidIAttrTest, pidCAttrTest, pidLoginFinishTest, pidMissionFinishTest,
+}
 
 // le32 小端 uint32 编码。
 func le32(v uint32) []byte {
@@ -285,15 +303,11 @@ func TestHandshakeLoopback(t *testing.T) {
 	f64 := append(le32(64), le32(testUID)...)
 	c.Write(c.encryptFrame(f64))
 
-	want := []uint32{
-		pidLoginReturnTest, pidEnterSceneTest, pidHeroPropTest,
-		pidPlayerDetailTest, pidAddPlayerTest, pidLoginFinishTest,
-	}
 	var enterScene []byte
-	for _, w := range want {
+	for _, w := range enterGamePIDs {
 		plain, _ := c.readChunk(t)
 		if got := chunkPID(plain); got != w {
-			t.Fatalf("进图三连第 %d 帧 pid=%d，期望 %d", w, got, w)
+			t.Fatalf("进图全量下发第 %d 帧 pid=%d，期望 %d", w, got, w)
 		}
 		if w == pidEnterSceneTest {
 			enterScene = plain
@@ -471,8 +485,7 @@ func loginIn(t *testing.T, srv *fs2server.Server, addr string) (*testConn, *fs2s
 	c := dialHandshake(t, addr)
 	c.Write(c.encryptFrame(append(le32(64), le32(testUID)...)))
 	consumeDeferredReply(t, c)
-	for _, w := range []uint32{pidLoginReturnTest, pidEnterSceneTest,
-		pidHeroPropTest, pidPlayerDetailTest, pidAddPlayerTest, pidLoginFinishTest} {
+	for _, w := range enterGamePIDs {
 		p, _ := c.readChunk(t)
 		if got := chunkPID(p); got != w {
 			t.Fatalf("登录应答第 %d 帧 pid=%d，期望 %d", w, got, w)
