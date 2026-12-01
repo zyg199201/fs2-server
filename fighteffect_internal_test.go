@@ -67,13 +67,18 @@ func TestApplyEffectDamageFormulaIndexRejected(t *testing.T) {
 	}
 }
 
-// TestApplyEffectDamageMissingHPInfo 目标缺血量信息即 error（不静默发血条行）。
+// TestApplyEffectDamageMissingHPInfo 目标缺血量信息：M5 咽喉口径静默跳过（不发
+// 血行/血条行）——目标解析层保证注册单位必有血量信息，未注册 id 只能来自异常
+// 调用，跳过即暴露（不再以 error 中断整回合）。
 func TestApplyEffectDamageMissingHPInfo(t *testing.T) {
 	ctx := newEffectCtx(307)
 	g := &ActionGroup{}
 	eff := Effect{Type: "damage", Params: map[string]any{"formula": "1"}}
-	if err := applyEffect(ctx, g, eff, "131010", nil, 999999); err == nil {
-		t.Fatal("无血量信息的目标应报错")
+	if err := applyEffect(ctx, g, eff, "131010", nil, 999999); err != nil {
+		t.Fatalf("未注册目标应静默跳过不报错，实得 %v", err)
+	}
+	if len(g.Rows)+len(g.Percents) != 0 {
+		t.Fatalf("未注册目标不应产出任何行，实得 rows=%d percents=%d", len(g.Rows), len(g.Percents))
 	}
 }
 
@@ -118,7 +123,7 @@ func TestApplyEffectDotAddonAndLinger(t *testing.T) {
 		t.Fatalf("dot 应产出 1 条 50 状态行，实得 %d", len(g.Addons))
 	}
 	a := g.Addons[0]
-	if a.Target != 900001 || a.Key != "蝎子蛊" || a.Bout == nil || *a.Bout != 3 || a.Clear {
+	if a.Target != 900001 || a.Key != "xiezigu" || a.Bout == nil || *a.Bout != 3 || a.Clear {
 		t.Fatalf("dot 50 行不符: %+v", a)
 	}
 	if len(ctx.Lingers) != 1 {
@@ -170,7 +175,7 @@ func TestApplyEffectBuffDebuffRows(t *testing.T) {
 	if err := applyEffect(ctx, g2, eff2, "131030", nil, 900001); err != nil {
 		t.Fatalf("applyEffect(debuff): %v", err)
 	}
-	if len(g2.Addons) != 1 || g2.Addons[0].Key != "吸血蛊" {
+	if len(g2.Addons) != 1 || g2.Addons[0].Key != "xixuegu" {
 		t.Fatalf("debuff 50 行不符: %+v", g2.Addons)
 	}
 	if len(g2.Percents) != 1 || g2.Percents[0].Prop != "iDefend" || g2.Percents[0].Value != -20 {
@@ -188,14 +193,18 @@ func TestApplyEffectBuffDebuffRows(t *testing.T) {
 	}
 }
 
-// TestApplyEffectBuffAttrWithoutValue buff 带 attr 缺 value 即 error（15 行数值缺失
-// 属配置残缺，静默发 0 值行会劣化）。
+// TestApplyEffectBuffAttrWithoutValue buff 带 attr 缺 value：M5 语义变更——
+// 破甲型（attr=iAttack 无 value，层数驱动）是合法配置，不再报错；属性行按
+// 破甲口径（目标 iAttack×5%×层数）计算，目标无属性时发 0 值行。
 func TestApplyEffectBuffAttrWithoutValue(t *testing.T) {
 	ctx := newEffectCtx(307)
 	g := &ActionGroup{}
-	eff := Effect{Type: "buff", Params: map[string]any{"state": "xuli", "attr": "iAttack"}}
-	if err := applyEffect(ctx, g, eff, "111030", nil, 900001); err == nil {
-		t.Fatal("buff 带 attr 缺 value 应报错")
+	eff := Effect{Type: "buff", Params: map[string]any{"state": "xuli", "attr": "iAttack", "turns": float64(2)}}
+	if err := applyEffect(ctx, g, eff, "111030", nil, 900001); err != nil {
+		t.Fatalf("破甲型 buff（attr 缺 value）不应报错: %v", err)
+	}
+	if len(g.Percents) != 1 || g.Percents[0].Prop != "iAttack" {
+		t.Fatalf("应产出破甲口径 15 行，实得 %+v", g.Percents)
 	}
 }
 
@@ -220,33 +229,27 @@ func TestApplyEffectControlAddonAndFlag(t *testing.T) {
 
 // ---------- 占位类型 sentinel ----------
 
-// placeholderEffectTypes 占位类型集合（20 种设计枚举减五类真实映射的 6 种类型，
-// 共 14 种——任务书"十五类"按 case 计数，实际按类型计数为 14）。
-// 注意：本清单与 fighteffect.go switch 占位 case 是双份维护——M5 增删类型需
-// 同步两处；漏同步表现为覆盖变少不报红（测试只逐清单项断言，不反向穷举 switch）。
+// placeholderEffectTypes 原 T4.4 的 14 类占位集合（M5 后全部真实实现，
+// 本清单保留作扫描面：断言无一命中 ErrEffectNotImplemented/ErrUnknownEffectType）。
 var placeholderEffectTypes = []string{
 	"revive", "dispel", "purge", "spend", "copy_state", "restore_mp", "refresh",
 	"shield", "gain", "taunt", "interrupt", "cd_up", "reveal", "drain",
 }
 
-// TestApplyEffectPlaceholderSentinel 占位类型返回类型化 sentinel（M5 逐类替换）：
-// errors.Is 可判、错误信息含类型与技能 id，不发占位行（偏离设计"预留模板占位行"
-// 原文——占位行会产出无意义包，见 fighteffect.go 注释）。
-func TestApplyEffectPlaceholderSentinel(t *testing.T) {
+// TestApplyEffectNoPlaceholderLeft M5 全量覆盖闸：原 14 类占位类型全部真实实现——
+// 逐类型调用不得命中 ErrEffectNotImplemented（占位 sentinel 已死）也不得命中
+// ErrUnknownEffectType（default 闸）；参数残缺报的参数错误属命名 case 行为。
+func TestApplyEffectNoPlaceholderLeft(t *testing.T) {
 	ctx := newEffectCtx(307)
 	for _, ty := range placeholderEffectTypes {
 		g := &ActionGroup{}
 		eff := Effect{Type: ty}
 		err := applyEffect(ctx, g, eff, "131100", nil, 900001)
-		if !errors.Is(err, ErrEffectNotImplemented) {
-			t.Errorf("占位类型 %q 应返回 ErrEffectNotImplemented，实得 %v", ty, err)
-			continue
+		if errors.Is(err, ErrEffectNotImplemented) {
+			t.Errorf("类型 %q 仍命中占位 sentinel——M5 未全量实现", ty)
 		}
-		if !strings.Contains(err.Error(), ty) || !strings.Contains(err.Error(), "131100") {
-			t.Errorf("占位类型 %q 的错误信息应含类型与技能 id：%v", ty, err)
-		}
-		if len(g.Rows)+len(g.Addons)+len(g.Percents) != 0 {
-			t.Errorf("占位类型 %q 不应产出任何行", ty)
+		if errors.Is(err, ErrUnknownEffectType) {
+			t.Errorf("类型 %q 误命中 default 闸", ty)
 		}
 	}
 }
@@ -385,14 +388,15 @@ func planCovers(ctx *TurnCtx, plan *CastPlan, eff Effect) bool {
 	case "heal":
 		return planHasHPRow(plan, func(v int32) bool { return v > 0 })
 	case "dot":
-		if !planHasAddon(plan, effectStateKey(eff)) {
+		key := effectStateKey(eff)
+		if !planHasAddon(plan, wireStateKey(key)) {
 			return false
 		}
-		return ctxHasLinger(ctx, effectStateKey(eff))
+		return ctxHasLinger(ctx, key)
 	case "buff", "debuff":
-		return planHasAddon(plan, effectStateKey(eff))
+		return planHasAddon(plan, wireStateKey(effectStateKey(eff)))
 	case "control":
-		if !planHasAddon(plan, effectStateKey(eff)) {
+		if !planHasAddon(plan, wireStateKey(effectStateKey(eff))) {
 			return false
 		}
 		return ctxHasNoActFlag(ctx)
@@ -412,6 +416,16 @@ func effectStateKey(eff Effect) string {
 		return s
 	}
 	return ""
+}
+
+// wireStateKey 声明态键 → wire 行键（statusWireKey 映射，无映射/已是英文键
+// 原样返回）——声明用中文状态名、wire 行是映射后英文键，manifest 匹配必须
+// 走同一条映射。
+func wireStateKey(key string) string {
+	if wire, ok := statusWireKey(key); ok {
+		return wire
+	}
+	return key
 }
 
 // planHasHPRow 遍历全部动作组的 4 行，断言存在满足谓词（damage 负值/heal 正值）

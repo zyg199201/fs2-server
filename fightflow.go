@@ -212,6 +212,8 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	}
 	// 注入实时状态源：attackHandler 经 TurnCtx 读 iAttack 与目标血量（设计 §4.2）
 	fs.Ctx.SetSource(fs)
+	// M5：登记玩家被动技能组（触发钩子）与蓄势 rage 上限
+	registerPassivesAtStart(fs.Ctx, int32(st.UID), st.Skills, st.Attrs)
 	sess.battle = fs
 
 	// 60 开战

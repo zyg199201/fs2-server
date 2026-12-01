@@ -464,11 +464,18 @@ func TestEscapeFlowFinishesWithOracle(t *testing.T) {
 // ---------- T4.3 收尾序列 + CD（设计 §3.3 收尾、§4.5 42/43 位置）----------
 
 // posOfCmd 返回 frames 中首次出现 cmd 的帧下标（找不到返回 -1）。
-// 收尾序列命令（17/20/18,2/19/16,60）各自独占一帧，Contains 直白匹配足够。
+// 收尾序列命令（17/20/18,2/19/16,60）各自独占一帧；匹配与 countCmd 同款
+// 段前缀口径——Contains 会把伤害值里的 "19" 子串（如 919）误判成收尾命令。
 func posOfCmd(frames [][]byte, cmd string) int {
 	for i := range frames {
-		if strings.Contains(fightMsgPayload(frames[i]), cmd) {
-			return i
+		s := fightMsgPayload(frames[i])
+		if s == "" {
+			continue
+		}
+		for _, seg := range strings.Split(s, ";") {
+			if seg == cmd || strings.HasPrefix(seg, cmd+",") {
+				return i
+			}
 		}
 	}
 	return -1

@@ -1,145 +1,1802 @@
 package fs2server
 
+// fighteffect.go —— M5 效果引擎：20 类效果全部真实实现（数据驱动）。
+//
+// 数据源：skills_data.json by_group.effect_defs（M5.1 由
+// fs2_emu_dev/tools/merge_effectdefs.py 合并审核表，公式索引已解析为表达式）。
+// 语义权威：每条 effect 的 _why 注记（why_impl）+ 基线 stub_login.py 对应区段。
+//
+// 架构（设计 §4.7①②③ 的 M5 终态）：
+//   - runEffectDefs：效果声明 → 行产出 + 引擎登记的唯一入口（handler 敌我通用）；
+//   - 伤害/治疗/法力/状态四道"咽喉"（emitDamage/emitHeal/emitMP/emitState）：
+//     免疫、吸收池、减伤转移、受击易伤、不屈免死、被动钩子全部收口在咽喉，
+//     普攻/技能/AOE/dot 跳伤/敌方反击共用——防同一模板多副本漂移；
+//   - 状态表（TurnCtx.states）是 dispel/purge/copy_state/refresh/减伤查询的
+//     服务端权威源；到期由 Linger 统一 51 清除（tickLingers，T4.6 口径不变）；
+//   - 资源池（rage/soul/skull）镜像基线 skill_mechanics：spend 前置不足即拒绝
+//     （官方置灰口径），spend_all/once 语义照 data。
+//
+// 效果类型全表（20 类，全部真实映射，无 sentinel）：
+//   damage/heal/dot/buff/debuff/control/taunt/purge/dispel/spend/restore_mp/
+//   revive/shield/gain/interrupt/cd_up/refresh/reveal/copy_state/drain。
+
 import (
-	"errors"
 	"fmt"
 	"math"
+	"math/rand"
 )
 
-// fighteffect.go —— 效果闸①：效果类型→ActionGroup 行的穷尽映射器
-//（设计 §4.7①，Task 4.4）。
-//
-// 根基事实（配置实证）：效果清单来自每条技能配置显式声明的 effects 数组，
-// 共 20 种效果类型。"漏效果"的映射缺失用本文件封死：switch 穷尽 20 类且
-// default 必须报错——skills.json 冒出新类型而映射缺失时，扫描测试直接红
-//（fighteffect_internal_test.go TestScanSkillsJSONEffectTypesCovered），
-// 而不是真机上"怎么少了个效果"慢慢排查。
-//
-// 职责边界（设计 §4.2/§4.7①）：
-//   - applyEffect 是"效果类型→行"的通用映射器，供 handler 与 M4/M5 效果库
-//     共用；本任务还无人调用（M4/M5 接入），不碰 handler/composer/builder；
-//   - 目标选择（skills.json 的 side/selector/shape/count）归调用侧解析成
-//     fighter_id，本函数逐目标调用、逐目标产出行（伤害/治疗的血条百分比
-//     按各目标自身 HP 计算，天然支持群体技逐目标循环）；
-//   - 引擎登记（dot→LingerTick、control→FlagNoAct）在产出行的同时完成，
-//     防"当场发了包、之后没人管"（设计 §4.7③）；
-//   - M4/M5 handler 接入 applyEffect 时，应删除 fighthandler.go 的 attackHandler
-//     与 resolveHeroSkill 两处内联伤害行副本（damage 模板），统一走本映射器——
-//     防同一模板三份副本漂移。
-//
-// 参数口径（Task 4.4 边界决策）：Effect 只做最小定义（Type+Params 透传），
-// M5 接数据时再精确化字段。Params["formula"] 只接受已解析的公式表达式字符串
-// ——skills.json 原始形态是公式索引（0/1），索引→表达式属 M5 技能目录层职责，
-// 喂进原始数字索引响亮报错，不猜语义。
-//
-// 占位类型口径（偏离设计"预留模板占位行"原文，报告已说明）：14 种未实现类型
-// 返回类型化 sentinel ErrEffectNotImplemented 而非占位行——发占位行会产出
-// 无意义包，sentinel 让"漏效果"显式化（调用方必须处理），M5 逐类替换为真实映射。
+// ErrEffectNotImplemented 保留为历史兼容 sentinel（M5 后引擎无未实现类型，
+// 扫描测试改断言"全部真实映射"）；ErrUnknownEffectType 语义不变。
+var (
+	ErrEffectNotImplemented = fmt.Errorf("效果类型未实现（M5 引擎已全量覆盖，不应触发）")
+	ErrUnknownEffectType    = fmt.Errorf("未知效果类型（表外新类型，禁止静默跳过）")
+)
 
-// ErrEffectNotImplemented 占位效果类型的 sentinel（M5 逐类充实后此分支逐个删除）。
-// 调用方用 errors.Is 判定；与 default 的 ErrUnknownEffectType 严格区分——前者是
-// 已知枚举内的未实现，后者是表外新类型（扫描测试红）。
-var ErrEffectNotImplemented = errors.New("效果类型未实现（预留，M5 逐类接入）")
+// Effect 效果声明的运行时形态（effect_defs 元素）——即 skills_data.EffectDef
+// 的别名（同一 JSON 解码产物，两层引用不重复定义）。
+type Effect = EffectDef
 
-// ErrUnknownEffectType 表外（20 种枚举之外）效果类型的 sentinel：default 闸的
-// 类型化错误，errors.Is 判定（扫描测试防魔法串契约——生产文案改动不致闸失效）。
-var ErrUnknownEffectType = errors.New("未知效果类型（表外新类型，禁止静默跳过）")
-
-// Effect 一个效果的原始声明（skills.json effects 数组元素的最小 Go 表示）。
-type Effect struct {
-	Type   string         // 效果类型（20 种封闭枚举，见 applyEffect 的 switch）
-	Params map[string]any // 原始参数透传（formula/state/turns/attr/value/count/...）
+// EffectEnv 一次效果执行的环境（handler/敌方/嵌套 on_death 共用）。
+type EffectEnv struct {
+	Caster     int32             // 施法者 fighter_id
+	SkillID    string            // 技能 id（错误信息与 CD 登记）
+	Scope      map[string]uint64 // 公式变量（施法者属性+iGrade；dot 冻结快照由此拷贝）
+	CmdForce   int32             // 客户端点选目标 force（325）
+	CmdOrder   int32             // 客户端点选目标 order
+	GroupSpec  *targetSpec       // 组级目标声明（效果无自带 target 时回退）
+	LastValue  int64             // 上一条公式求值结果（gain amount_from_value 消费）
+	DealtTotal int64             // 本计划已产出的直接伤害合计（星落 ratio 治疗消费）
 }
 
-// applyEffect 把一个效果映射进动作组并做引擎登记（设计 §4.7①）。
-// 单目标口径：调用侧解析目标选择后逐目标调用；g 由调用侧持有（一个多效果
-// 技能的多条效果逐次 append 进同一动作组）。scope 为公式求值变量表
-// （damage/heal/dot 用，与 evalSkillExpr 的 scope 同源——施法者属性+iGrade）。
-// 错误信息一律带技能 id，供定位是哪条技能配置出的问题。
+// engine 一次效果执行的上下文（g 为产出目标动作组）。
+type engine struct {
+	ctx *TurnCtx
+	g   *ActionGroup
+	env *EffectEnv
+}
+
+// runEffectDefs 逐条执行效果声明（顺序即数据序：消耗先行的审核约定靠它保证）。
+// 单条效果出错即返回（调用侧记日志跳过整条施法——半执行状态不发流，同进退）。
+func runEffectDefs(ctx *TurnCtx, g *ActionGroup, defs []Effect, env *EffectEnv) error {
+	e := &engine{ctx: ctx, g: g, env: env}
+	for _, def := range defs {
+		if err := e.applyOne(def); err != nil {
+			return fmt.Errorf("技能 %s 效果 %q: %w", env.SkillID, def.Type, err)
+		}
+	}
+	return nil
+}
+
+// applyEffect 单效果单目标直映（M5 兼容入口，被动钩子与单测用）：绕过目标
+// 解析，效果直接落在 target 上。多效果/目标选择/咽喉收口的正规入口是
+// runEffectDefs（handler/敌方 AI/on_death 均走它）。
+// 实现口径：Caster=target + self 定向 spec——damage/heal/mp/buff/control 等
+// 对"自身"产出的效果即为目标本身；taunt 等把 Caster 当嘲讽者的效果在此口径下
+// 语义退化（fixture 不涉及）。
 func applyEffect(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, scope map[string]uint64, target int32) error {
-	switch eff.Type {
+	e := &engine{ctx: ctx, g: g, env: &EffectEnv{
+		Caster:    target,
+		SkillID:   skillID,
+		Scope:     scope,
+		GroupSpec: &targetSpec{Side: "self", Selector: "single"},
+	}}
+	if err := e.applyOne(eff); err != nil {
+		return fmt.Errorf("技能 %s 效果 %q: %w", skillID, eff.Type, err)
+	}
+	return nil
+}
+
+// applyOne 单条效果分发（穷尽 20 类 + default 闸）。
+func (e *engine) applyOne(def Effect) error {
+	switch def.Type {
 	case "damage":
-		return applyDamageHeal(ctx, g, eff, skillID, scope, target, false)
+		return e.applyDamage(def)
 	case "heal":
-		return applyDamageHeal(ctx, g, eff, skillID, scope, target, true)
+		return e.applyHeal(def)
 	case "dot":
-		return applyDot(ctx, g, eff, skillID, scope, target)
+		return e.applyDot(def)
 	case "buff", "debuff":
-		return applyBuffDebuff(g, eff, skillID, target)
+		return e.applyBuffDebuff(def, def.Type == "debuff")
 	case "control":
-		return applyControl(ctx, g, eff, skillID, target)
-
-	// 以下 14 类为占位（M5 逐类充实，各类型映射模板见设计 §4.7① 伪码）：
-	case "revive", "dispel", "purge", "spend", "copy_state", "restore_mp", "refresh",
-		"shield", "gain", "taunt", "interrupt", "cd_up", "reveal", "drain":
-		return fmt.Errorf("效果 %q（技能 %s）: %w", eff.Type, skillID, ErrEffectNotImplemented)
-
+		return e.applyControl(def)
+	case "taunt":
+		return e.applyTaunt(def)
+	case "purge":
+		return e.applyPurge(def)
+	case "dispel":
+		return e.applyDispel(def)
+	case "spend":
+		return e.applySpend(def)
+	case "restore_mp":
+		return e.applyRestoreMP(def)
+	case "revive":
+		return e.applyRevive(def)
+	case "shield":
+		return e.applyShield(def)
+	case "gain":
+		return e.applyGain(def)
+	case "interrupt":
+		return e.applyInterrupt(def)
+	case "cd_up":
+		return e.applyCDUp(def)
+	case "refresh":
+		return e.applyRefresh(def)
+	case "reveal":
+		return e.applyReveal(def)
+	case "copy_state":
+		return e.applyCopyState(def)
+	case "drain":
+		return e.applyDrain(def)
 	default:
-		return fmt.Errorf("未知效果类型 %q（技能 %s）——禁止静默跳过: %w", eff.Type, skillID, ErrUnknownEffectType)
+		return fmt.Errorf("未知效果类型 %q（技能 %s）——禁止静默跳过: %w", def.Type, e.env.SkillID, ErrUnknownEffectType)
 	}
 }
 
-// applyDamageHeal damage/heal 共用模板（镜像：damage 负值、heal 正值）：
-// 公式求值 → 4 行（hit=true 进 3 受击）+ 15 iHpPercent 行（血量变化后百分比，
-// 0 下限 / maxHP 上限钳制）。求值 0 拒绝（skillHandler 同口径：算不出值还发流
-// 会静默劣化）；skillMaxDamage 封顶防异常配置打出天文数字（damage/heal 共用
-// skillMaxDamage 上限，M5 如需分离再拆）；封顶后必 < MaxInt32，int32 收窄安全
-// （skillHandler 同款：死分支检查已删，T3.3 打磨口径）。
-func applyDamageHeal(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, scope map[string]uint64, target int32, heal bool) error {
-	expr, err := effectFormula(eff, skillID)
-	if err != nil {
-		return err
+// ---------- 目标解析 ----------
+
+// targetsOf 效果目标：自带 target 优先，回退组级 spec（组级也没有按
+// "敌方点选单体" 兜底——普攻类组声明缺失时的安全口径）。
+func (e *engine) targetsOf(def Effect) []int32 {
+	spec := parseTargetSpec(mapOf(def.Params["target"]))
+	if spec == nil {
+		spec = e.env.GroupSpec
 	}
-	v, err := evalSkillExpr(expr, scope)
-	if err != nil {
-		return fmt.Errorf("效果 %q（技能 %s）公式求值失败: %w", eff.Type, skillID, err)
+	return resolveTargets(e.ctx, spec, e.env.Caster, e.env.CmdForce, e.env.CmdOrder)
+}
+
+func mapOf(v any) map[string]any {
+	if m, ok := v.(map[string]any); ok {
+		return m
 	}
-	if v == 0 {
-		return fmt.Errorf("效果 %q（技能 %s）公式求值为 0（scope=%v）", eff.Type, skillID, scope)
+	return nil
+}
+
+// ---------- 参数访问器 ----------
+
+// elemIsPhysical 判断效果是否物理系（element=物理）；缺 element 按魔法。
+func elemIsPhysical(p map[string]any) bool {
+	s, _ := effString(p, "element")
+	return s == "物理"
+}
+
+func effString(p map[string]any, key string) (string, bool) {
+	v, ok := p[key]
+	if !ok || v == nil {
+		return "", false
+	}
+	s, ok := v.(string)
+	return s, ok
+}
+
+func effFloat(p map[string]any, key string) (float64, bool) {
+	v, ok := p[key]
+	if !ok || v == nil {
+		return 0, false
+	}
+	switch x := v.(type) {
+	case float64:
+		return x, true
+	case int64:
+		return float64(x), true
+	case int:
+		return float64(x), true
+	default:
+		return 0, false
+	}
+}
+
+func effInt(p map[string]any, key string) (int32, bool) {
+	f, ok := effFloat(p, key)
+	if !ok {
+		return 0, false
+	}
+	return int32(f), true
+}
+
+func effBool(p map[string]any, key string) bool {
+	v, ok := p[key]
+	if !ok {
+		return false
+	}
+	b, ok := v.(bool)
+	return ok && b
+}
+
+// evalFormula 求值效果公式（缺公式报错；0 结果由调用侧定口径）。
+func (e *engine) evalFormula(expr string) (int64, error) {
+	v, err := evalSkillExpr(expr, e.env.Scope)
+	if err != nil {
+		return 0, err
 	}
 	if v > skillMaxDamage {
 		v = skillMaxDamage
 	}
-	amount := int32(v)
-	// damage：4 行负值 + 血量负增量；heal：镜像取正
-	rowVal, delta := -amount, -amount
-	if heal {
-		rowVal, delta = amount, amount
+	e.env.LastValue = int64(v)
+	return int64(v), nil
+}
+
+// formulaParam 取公式参数并求值；必须存在。
+func (e *engine) formulaParam(p map[string]any, key string) (int64, error) {
+	expr, ok := effString(p, key)
+	if !ok {
+		return 0, fmt.Errorf("缺 %s 公式", key)
 	}
-	pct, err := hpPercentAfter(ctx, target, delta)
-	if err != nil {
-		return fmt.Errorf("效果 %q（技能 %s）: %w", eff.Type, skillID, err)
+	return e.evalFormula(expr)
+}
+
+// hitChance 命中率闸（hit_chance 缺省 100 必中）。
+func (e *engine) hitChance(p map[string]any) bool {
+	ch, ok := effFloat(p, "hit_chance")
+	if !ok || ch >= 100 {
+		return true
 	}
-	g.Rows = append(g.Rows, EffectRow{Target: target, Value: rowVal, Kind: "hp", Hit: true})
-	g.Percents = append(g.Percents, PercentRow{Target: target, Prop: "iHpPercent", Value: pct})
+	return rand.Intn(100) < int(ch)
+}
+
+// condPass 条件闸（cond: target_has_state / target_mp_at_or_below）。
+func (e *engine) condPass(target int32, cond any) bool {
+	m := mapOf(cond)
+	if m == nil {
+		return true
+	}
+	if st, ok := m["target_has_state"].(string); ok {
+		return e.ctx.HasState(target, st)
+	}
+	if mx, ok := effFloat(m, "target_mp_at_or_below"); ok {
+		mp, maxMP, ok2 := e.ctx.MPInfoOf(target)
+		if !ok2 || maxMP <= 0 {
+			return false
+		}
+		return int64(mp)*100 <= int64(maxMP)*int64(mx)
+	}
+	return true
+}
+
+// bonusMult 增伤乘数（bonus.when 判定 + multiply；附带爆炸/消耗状态处理，
+// 西风烈星落爆炸/伏火火箭引爆语义）。返回乘数与是否触发。
+func (e *engine) bonusMult(target int32, bonus any, physical bool) (float64, bool) {
+	m := mapOf(bonus)
+	if m == nil {
+		return 1, false
+	}
+	when := mapOf(m["when"])
+	mult, hasMult := effFloat(m, "multiply")
+	if !hasMult {
+		mult = 1
+	}
+	hit := true
+	if when != nil {
+		hit = false
+		matchAny := true // 缺省 any（腐败蛊 target_has_state 数组 any 实证）
+		if s, ok := when["match"].(string); ok && s == "all" {
+			matchAny = false
+		}
+		if st, ok := when["target_has_state"]; ok {
+			switch v := st.(type) {
+			case string:
+				hit = e.ctx.HasState(target, v)
+			case []any:
+				if matchAny {
+					hit = false
+					for _, x := range v {
+						if s, ok := x.(string); ok && e.ctx.HasState(target, s) {
+							hit = true
+							break
+						}
+					}
+				} else {
+					hit = true
+					for _, x := range v {
+						if s, ok := x.(string); ok && !e.ctx.HasState(target, s) {
+							hit = false
+							break
+						}
+					}
+				}
+			}
+		}
+		if f, ok := effFloat(when, "caster_hp_below"); ok {
+			hp, maxHP, ok2 := e.ctx.HPInfoOf(e.env.Caster)
+			if ok2 && maxHP > 0 && hp*100 < maxHP*int32(f) {
+				hit = true
+			}
+		}
+		if v, ok := when["target_is_player"]; ok {
+			ut, _ := e.ctx.UnitOf(target)
+			isPlayer := ut == UnitHero
+			want, ok2 := v.(bool)
+			hit = ok2 && isPlayer == want
+		}
+	}
+	if !hit {
+		return 1, false
+	}
+	// 爆炸（西风烈：目标及周围受到相同伤害；伏火：目标及周围受到 explode_formula 火伤）
+	if ex := mapOf(m["explode"]); ex != nil {
+		e.applyExplode(target, m, physical)
+	}
+	// 消耗状态（爆炸消耗星落/火箭——dot 状态一并移除）
+	if cs, ok := m["consume_state"].(string); ok {
+		e.removeStateRows(target, cs)
+	}
+	return mult, hasMult && mult != 1
+}
+
+// applyExplode 爆炸伤害：目标周围（around 3x3）受 explode_formula 或等额伤害
+// （西风烈 desc「爆炸对目标及周围单位造成相同伤害」）。
+func (e *engine) applyExplode(target int32, bonus map[string]any, physical bool) {
+	spec := &targetSpec{Side: "enemy", Selector: "area", Shape: "around", W: 3, H: 3, Count: 9, AllowSealed: true}
+	centerPos, ok := e.ctx.positions[target]
+	force, order := int32(2), centerPos.order
+	if !ok {
+		force, order = e.env.CmdForce, e.env.CmdOrder
+	} else {
+		force = centerPos.force
+	}
+	if fs := mapOf(bonus["explode"]); fs != nil {
+		if s := parseTargetSpec(fs); s != nil {
+			spec = s
+		}
+	}
+	expr, _ := effString(bonus, "explode_formula")
+	for _, id := range resolveTargets(e.ctx, spec, e.env.Caster, force, order) {
+		if id == target {
+			continue // 中心目标本体已吃主伤害
+		}
+		amount := e.env.LastValue
+		if expr != "" {
+			v, err := e.evalFormula(expr)
+			if err != nil {
+				continue
+			}
+			amount = v
+		}
+		e.emitDamage(id, amount, physical)
+	}
+}
+
+// ---------- 咽喉：伤害 ----------
+
+// emitDamage 伤害咽喉（普攻/技能/AOE/dot 跳伤/爆炸/敌方反击共用）：
+// 免疫 → 吸收池/减伤（含护持转移）→ 受击易伤 → 太上法身耗蓝 → 血行 + 血条。
+// 返回实际落到血上的伤害（0 = 被免/吸完；供星落 ratio 回合统计）。
+func (e *engine) emitDamage(target int32, amount int64, physical bool) int64 {
+	if amount <= 0 {
+		return 0
+	}
+	// ① 无敌（圣巫 buff）：全免
+	if e.ctx.HasState(target, "无敌") {
+		return 0
+	}
+	dmg := amount
+	// ② 受击易伤（吸血蛊 +20%）
+	for _, s := range e.ctx.StatesOf(target) {
+		if v, ok := stateParamFloat(s.Params, "vulnerable"); ok && v > 0 {
+			dmg = dmg * (100 + int64(v)) / 100
+		}
+	}
+	// ③ 吸收池（同袍/蚩尤之力/长生散：按池吸；苦行：减免计入池耗）
+	dmg = e.absorbAndReduce(target, dmg, physical)
+	if dmg <= 0 {
+		return 0
+	}
+	// ④ 太上法身（受击耗蓝不耗血）：转法力伤害
+	if e.ctx.HasState(target, "太上法身") {
+		mp, _, ok := e.ctx.MPInfoOf(target)
+		if ok {
+			lost := dmg
+			if lost > int64(mp) {
+				lost = int64(mp)
+			}
+			if lost > 0 {
+				e.emitMP(target, -lost)
+			}
+			return lost
+		}
+	}
+	// ⑤ 不屈（被动免死）：致死伤害钳到剩 1 血
+	dmg = e.clampByBuqu(target, dmg)
+	if dmg <= 0 {
+		return 0
+	}
+	// ⑥ 血行 + 血条（组内已累计口径）
+	e.env.DealtTotal += dmg
+	delta := -int32(dmg)
+	pct, ok := e.hpPercentAfter(target, delta)
+	if !ok {
+		return 0
+	}
+	e.g.Rows = append(e.g.Rows, EffectRow{Target: target, Value: delta, Kind: "hp", Hit: true})
+	e.g.Percents = append(e.g.Percents, PercentRow{Target: target, Prop: "iHpPercent", Value: pct})
+	// ⑦ 被动钩子（受击侧/攻击侧）
+	e.passiveOnDamage(e.env.Caster, target, int32(dmg), physical)
+	return dmg
+}
+
+// absorbAndReduce 吸收池与减伤扣减（③）：护持减免转移施法者回血；苦行/护盾池
+// 按序消耗，池空触发状态终结（51 + on_break_rain）。
+func (e *engine) absorbAndReduce(target int32, dmg int64, physical bool) int64 {
+	for _, s := range e.ctx.StatesOf(target) {
+		if dmg <= 0 {
+			break
+		}
+		pool := e.ctx.ShieldPool(s.Key)
+		if pool == nil {
+			continue
+		}
+		if pool.PhysicalOnly && !physical {
+			continue // 蚩尤之力：免物理不免魔法
+		}
+		if pool.ReduceOnly {
+			// 苦行：减免百分比（角色/灵兽异率），减免量计入合计池
+			pct, okPct := stateParamFloat(s.Params, "reduce")
+			if ut, isUnit := e.ctx.UnitOf(target); isUnit && ut == UnitSummon {
+				if v, ok2 := stateParamFloat(s.Params, "reduce_pet"); ok2 {
+					pct, okPct = v, true
+				}
+			}
+			if !okPct || pct <= 0 {
+				continue
+			}
+			reduced := dmg * int64(pct) / 100
+			if reduced > pool.Amount {
+				reduced = pool.Amount
+			}
+			if reduced <= 0 {
+				continue
+			}
+			pool.Amount -= reduced
+			dmg -= reduced
+			if pool.Amount <= 0 {
+				e.breakPool(pool)
+			}
+			continue
+		}
+		// 护持型（reduce + transfer_to_caster，无池）：减免一半转施法者回血
+		if rv, ok := stateParamFloat(s.Params, "reduce"); ok && rv > 0 {
+			reduced := dmg * int64(rv) / 100
+			if reduced > dmg {
+				reduced = dmg
+			}
+			dmg -= reduced
+			// transfer_to_caster：减免的一半转施法者回血。基线 stub_login.py:6136
+			// 明文守卫——caster==target 时不能回血（否则自挂护持=减免后全额回自己，
+			// 等效 100% 免伤），只保留减免本身。
+			if stateParamBool(s.Params, "transfer_to_caster") && reduced > 0 && e.env.Caster != target {
+				e.emitHeal(e.env.Caster, reduced, true)
+			}
+			continue
+		}
+		// 吸收池型（同袍/蚩尤/长生散）
+		if pool.Amount > 0 {
+			absorbed := dmg
+			if absorbed > pool.Amount {
+				absorbed = pool.Amount
+			}
+			pool.Amount -= absorbed
+			dmg -= absorbed
+			if pool.Amount <= 0 {
+				e.breakPool(pool)
+			}
+		}
+	}
+	return dmg
+}
+
+// breakPool 吸收池终结：池内成员清状态（51）+ 移除池 + on_break_rain 雨泽咒
+// （同袍 _why：盾被击爆时盾内所有单位获得雨泽咒 3 回合）。
+func (e *engine) breakPool(pool *shieldPool) {
+	for fid := range pool.Members {
+		e.removeStateRows(fid, pool.Key)
+	}
+	if pool.OnBreakRain {
+		for fid := range pool.Members {
+			if _, maxHP, ok := e.ctx.HPInfoOf(fid); !ok || maxHP <= 0 {
+				continue
+			}
+			e.applyHotState(fid, "雨泽咒", 3, pool.formula, pool.scope, false)
+		}
+	}
+	e.ctx.RemoveShieldPool(pool.Key)
+}
+
+// clampByBuqu 不屈免死（被动 113020 组）：本次伤害将把目标打到 0 时钳到剩 1，
+// 并登记被动内置 CD（等级递减，下限 2）。
+func (e *engine) clampByBuqu(target int32, dmg int64) int64 {
+	hp, _, ok := e.ctx.HPInfoOf(target)
+	if !ok {
+		return dmg
+	}
+	pending := int64(hp) + int64(e.groupHPDelta(target))
+	if pending <= 0 || pending > dmg {
+		return dmg // 已经死了（前序伤害）或本次不至于致死
+	}
+	if pending-dmg > 0 {
+		return dmg // 不会致死
+	}
+	if !e.hasPassive(target, "113020") {
+		return dmg
+	}
+	if left, ok := e.ctx.CDLeft(target, "passive:113020"); ok && left > 0 {
+		return dmg // 免死 CD 中
+	}
+	level := e.passiveLevel(target, "113020")
+	cd := int32(6 - level)
+	if cd < 2 {
+		cd = 2
+	}
+	e.ctx.SetCD(target, "passive:113020", cd)
+	return pending - 1 // 恰好剩 1 血
+}
+
+// ---------- 咽喉：治疗 ----------
+
+// emitHeal 治疗咽喉：受治疗加成（仰生+33%/圣巫+50%）→ 受治疗降低（竭泽，
+// 只影响直接治疗——hot 跳血绕过）→ 血行 + 血条（上限钳制）。
+func (e *engine) emitHeal(target int32, amount int64, direct bool) int64 {
+	if amount <= 0 {
+		return 0
+	}
+	heal := amount
+	for _, s := range e.ctx.StatesOf(target) {
+		if v, ok := stateParamFloat(s.Params, "heal_bonus_pct"); ok && v > 0 {
+			heal = heal * (100 + int64(v)) / 100
+		}
+		// 求诊（11313）仰生：目标身上带「仰生」状态 → 受治疗 ×1.33（基线
+		// skill_engine/effects.py heal 求诊段硬编码 `value*1.33`，镜像
+		// stub_login `if "yangsheng" in fight_addons`——按状态名判定，
+		// 效果数据无参数，不能走 heal_bonus_pct 死路径）。
+		if s.Key == "仰生" {
+			heal = heal * 133 / 100
+		}
+		if direct {
+			if v, ok := stateParamFloat(s.Params, "heal_down_pct"); ok && v > 0 {
+				heal = heal * (100 - int64(v)) / 100
+			}
+		}
+	}
+	if heal <= 0 {
+		return 0
+	}
+	pct, ok := e.hpPercentAfter(target, int32(heal))
+	if !ok {
+		return 0
+	}
+	e.g.Rows = append(e.g.Rows, EffectRow{Target: target, Value: int32(heal), Kind: "hp", Hit: true})
+	e.g.Percents = append(e.g.Percents, PercentRow{Target: target, Prop: "iHpPercent", Value: pct})
+	return heal
+}
+
+// ---------- 咽喉：法力 ----------
+
+// emitMP 法力咽喉：法力行 + 15 iMpPercent 行（负=扣，正=回；施法者扣蓝同路）。
+func (e *engine) emitMP(target int32, delta int64) int64 {
+	if delta == 0 {
+		return 0
+	}
+	mp, maxMP, ok := e.ctx.MPInfoOf(target)
+	if !ok || maxMP <= 0 {
+		return 0
+	}
+	after := int64(mp) + delta
+	if after < 0 {
+		delta -= after // 蓝不够扣就扣到 0（吞蓝/耗蓝口径）
+		after = 0
+	}
+	if after > int64(maxMP) {
+		delta -= after - int64(maxMP)
+		after = int64(maxMP)
+	}
+	pct := int32(after * 100 / int64(maxMP))
+	e.g.Rows = append(e.g.Rows, EffectRow{Target: target, Value: int32(delta), Kind: "mp"})
+	e.g.Percents = append(e.g.Percents, PercentRow{Target: target, Prop: "iMpPercent", Value: pct})
+	return delta
+}
+
+// ---------- 咽喉：状态 ----------
+
+// stateFlags 状态原语 → 控制标记映射（到期由 Linger 统一清）。
+func stateFlags(traits []string) (flag string) {
+	for _, t := range traits {
+		switch t {
+		case "cannot_act":
+			flag = FlagNoAct
+		case "untargetable":
+			flag = FlagUntargetable
+		}
+	}
+	return flag
+}
+
+// applyState 状态登记咽喉：50 行（状态名有客户端映射才发——无映射按基线
+// _send_effect_states 口径跳行，服务端状态照常）+ 状态表 + 到期 Linger + 控制标记。
+func (e *engine) applyState(target int32, key string, turns int32, negative bool, traits []string, attrs map[string]int32, params map[string]any) {
+	if wire, ok := statusWireKey(key); ok {
+		row := AddonRow{Target: target, Key: wire}
+		if turns > 0 {
+			row.Bout = &turns
+		}
+		e.g.Addons = append(e.g.Addons, row)
+	}
+	e.ctx.AddState(target, &activeState{Key: key, Turns: turns, Negative: negative, Traits: traits, Attrs: attrs, Params: params})
+	if flag := stateFlags(traits); flag != "" {
+		e.ctx.SetFlag(target, flag)
+	}
+}
+
+// removeStateRows 移除状态并发 51 清除行（驱散/到期/破池共用；无客户端映射的
+// 状态跳行——与 applyState 同口径，服务端照清）。
+func (e *engine) removeStateRows(fid int32, key string) bool {
+	if !e.ctx.RemoveState(fid, key) {
+		return false
+	}
+	if wire, ok := statusWireKey(key); ok {
+		e.g.Addons = append(e.g.Addons, AddonRow{Target: fid, Key: wire, Clear: true})
+	}
+	// 状态级标记清理：同标记的其它状态仍存活则保留标记
+	e.recomputeFlags(fid)
+	return true
+}
+
+// recomputeFlags 按（剩余状态 × 原语）重算控制标记——多状态共享 FlagNoAct 时
+// 短到期不误放长控制（T4.6 遗留 TODO 的 M5 收口）。
+func (e *engine) recomputeFlags(fid int32) {
+	for _, flag := range []string{FlagNoAct, FlagUntargetable, FlagTaunted} {
+		keep := false
+		for _, s := range e.ctx.StatesOf(fid) {
+			if stateFlags(s.Traits) == flag {
+				keep = true
+				break
+			}
+		}
+		if !keep {
+			switch flag {
+			case FlagNoAct, FlagUntargetable:
+				e.ctx.ClearFlag(fid, flag)
+			case FlagTaunted:
+				if !keep {
+					e.ctx.ClearTaunt(fid)
+				}
+			}
+		}
+	}
+}
+
+// applyHotState hot 状态（持续回血 buff）：状态行 + Linger（Heal=true）。
+func (e *engine) applyHotState(target int32, key string, turns int32, formula string, scope map[string]uint64, instant bool) {
+	e.applyState(target, key, turns, false, nil, nil, nil)
+	if instant {
+		// 当回合先结算一次（雨泽咒/露华引/泥偶术 _why）
+		if v, err := evalSkillExpr(formula, scope); err == nil && v > 0 {
+			e.emitHeal(target, int64(v), false) // hot 跳血不受竭泽影响
+		}
+	}
+	e.ctx.AddLinger(LingerTick{Target: target, Key: key, Formula: formula, Rounds: turns, Scope: copyScope(scope), Heal: true})
+}
+
+// addonWire 状态行的 50/51/续期行键转换（无映射返回 ok=false，调用侧跳行）。
+func addonWire(key string) (string, bool) {
+	return statusWireKey(key)
+}
+
+// ---------- 逐类实现 ----------
+
+// applyDamage 伤害效果（§参数：formula/span/scale/resource_scale/bonus/
+// per_positive/cond/dmg_type/element/repeat/lianji_state）。
+func (e *engine) applyDamage(def Effect) error {
+	p := def.Params
+	targets := e.targetsOf(def)
+	if len(targets) == 0 {
+		return nil // 无合法目标（点空地且阵亡过滤后）——静默跳过
+	}
+	physical := elemIsPhysical(p) // 缺 element 按魔法（AOE 法术技实证）
+	// 基础伤害：公式或区间插值
+	var base int64
+	if span := mapOf(p["span"]); span != nil {
+		lo, err := e.formulaParam(p, "formula")
+		if err != nil {
+			return err
+		}
+		hiExpr, ok := effString(span, "hi_formula")
+		if !ok {
+			return fmt.Errorf("span 缺 hi_formula")
+		}
+		hi, err := e.evalFormula(hiExpr)
+		if err != nil {
+			return err
+		}
+		base, err = spanValue(e.ctx, e.env, span["by"], target0(targets), lo, hi)
+		if err != nil {
+			return err
+		}
+	} else {
+		v, err := e.formulaParam(p, "formula")
+		if err != nil {
+			return err
+		}
+		base = v
+	}
+	repeat := int32(1)
+	if n, ok := effInt(p, "repeat"); ok && n > 1 {
+		repeat = n
+	}
+	perPositive, hasPerPos := effFloat(p, "per_positive")
+	for _, target := range targets {
+		// cond 条件闸（风雨交加：目标处于逆境才有追加段）
+		if !e.condPass(target, p["cond"]) {
+			continue
+		}
+		dmg := base
+		// 猎命 scale：血量百分比曲线（80%→1.0 … 30%→2.0）
+		if sc := mapOf(p["scale"]); sc != nil {
+			hp, maxHP, ok := e.ctx.HPInfoOf(target)
+			if ok && maxHP > 0 {
+				pct := float64(hp) / float64(maxHP) * 100
+				from, _ := effFloat(sc, "from")
+				to, _ := effFloat(sc, "to")
+				mn, _ := effFloat(sc, "min")
+				mx, _ := effFloat(sc, "max")
+				ratio := mn
+				if from != to {
+					t := (from - pct) / (from - to)
+					if t < 0 {
+						t = 0
+					}
+					if t > 1 {
+						t = 1
+					}
+					ratio = mn + (mx-mn)*t
+				}
+				dmg = int64(math.Round(float64(dmg) * ratio))
+			}
+		}
+		// 万虫蛊 resource_scale：骷髅 0→1.0 … 10→3.3
+		if rs := mapOf(p["resource_scale"]); rs != nil {
+			res, _ := effString(rs, "resource")
+			mx, _ := effFloat(rs, "max")
+			from, _ := effFloat(rs, "from")
+			to, _ := effFloat(rs, "to")
+			have := float64(e.ctx.ResourceOf(e.env.Caster, res))
+			if mx > 0 {
+				if have > mx {
+					have = mx
+				}
+				ratio := from + (to-from)*have/mx
+				dmg = int64(math.Round(float64(dmg) * ratio))
+			}
+		}
+		// 正面状态增益（引毒术/春冰咒：每正面状态 +20%）
+		if hasPerPos && perPositive > 0 {
+			n := e.countStates(target, false)
+			dmg = int64(math.Round(float64(dmg) * (1 + perPositive*float64(n))))
+		}
+		// bonus 增伤（含爆炸/消耗状态副作用）
+		if mult, triggered := e.bonusMult(target, p["bonus"], physical); triggered && mult > 1 {
+			dmg = int64(math.Round(float64(dmg) * mult))
+		}
+		// 法力伤害（断喝：扣蓝不扣血）
+		if dt, ok := effString(p, "dmg_type"); ok && dt == "mp" {
+			e.emitMP(target, -dmg)
+			continue
+		}
+		// 多段（扬威/玄牝之门 repeat N）
+		for i := int32(0); i < repeat; i++ {
+			e.emitDamage(target, dmg, physical)
+		}
+		// 连击状态消费（战击 lianji_state：祭剑层数 → 追加一段）
+		if ls, ok := effString(p, "lianji_state"); ok {
+			e.consumeLianji(e.env.Caster, ls, base, target, physical)
+		}
+	}
 	return nil
 }
 
-// applyDot dot 模板（设计 §4.7③）：施法回合只发 50 状态行（state/turns），
-// 同时登记 LingerTick（公式 + 变量快照冻结）——每回合跳伤由引擎在回合收尾
-// 按 Linger 表统一结算（基线 _fight_round_tail 末尾同款，见 fightturn.go
-// tickLingers），回合数用尽自动 51 清除；漏跳伤 = 收尾没查 Linger 表
-// （T4.6 单测锁定）。instant（施放当回合先结算一次）等语义属 M5 精确化，
-// 本层不做。
-func applyDot(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, scope map[string]uint64, target int32) error {
-	expr, err := effectFormula(eff, skillID)
-	if err != nil {
-		return err
+// consumeLianji 连击状态消费（战击 _why：祭剑权威存储，层数驱动追加攻击）：
+// 有该状态则对当前目标追加一段等额伤害并减一层，层尽移除状态。
+func (e *engine) consumeLianji(caster int32, key string, base int64, target int32, physical bool) {
+	s := e.ctx.FindState(caster, key)
+	if s == nil || s.Layers <= 0 {
+		return
 	}
-	state, err := effectString(eff, skillID, "state", true)
-	if err != nil {
-		return err
+	e.emitDamage(target, base, physical)
+	s.Layers--
+	if s.Layers <= 0 {
+		e.removeStateRows(caster, key)
 	}
-	turns, ok, err := effectInt(eff, skillID, "turns")
-	if err != nil {
-		return err
+}
+
+// spanValue 区间插值（出生入死/气势如虹）：ratio=当前/上限（caster_hp→施法者
+// 气血、target_mp→目标法力）钳 0..1，dmg = hi - (hi-lo)*ratio（基线 :5342 同款）。
+func spanValue(ctx *TurnCtx, env *EffectEnv, by any, target int32, lo, hi int64) (int64, error) {
+	byStr, _ := by.(string)
+	var cur, max int64
+	switch byStr {
+	case "caster_hp":
+		hp, maxHP, ok := ctx.HPInfoOf(env.Caster)
+		if !ok {
+			return 0, fmt.Errorf("span caster_hp 无血量信息")
+		}
+		cur, max = int64(hp), int64(maxHP)
+	case "target_mp":
+		mp, maxMP, ok := ctx.MPInfoOf(target)
+		if !ok {
+			return 0, fmt.Errorf("span target_mp 无法力信息")
+		}
+		cur, max = int64(mp), int64(maxMP)
+	default:
+		return 0, fmt.Errorf("span by=%q 未支持", byStr)
 	}
-	if !ok || turns <= 0 {
-		return fmt.Errorf("效果 %q（技能 %s）缺 turns 或非正数，dot 无法登记跳伤回合数", eff.Type, skillID)
+	ratio := 1.0
+	if max > 0 {
+		ratio = float64(cur) / float64(max)
 	}
-	g.Addons = append(g.Addons, AddonRow{Target: target, Key: state, Bout: &turns})
-	ctx.AddLinger(LingerTick{Target: target, Key: state, Formula: expr, Rounds: turns, Scope: copyScope(scope)})
+	if ratio < 0 {
+		ratio = 0
+	}
+	if ratio > 1 {
+		ratio = 1
+	}
+	return int64(math.Round(float64(hi) - float64(hi-lo)*ratio)), nil
+}
+
+// applyHeal 治疗效果（§参数：formula/self_hp_percent_per_target/per_positive/
+// ratio/value_from_resource/resource_mult/target）。
+func (e *engine) applyHeal(def Effect) error {
+	p := def.Params
+	targets := e.targetsOf(def)
+	// 施法者回血系数（睥睨天下：基线 effects.py heal 固定按 max_targets 倍数
+	// —— hmax*pct*max(1,max_targets)，与实际命中数无关；目标声明 self/all
+	// 只是路由用，不参与倍数）。
+	if per, ok := effFloat(p, "self_hp_percent_per_target"); ok {
+		_, maxHP, ok2 := e.ctx.HPInfoOf(e.env.Caster)
+		if !ok2 || maxHP <= 0 {
+			return fmt.Errorf("self_hp_percent_per_target 无施法者血量上限")
+		}
+		mult := int64(1)
+		if mx, ok := effInt(p, "max_targets"); ok && int64(mx) > mult {
+			mult = int64(mx)
+		}
+		e.emitHeal(e.env.Caster, int64(maxHP)*int64(math.Round(per*100))/100*mult, true)
+		return nil
+	}
+	// 伤害转化治疗（星落：直接+持续伤害 30% 转己方血量最少单位）
+	if ratio, ok := effFloat(p, "ratio"); ok {
+		amount := int64(math.Round(float64(e.env.DealtTotal) * ratio))
+		if amount > 0 {
+			for _, t := range targets {
+				e.emitHeal(t, amount, true)
+			}
+		}
+		return nil
+	}
+	// 资源转化治疗（怒发冲冠：激怒值×0.65）
+	if res, ok := effString(p, "value_from_resource"); ok {
+		mult := 1.0
+		if m, ok := effFloat(p, "resource_mult"); ok {
+			mult = m
+		}
+		amount := int64(math.Round(float64(e.ctx.ResourceOf(e.env.Caster, res)) * mult))
+		if amount > 0 {
+			for _, t := range targets {
+				e.emitHeal(t, amount, true)
+			}
+		}
+		return nil
+	}
+	// 公式治疗（含 per_positive 正面状态增益——春冰咒：先算治疗再吞）
+	var base int64
+	if expr, ok := effString(p, "formula"); ok {
+		v, err := e.evalFormula(expr)
+		if err != nil {
+			return err
+		}
+		base = v
+	} else if v, ok := effFloat(p, "value"); ok {
+		base = int64(v)
+	} else {
+		return fmt.Errorf("heal 缺 formula/value")
+	}
+	perPositive, hasPerPos := effFloat(p, "per_positive")
+	for _, t := range targets {
+		amount := base
+		if hasPerPos && perPositive > 0 {
+			n := e.countStates(t, false)
+			amount = int64(math.Round(float64(amount) * (1 + perPositive*float64(n))))
+		}
+		e.emitHeal(t, amount, true)
+	}
 	return nil
+}
+
+// applyDot dot 效果（§参数：formula/state/turns/instant/growth/max_layers/
+// hit_chance/bonus/element/spread_on_expire）。
+func (e *engine) applyDot(def Effect) error {
+	p := def.Params
+	key, ok := effString(p, "state")
+	if !ok {
+		return fmt.Errorf("dot 缺 state")
+	}
+	turns, ok := effInt(p, "turns")
+	if !ok || turns <= 0 {
+		return fmt.Errorf("dot 缺 turns 或非正数")
+	}
+	targets := e.targetsOf(def)
+	if len(targets) == 0 {
+		return nil
+	}
+	// 无公式 dot = restack 语义（见血封喉/落星：目标已有毒箭才加深并重算回合；
+	// 反噬：状态机层数驱动，先挂状态）
+	expr, hasFormula := effString(p, "formula")
+	for _, target := range targets {
+		if !e.hitChance(p) {
+			continue
+		}
+		// bonus（钻心蛊：非玩家 ×1.1）在登记时冻结进快照基值
+		var base uint64
+		if hasFormula {
+			v, err := evalSkillExpr(expr, e.env.Scope)
+			if err != nil {
+				return fmt.Errorf("dot 公式求值失败: %w", err)
+			}
+			if mult, triggered := e.bonusMult(target, p["bonus"], elemIsPhysical(p)); triggered && mult > 1 {
+				v = uint64(math.Round(float64(v) * mult))
+			}
+			if v > skillMaxDamage {
+				v = skillMaxDamage
+			}
+			base = v
+		}
+		e.applyDotState(target, key, turns, expr, base, p)
+	}
+	return nil
+}
+
+// applyDotState 单目标 dot 登记（层叠/传染/hot 公共底座）。
+func (e *engine) applyDotState(target int32, key string, turns int32, formula string, base uint64, p map[string]any) {
+	negative := true
+	growth, _ := effFloat(p, "growth")
+	spread := effBool(p, "spread_on_expire")
+	// 已有同 key dot：叠层/刷新（毒箭 max_layers=5、反噬 max_layers=4——
+	// "每次叠加都会刷新回合数"）
+	for i := range e.ctx.Lingers {
+		lt := &e.ctx.Lingers[i]
+		if lt.Target == target && lt.Key == key {
+			maxLayers, hasMax := effInt(p, "max_layers")
+			if lt.Layers < 1 {
+				lt.Layers = 1
+			}
+			if hasMax && maxLayers > 0 {
+				if lt.Layers < maxLayers {
+					lt.Layers++
+				}
+			} else {
+				lt.Layers++
+			}
+			lt.Rounds = turns
+			if lt.Formula == "" && formula != "" {
+				lt.Formula = formula // restack 型补上公式（源自登记）
+				lt.Scope = copyScope(e.env.Scope)
+			}
+			if base > 0 {
+				lt.Scope["__base"] = base
+			}
+			// 50 续期行（层数/回合刷新；无映射跳行）
+			bt := turns
+			if wire, ok := statusWireKey(key); ok {
+				e.g.Addons = append(e.g.Addons, AddonRow{Target: target, Key: wire, Bout: &bt})
+			}
+			return
+		}
+	}
+	// 新登记
+	lt := LingerTick{Target: target, Key: key, Formula: formula, Rounds: turns,
+		Scope: copyScope(e.env.Scope), Heal: false, Growth: growth, Layers: 1, Spread: spread}
+	if base > 0 {
+		lt.Scope["__base"] = base
+	}
+	e.ctx.AddLinger(lt)
+	e.applyState(target, key, turns, negative, nil, nil, p)
+	// instant：施放当回合先结算一次（蝎子蛊/雨泽咒 _why）
+	if effBool(p, "instant") && formula != "" {
+		v := int64(base)
+		if v == 0 {
+			if x, err := evalSkillExpr(formula, lt.Scope); err == nil {
+				v = int64(x)
+			}
+		}
+		if v > 0 {
+			e.emitDamage(target, v, elemIsPhysical(p))
+		}
+	}
+}
+
+// applyBuffDebuff buff/debuff 效果（§参数：state/turns/attr/value/value_formula/
+// target/hit_chance/layers_random/max_layers/vulnerable/on_death/heal_from_value/
+// instant/hp_max_percent/heal_on_apply/reduce/reduce_pet/absorb_cap_formula/
+// shared_cap/transfer_to_caster/traits）。
+func (e *engine) applyBuffDebuff(def Effect, negative bool) error {
+	p := def.Params
+	key, ok := effString(p, "state")
+	if !ok {
+		return fmt.Errorf("缺 state")
+	}
+	turns, _ := effInt(p, "turns") // 缺省 = 永久（0）
+	targets := e.targetsOf(def)
+	if len(targets) == 0 {
+		return nil
+	}
+	if !e.hitChance(p) {
+		return nil
+	}
+	// 层数：layers_random 随机 / max_layers 叠层
+	layers := int32(1)
+	if lr, ok := p["layers_random"].([]any); ok && len(lr) == 2 {
+		loF, _ := lr[0].(float64)
+		hiF, _ := lr[1].(float64)
+		layers = int32(loF) + int32(rand.Intn(int(hiF)-int(loF)+1))
+	}
+	// 属性值：value / value_formula
+	attrValue := int64(0)
+	if expr, ok := effString(p, "value_formula"); ok {
+		v, err := e.evalFormula(expr)
+		if err != nil {
+			return err
+		}
+		attrValue = v
+	} else if v, ok := effFloat(p, "value"); ok {
+		attrValue = int64(v)
+	}
+	// 吸收 cap（苦行）：shared 池登记
+	var poolFormula string
+	if expr, ok := effString(p, "absorb_cap_formula"); ok {
+		poolFormula = expr
+	}
+	traits := []string{}
+	if tr, ok := p["traits"].([]any); ok {
+		for _, x := range tr {
+			if s, ok := x.(string); ok {
+				traits = append(traits, s)
+			}
+		}
+	}
+	if v, ok := effFloat(p, "vulnerable"); ok && v > 0 {
+		traits = append(traits, "vulnerable_pct")
+	}
+	for _, target := range targets {
+		attrs := map[string]int32{}
+		// attr（字符串或数组——灵公显圣 5 属性同值）
+		switch av := p["attr"].(type) {
+		case string:
+			attrs[av] = int32(attrValue * int64(layers))
+		case []any:
+			for _, x := range av {
+				if s, ok := x.(string); ok {
+					attrs[s] = int32(attrValue * int64(layers))
+				}
+			}
+		}
+		// 破甲型：无 value 按 iAttack*5%×层数（_why 权威口径）
+		if _, hasValue := effFloat(p, "value"); !hasValue {
+			if attr, ok := effString(p, "attr"); ok && attr == "iAttack" {
+				if atk, ok2 := e.ctx.AttrOf(target, "iAttack"); ok2 {
+					attrs[attr] = int32(math.Round(float64(atk) * 0.05 * float64(layers)))
+				}
+			}
+		}
+		// hp_max_percent（热血沸腾/一夫当关/宿敌）：上限提升量 + 可选施放即回血
+		if pctv, ok := effFloat(p, "hp_max_percent"); ok && pctv > 0 {
+			_, maxHP, ok2 := e.ctx.HPInfoOf(target)
+			if !ok2 || maxHP <= 0 {
+				return fmt.Errorf("hp_max_percent 无血量上限")
+			}
+			add := int64(maxHP) * int64(pctv) / 100
+			attrs["iHpMax"] = int32(add)
+			if effBool(p, "heal_on_apply") {
+				e.emitHeal(target, add, true) // 一夫当关：加上限同时加当前血
+			}
+		}
+		e.applyState(target, key, turns, negative, traits, attrs, p)
+		// 层数记录（祭剑 layers_random / 破甲叠层）
+		if st := e.ctx.FindState(target, key); st != nil {
+			st.Layers = layers
+		}
+		// 15 属性行
+		for k, v := range attrs {
+			e.g.Percents = append(e.g.Percents, PercentRow{Target: target, Prop: k, Value: v})
+		}
+		// hot（heal_from_value：雨泽咒/露华引/泥偶术/镜天）。镜天 buff 声明
+		// 无 formula 键——组级 Formulas[0] 就是回血公式（desc「持续回复#f0
+		// 气血」，#f1 是 restore_mp 的 /4 口径，走独立 restore_mp 效果）；
+		// 求值冻结进 Scope["__base"]，tick 优先消费。
+		if effBool(p, "heal_from_value") {
+			expr, _ := effString(p, "formula")
+			if expr == "" {
+				if data, err := LoadSkillData(); err == nil {
+					if gd := data.GroupOf(e.env.SkillID); gd != nil && len(gd.Formulas) > 0 {
+						expr = gd.Formulas[0]
+					}
+				}
+			}
+			scope := copyScope(e.env.Scope)
+			if v, err := evalSkillExpr(expr, scope); err == nil && v > 0 {
+				scope["__base"] = uint64(v)
+			}
+			e.ctx.AddLinger(LingerTick{Target: target, Key: key, Formula: expr,
+				Rounds: turns, Scope: scope, Heal: true})
+			if effBool(p, "instant") && expr != "" {
+				if v, err := evalSkillExpr(expr, e.env.Scope); err == nil && v > 0 {
+					e.emitHeal(target, int64(v), false)
+				}
+			}
+		}
+		// 苦行 shared cap 池
+		if poolFormula != "" {
+			v, err := evalSkillExpr(poolFormula, e.env.Scope)
+			if err != nil {
+				return fmt.Errorf("absorb_cap_formula 求值失败: %w", err)
+			}
+			pool := e.ctx.ShieldPool(key)
+			if pool == nil {
+				pool = &shieldPool{Key: key, Members: map[int32]bool{}, ReduceOnly: true}
+				e.ctx.SetShieldPool(pool)
+			}
+			pool.Members[target] = true
+			pool.Amount += int64(v)
+		}
+		// on_death 携带（尸爆/玄火针）：登记时冻结施法者属性快照到 __scope，
+		// 死亡触发时公式按施法者属性求值（尸爆伤害来自施法者而非尸体）
+		if _, hasOD := p["on_death"]; hasOD && p["__scope"] == nil {
+			p["__scope"] = copyScope(e.env.Scope)
+		}
+	}
+	return nil
+}
+
+// applyControl control 效果（§参数：state/turns/hit_chance/cond/target）：
+// 50 行 + FlagNoAct + 到期 Linger；immune_control 状态免疫。
+func (e *engine) applyControl(def Effect) error {
+	p := def.Params
+	key, ok := effString(p, "state")
+	if !ok {
+		return fmt.Errorf("control 缺 state")
+	}
+	turns, ok := effInt(p, "turns")
+	if !ok || turns <= 0 {
+		return fmt.Errorf("control 缺 turns 或非正数")
+	}
+	targets := e.targetsOf(def)
+	for _, target := range targets {
+		if !e.condPass(target, p["cond"]) {
+			continue
+		}
+		if !e.hitChance(p) {
+			continue
+		}
+		// 免控（众妙之门 trait immune_control）
+		if e.hasTrait(target, "immune_control") {
+			continue
+		}
+		e.applyState(target, key, turns, true, []string{"cannot_act"}, nil, p)
+		e.ctx.AddLinger(LingerTick{Target: target, Key: key, Rounds: turns, Flag: FlagNoAct})
+	}
+	return nil
+}
+
+// applyTaunt 嘲讽/仇恨（睥睨天下/一夫当关/一线斩/十字斩/挑衅）：
+// 状态 + FlagTaunted + tauntBy 强制目标改向（enemyTurn 消费）。
+func (e *engine) applyTaunt(def Effect) error {
+	turns, ok := effInt(def.Params, "turns")
+	if !ok || turns <= 0 {
+		return fmt.Errorf("taunt 缺 turns 或非正数")
+	}
+	targets := e.targetsOf(def)
+	for _, target := range targets {
+		e.applyState(target, "嘲讽", turns, true, nil, nil, def.Params)
+		e.ctx.SetTaunt(e.env.Caster, target)
+		e.ctx.SetFlag(target, FlagTaunted)
+		e.ctx.AddLinger(LingerTick{Target: target, Key: "嘲讽", Rounds: turns, Flag: FlagTaunted})
+	}
+	return nil
+}
+
+// applyPurge purge 效果（§参数：count/only_trait/target）：
+// 清负面状态；only_trait=cannot_act 只清控制（冰释不误伤毒箭类 dot）。
+func (e *engine) applyPurge(def Effect) error {
+	p := def.Params
+	count := int32(-1)
+	if v, ok := effInt(p, "count"); ok {
+		count = v
+	}
+	onlyTrait, _ := effString(p, "only_trait")
+	for _, target := range e.targetsOf(def) {
+		removed := int32(0)
+		for _, s := range append([]*activeState{}, e.ctx.StatesOf(target)...) {
+			if count >= 0 && removed >= count {
+				break
+			}
+			if !s.Negative {
+				continue
+			}
+			if onlyTrait != "" && !s.hasTrait(onlyTrait) {
+				continue
+			}
+			if e.removeStateRows(target, s.Key) {
+				removed++
+			}
+		}
+	}
+	return nil
+}
+
+// applyDispel dispel 效果（§参数：states/count）：
+// states 具名精确解（清虚 9 状态）；count=-1 吞全部正面状态（引毒术/春冰咒）。
+func (e *engine) applyDispel(def Effect) error {
+	p := def.Params
+	named, hasNamed := p["states"].([]any)
+	count := int32(0)
+	if v, ok := effInt(p, "count"); ok {
+		count = v
+	}
+	for _, target := range e.targetsOf(def) {
+		if hasNamed {
+			for _, x := range named {
+				if s, ok := x.(string); ok {
+					e.removeStateRows(target, s)
+				}
+			}
+			continue
+		}
+		if count < 0 { // 吞正面
+			removed := int32(0)
+			for _, s := range append([]*activeState{}, e.ctx.StatesOf(target)...) {
+				if s.Negative {
+					continue
+				}
+				if e.removeStateRows(target, s.Key) {
+					removed++
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// applySpend spend 效果（§参数：resource/amount/once/spend_all）：
+// 资源消耗；amount<=100 视为硬门槛（不足拒绝——尸爆 2 骷髅/圣巫 2 灵魂/
+// 清源咒 1 灵魂的官方置灰口径），>=900 视为"全部消耗"（万虫蛊/回魂咒）。
+func (e *engine) applySpend(def Effect) error {
+	p := def.Params
+	res, ok := effString(p, "resource")
+	if !ok {
+		return fmt.Errorf("spend 缺 resource")
+	}
+	amount, hasAmount := effInt(p, "amount")
+	if effBool(p, "spend_all") {
+		e.ctx.SpendResource(e.env.Caster, res, e.ctx.ResourceOf(e.env.Caster, res))
+		return nil
+	}
+	if !hasAmount {
+		return fmt.Errorf("spend 缺 amount")
+	}
+	if amount <= 100 {
+		if e.ctx.ResourceOf(e.env.Caster, res) < amount {
+			return fmt.Errorf("资源 %s 不足（需 %d 实有 %d）", res, amount, e.ctx.ResourceOf(e.env.Caster, res))
+		}
+		e.ctx.SpendResource(e.env.Caster, res, amount)
+		return nil
+	}
+	// spend-all 形态（amount=999）
+	e.ctx.SpendResource(e.env.Caster, res, e.ctx.ResourceOf(e.env.Caster, res))
+	return nil
+}
+
+// applyRestoreMP restore_mp 效果（§参数：formula）：公式回蓝。
+func (e *engine) applyRestoreMP(def Effect) error {
+	expr, ok := effString(def.Params, "formula")
+	if !ok {
+		return fmt.Errorf("restore_mp 缺 formula")
+	}
+	v, err := e.evalFormula(expr)
+	if err != nil {
+		return err
+	}
+	for _, target := range e.targetsOf(def) {
+		e.emitMP(target, v)
+	}
+	return nil
+}
+
+// applyRevive revive 效果（§参数：formula）：复活死亡己方玩家单位：
+// 51,die 清死亡 + 公式回血 + 血条（基线 send_results 口径）。
+func (e *engine) applyRevive(def Effect) error {
+	expr, ok := effString(def.Params, "formula")
+	if !ok {
+		return fmt.Errorf("revive 缺 formula")
+	}
+	v, err := e.evalFormula(expr)
+	if err != nil {
+		return err
+	}
+	for _, target := range e.targetsOf(def) {
+		hp, _, ok := e.ctx.HPInfoOf(target)
+		if !ok || hp > 0 {
+			continue // 只对尸体生效（泥偶术 _why：只复活玩家）
+		}
+		e.g.Addons = append(e.g.Addons, AddonRow{Target: target, Key: "die", Clear: true})
+		e.emitHeal(target, v, true)
+	}
+	return nil
+}
+
+// applyShield shield 效果（§参数：state/absorb_formula|formula/turns/shared/
+// physical_only/on_break_rain）：吸收池 + 状态（到期 Linger 清池）。
+func (e *engine) applyShield(def Effect) error {
+	p := def.Params
+	key, ok := effString(p, "state")
+	if !ok {
+		return fmt.Errorf("shield 缺 state")
+	}
+	turns, _ := effInt(p, "turns")
+	expr, ok := effString(p, "absorb_formula")
+	if !ok {
+		expr, ok = effString(p, "formula")
+	}
+	if !ok {
+		return fmt.Errorf("shield 缺 absorb_formula/formula")
+	}
+	v, err := e.evalFormula(expr)
+	if err != nil {
+		return err
+	}
+	targets := e.targetsOf(def)
+	if len(targets) == 0 {
+		return nil
+	}
+	pool := &shieldPool{
+		Key:          key,
+		Members:      map[int32]bool{},
+		Amount:       int64(v),
+		PhysicalOnly: effBool(p, "physical_only"),
+		OnBreakRain:  effBool(p, "on_break_rain"),
+		formula:      expr,
+		scope:        copyScope(e.env.Scope),
+	}
+	e.ctx.SetShieldPool(pool)
+	for i, target := range targets {
+		pool.Members[target] = true
+		// shared 共享罩子只给中心（首个目标）挂状态发 50 行——每个成员都
+		// 挂的话客户端按各自 effect_list 画多个重叠罩子（基线 effects.py
+		// "★ 共享罩子只画一个"，members 仍记全部——盾破雨泽咒要用）。
+		if effBool(p, "shared") && i > 0 {
+			continue
+		}
+		e.applyState(target, key, turns, false, nil, nil, p)
+	}
+	return nil
+}
+
+// applyGain gain 效果（§参数：resource/amount/amount_from_value/gain_rage_full）：
+// 资源获取（rage/soul/skull）。
+func (e *engine) applyGain(def Effect) error {
+	p := def.Params
+	res, ok := effString(p, "resource")
+	if !ok {
+		return fmt.Errorf("gain 缺 resource")
+	}
+	if effBool(p, "gain_rage_full") {
+		e.ctx.AddResource(e.env.Caster, res, e.ctx.ResourceCap(e.env.Caster, res))
+		return nil
+	}
+	if effBool(p, "amount_from_value") {
+		e.ctx.AddResource(e.env.Caster, res, int32(e.env.LastValue))
+		return nil
+	}
+	amount, ok := effInt(p, "amount")
+	if !ok {
+		return fmt.Errorf("gain 缺 amount/amount_from_value/gain_rage_full")
+	}
+	e.ctx.AddResource(e.env.Caster, res, amount)
+	return nil
+}
+
+// applyInterrupt interrupt 效果（玄之又玄/惊神式基线口径，skill_engine/
+// effects.py interrupt）：移除目标身上 break_on=interrupt 的状态（蓄力，
+// 正在蓄的力白费）+ add>0 时目标全部已登记 CD +add（desc「所有主动法术
+// 冷却回合数+2」）。原 M5 草案把 add>0 当作"蓄力延时"是错的——蓄力延时
+// 是招差术（14206）的独立状态语义，不在 interrupt 效果内。
+func (e *engine) applyInterrupt(def Effect) error {
+	add, _ := effInt(def.Params, "add")
+	targets := e.targetsOf(def)
+	for _, target := range targets {
+		if s := e.ctx.FindState(target, "蓄力"); s != nil {
+			e.removeStateRows(target, s.Key)
+		}
+		if add > 0 {
+			e.ctx.AddCDAll(target, add)
+		}
+	}
+	return nil
+}
+
+// applyCDUp cd_up 效果（§参数：add/scope/all）：
+// scope=caster/target 的全部已登记技能 CD 增减（玄之又玄 +2 / 众妙之门 -999
+// 重置 / 太上回阳 施法者全技能 +1）。
+func (e *engine) applyCDUp(def Effect) error {
+	p := def.Params
+	add, ok := effInt(p, "add")
+	if !ok {
+		return fmt.Errorf("cd_up 缺 add")
+	}
+	scope, _ := effString(p, "scope")
+	ids := []int32{e.env.Caster}
+	if scope == "target" {
+		ids = e.targetsOf(def)
+	}
+	for _, fid := range ids {
+		e.ctx.AddCDAll(fid, add)
+	}
+	return nil
+}
+
+// applyRefresh refresh 效果（§参数：states/turns/layers_up）：
+// 重置指定状态回合数（清源咒刷新雨泽咒/露华引为满回合）；layers_up 供
+// 挽歌（三层 dot 层数 +1）。
+func (e *engine) applyRefresh(def Effect) error {
+	p := def.Params
+	states, _ := p["states"].([]any)
+	turns, hasTurns := effInt(p, "turns")
+	layersUp, _ := effInt(p, "layers_up")
+	for _, target := range e.targetsOf(def) {
+		for _, x := range states {
+			key, ok := x.(string)
+			if !ok {
+				continue
+			}
+			if s := e.ctx.FindState(target, key); s != nil {
+				if hasTurns && turns > 0 {
+					s.Turns = turns
+					if wire, ok := statusWireKey(key); ok {
+						bt := turns
+						e.g.Addons = append(e.g.Addons, AddonRow{Target: target, Key: wire, Bout: &bt})
+					}
+				}
+				if layersUp > 0 {
+					for i := range e.ctx.Lingers {
+						lt := &e.ctx.Lingers[i]
+						if lt.Target == target && lt.Key == key {
+							lt.Layers += layersUp
+						}
+					}
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// applyReveal reveal 效果：移除敌方目标的 untargetable 状态（昭明散显形）。
+func (e *engine) applyReveal(def Effect) error {
+	for _, target := range e.targetsOf(def) {
+		for _, s := range append([]*activeState{}, e.ctx.StatesOf(target)...) {
+			if s.hasTrait("untargetable") {
+				e.removeStateRows(target, s.Key)
+			}
+		}
+	}
+	return nil
+}
+
+// applyCopyState copy_state 效果（传染）：把源目标身上的指定 dot 复制给
+// 范围内其它目标并刷新回合（源 = 点选目标）。
+func (e *engine) applyCopyState(def Effect) error {
+	key, ok := effString(def.Params, "state")
+	if !ok {
+		return fmt.Errorf("copy_state 缺 state")
+	}
+	targets := e.targetsOf(def)
+	if len(targets) == 0 {
+		return nil
+	}
+	src := targets[0]
+	for _, t := range targets {
+		if t == src {
+			continue
+		}
+		for i := range e.ctx.Lingers {
+			lt := e.ctx.Lingers[i]
+			if lt.Target == src && lt.Key == key {
+				e.applyDotState(t, key, lt.Rounds, lt.Formula, lt.Scope["__base"], def.Params)
+				break
+			}
+		}
+	}
+	return nil
+}
+
+// applyDrain drain 效果（§参数：formula/bonus/all_mp/mp_ratio）：
+// 吸血+吸蓝转化自身（逆境/黑云压境吞全蓝；逝血吸血+半额吸蓝）。
+func (e *engine) applyDrain(def Effect) error {
+	p := def.Params
+	targets := e.targetsOf(def)
+	if len(targets) == 0 {
+		return nil
+	}
+	for _, target := range targets {
+		if effBool(p, "all_mp") {
+			// 吞全蓝（逆境）
+			mp, _, ok := e.ctx.MPInfoOf(target)
+			if ok && mp > 0 {
+				e.emitMP(target, -int64(mp))
+			}
+			continue
+		}
+		expr, ok := effString(p, "formula")
+		if !ok {
+			return fmt.Errorf("drain 缺 formula/all_mp")
+		}
+		v, err := e.evalFormula(expr)
+		if err != nil {
+			return err
+		}
+		// bonus（逝血：自身血<30%）：基线 stub_login.py:3200 _ratio=2 只放大
+		// 转化（heal=_drain*_ratio、吸蓝=_md*_ratio），伤害 dmg 本身不加倍。
+		dealt := e.emitDamage(target, v, false)
+		// 转化自身（逝血：气血全额；法力半额——基线 _md=dmg//2 固定口径，
+		// 数据无 mp_ratio 键时默认 0.5）
+		if dealt > 0 {
+			mult := 1.0
+			if _, triggered := e.bonusMult(target, p["bonus"], false); triggered {
+				mult = 2
+			}
+			e.emitHeal(e.env.Caster, int64(math.Round(float64(dealt)*mult)), true)
+			mpRatio := 0.5
+			if r, ok := effFloat(p, "mp_ratio"); ok {
+				mpRatio = r
+			}
+			e.emitMP(e.env.Caster, int64(math.Round(float64(dealt)*mult*mpRatio)))
+		}
+	}
+	return nil
+}
+
+// ---------- 被动钩子 ----------
+
+// holderScope 按持有者属性构造公式 scope（受击方公式口径——镇魂等被动公式
+// 基线用防守者的 iQianghuo 求值，不能拿攻击者的 env.Scope）。
+func (e *engine) holderScope(holder int32, expr string) map[string]uint64 {
+	scope := make(map[string]uint64)
+	for _, m := range kVarRe.FindAllStringSubmatch(expr, -1) {
+		name := m[1]
+		if v, ok := e.ctx.AttrOf(holder, name); ok {
+			scope[name] = uint64(v)
+		}
+	}
+	return scope
+}
+
+// passiveOnDamage 伤害事件被动钩子（咽喉⑦）：攻击侧（浴血/竭泽/刚毅）
+// 与受击侧（蓄势/识破/镇魂）。不屈在 emitDamage 内处理。
+func (e *engine) passiveOnDamage(attacker, target int32, dmg int32, physical bool) {
+	if e.hasPassive(target, "113040") { // 蓄势（承伤方）：受伤转激怒值
+		e.ctx.AddResource(target, "rage", dmg)
+	}
+	if e.hasPassive(attacker, "111060") { // 竭泽：20% 使目标主动回血降低
+		if rand.Intn(100) < 20 {
+			level := e.passiveLevel(attacker, "111060")
+			down := int32(10 + (level-1)*5) // 10/15/20/25/30
+			if down > 25 {
+				down = 25
+			}
+			p := map[string]any{"reduce": float64(down), "turns": float64(3)}
+			e.applyState(target, "竭泽", 3, true, nil, nil, p)
+			if wire, ok := statusWireKey("竭泽"); ok {
+				bt := int32(3)
+				e.g.Addons = append(e.g.Addons, AddonRow{Target: target, Key: wire, Bout: &bt})
+			}
+		}
+	}
+	if e.hasPassive(attacker, "111090") { // 浴血：目标血 <30% 几率追加一次攻击
+		hp, maxHP, ok := e.ctx.HPInfoOf(target)
+		if ok && maxHP > 0 && hp > 0 && hp*100 < maxHP*30 {
+			level := e.passiveLevel(attacker, "111090")
+			chance := 33 + (level-1)*5 // 33/38/43
+			if chance > 43 {
+				chance = 43
+			}
+			if rand.Intn(100) < int(chance) {
+				e.emitDamage(target, int64(dmg), physical) // 追加一次等额攻击
+			}
+		}
+	}
+	if e.hasPassive(attacker, "113110") { // 刚毅：反馈 30% 伤害（几率 40/45/50 逐级）
+		level := e.passiveLevel(attacker, "113110")
+		chance := 40 + (level-1)*5 // 40/45/50
+		if chance > 50 {
+			chance = 50
+		}
+		if rand.Intn(100) < int(chance) {
+			e.emitDamage(attacker, int64(dmg)*30/100, physical)
+		}
+	}
+	// 受击侧
+	if physical && e.hasPassive(target, "112070") { // 识破：受物理攻击几率使攻击者破胆
+		level := e.passiveLevel(target, "112070")
+		chance := 30 + (level-1)*5 // 30/35/40
+		if chance > 40 {
+			chance = 40
+		}
+		if rand.Intn(100) < int(chance) {
+			p := map[string]any{"state": "破胆", "turns": float64(3), "attr": "iAttack", "value": float64(-754)}
+			e.applyState(attacker, "破胆", 3, true, nil, map[string]int32{"iAttack": -754}, p)
+			if wire, ok := statusWireKey("破胆"); ok {
+				bt := int32(3)
+				e.g.Addons = append(e.g.Addons, AddonRow{Target: attacker, Key: wire, Bout: &bt})
+			}
+			e.g.Percents = append(e.g.Percents, PercentRow{Target: attacker, Prop: "iAttack", Value: -754})
+		}
+	}
+	if e.hasPassive(target, "113060") { // 镇魂：受被嘲讽对象攻击时回血（公式按防守者属性求值——基线用镇魂持有者的 iQianghuo，不能用攻击者 env.Scope）
+		if by, ok := e.ctx.TauntBy(attacker); ok && by == target {
+			if sid := e.passiveSkill(target, "113060"); sid != "" {
+				if data, err := LoadSkillData(); err == nil {
+					if info := data.ByID[sid]; info != nil && info.Formula != nil {
+						if v, err := evalSkillExpr(*info.Formula, e.holderScope(target, *info.Formula)); err == nil && v > 0 {
+							e.emitHeal(target, int64(v), true)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// hasPassive 单位是否已学某被动组（组 id 6 位前缀）。
+func (e *engine) hasPassive(fid int32, group string) bool {
+	for _, sid := range e.ctx.PassivesOf(fid) {
+		if len(sid) >= 6 && sid[:6] == group {
+			return true
+		}
+	}
+	return false
+}
+
+// passiveLevel 该被动组的最高等级（末两位）。
+func (e *engine) passiveLevel(fid int32, group string) int32 {
+	lv := int32(1)
+	for _, sid := range e.ctx.PassivesOf(fid) {
+		if len(sid) >= 6 && sid[:6] == group {
+			if g := gradeFromID(sid); g > 0 && int32(g) > lv {
+				lv = int32(g)
+			}
+		}
+	}
+	return lv
+}
+
+// passiveSkill 该被动组的最高级技能 id。
+func (e *engine) passiveSkill(fid int32, group string) string {
+	best := ""
+	bestLv := int32(0)
+	for _, sid := range e.ctx.PassivesOf(fid) {
+		if len(sid) >= 6 && sid[:6] == group {
+			if g := gradeFromID(sid); g > 0 && int32(g) > bestLv {
+				bestLv = int32(g)
+				best = sid
+			}
+		}
+	}
+	return best
+}
+
+// hasTrait 单位状态中是否带某原语标签。
+func (e *engine) hasTrait(fid int32, trait string) bool {
+	for _, s := range e.ctx.StatesOf(fid) {
+		if s.hasTrait(trait) {
+			return true
+		}
+	}
+	return false
+}
+
+// countStates 统计正面/负面状态数（per_positive 用）。
+func (e *engine) countStates(fid int32, negative bool) int {
+	n := 0
+	for _, s := range e.ctx.StatesOf(fid) {
+		if s.Negative == negative {
+			n++
+		}
+	}
+	return n
+}
+
+// groupHPDelta 组内已累计的血量变化（多效果同目标按累计后血量算血条）。
+func (e *engine) groupHPDelta(target int32) int32 {
+	sum := int32(0)
+	for _, r := range e.g.Rows {
+		if r.Kind == "hp" && r.Target == target {
+			sum += r.Value
+		}
+	}
+	return sum
+}
+
+// hpPercentAfter 血量变化后的 15 iHpPercent 行值（组内累计口径：本组先前行 +
+// 本次 delta；0 下限 / maxHP 上限钳制，int64 防回绕）。
+func (e *engine) hpPercentAfter(target int32, delta int32) (int32, bool) {
+	hp, maxHP, ok := e.ctx.HPInfoOf(target)
+	if !ok || maxHP <= 0 {
+		return 0, false
+	}
+	remain := int64(hp) + int64(e.groupHPDelta(target)) + int64(delta)
+	if remain < 0 {
+		remain = 0
+	}
+	if remain > int64(maxHP) {
+		remain = int64(maxHP)
+	}
+	return int32(remain * 100 / int64(maxHP)), true
+}
+
+// targetOfCaster 施法者自身的受击目标位（连击追加段以施法者当前目标为准——
+// 简化口径：追加段打 primary 点选目标）。
+func targetOfCaster(ctx *TurnCtx, caster int32) int32 {
+	return 0 // 占位：由 consumeLianji 的调用上下文传入（见 applyDamage 内联分支）
+}
+
+// recomputeStateLayers 状态层数归零时移除状态（连击消耗完毕）。
+func (e *engine) recomputeStateLayers(fid int32, key string, s *activeState) {
+	if s.Layers <= 0 {
+		e.removeStateRows(fid, key)
+	}
+}
+
+// stateParamFloat / stateParamBool 从状态 params 取值（JSON 解出 float64/bool）。
+func stateParamFloat(p map[string]any, key string) (float64, bool) {
+	if p == nil {
+		return 0, false
+	}
+	v, ok := p[key]
+	if !ok {
+		return 0, false
+	}
+	f, ok := v.(float64)
+	return f, ok
+}
+
+func stateParamBool(p map[string]any, key string) bool {
+	if p == nil {
+		return false
+	}
+	v, ok := p[key]
+	if !ok {
+		return false
+	}
+	b, ok := v.(bool)
+	return ok && b
+}
+
+// target0 目标列表首元素（span by=target_mp 用）。
+func target0(ids []int32) int32 {
+	if len(ids) == 0 {
+		return 0
+	}
+	return ids[0]
+}
+
+// effectsFromJSON 把 effect_defs 的 JSON 原始形态解码成 []Effect（加载层用）。
+func effectsFromJSON(raw []any) []Effect {
+	out := make([]Effect, 0, len(raw))
+	for _, x := range raw {
+		m, ok := x.(map[string]any)
+		if !ok {
+			continue
+		}
+		t, _ := m["type"].(string)
+		delete(m, "type")
+		out = append(out, Effect{Type: t, Params: m})
+	}
+	return out
 }
 
 // copyScope 公式变量快照（防外部 map 后续变更污染跳伤求值口径）。
@@ -151,132 +1808,5 @@ func copyScope(scope map[string]uint64) map[string]uint64 {
 	return out
 }
 
-// applyBuffDebuff buff/debuff 共用模板：50/52 状态行（state/turns）+ 15 属性行
-// （attr/value 可选——纯状态 buff 无 attr 只发 50 行；带 attr 缺 value 报错，
-// 静默发 0 值行属配置残缺劣化）。
-func applyBuffDebuff(g *ActionGroup, eff Effect, skillID string, target int32) error {
-	state, err := effectString(eff, skillID, "state", true)
-	if err != nil {
-		return err
-	}
-	turns, hasTurns, err := effectInt(eff, skillID, "turns")
-	if err != nil {
-		return err
-	}
-	row := AddonRow{Target: target, Key: state}
-	if hasTurns {
-		row.Bout = &turns
-	}
-	g.Addons = append(g.Addons, row)
-
-	attr, err := effectString(eff, skillID, "attr", false)
-	if err != nil {
-		return err
-	}
-	if attr == "" {
-		return nil
-	}
-	value, ok, err := effectInt(eff, skillID, "value")
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return fmt.Errorf("效果 %q（技能 %s）带 attr=%s 缺 value，15 属性行发不出", eff.Type, skillID, attr)
-	}
-	g.Percents = append(g.Percents, PercentRow{Target: target, Prop: attr, Value: value})
-	return nil
-}
-
-// applyControl control 模板（设计 §4.7③）：50 状态行之外，必须在 TurnCtx 置
-// FlagNoAct——下一回合 66 可操作列表生成时读取 Flags 过滤被控单位，控制自然
-// 持续到 51 清除；漏控制 = 列表生成没查 Flags（T4.6 单测锁定）。
-// 到期清理（T4.6 补设计缝隙）：带 turns 的控制同时登记 LingerTick（Formula 空、
-// Flag=FlagNoAct），回合收尾统一递减，到 0 发 51 + ClearFlag——倒计时口径与
-// 基线封印一致（XK_TIMED 同款：施放当回合尾即递减，turns=2 控住下一整回合）。
-// 不带 turns 的控制不登记（无到期机制，持续到被驱散——M5 dispel 接入）。
-func applyControl(ctx *TurnCtx, g *ActionGroup, eff Effect, skillID string, target int32) error {
-	state, err := effectString(eff, skillID, "state", true)
-	if err != nil {
-		return err
-	}
-	turns, hasTurns, err := effectInt(eff, skillID, "turns")
-	if err != nil {
-		return err
-	}
-	row := AddonRow{Target: target, Key: state}
-	if hasTurns {
-		row.Bout = &turns
-	}
-	g.Addons = append(g.Addons, row)
-	ctx.SetFlag(target, FlagNoAct)
-	if hasTurns && turns > 0 {
-		ctx.AddLinger(LingerTick{Target: target, Key: state, Rounds: turns, Flag: FlagNoAct})
-	}
-	return nil
-}
-
-// hpPercentAfter 血量变化后的 15 iHpPercent 行值（attackHandler/skillHandler 同
-// 口径：int64 防回绕、伤害 0 下限、治疗 maxHP 上限钳制）。
-func hpPercentAfter(ctx *TurnCtx, target int32, delta int32) (int32, error) {
-	hp, maxHP, ok := ctx.HPInfoOf(target)
-	if !ok || maxHP <= 0 {
-		return 0, fmt.Errorf("目标 %d 无血量信息", target)
-	}
-	remain := hp + delta
-	if remain < 0 {
-		remain = 0
-	}
-	if remain > maxHP {
-		remain = maxHP
-	}
-	return int32(int64(remain) * 100 / int64(maxHP)), nil
-}
-
-// effectFormula 取公式参数：只接受已解析的表达式字符串；数字（JSON 解出的
-// float64，即 skills.json 原始索引形态）报错——索引→表达式归调用侧（M5 技能
-// 目录层），applyEffect 不猜语义。
-func effectFormula(eff Effect, skillID string) (string, error) {
-	v, ok := eff.Params["formula"]
-	if !ok || v == nil {
-		return "", fmt.Errorf("效果 %q（技能 %s）缺 formula 参数", eff.Type, skillID)
-	}
-	s, ok := v.(string)
-	if !ok {
-		return "", fmt.Errorf("效果 %q（技能 %s）的 formula 是 %T（疑似未解析的公式索引）——applyEffect 只接受表达式字符串，索引解析归调用侧", eff.Type, skillID, v)
-	}
-	return s, nil
-}
-
-// effectString 取字符串参数；required=true 时缺失报错，false 时缺失返回空串。
-func effectString(eff Effect, skillID, key string, required bool) (string, error) {
-	v, ok := eff.Params[key]
-	if !ok || v == nil {
-		if required {
-			return "", fmt.Errorf("效果 %q（技能 %s）缺 %s 参数", eff.Type, skillID, key)
-		}
-		return "", nil
-	}
-	s, ok := v.(string)
-	if !ok {
-		return "", fmt.Errorf("效果 %q（技能 %s）的 %s 应为字符串，实得 %T", eff.Type, skillID, key, v)
-	}
-	return s, nil
-}
-
-// effectInt 取整数参数（JSON 数字解出 float64，这里收窄 int32 并校验无损）；
-// 缺失返回 ok=false（可选参数用）。
-func effectInt(eff Effect, skillID, key string) (int32, bool, error) {
-	v, ok := eff.Params[key]
-	if !ok || v == nil {
-		return 0, false, nil
-	}
-	f, ok := v.(float64)
-	if !ok {
-		return 0, false, fmt.Errorf("效果 %q（技能 %s）的 %s 应为数字，实得 %T", eff.Type, skillID, key, v)
-	}
-	n := int64(f)
-	if n < math.MinInt32 || n > math.MaxInt32 {
-		return 0, false, fmt.Errorf("效果 %q（技能 %s）的 %s=%d 超出 int32", eff.Type, skillID, key, n)
-	}
-	return int32(n), true, nil
-}
+// jsonToAny 兼容旧调用点（参数透传）。
+func jsonToAny(v any) any { return v }

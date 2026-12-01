@@ -18,6 +18,7 @@ package fs2server
 import (
 	"fmt"
 	"log"
+	"math"
 	"math/rand"
 	"time"
 
@@ -390,20 +391,25 @@ func (s *Server) sendPendingCDs(sess *session) {
 // 7,1110101;1;…;2;8——壳上 skill id 仅占位过白名单，无 13 不播施法动画）。
 const tickShellSkillID = "1110101"
 
-// tickLingers 回合收尾的 dot/控制统一结算（T4.6，设计 §4.7③"引擎级登记，
-// 不靠 handler 记性"；基线 _fight_round_tail 末尾 _xk_tick 同款时序：20/42
-// 之后、下一回合 18 之前）。逐登记项：
+// tickLingers 回合收尾的 dot/hot/控制统一结算（T4.6 基础 + M5 扩展：hot 跳血、
+// growth 递增、层数叠乘、到期传染、状态表清理；基线 _fight_round_tail 末尾
+// _xk_tick 同款时序：20/42 之后、下一回合 18 之前）。逐登记项：
 //   - 回合数递减（施放当回合尾即递减——与基线封印 XK_TIMED 同款，turns=N
 //     恰好 N 次跳伤/控 N-1 个后续整回合）；
-//   - dot 项按登记时冻结的公式+变量快照求值跳伤（基线 _xk_set 施放时冻结
-//     dmg 的同款口径）；同目标多 dot 顺序累计扣减，血条按累计后的剩余血量算
-//     （基线 _frames 逐帧结算同款）；目标已死或缺血量信息跳过本跳；
-//   - 到期项发 51 清状态行；控制项（Flag 非空）同步 ClearFlag 并移除登记；
+//   - dot 项按登记时冻结的公式+变量快照求值跳伤（Scope[__base] 优先——
+//     bonus 在登记时已乘入），跳伤 = 基值×层数×递增乘数；同目标多 dot 顺序
+//     累计扣减，血条按累计后的剩余血量算（基线 _frames 逐帧结算同款）；
+//     目标已死或缺血量信息跳过本跳；
+//   - hot 项（Heal=true）发回血行（不受竭泽降疗影响——只降"主动非持续回血"）；
+//   - 到期项发 51 清状态行并同步清状态表/控制标记（同标记多状态不误放，
+//     T4.6 遗留 TODO 的 M5 收口）/嘲讽关系；Spread 项到期时传染随机敌人
+//     （风魂）；
 //   - 存活项发 50 续期行（服务端权威模型：每回合按最新剩余回合重发 50，
-//     手册 §8.6——否则客户端 bout 自减到 0 自删图标而状态实际还在）。
+//     手册 §8.6）。
 //
 // 全部行合成一条 tick CastPlan 走 castPlan（composer 唯一出口：markDies 补
-// 死亡 50,die+82 → ComposeTick 壳 → CheckSeq → 发包 → applyPlan 落库）。
+// 死亡 50,die+82 → ComposeTick 壳 → CheckSeq → 发包 → applyPlan 落库）；
+// castPlan 后置钩子会处理 tick 致死的 on_death 触发（尸爆爆炸）。
 // 组流失败只记日志跳过本次结算（登记项原样保留，下回合重试——"客户端看到
 // 的流"与"服务端状态"同进退）。返回实际下发的 CastPlan（测试 oracle 用，
 // 生产忽略）。
@@ -412,28 +418,54 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 	if len(fs.Ctx.Lingers) == 0 {
 		return nil
 	}
-	// 快照递减 + 跳伤求值（不写 ctx——写回以 tick 包成功下发为前提，同进退）
+	// 快照递减 + 跳伤/跳血求值（不写 ctx——写回以 tick 包成功下发为前提，同进退）
 	type tickItem struct {
 		lt     LingerTick
 		rounds int32 // 递减后的剩余回合
-		dmg    int32
+		val    int32 // 本跳伤害（负意图）/治疗值
 		pct    int32
-		hasDmg bool
+		hasVal bool
+		heal   bool // hot 回血
 	}
 	items := make([]tickItem, 0, len(fs.Ctx.Lingers))
 	acc := map[int32]int32{} // 本回合各目标已累计扣减（同目标多 dot 顺序结算）
 	for _, lt := range fs.Ctx.Lingers {
 		it := tickItem{lt: lt, rounds: lt.Rounds - 1}
 		if lt.Formula != "" {
-			if hp, maxHP, ok := fs.Ctx.HPInfoOf(lt.Target); ok && hp > 0 {
-				v, err := evalSkillExpr(lt.Formula, lt.Scope)
-				if err != nil {
-					log.Printf("fight: tick 公式求值失败 target=%d state=%s: %v", lt.Target, lt.Key, err)
-				} else if v == 0 {
-					log.Printf("fight: tick 公式求值为 0（state=%s scope=%v），本跳跳过", lt.Key, lt.Scope)
+			if lt.Heal {
+				if hp, maxHP, ok := fs.Ctx.HPInfoOf(lt.Target); ok && hp >= 0 {
+					v, err := evalSkillExpr(lt.Formula, lt.Scope)
+					if err == nil && v > 0 {
+						remain := int64(hp) + int64(v)
+						if remain > int64(maxHP) {
+							remain = int64(maxHP)
+						}
+						it.val = int32(v)
+						it.pct = int32(remain * 100 / int64(maxHP))
+						it.hasVal = true
+						it.heal = true
+					}
+				}
+			} else if hp, maxHP, ok := fs.Ctx.HPInfoOf(lt.Target); ok && hp > 0 {
+				v := int64(0)
+				if base, ok := lt.Scope["__base"]; ok && base > 0 {
+					v = int64(base)
 				} else {
-					if v > skillMaxDamage {
-						v = skillMaxDamage
+					x, err := evalSkillExpr(lt.Formula, lt.Scope)
+					if err != nil {
+						log.Printf("fight: tick 公式求值失败 target=%d state=%s: %v", lt.Target, lt.Key, err)
+					}
+					v = int64(x)
+				}
+				if v > 0 {
+					if lt.Layers > 1 {
+						v *= int64(lt.Layers)
+					}
+					if lt.Mult > 1 {
+						v = int64(math.Round(float64(v) * lt.Mult))
+					}
+					if v > int64(skillMaxDamage) {
+						v = int64(skillMaxDamage)
 					}
 					dmg := int32(v)
 					acc[lt.Target] += dmg
@@ -441,9 +473,9 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 					if remain < 0 {
 						remain = 0
 					}
-					it.dmg = dmg
+					it.val = dmg
 					it.pct = int32(int64(remain) * 100 / int64(maxHP))
-					it.hasDmg = true
+					it.hasVal = true
 				}
 			}
 		}
@@ -463,9 +495,13 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 	plan := CastPlan{CasterID: fs.Ctx.Lingers[0].Target, SkillID: tickShellSkillID,
 		Groups: []ActionGroup{{}}, Tick: true} // CasterID 仅过日志/占位，不上线（ComposeTick 不消费：无 11/12/13）
 	g := &plan.Groups[0]
-	for _, it := range items { // 跳伤行：4 负值 + 15 血条（hit=true 进 3 受击）
-		if it.hasDmg {
-			g.Rows = append(g.Rows, EffectRow{Target: it.lt.Target, Value: -it.dmg, Kind: "hp", Hit: true})
+	for _, it := range items { // 跳伤/跳血行：4 行 + 15 血条（hit=true 进 3 受击）
+		if it.hasVal {
+			v := -it.val
+			if it.heal {
+				v = it.val
+			}
+			g.Rows = append(g.Rows, EffectRow{Target: it.lt.Target, Value: v, Kind: "hp", Hit: true})
 			g.Percents = append(g.Percents, PercentRow{Target: it.lt.Target, Prop: "iHpPercent", Value: it.pct})
 		}
 	}
@@ -490,42 +526,95 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 		renewals = append(renewals, renewal{t: it.lt.Target, k: it.lt.Key, rounds: it.rounds})
 	}
 	cleared := map[lingerKey]bool{}
-	for _, it := range items { // 到期项 51 清除行（同键去重）
+	for _, it := range items { // 到期项 51 清除行（同键去重；无映射跳行）
 		k := lingerKey{it.lt.Target, it.lt.Key}
 		if expired[k] && !cleared[k] {
 			cleared[k] = true
-			g.Addons = append(g.Addons, AddonRow{Target: it.lt.Target, Key: it.lt.Key, Clear: true})
+			if wire, ok := statusWireKey(it.lt.Key); ok {
+				g.Addons = append(g.Addons, AddonRow{Target: it.lt.Target, Key: wire, Clear: true})
+			}
 		}
 	}
-	for _, r := range renewals {
-		bt := r.rounds
-		g.Addons = append(g.Addons, AddonRow{Target: r.t, Key: r.k, Bout: &bt})
+	// 到期传染（风魂 Spread）：给随机另一只活怪重新登记同名 dot（3 回合）
+	spreadRows := []LingerTick{}
+	for _, it := range items {
+		if expired[lingerKey{it.lt.Target, it.lt.Key}] && it.lt.Spread && it.lt.Formula != "" {
+			if fid := s.randomAliveEnemy(fs, it.lt.Target); fid != 0 {
+				if wire, ok := statusWireKey(it.lt.Key); ok {
+					bt := int32(3)
+					g.Addons = append(g.Addons, AddonRow{Target: fid, Key: wire, Bout: &bt})
+				}
+				scope := copyScope(it.lt.Scope)
+				spreadRows = append(spreadRows, LingerTick{Target: fid, Key: it.lt.Key,
+					Formula: it.lt.Formula, Rounds: 3, Scope: scope})
+			}
+		}
+	}
+	for _, r := range renewals { // 存活项续期 50（无映射跳行）
+		if wire, ok := statusWireKey(r.k); ok {
+			bt := r.rounds
+			g.Addons = append(g.Addons, AddonRow{Target: r.t, Key: wire, Bout: &bt})
+		}
 	}
 	if !s.castPlan(sess, &plan, tables) {
 		return nil // 组流失败：登记项原样保留，下回合重试
 	}
-	// 写回：移除到期项（控制项同步清 Flag）、存活项递减后的剩余回合。
-	// 注意连坐口径：到期按 (Target,Key) 整键判定——同键多项部分到期时，存活项
-	// 一并删除（其剩余回合丢弃、不发 50 续期）。当前无叠层配置不影响；M5 叠层
-	// 接入时复核此处口径（叠层应只减一份还是整键重置）。
-	kept := make([]LingerTick, 0, len(items))
+	// 写回：移除到期项（状态表/控制标记/嘲讽同步清）、存活项递减后的剩余回合、
+	// growth 递增后的乘数；登记传染项。
+	kept := make([]LingerTick, 0, len(items)+len(spreadRows))
 	for _, it := range items {
-		if expired[lingerKey{it.lt.Target, it.lt.Key}] {
-			// TODO(M5 dispel): 同目标多种控制状态（不同 key 同 Flag，如 seal+chaofeng
-			// 都置 FlagNoAct）时，短到期会误放长控制——此处需加 guard：kept 中仍有
-			// 同 (Target,Flag) 的存活项则不清 Flag。当前唯一控制标记即 FlagNoAct 且
-			// 无多状态数据，先按基线封印口径直接清。
+		k := lingerKey{it.lt.Target, it.lt.Key}
+		if expired[k] {
+			fs.Ctx.RemoveState(it.lt.Target, it.lt.Key)
 			if it.lt.Flag != "" {
 				fs.Ctx.ClearFlag(it.lt.Target, it.lt.Flag)
+				if it.lt.Flag == FlagTaunted {
+					fs.Ctx.ClearTaunt(it.lt.Target)
+				}
+			}
+			if it.lt.Flag == FlagNoAct || it.lt.Flag == FlagUntargetable {
+				// 同标记的其它状态仍存活则保留标记（T4.6 遗留 TODO 收口）
+				keep := false
+				for _, o := range items {
+					if o.lt.Target == it.lt.Target && !expired[lingerKey{o.lt.Target, o.lt.Key}] && o.lt.Flag == it.lt.Flag {
+						keep = true
+						break
+					}
+				}
+				if keep {
+					fs.Ctx.SetFlag(it.lt.Target, it.lt.Flag)
+				}
 			}
 			continue
 		}
 		nk := it.lt
 		nk.Rounds = it.rounds
+		if nk.Growth > 1 {
+			if nk.Mult <= 1 {
+				nk.Mult = nk.Growth
+			} else {
+				nk.Mult *= nk.Growth
+			}
+		}
 		kept = append(kept, nk)
 	}
+	kept = append(kept, spreadRows...)
 	fs.Ctx.Lingers = kept
 	return &plan
+}
+
+// randomAliveEnemy 随机一只与 exclude 不同的活怪（风魂传染用）。
+func (s *Server) randomAliveEnemy(fs *BattleState, exclude int32) int32 {
+	cands := []int32{}
+	for _, e := range fs.Enemies {
+		if e.ID != exclude && e.HP > 0 {
+			cands = append(cands, e.ID)
+		}
+	}
+	if len(cands) == 0 {
+		return 0
+	}
+	return cands[rand.Intn(len(cands))]
 }
 
 // castPlan 单条 CastPlan 的下发（composer 唯一出口，设计 §4.5——handler 与
@@ -552,7 +641,101 @@ func (s *Server) castPlan(sess *session, plan *CastPlan, tables *FightTables) bo
 	}
 	s.sendPacket(sess, BuildFightMsg(cmds, false))
 	applyPlan(sess.battle, plan)
+	// M5 死亡后置钩子：on_death 状态触发（尸爆爆炸/玄火针复活）+ 死亡单位
+	// 状态/标记/挂账清理。递归深度 3 防连环尸爆死循环。
+	died := planDiedIDs(plan)
+	if len(died) > 0 {
+		s.runOnDeath(sess, tables, died, 1)
+	}
 	return true
+}
+
+// planDiedIDs 收集计划内全部死亡单位（去重）。
+func planDiedIDs(plan *CastPlan) []int32 {
+	seen := map[int32]bool{}
+	out := []int32{}
+	for _, g := range plan.Groups {
+		for _, d := range g.Dies {
+			if !seen[d] {
+				seen[d] = true
+				out = append(out, d)
+			}
+		}
+	}
+	return out
+}
+
+// runOnDeath 死亡单位的 on_death 状态触发（M5）：尸爆 AoE 爆炸、玄火针复活。
+// 语义权威：skills.json 131100/163050 _why（on_death 嵌套效果，公式在登记时
+// 已解析；scope 取登记时的 __scope 快照——尸爆伤害来自施法者属性而非尸体）。
+func (s *Server) runOnDeath(sess *session, tables *FightTables, died []int32, depth int) {
+	if depth > 3 {
+		return // 连环尸爆深度保险
+	}
+	fs := sess.battle
+	for _, fid := range died {
+		// 收集死亡单位身上的 on_death 声明
+		defs := []Effect{}
+		var scope map[string]uint64
+		for _, st := range fs.Ctx.StatesOf(fid) {
+			if raw, ok := st.Params["on_death"].([]any); ok {
+				defs = append(defs, effectsFromJSON(raw)...)
+			}
+			if sc, ok := st.Params["__scope"].(map[string]uint64); ok && scope == nil {
+				scope = sc
+			}
+		}
+		// 死亡单位清场：状态/标记/嘲讽/挂账（复活由 on_death 效果重新加血，
+		// 51,die 行在 revive 内产出）
+		cleanupDead(fs, fid)
+		if len(defs) == 0 {
+			continue
+		}
+		force, order := int32(1), fightSelfOrder
+		if p, ok := fs.Ctx.positions[fid]; ok {
+			force = p.force
+			order = p.order
+		}
+		if scope == nil {
+			scope = map[string]uint64{}
+		}
+		g := &ActionGroup{}
+		env := &EffectEnv{Caster: fid, SkillID: "on_death", Scope: scope, CmdForce: force, CmdOrder: order}
+		if err := runEffectDefs(fs.Ctx, g, defs, env); err != nil {
+			log.Printf("fight: on_death 结算失败 fid=%d: %v", fid, err)
+			continue
+		}
+		if len(g.Rows) == 0 && len(g.Addons) == 0 && len(g.Percents) == 0 {
+			continue
+		}
+		plan := CastPlan{CasterID: fid, SkillID: tickShellSkillID, Force: force, Order: order,
+			Groups: []ActionGroup{*g}, Tick: true}
+		s.castPlan(sess, &plan, tables) // 递归：嵌套致死再触发 runOnDeath
+	}
+}
+
+// cleanupDead 死亡单位清场（状态表/控制标记/嘲讽/Linger/吸收池成员移除）。
+func cleanupDead(fs *BattleState, fid int32) {
+	for _, st := range append([]*activeState{}, fs.Ctx.StatesOf(fid)...) {
+		fs.Ctx.RemoveState(fid, st.Key)
+	}
+	fs.Ctx.flags[fid] = map[string]bool{}
+	fs.Ctx.ClearTaunt(fid)
+	kept := fs.Ctx.Lingers[:0]
+	for _, lt := range fs.Ctx.Lingers {
+		if lt.Target != fid {
+			kept = append(kept, lt)
+		}
+	}
+	fs.Ctx.Lingers = kept
+	for key, pool := range fs.Ctx.ShieldPools() {
+		if pool.Members[fid] {
+			delete(pool.Members, fid)
+			if len(pool.Members) == 0 {
+				fs.Ctx.RemoveShieldPool(key)
+			}
+		}
+	}
 }
 
 // markDies 引擎侧死亡结算（设计 §4.2：Dies/82 归回合引擎，handler 只产出
@@ -630,46 +813,56 @@ func applyPlan(fs *BattleState, plan *CastPlan) {
 	}
 }
 
-// enemyTurn 敌方行动（T4.2 重写，设计 §3.3）：每只活怪独立一条 7…8 消息
-// （casterID=怪 eid 各异——修复"敌方只有一人动作"根因：旧实现单 builder
-// casterID 固定 900001 把所有怪的攻击合并成一次施法）。走 composer 唯一出口
-// （设计 §4.5）：敌方 AI 出手本质也是一次施法计划，构造 CastPlan
-// （SkillID=enemyAttackSkillID）与玩家侧共用 castPlan/composer/序列守卫。
-// 伤害 = fightEnemyATK×(enemyDmgMin~enemyDmgMax 浮动)；玩家带 FlagDefending
-// 时每怪伤害各自减半（T4.2 口径重定义：逐怪独立消息，不再像 T4.1 对敌方
-// 总伤害合并减半）。玩家被打死：该怪组内由 markDies 补 50,die+82（负伤害/
-// 3 受击/血条 0 同组已满足，设计 §3.3），死亡后余怪不再出手，失败收场判定
-// 归 settleTurn。返回实际下发的 CastPlan（测试 oracle 回环用，生产忽略）。
+// enemyTurn 敌方行动（T4.2 重写 + M5 扩展）：每只活怪独立一条 7…8 消息
+// （casterID=怪 eid 各异——修复"敌方只有一人动作"根因）。走 composer 唯一出口
+// （设计 §4.5）：敌方 AI 出手本质也是一次施法计划。M5 语义：
+//   - 目标改向：怪被嘲讽（FlagTaunted）时强制打 tauntBy 记录的嘲讽者；
+//   - 封印/隐身玩家不可被攻击到：候选过滤（我方玩家+灵兽），无候选则怪空过；
+//   - 伤害经 emitDamage 咽喉（无敌/同袍/蚩尤之力/苦行/护持/吸血蛊/太上法身/
+//     不屈全收口）；防御减半保留。
+//
+// 玩家被打死：该怪组内由 markDies 补 50,die+82（负伤害/3 受击/血条 0 同组已
+// 满足，设计 §3.3），死亡后余怪不再出手，失败收场判定归 settleTurn。
+// 返回实际下发的 CastPlan（测试 oracle 回环用，生产忽略）。
 func (s *Server) enemyTurn(sess *session, tables *FightTables) []*CastPlan {
 	fs := sess.battle
-	uid := int32(fs.PlayerUID)
-	defending := fs.Ctx.HasFlag(uid, FlagDefending)
+	defending := fs.Ctx.HasFlag(int32(fs.PlayerUID), FlagDefending)
 	sent := []*CastPlan{}
 	for _, e := range fs.Enemies {
 		if e.HP <= 0 {
 			continue
 		}
-		dmg := int32(float64(fightEnemyATK) * (enemyDmgMin + (enemyDmgMax-enemyDmgMin)*rand.Float64()))
+		// 目标：嘲讽改向 > 点选玩家 > 存活灵兽（封印/隐身过滤）
+		target := int32(fs.PlayerUID)
+		if by, ok := fs.Ctx.TauntBy(e.ID); ok {
+			target = by
+		}
+		hp, _, ok := fs.Ctx.HPInfoOf(target)
+		if !ok || hp <= 0 || fs.Ctx.HasFlag(target, FlagUntargetable) {
+			// 嘲讽者已死/不可选：回落默认目标筛选
+			target = int32(fs.PlayerUID)
+			if fs.Ctx.HasFlag(target, FlagUntargetable) {
+				continue // 玩家被封印（不会被打到），怪空过
+			}
+		}
+		dmg := int64(float64(fightEnemyATK) * (enemyDmgMin + (enemyDmgMax-enemyDmgMin)*rand.Float64()))
 		if defending {
 			dmg /= 2
 		}
-		remain := fs.PlayerHP - dmg
-		if remain < 0 {
-			remain = 0
-		}
-		pct := int32(0)
-		if fs.PlayerMax > 0 && remain > 0 {
-			pct = int32(int64(remain) * 100 / int64(fs.PlayerMax))
+		// M5：伤害走咽喉（含护持转移/吸收池/不屈免死）
+		g := &ActionGroup{}
+		env := &EffectEnv{Caster: e.ID, SkillID: enemyAttackSkillID}
+		eng := &engine{ctx: fs.Ctx, g: g, env: env}
+		eng.emitDamage(target, dmg, true)
+		if len(g.Rows) == 0 {
+			continue // 全免（无敌/吸完）：不出手
 		}
 		plan := CastPlan{
 			CasterID: e.ID,
 			SkillID:  enemyAttackSkillID,
 			Force:    1,
 			Order:    fightSelfOrder,
-			Groups: []ActionGroup{{
-				Rows:     []EffectRow{{Target: uid, Value: -dmg, Kind: "hp", Hit: true}},
-				Percents: []PercentRow{{Target: uid, Prop: "iHpPercent", Value: pct}},
-			}},
+			Groups:   []ActionGroup{*g},
 		}
 		if s.castPlan(sess, &plan, tables) {
 			sent = append(sent, &plan)

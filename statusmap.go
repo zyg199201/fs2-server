@@ -1,0 +1,77 @@
+package fs2server
+
+// statusmap.go —— 中文状态名 → 客户端 info_fight_status addon_id 映射（M5）。
+//
+// 根基事实：审核表（skills.json effect_defs）用中文状态名（祭剑/蝎子蛊/…），
+// 客户端 50/48 状态行的 addon_id 是英文键（lianji/xiezigu/…），composer 白名单
+// 校验只认 fight_status 表的英文键。映射源 = 客户端 info_fight_status.lua.dec
+// 的 name→key 全表（基线 stub_login._load_status_key_map 同款解析），生成产物
+// embed/data/status_names.json（217 条，全部落在 fight_status 白名单内）。
+//
+// 无映射的状态（宿敌/一夫当关/热血沸腾/太上法身/巫毒——客户端表无条目）：按
+// 基线 _send_effect_states 口径跳过状态行（"STATUS_KEY.get(st)=None → 整条
+// continue"）——不发 50/51/续期行（玩家看不到图标），服务端状态表照常登记生效。
+// 未映射直接发中文键会被 composer 白名单拒掉整条施法流，故必须跳行而不是照发。
+
+import (
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"sync"
+)
+
+// statusNameMap 中文名 → 英文 addon_id（Load 后只读）。
+var (
+	statusNamesMu sync.RWMutex
+	statusNames   map[string]string
+	statusKeys    map[string]bool // 英文键集合（直通判定）
+	statusOnce    sync.Once
+	statusErr     error
+)
+
+// LoadStatusNames 从 embed 加载状态名映射（幂等；首次 statusWireKey 调用也会
+// 触发懒加载——测试桩无需显式装载）。
+func LoadStatusNames() error {
+	statusOnce.Do(func() {
+		statusErr = LoadStatusNamesFromFS(embedAll)
+	})
+	return statusErr
+}
+
+// LoadStatusNamesFromFS 从给定 FS 加载（测试可注入内存 FS）。
+func LoadStatusNamesFromFS(fsys fs.FS) error {
+	raw, err := fs.ReadFile(fsys, "embed/data/status_names.json")
+	if err != nil {
+		return fmt.Errorf("读 status_names.json: %w", err)
+	}
+	var m map[string]string
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return fmt.Errorf("解析 status_names.json: %w", err)
+	}
+	statusNamesMu.Lock()
+	statusNames = m
+	statusKeys = make(map[string]bool, len(m)*2)
+	for _, v := range m {
+		statusKeys[v] = true
+	}
+	statusNamesMu.Unlock()
+	return nil
+}
+
+// statusWireKey 中文状态名 → 客户端 addon_id；无映射返回 ok=false（调用侧
+// 跳过状态行，服务端状态照常）。
+// 直通：传入键若本身就是客户端英文 addon_id（映射值集合成员），原样返回——
+// 兼容测试夹具与旧路径里已用英文键登记的状态。
+func statusWireKey(name string) (string, bool) {
+	LoadStatusNames() // 懒加载（幂等）
+	statusNamesMu.RLock()
+	defer statusNamesMu.RUnlock()
+	if statusNames == nil {
+		return "", false
+	}
+	if statusKeys[name] {
+		return name, true
+	}
+	k, ok := statusNames[name]
+	return k, ok
+}

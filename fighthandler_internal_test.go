@@ -190,23 +190,53 @@ func TestSkillResolveCDReject(t *testing.T) {
 	}
 }
 
-// TestSkillResolveUnsupportedGates 效果闸（§4.7 接入前防漏）：群体技（1110203
-// aoe=4）、被动技（1110601）、区间技（1110801 formula2）一律 error 拒绝，
-// 不产出 CastPlan（真 id，见 test/skills_data_test.go 的分类锚点）。
+// TestSkillResolveUnsupportedGates 效果闸（M5 后语义更新）：群体技（1110203
+// aoe=4）与区间技（1110801 formula2）已由效果引擎全量支持——施放成功且产出
+// 多目标 CastPlan；被动技（1110601）无施放语义，按 defense 兜底（零 CastPlan
+// + FlagDefending，敌方结算据此减半）。原"三类一律 error"闸已在 M5 拆除，
+// 本测试改为锁定新行为防回归。
 func TestSkillResolveUnsupportedGates(t *testing.T) {
-	cases := []struct {
-		skillID string
-		why     string
-	}{{"1110203", "群体技"}, {"1110601", "被动技"}, {"1110801", "区间技"}}
-	for _, tc := range cases {
-		ctx := newSkillCtx()
-		plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: tc.skillID, Force: 2, Order: 13})
-		if err == nil {
-			t.Fatalf("%s %s 应被效果闸拒绝，实得 plan=%+v", tc.why, tc.skillID, plans)
+	// 群体技 1110203：多目标伤害行（敌方 900001/900002 各一条）
+	ctx := newSkillCtx()
+	plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: "1110203", Force: 2, Order: 13})
+	if err != nil {
+		t.Fatalf("群体技 1110203 应施放成功: %v", err)
+	}
+	hpTargets := map[int32]bool{}
+	for _, p := range plans {
+		for _, g := range p.Groups {
+			for _, r := range g.Rows {
+				if r.Kind == "hp" {
+					hpTargets[r.Target] = true
+				}
+			}
 		}
-		if len(plans) != 0 {
-			t.Fatalf("%s %s 拒绝时不应有 CastPlan，实得 %d 个", tc.why, tc.skillID, len(plans))
-		}
+	}
+	if !hpTargets[900001] || !hpTargets[900002] {
+		t.Fatalf("群体技 1110203 应对 900001/900002 各有一条 hp 行，实得 %v", hpTargets)
+	}
+
+	// 区间技 1110801：同样产出 CastPlan
+	ctx = newSkillCtx()
+	plans, err = skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: "1110801", Force: 2, Order: 13})
+	if err != nil {
+		t.Fatalf("区间技 1110801 应施放成功: %v", err)
+	}
+	if len(plans) == 0 {
+		t.Fatal("区间技 1110801 应产出 CastPlan")
+	}
+
+	// 被动技 1110601：无施放语义 → defense 兜底（零 CastPlan + FlagDefending）
+	ctx = newSkillCtx()
+	plans, err = skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: "1110601", Force: 2, Order: 13})
+	if err != nil {
+		t.Fatalf("被动技 1110601 应 defense 兜底而非 error: %v", err)
+	}
+	if len(plans) != 0 {
+		t.Fatalf("被动技 1110601 兜底不应有 CastPlan，实得 %d 个", len(plans))
+	}
+	if !ctx.HasFlag(100001, FlagDefending) {
+		t.Fatal("被动技 1110601 兜底应置 FlagDefending")
 	}
 }
 

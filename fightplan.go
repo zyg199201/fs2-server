@@ -77,18 +77,67 @@ const (
 	// FlagNoAct 本回合被控（不可操作）：写入归 T4.6 控制效果；操作者队列
 	// 生成 66 列表时过滤带此标记的单位（设计 §4.4"被控单位不在列表"）。
 	FlagNoAct = "noact"
+	// FlagTaunted 被嘲讽/仇恨中：enemyTurn 生成怪出手时强制目标改向 tauntBy
+	// 记录的嘲讽者（睥睨天下/一夫当关/挑衅/一线斩/十字斩，M5）。
+	FlagTaunted = "taunted"
+	// FlagUntargetable 不可选中（封印/隐身/镜天/道生一）：resolveTargets 过滤
+	// 该单位、enemyTurn 无法指定其为受击目标（M5）。
+	FlagUntargetable = "untargetable"
 )
+
+// rageCapDefault 激怒值默认上限（基线 _rage_cap 31315，九方 gain 注记同源；
+// 蓄势被动按公式覆盖——SetResourceCap）。
+const rageCapDefault = int32(31315)
 
 // LingerTick 挂账效果登记（设计 §4.7③）：施法时登记，引擎在回合收尾统一
 // 结算（tick CastPlan 走同一 composer），回合数用尽自动 51 清除。
-// 结算逻辑属 T4.6（fightturn.go tickLingers），本文件只做存取。
 type LingerTick struct {
 	Target  int32             // 目标 fighter_id
 	Key     string            // fight_status addon_id（回合用尽后按它发 51）
-	Formula string            // 伤害公式（EvalExpr）；空串 = 纯控制登记（无跳伤，到期只清状态与 Flag）
+	Formula string            // 伤害/回复公式（EvalExpr）；空串 = 纯状态登记（无跳伤/跳血，到期只清状态与 Flag）
 	Rounds  int32             // 剩余回合数
 	Scope   map[string]uint64 // 公式变量快照（登记时冻结——基线 _xk_set 在施放时冻结 dmg 的同款口径，跳伤不受中途 buff 干扰）
-	Flag    string            // 控制项到期要清的 Flags 键（如 FlagNoAct）；空 = dot（到期只发 51）
+	Flag    string            // 到期要清的 Flags 键（如 FlagNoAct）；空 = 纯状态（到期只发 51）
+	Heal    bool              // true = 每回合发回血行（hot：雨泽咒/露华引/泥偶术），false = 扣血（dot）
+	Growth  float64           // 每跳乘数递增（钻心蛊 2.0 翻倍/清谈 1.5）；<=1 无递增
+	Mult    float64           // 当前跳乘数（内部递推：dmg=base*Mult; Mult*=Growth）
+	Layers  int32             // 叠层数（毒箭/反噬 max_layers）：跳伤 = 公式值×层数
+	Spread  bool              // 到期传染（风魂：回合归 0 时感染敌方随机一个单位）
+}
+
+// activeState 单位身上的一个活动状态（M5 服务端权威模型）：dispel/purge/
+// copy_state/refresh/伤害减免查询都要读它，不再只靠客户端 50 行。
+type activeState struct {
+	Key      string           // fight_status addon_id（同 AddonRow.Key）
+	Turns    int32            // 剩余回合数（0 = 永久，如尸爆）
+	Negative bool             // 负面状态（debuff/dot/control/taunt 记 true，purge 只清负面）
+	Traits   []string         // 状态携带的原语标签（immune_control/untargetable/heal_bonus_pct/heal_down_pct/vulnerable_pct/...）
+	Attrs    map[string]int32 // 状态挂的属性行（attr→value，debuff 降攻/破甲加攻镜像）
+	Params   map[string]any   // 原始声明透传（reduce/absorb_cap_formula/transfer_to_caster 等伤害/治疗扣减读取）
+	Layers   int32            // 层数（祭剑/破甲/毒箭等层数驱动状态）
+}
+
+// stateTraits 读取状态的原语标签集合（小数组线性查即可，状态数个位数）。
+func (s *activeState) hasTrait(t string) bool {
+	for _, x := range s.Traits {
+		if x == t {
+			return true
+		}
+	}
+	return false
+}
+
+// shieldPool 吸收池（M5：同袍/蚩尤之力/长生散/苦行 cap）：shared=true 时多个
+// 成员单位共享同一池（keyed by 状态 key）；击爆可选触发 on_break 钩子。
+type shieldPool struct {
+	Key          string            // fight_status addon_id（即状态 key）
+	Members      map[int32]bool    // 参与成员（shared 池：范围内全部单位）
+	Amount       int64             // 剩余吸收量
+	PhysicalOnly bool              // true = 只吸收物理伤害（蚩尤之力）
+	ReduceOnly   bool              // true = 减免型（苦行：减免量计入池耗）
+	OnBreakRain  bool              // 击爆时成员获得雨泽咒（同袍 _why）
+	formula      string            // 击爆雨泽咒的热式（同袍冻结快照）
+	scope        map[string]uint64 // 击爆雨泽咒的求值快照
 }
 
 // UnitStateSource 单位实时状态源（设计 §4.2 属性源的最小接口）。
@@ -128,7 +177,15 @@ type TurnCtx struct {
 	cds       map[int32]map[string]int32 // fighter_id -> skill_id -> 剩余回合冷却（战斗内 CD，T3.3）
 	cdPending []cdNotice                 // 本回合待发 42 登记列表（SetCD 时记录，settleTurn 20 之后消费）
 	src       UnitStateSource            // 实时状态源（StartFight 注入；未注入时属性/血量查询返回 ok=false）
-	Lingers   []LingerTick               // dot 注册口（回合头由 T4.6 消费）
+	Lingers   []LingerTick               // dot/hot/控制注册口（回合尾由 tickLingers 消费）
+
+	// —— M5 效果引擎基建 ——
+	states   map[int32][]*activeState   // fighter_id -> 活动状态表（dispel/purge/减伤查询的服务端权威源）
+	tauntBy  map[int32]int32            // 被嘲讽单位 -> 嘲讽者 fighter_id（enemyTurn 强制目标改向）
+	shields  map[string]*shieldPool     // 状态 key -> 吸收池（shared 池跨成员共享）
+	res      map[int32]map[string]int32 // fighter_id -> 资源名 -> 数值（rage/soul/skull，基线 skill_mechanics 同套）
+	resCap   map[int32]map[string]int32 // fighter_id -> 资源名 -> 上限（蓄势被动改 rage 上限，默认 rageCapDefault）
+	passives map[int32][]string         // fighter_id -> 已学被动组 id 列表（开战时登记，伤害/治疗/施法钩子查询）
 }
 
 // cdNotice 一条待发 42 技能CD 包的登记（T4.3）：SetCD 时记录本回合施放过的
@@ -145,6 +202,12 @@ func NewTurnCtx() *TurnCtx {
 		positions: map[int32]unitPos{},
 		flags:     map[int32]map[string]bool{},
 		cds:       map[int32]map[string]int32{},
+		states:    map[int32][]*activeState{},
+		tauntBy:   map[int32]int32{},
+		shields:   map[string]*shieldPool{},
+		res:       map[int32]map[string]int32{},
+		resCap:    map[int32]map[string]int32{},
+		passives:  map[int32][]string{},
 	}
 }
 
@@ -315,6 +378,18 @@ func (c *TurnCtx) CDLeft(fighterID int32, skillID string) (int32, bool) {
 	return left, ok
 }
 
+// AddCDAll 调整单位全部已登记技能的 CD（cd_up 效果：玄之又玄 +2、
+// 众妙之门 -999 重置、太上回阳施法者全技能 +1）；下限 0。
+func (c *TurnCtx) AddCDAll(fighterID int32, delta int32) {
+	for k, v := range c.cds[fighterID] {
+		nv := v + delta
+		if nv < 0 {
+			nv = 0
+		}
+		c.cds[fighterID][k] = nv
+	}
+}
+
 // TickCDs 回合收尾整表减 1（对齐客户端 cmd_bout_end(20) 的自减，fight.go 注释
 // "客户端 cmd_bout_end(20) 会把所有技能 cd_bout 各减 1"）。回合引擎 T4.3 在
 // 每回合唯一的 20 处调用；减到 0 的条目保留（CDLeft 语义：0 不拦施放）。
@@ -342,4 +417,159 @@ func (c *TurnCtx) RemoveLinger(target int32, key string) {
 		}
 	}
 	c.Lingers = out
+}
+
+// ---------- M5 效果引擎基建：状态表 / 资源 / 被动 ----------
+
+// AddState 登记单位身上的活动状态（emitState 调用；同名状态已存在则刷新
+// Turns 并合并 traits——"每次叠加都会刷新回合数"口径）。
+func (c *TurnCtx) AddState(fid int32, s *activeState) {
+	for _, cur := range c.states[fid] {
+		if cur.Key == s.Key {
+			cur.Turns = s.Turns
+			for _, t := range s.Traits {
+				if !cur.hasTrait(t) {
+					cur.Traits = append(cur.Traits, t)
+				}
+			}
+			for k, v := range s.Attrs {
+				cur.Attrs[k] = v
+			}
+			if s.Params != nil {
+				cur.Params = s.Params
+			}
+			return
+		}
+	}
+	c.states[fid] = append(c.states[fid], s)
+}
+
+// StatesOf 单位的活动状态表（只读遍历用，勿改写切片内容）。
+func (c *TurnCtx) StatesOf(fid int32) []*activeState {
+	return c.states[fid]
+}
+
+// FindState 查询单位是否带某状态；带则返回其指针。
+func (c *TurnCtx) FindState(fid int32, key string) *activeState {
+	for _, s := range c.states[fid] {
+		if s.Key == key {
+			return s
+		}
+	}
+	return nil
+}
+
+// HasState 查询单位是否带某状态（cond target_has_state / bonus 判定用）。
+func (c *TurnCtx) HasState(fid int32, key string) bool {
+	return c.FindState(fid, key) != nil
+}
+
+// RemoveState 移除单位身上的一个状态（dispel/purge/到期清除）：同步移除
+// 同 (target,key) 的 Linger（dot 到期/驱散不残留跳伤）并返回是否移除过。
+func (c *TurnCtx) RemoveState(fid int32, key string) bool {
+	sts := c.states[fid]
+	for i, s := range sts {
+		if s.Key == key {
+			c.states[fid] = append(sts[:i], sts[i+1:]...)
+			c.RemoveLinger(fid, key)
+			return true
+		}
+	}
+	return false
+}
+
+// TauntBy 被嘲讽单位的强制目标（无登记返回 ok=false）。
+func (c *TurnCtx) TauntBy(fid int32) (int32, bool) {
+	t, ok := c.tauntBy[fid]
+	return t, ok
+}
+
+// SetTaunt 登记嘲讽关系（嘲讽者→被嘲讽者）；到期/驱散由 ClearTaunt 清除。
+func (c *TurnCtx) SetTaunt(taunter, target int32) {
+	c.tauntBy[target] = taunter
+}
+
+// ClearTaunt 清除嘲讽关系（状态到期/驱散/目标死亡时）。
+func (c *TurnCtx) ClearTaunt(target int32) {
+	delete(c.tauntBy, target)
+}
+
+// ShieldPool 取吸收池（无则 nil）；shared 池按状态 key 共享。
+func (c *TurnCtx) ShieldPool(key string) *shieldPool {
+	return c.shields[key]
+}
+
+// ShieldPools 全部吸收池（死亡清场遍历用；勿增删键——用 Set/Remove）。
+func (c *TurnCtx) ShieldPools() map[string]*shieldPool {
+	return c.shields
+}
+
+// SetShieldPool 登记/刷新吸收池（施放 shield 技能时调用）。
+func (c *TurnCtx) SetShieldPool(p *shieldPool) {
+	c.shields[p.Key] = p
+}
+
+// RemoveShieldPool 移除吸收池（击爆/状态到期/驱散时）。
+func (c *TurnCtx) RemoveShieldPool(key string) {
+	delete(c.shields, key)
+}
+
+// ResourceOf 单位当前资源值（rage/soul/skull）；无登记返回 0。
+func (c *TurnCtx) ResourceOf(fid int32, name string) int32 {
+	return c.res[fid][name]
+}
+
+// ResourceCap 单位资源上限（rage 默认 rageCapDefault；蓄势被动覆盖）。
+func (c *TurnCtx) ResourceCap(fid int32, name string) int32 {
+	if v, ok := c.resCap[fid][name]; ok && v > 0 {
+		return v
+	}
+	if name == "rage" {
+		return rageCapDefault
+	}
+	return int32(1 << 30) // 其余资源无明确上限（skull 基线上限 9，登记时用 AddResource 的 cap 参数收口）
+}
+
+// SetResourceCap 覆盖资源上限（蓄势被动开战登记 rage 上限用）。
+func (c *TurnCtx) SetResourceCap(fid int32, name string, cap int32) {
+	if c.resCap[fid] == nil {
+		c.resCap[fid] = map[string]int32{}
+	}
+	c.resCap[fid][name] = cap
+}
+
+// AddResource 加资源（钳上限），返回加完后的值。
+func (c *TurnCtx) AddResource(fid int32, name string, n int32) int32 {
+	if c.res[fid] == nil {
+		c.res[fid] = map[string]int32{}
+	}
+	v := c.res[fid][name] + n
+	if cap := c.ResourceCap(fid, name); v > cap {
+		v = cap
+	}
+	if v < 0 {
+		v = 0
+	}
+	c.res[fid][name] = v
+	return v
+}
+
+// SpendResource 扣资源；不足时返回 false 且不动数值（gating 技能"不够不能放"）。
+func (c *TurnCtx) SpendResource(fid int32, name string, n int32) bool {
+	if c.res[fid][name] < n {
+		return false
+	}
+	c.res[fid][name] -= n
+	return true
+}
+
+// SetPassives 登记单位已学被动组 id（开战时从技能表过滤；伤害/治疗/施法
+// 钩子据此触发被动效果）。
+func (c *TurnCtx) SetPassives(fid int32, groups []string) {
+	c.passives[fid] = groups
+}
+
+// PassivesOf 单位已学被动组 id 列表（无登记返回 nil）。
+func (c *TurnCtx) PassivesOf(fid int32) []string {
+	return c.passives[fid]
 }

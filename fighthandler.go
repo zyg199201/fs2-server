@@ -11,7 +11,9 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"math/rand"
 	"regexp"
+	"sort"
 	"strconv"
 )
 
@@ -28,14 +30,11 @@ const attackSkillID = "1110101"
 
 // attackHandler 普攻（设计 §3.2）：单动作组，伤害 = Attrs["iAttack"] 固定值
 // （手册不规定普攻公式，属服务端自由度；不加浮动，固定值先跑通，浮动属调参）。
-// 按 §4.7① damage 模板：负 4 行（hit=true 进 3 受击）与 15 iHpPercent 行成对，
-// 血条按伤害后百分比计算（0 下限）——composer 只补 die 的血条 0，普通伤害的
-// 15 行归 handler。目标 = cmd.Force/Order 经 FighterAt 换算 fighter_id；
-// 寻址失败、缺属性、缺血量信息一律 error（客户端不会发无效目标，发了就是异常，
-// 不静默改打别的目标）。注意：客户端 auto 热键选目标（random_get_fighter_id）
-// 不过滤 is_die，可能发来已死目标——消费侧（T4.2）需定策略（error 兜底或换目标），
-// 避免无意保留旧"静默改打"fallback 与本口径打架。死亡结算（Dies/82）不在此处，
-// 属 T4.2 回合引擎。
+// M5 起伤害经 emitDamage 咽喉产出（无敌/吸收池/减伤/易伤/不屈全收口），
+// 并消费祭剑连击层数（战击 lianji_state：追加一段等额攻击，层尽移除状态）。
+// 目标 = cmd.Force/Order 经 FighterAt 换算 fighter_id；寻址失败、缺属性、
+// 缺血量信息一律 error（客户端不会发无效目标，发了就是异常，不静默改打
+// 别的目标）。
 type attackHandler struct{}
 
 func (attackHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
@@ -58,22 +57,25 @@ func (attackHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	if hp <= 0 {
 		return nil, fmt.Errorf("fight: attack 目标 %d 已死亡，不可选中", target)
 	}
-	// 伤害后血条百分比：remain 钳 0 下限；乘法走 int64 防 int32 回绕
-	//（remain 上界为 maxHP，>~2.1×10⁷ 时 int32 溢出）
-	remain := hp - dmg
-	if remain < 0 {
-		remain = 0
+	// M5：伤害走 emitDamage 咽喉（无敌/池/减伤/不屈/被动钩子统一收口）
+	g := &ActionGroup{}
+	env := &EffectEnv{Caster: cmd.OpID, SkillID: attackSkillID, CmdForce: cmd.Force, CmdOrder: cmd.Order}
+	e := &engine{ctx: ctx, g: g, env: env}
+	e.emitDamage(target, int64(dmg), true)
+	// 祭剑连击（战击 _why：权威存储 lianji，层数驱动追加攻击）
+	if s := ctx.FindState(cmd.OpID, "祭剑"); s != nil && s.Layers > 0 {
+		e.emitDamage(target, int64(dmg), true)
+		s.Layers--
+		if s.Layers <= 0 {
+			e.removeStateRows(cmd.OpID, "祭剑")
+		}
 	}
-	pct := int32(int64(remain) * 100 / int64(maxHP))
 	plan := CastPlan{
 		CasterID: cmd.OpID,
 		SkillID:  attackSkillID,
 		Force:    cmd.Force,
 		Order:    cmd.Order,
-		Groups: []ActionGroup{{
-			Rows:     []EffectRow{{Target: target, Value: -dmg, Kind: "hp", Hit: true}},
-			Percents: []PercentRow{{Target: target, Prop: "iHpPercent", Value: pct}},
-		}},
+		Groups:   []ActionGroup{*g},
 	}
 	return []CastPlan{plan}, nil
 }
@@ -187,7 +189,20 @@ func (skillHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	}
 }
 
-// resolveHeroSkill hero 技能：skills_data.json 公式流（上文 skillHandler 注释）。
+// resolveHeroSkill hero 技能（M5 终态）：skills_data.json 组级 effect_defs
+// 驱动的效果引擎全量流。支持多效果/群体/区间/无公式全部技能——语义以
+// merge_effectdefs.py 合并的审核表（_why + 基线行号）为权威：
+//   - skillID∈玩家技能表（UnitStateSource.SkillList），否则按 defense 处理
+//     （置 FlagDefending、零 CastPlan——客户端发的表外 id 视为放弃操作改防御）；
+//   - 被动技收到施放请求：与表外同口径按 defense 兜底（客户端不会对被动发包，
+//     发了即异常输入，不再 error 中断回合）；
+//   - CD 检查：TurnCtx.CDLeft 剩余 >0 拒绝（error，由消费侧决定兜底口径）；
+//   - 扣蓝：Need 公式求值，蓝量不足拒绝；扣蓝行进组内（5 加法负值行 +
+//     15 iMpPercent）；
+//   - 效果流：runEffectDefs 消费组级 effect_defs（目标解析/伤害咽喉/状态登记
+//     全在引擎内）；全空计划（如 revive 无尸体）仍发施法动画壳；
+//   - 风生被动（123050）：施法后 20% 几率回蓝（公式随级）；
+//   - CD 登记：命中后 42,uid,skill,cd 归回合引擎（SetCD→settleTurn 20 后发）。
 func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	// skillID∈玩家技能表，否则按 defense 处理（设计 §3.2）：
 	// 置免伤标志、零 CastPlan 无 error，回合照常推进。
@@ -224,31 +239,52 @@ func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	if info == nil {
 		return nil, fmt.Errorf("fight: 技能 %s 在玩家技能表但不在 skills_data.json", cmd.SkillID)
 	}
-	// 效果闸（§4.7 接入前的防漏口径）：非"单体单公式技"一律拒绝
+	// 被动技：不可主动施放——与表外同口径按 defense 兜底（M5 语义修正：
+	// 原 error 会中断整回合结算；客户端正常不会对被动发包，发了即异常输入）
 	if info.Passive {
-		return nil, fmt.Errorf("fight: 技能 %s 是被动技，不可主动施放", cmd.SkillID)
+		ctx.SetFlag(cmd.OpID, FlagDefending)
+		return nil, nil
 	}
-	if info.Formula2 != nil {
-		return nil, fmt.Errorf("fight: 技能 %s 是区间技（formula2），未支持（M5 效果闸接入）", cmd.SkillID)
+	// 效果声明：审核组才有 effect_defs；无声明时分两路——
+	//   - 有 desc 公式（含 53 组 legacy 老树技）：走单体伤害回退流（老口径）；
+	//   - 无公式纯 legacy：按 defense 兜底；非 legacy 无声明属数据缺失，报错暴露。
+	defs := data.EffectDefsOf(cmd.SkillID)
+	if len(defs) == 0 {
+		if info.Formula != nil && *info.Formula != "" {
+			defs = []EffectDef{{Type: "damage", Params: map[string]any{
+				"formula": *info.Formula, "element": "魔法", "legacy_fallback": true,
+			}}}
+		} else if info.Legacy {
+			ctx.SetFlag(cmd.OpID, FlagDefending)
+			return nil, nil
+		} else {
+			return nil, fmt.Errorf("fight: 技能 %s 无效果声明（数据缺失，禁止静默空过）", cmd.SkillID)
+		}
 	}
-	if info.AOE > 0 {
-		return nil, fmt.Errorf("fight: 技能 %s 是群体技（aoe=%d），未支持（M5 效果闸接入）", cmd.SkillID, info.AOE)
+	// 公式索引 → per-level 表达式（by_id[id].formulas 随级变化；组级常量会
+	// 污染低等级技能，M5.1 导出只保留索引、此处逐级解析）
+	formulas := info.Formulas
+	if len(formulas) == 0 {
+		if grp := data.GroupOf(cmd.SkillID); grp != nil {
+			formulas = grp.Formulas
+		}
 	}
-	if info.Formula == nil || *info.Formula == "" {
-		return nil, fmt.Errorf("fight: 技能 %s 无伤害公式（治疗/增益类），未支持（M4/M5 效果闸接入）", cmd.SkillID)
+	defs, err = resolveEffectFormulas(defs, formulas)
+	if err != nil {
+		return nil, fmt.Errorf("fight: 技能 %s 公式索引解析失败: %w", cmd.SkillID, err)
 	}
-
-	// 目标寻址与存活检查（attackHandler 同口径：异常即 error，不静默改打）
-	target, ok := ctx.FighterAt(cmd.Force, cmd.Order)
-	if !ok {
-		return nil, fmt.Errorf("fight: skill 目标寻址失败 force=%d order=%d", cmd.Force, cmd.Order)
-	}
-	hp, maxHP, ok := ctx.HPInfoOf(target)
-	if !ok || maxHP <= 0 {
-		return nil, fmt.Errorf("fight: skill 目标 %d 无血量信息", target)
-	}
-	if hp <= 0 {
-		return nil, fmt.Errorf("fight: skill 目标 %d 已死亡，不可选中", target)
+	// 单体目标严格校验（老口径保留：客户端不会发无效目标，发了就是异常；
+	// 群体/范围/排序选择器由解析器自兜底，不在此拦）
+	if spec := parseTargetSpec(info.Target); spec == nil || spec.Selector == "" || spec.Selector == "single" {
+		if spec == nil || spec.Side != "self" {
+			tID, ok := ctx.FighterAt(cmd.Force, cmd.Order)
+			if !ok {
+				return nil, fmt.Errorf("fight: skill 目标寻址失败 force=%d order=%d", cmd.Force, cmd.Order)
+			}
+			if hp, _, ok := ctx.HPInfoOf(tID); !ok || hp <= 0 {
+				return nil, fmt.Errorf("fight: skill 目标 %d 已死亡，不可选中", tID)
+			}
+		}
 	}
 
 	// 公式 scope：施法者整套属性 + iGrade 技能等级注入（calcDamage 同款口径：
@@ -266,21 +302,6 @@ func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 		grade = gradeFromID(cmd.SkillID)
 	}
 	scope["iGrade"] = grade
-
-	// 伤害：Formula 求值（0 与求值失败都拒绝——客户端不会对 0 伤害技发包，
-	// 算不出伤害还发流会静默劣化）；skillMaxDamage 封顶后必 < MaxInt32，
-	// int32 收窄安全（死分支检查已删，T3.3 打磨项）
-	dmg64, err := evalSkillExpr(*info.Formula, scope)
-	if err != nil {
-		return nil, fmt.Errorf("fight: 技能 %s 伤害公式求值失败: %w", cmd.SkillID, err)
-	}
-	if dmg64 == 0 {
-		return nil, fmt.Errorf("fight: 技能 %s 伤害公式求值为 0（scope=%v）", cmd.SkillID, scope)
-	}
-	if dmg64 > skillMaxDamage {
-		dmg64 = skillMaxDamage
-	}
-	dmg := int32(dmg64)
 
 	// 扣蓝：Need 公式（"mp:#f[...]"）求值；need="0" 或非 mp 前缀时 CostExpr
 	// 为空串即无消耗（Python skill_cost 同口径）
@@ -303,18 +324,32 @@ func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 		return nil, fmt.Errorf("fight: skill 施法者 %d 蓝量不足（需 %d 实有 %d）", cmd.OpID, cost, mp)
 	}
 
-	// 组内行：负 4 行（hit=true 进 3 受击）+ 15 iHpPercent 行（伤害后百分比，
-	// 0 下限钳制，int64 防回绕）；有消耗时加 5 加法负值行（施法者、不进 3 受击，
-	// WireBuilder.Mana 同口径）+ 15 iMpPercent 行（扣减后百分比）
-	remain := hp - dmg
-	if remain < 0 {
-		remain = 0
+	// 效果流：组级 effect_defs → 行产出 + 引擎登记（目标解析/咽喉收口）
+	g := &ActionGroup{}
+	env := &EffectEnv{
+		Caster:    cmd.OpID,
+		SkillID:   cmd.SkillID,
+		Scope:     scope,
+		CmdForce:  cmd.Force,
+		CmdOrder:  cmd.Order,
+		GroupSpec: parseTargetSpec(info.Target),
 	}
-	hpPct := int32(int64(remain) * 100 / int64(maxHP))
-	g := ActionGroup{
-		Rows:     []EffectRow{{Target: target, Value: -dmg, Kind: "hp", Hit: true}},
-		Percents: []PercentRow{{Target: target, Prop: "iHpPercent", Value: hpPct}},
+	if err := runEffectDefs(ctx, g, defs, env); err != nil {
+		return nil, fmt.Errorf("fight: 技能 %s 效果结算失败: %w", cmd.SkillID, err)
 	}
+	// 风生被动（123050）：使用技能时 20% 几率回蓝（公式随级）
+	if hasPassiveGroup(ctx, cmd.OpID, "123050") && rand.Intn(100) < 20 {
+		e := &engine{ctx: ctx, g: g, env: env}
+		if p := highestPassiveSkill(ctx, cmd.OpID, "123050"); p != "" {
+			if pi := data.ByID[p]; pi != nil && pi.Formula != nil {
+				if v, err := evalSkillExpr(*pi.Formula, scope); err == nil && v > 0 {
+					e.emitMP(cmd.OpID, int64(v))
+				}
+			}
+		}
+	}
+	// 扣蓝行（5 加法负值行，施法者、不进 3 受击，WireBuilder.Mana 同口径）
+	// + 15 iMpPercent 行（扣减后百分比）
 	if cost > 0 {
 		mpAfter := mp - cost
 		mpPct := int32(int64(mpAfter) * 100 / int64(maxMP))
@@ -330,9 +365,32 @@ func resolveHeroSkill(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 		SkillID:  cmd.SkillID,
 		Force:    cmd.Force,
 		Order:    cmd.Order,
-		Groups:   []ActionGroup{g},
+		Groups:   []ActionGroup{*g},
 	}
 	return []CastPlan{plan}, nil
+}
+
+// hasPassiveGroup 单位是否已学某被动组（engine 外的轻量判定，resolveHeroSkill 用）。
+func hasPassiveGroup(ctx *TurnCtx, fid int32, group string) bool {
+	for _, sid := range ctx.PassivesOf(fid) {
+		if len(sid) >= 6 && sid[:6] == group {
+			return true
+		}
+	}
+	return false
+}
+
+// highestPassiveSkill 某被动组的最高级技能 id（无则空串）。
+func highestPassiveSkill(ctx *TurnCtx, fid int32, group string) string {
+	best, bestLv := "", uint64(0)
+	for _, sid := range ctx.PassivesOf(fid) {
+		if len(sid) >= 6 && sid[:6] == group {
+			if g := gradeFromID(sid); g > bestLv {
+				bestLv, best = g, sid
+			}
+		}
+	}
+	return best
 }
 
 // gradeFromID 技能 id 末两位即技能等级（Python _with_grade 口径，calcDamage 同款：
@@ -380,4 +438,46 @@ var actionHandlers = map[string]ActionHandler{
 	"summon":  summonHandler{},
 	"fabao":   skillHandler{},
 	"catch":   catchHandler{},
+}
+
+// registerPassivesAtStart 开战登记玩家被动技能组（M5 触发钩子用）与蓄势 rage
+// 上限：从玩家技能表过滤被动组（同组取最高级），公式随级（蓄势上限
+// (iQianghuo+X)*8.3，X=111/340/982/2182/3273 逐级）。
+func registerPassivesAtStart(ctx *TurnCtx, fid int32, skills []uint32, attrs map[string]uint64) {
+	data, err := LoadSkillData()
+	if err != nil {
+		log.Printf("fight: 被动登记跳过（技能表加载失败）: %v", err)
+		return
+	}
+	best := map[string]string{}
+	for _, s := range skills {
+		sid := strconv.FormatUint(uint64(s), 10)
+		info := data.ByID[sid]
+		if info == nil || !info.Passive || len(sid) < 6 {
+			continue
+		}
+		g := sid[:6]
+		if cur, ok := best[g]; !ok || gradeFromID(sid) > gradeFromID(cur) {
+			best[g] = sid
+		}
+	}
+	list := make([]string, 0, len(best))
+	for _, sid := range best {
+		list = append(list, sid)
+	}
+	sort.Strings(list)
+	ctx.SetPassives(fid, list)
+	// 蓄势（113040）rage 上限：按已学最高级公式求值
+	if sid := best["113040"]; sid != "" {
+		if info := data.ByID[sid]; info != nil && info.Formula != nil {
+			scope := make(map[string]uint64, len(attrs)+1)
+			for k, v := range attrs {
+				scope[k] = v
+			}
+			scope["iGrade"] = gradeFromID(sid)
+			if v, err := evalSkillExpr(*info.Formula, scope); err == nil && v > 0 && v <= math.MaxInt32 {
+				ctx.SetResourceCap(fid, "rage", int32(v))
+			}
+		}
+	}
 }
