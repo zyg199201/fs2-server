@@ -131,14 +131,11 @@ func TestHandleFightCmd_MalformedIgnored(t *testing.T) {
 	drainFrames(ch, 50*time.Millisecond)
 
 	trunc := []byte{4, 0, 0, 0, 'a'} // skill_id 声称 4 字节只给 1 字节
-	// 注：含两个 ... 展开的 append 不能直接写在复合字面量元素里（go/parser 歧义），先拼好
-	truncPayload := append(le32t(325), strLE("attack")...)
-	truncPayload = append(truncPayload, trunc...)
 	malformed := [][]byte{
 		nil,                                   // 空包
 		append(le32t(325), le32t(1110103)...), // 旧 i32 数组格式
 		append(le32t(325), strLE("run")...),   // 白名单外 cmd
-		truncPayload,                          // skill_id 截断
+		append(append(le32t(325), strLE("attack")...), trunc...), // skill_id 截断
 	}
 	for i, p := range malformed {
 		before := sess.battle.Enemies[0].HP

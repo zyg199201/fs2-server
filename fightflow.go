@@ -212,10 +212,14 @@ func (s *Server) HandleFightCmd(sess *session, payload []byte) {
 	}
 	cmd, ok := parseFightCmd(payload)
 	if !ok {
+		// 契约（fightcmd.go / 设计 §3.1）：畸形包与白名单外命令由调用侧忽略并日志
+		log.Printf("fight: 325 指令解析失败忽略 uid=%d len=%d", sess.actor.State.UID, len(payload))
 		return
 	}
 	skillID := cmd.SkillID
 	targetOrder := cmd.Order
+	// 13 是首槽怪的 order（槽位表见 StartFight）：defense/hold 等不带目标的
+	// 指令 order 缺省为 0 时，兜底打首槽
 	if targetOrder == 0 {
 		targetOrder = 13
 	}
