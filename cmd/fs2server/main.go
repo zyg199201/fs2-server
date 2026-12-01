@@ -137,6 +137,8 @@ func main() {
 	handlers.RegisterSummonHandlers(dispatch, rpcCfg)
 	// T5 内丹 12 条 C2S（fid 1533-1544）：同上，按 rpc.cfg 函数名挂进同一张表。
 	handlers.RegisterNeidanHandlers(dispatch, rpcCfg)
+	// T6 龙玉淬炼 4 条 C2S（fid 1789-1792）：同上，按 rpc.cfg 函数名挂进同一张表。
+	handlers.RegisterLongyuHandlers(dispatch, rpcCfg)
 	logger.Printf("dispatch: %d 个 handler 已注册", len(dispatch))
 
 	// 客户端 RSA 私钥（握手 chunk2 要用它推出的公钥加密）
