@@ -603,3 +603,62 @@ func TestConcurrentDownlinkNoInterleave(t *testing.T) {
 	}
 	t.Logf("并发下行 %d 帧全部按序解出：sendPacket=%d actor.Out=%d", n, nVersion, nFrame)
 }
+
+// ---- Task 22b 上行粘包回归：popFrame 不能覆写仍在使用的 payload ----
+//
+// 这条守卫的是 popFrame 的**别名覆写** bug（对齐重要 4：上行帧带 [4:len] 长度
+// 前缀，一次 TCP Read 常带回多帧）。旧实现
+//
+//	*buf = append((*buf)[:0], (*buf)[4+n:]...)
+//
+// 把尾部字节原地左移进 backing array 的 [0, 4+n)，而本帧的 payload 正指向这段
+// 内存。设一次 Read 带回 [Aenc | Benc]（各 12 字节 = [4:8][8B 密文]），旧实现
+// 的实测后果（本机跑过，断言失败信息可复现）是：
+//
+// doWaitPID2 取走的 A 帧 payload 已被覆写成 **B 的密文**；用它配 keystream[0:8]
+// 解密 -> 乱码 pid。乱码 pid 不在登录链路、无 handler、也无同名 client 包，
+// handleRPC 落到"未登录帧"分支**静默不回包**。
+//
+// 随后 processFrames 再从 buf 取到的仍是同一段 Benc；此时 RC4 是等长流变换、
+// keystream 已推进到 [8:16]，**恰好解出 B 的明文** -> 回一个 264(104002)。
+//
+// 净效果：**A 帧丢失、B 帧被当成有效帧处理，且服务端一条错误日志都没有**。
+// 因为 RC4 等长，失步不会发生 —— 坏掉的只有被覆写的那一帧。
+//
+// 因此本测试断言"两帧 62 必须**各自**回一个 264 且 host_id 依次原样回显"：
+// 旧实现下只回得出一个 264 且 host_id 是 B 的，第 1 帧的断言立即转红。
+func TestUplinkCoalescedFrames(t *testing.T) {
+	srv, playersDir := setupTestServer(t)
+	redirectLogoutSave(t, srv, playersDir)
+	addr := startServerOn(t, srv)
+	c := dialHandshake(t, addr)
+	defer c.Close()
+
+	hostA, hostB := uint32(104001), uint32(104002)
+	fA := append(le32(62), le32(hostA)...)
+	fB := append(le32(62), le32(hostB)...)
+	// 两帧各自经**同一条连接**的 RC4 流式加密（encryptFrame 每调一次推进 c.rc4），
+	// 再拼成一个字节段一次 Write —— 这才是真正的同一 TCP segment 粘包。
+	coalesced := append(c.encryptFrame(fA), c.encryptFrame(fB)...)
+	c.Conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+	if _, err := c.Conn.Write(coalesced); err != nil {
+		t.Fatalf("写粘包上行帧失败: %v", err)
+	}
+	// 266+3 是在**首帧加密包到达**（doWaitPID2）时才补发的，因此必须在 Write 之后吃。
+	consumeDeferredReply(t, c)
+
+	for i, wantHost := range []uint32{hostA, hostB} {
+		plain, _ := c.readChunk(t) // readChunk 内部就是 DecodeChunk，6 秒读超时
+		if got := chunkPID(plain); got != pidLoginKeyTest {
+			t.Fatalf("粘包上行第 %d 帧应答 pid=%d，期望 %d（popFrame 覆写了本帧 payload）",
+				i+1, got, pidLoginKeyTest)
+		}
+		if len(plain) < 12 {
+			t.Fatalf("264 帧太短，host_id 解不开: %x", plain)
+		}
+		if got := binary.LittleEndian.Uint32(plain[4:]); got != wantHost {
+			t.Fatalf("第 %d 帧 264 的 host_id = %d，期望原样回显 %d", i+1, got, wantHost)
+		}
+	}
+	t.Logf("上行粘包 2 帧全部按序解密并各自应答 264：host=%d/%d", hostA, hostB)
+}
