@@ -70,7 +70,7 @@
   - 内容：`Resolve(ctx,cmd) ([]CastPlan,error)` 接口；注册表十键齐全（fabao 复用 skillHandler，auto 复用 hold）；hold/item/summon/catch 空过（返回零 CastPlan + 日志），summon/catch 留 TODO(M5)
   - 验证：单测——hold 收到后无 CastPlan、回合照常推进
 
-- [ ] **T3.2 attackHandler**
+- [x] **T3.2 attackHandler** ✅ ad353fb+2cfe3fb（血条 int64 防回绕；force 语义三方闭环核验；双评审通过）
   - 文件：`fighthandler.go`
   - 内容：伤害 = `Attrs["iAttack"]`（含浮动 ±10%？——不加浮动，固定值先跑通，浮动属调参）；13 用 1110101；目标 = cmd.Force/Order 换算 fighter_id（寻址函数进 TurnCtx）
   - 验证：单测——CastPlan.SkillID=="1110101"、有负 4 行 + 15 iHpPercent 行；oracle 回环通过
