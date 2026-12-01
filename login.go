@@ -300,9 +300,12 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 		}
 		s.sendPacket(sess, BuildResponseLoginKey(hostID, loginKey))
 	case pidUseLoginKey:
-		// 回 275，然后推 273 角色列表（stub_login.py:7622-7633）
+		// 回 275，然后推 273 角色列表（stub_login.py:7872-7883）。
+		// 游戏服连接不带 ums，必须按 Python ACTIVE_UMS 继承验证服的账号。
+		ums := resolveUMS(sess.ums)
+		sess.ums = ums
 		s.sendPacket(sess, BuildUseLoginKeyReturn(0, ""))
-		s.sendPacket(sess, BuildUIDList(s.UIDsForUMS(sess.ums)))
+		s.sendPacket(sess, BuildUIDList(s.UIDsForUMS(ums)))
 	case pidLogin:
 		// [i32 uid] -> 回 270 + 进图三连（stub_login.py:7670-7996）
 		uid := uint32(readI32(payload, 4))
@@ -373,9 +376,11 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 		icon := readI32(payload, 4)
 		namePos := 12
 		name, _ := readStrLE(payload, namePos)
+		ums := resolveUMS(sess.ums) // 游戏服连接须继承验证服账号
+		sess.ums = ums
 		result := int32(0)
 		if name != "" {
-			if _, err := s.NewCharacter(sess.ums, icon, name); err != nil {
+			if _, err := s.NewCharacter(ums, icon, name); err != nil {
 				log.Printf("new_uid: 建号失败 name=%q: %v", name, err)
 				result = -1
 			}
@@ -383,7 +388,7 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 			result = -1
 		}
 		s.sendPacket(sess, BuildNewUIDReturn(result, ""))
-		s.sendPacket(sess, BuildUIDList(s.UIDsForUMS(sess.ums)))
+		s.sendPacket(sess, BuildUIDList(s.UIDsForUMS(ums)))
 	case pidUpdatePlayer:
 		// [i32 uid] -> 回 290（stub_login.py:7662-7669 是发 290，
 		// 文件头那条"82/290"按 Python 真值取 290）
@@ -417,6 +422,7 @@ func (s *Server) ensureAccount(sess *session, ums, pwd string, umsType int32) in
 		dir = s.Cfg.AccountsDir
 	}
 	s.mu.Unlock()
+	SetActiveUMS(ums) // Python: ACTIVE_UMS = ums（游戏服连接靠它继承账号）
 	if snapshot != nil {
 		// 同步落盘：后台 goroutine 会在测试 TempDir 清理之后才写文件，
 		// 造成 unlinkat 失败（与 logout 存档竞态同一类问题）。
