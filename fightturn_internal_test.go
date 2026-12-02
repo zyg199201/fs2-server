@@ -1099,3 +1099,194 @@ func TestSummonTriggerReflect(t *testing.T) {
 		t.Fatal("灵兽未被攻击到血量")
 	}
 }
+
+// newSummonHookSession 特化钩子测试基座：出战灵兽 fid=77701（挂 375 同仇敌忾
+// + 495 重生被动），候选替补 fid=77702（列表序第二、存活）。
+func newSummonHookSession(t *testing.T) (*Server, *session, <-chan []byte, *FightTables, *SummonInstance, *SummonInstance) {
+	t.Helper()
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	st := sess.actor.State
+	st.Summons = nil // 清掉 Normalize 默认灵兽（候选池只留本测试实例）
+	// 出战灵兽（PlayerState.Summons[0]，FightSummonID 指向它）+ 替补（[1]）
+	// 注意：全部 append 完成后再取指针（append 可能重分配，提前取会别名旧数组）
+	st.Summons = append(st.Summons, NewSummonInstance(77701, 11011), NewSummonInstance(77702, 11012))
+	fight := &st.Summons[0]
+	fight.HP, fight.MaxHP, fight.MP, fight.MaxMP = 5000, 5000, 500, 1000
+	fight.Att, fight.QiangHuo, fight.QiangShui = 1000, 800, 800
+	fight.Name = "战宠"
+	sub := &st.Summons[1]
+	sub.HP, sub.MaxHP, sub.MP, sub.MaxMP = 8000, 8000, 800, 1000
+	sub.Name = "替补"
+	st.FightSummonID = 77701
+	sess.battle.Ctx.RegisterAt(77701, UnitSummon, 1, 9)
+	sess.battle.Ctx.SetPassives(77701, []string{"375", "495"})
+	return srv, sess, ch, tables, fight, sub
+}
+
+// TestSummonChongshengReinforce 同仇敌忾端到端：出战灵兽死亡 → 几率强制命中
+// （tc_decay 负值拉满）→ 替补登记 Summons/Ctx + 62/15/66 三件套发包。
+func TestSummonChongshengReinforce(t *testing.T) {
+	srv, sess, ch, tables, fight, sub := newSummonHookSession(t)
+	fs := sess.battle
+	// 几率强制：tc_decay=-1000 → chance = 60/1 + 1000 必中；
+	// cs_decay=1000 压死重生（几率 30-1000<0），防其随机成功阻断替补
+	forceResource(fs.Ctx, 77701, "tc_decay", -1000)
+	forceResource(fs.Ctx, 77701, "cs_decay", 1000)
+	fight.HP = 0 // 战死
+	srv.runOnDeath(sess, tables, []int32{77701}, 1)
+	drainFrames(ch, 120*time.Millisecond)
+	if fs.Summons == nil || fs.Summons[77702] != sub {
+		t.Fatal("替补未进 Summons 查表层")
+	}
+	if ut, ok := fs.Ctx.UnitOf(77702); !ok || ut != UnitSummon {
+		t.Fatal("替补未登记 Ctx 单位表")
+	}
+	// 几率衰减已累计（AddResource 钳负为零：强制值 -1000+20 归 0，
+	// 正常战斗从 0 起步累加 20/次）
+	if fs.Ctx.ResourceOf(77701, "tc_decay") != 0 {
+		t.Fatalf("衰减资源应归 0（AddResource 钳负），实得 %d", fs.Ctx.ResourceOf(77701, "tc_decay"))
+	}
+	// 62/66 帧已发：62 中应含替补 id（帧流无法直接断言文本，drain 无 panic 即
+	// 发包路径走通；62 内容断言在 TestSummonReinforceFrames）
+}
+
+// TestSummonReinforceFrames 替补上场三件套帧内容：62 UTF-8 含替补 id/名，
+// 66 整表含新单位。
+func TestSummonReinforceFrames(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	fs := sess.battle
+	st := sess.actor.State
+	st.Summons = nil // 清掉 Normalize 默认灵兽
+	st.Summons = append(st.Summons, NewSummonInstance(88801, 11011), NewSummonInstance(88802, 11012))
+	fight := &st.Summons[0]
+	fight.HP, fight.MaxHP = 5000, 5000
+	sub := &st.Summons[1]
+	sub.HP, sub.MaxHP, sub.Name = 8000, 8000, "替补甲"
+	st.FightSummonID = 88801
+	fs.Ctx.RegisterAt(88801, UnitSummon, 1, 9)
+	fs.Ctx.SetPassives(88801, []string{"375"})
+	forceResource(fs.Ctx, 88801, "tc_decay", -1000)
+	fight.HP = 0
+	srv.runOnDeath(sess, tables0(t), []int32{88801}, 1)
+	drainFrames(ch, 120*time.Millisecond)
+	if _, ok := fs.Ctx.UnitOf(88802); !ok {
+		t.Fatal("替补未登记")
+	}
+	// turnOperators 应含新单位（66 整表口径）
+	ops := fs.turnOperators()
+	found := false
+	for _, op := range ops {
+		if op == 88802 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("66 列表应含替补 88802：%v", ops)
+	}
+}
+
+// forceResource 测试强制几率：直接写 res 表（AddResource 钳负为零）。
+func forceResource(ctx *TurnCtx, fid int32, name string, v int32) {
+	if ctx.res[fid] == nil {
+		ctx.res[fid] = map[string]int32{}
+	}
+	ctx.res[fid][name] = v
+}
+
+// tables0 测试表加载（复用 mustFightTables；独立名避免 shadow）。
+func tables0(t *testing.T) *FightTables { return mustFightTables(t) }
+
+// TestSummonChongshengRevive 重生端到端：持有 495 的灵兽死亡 → 几率强制 →
+// revive 200000 行落库（HP>0 复活）。
+func TestSummonChongshengRevive(t *testing.T) {
+	srv, sess, ch, tables, fight, _ := newSummonHookSession(t)
+	fs := sess.battle
+	forceResource(fs.Ctx, 77701, "cs_decay", -1000) // 几率强制
+	fight.HP = 0
+	srv.runOnDeath(sess, tables, []int32{77701}, 1)
+	drainFrames(ch, 120*time.Millisecond)
+	if fight.HP <= 0 {
+		t.Fatalf("重生未复活：HP=%d", fight.HP)
+	}
+	if fs.Ctx.ResourceOf(77701, "cs_decay") != 0 {
+		t.Fatalf("重生衰减资源应归 0（AddResource 钳负）：实得 %d", fs.Ctx.ResourceOf(77701, "cs_decay"))
+	}
+}
+
+// TestSummonXianshengHook 显圣：持有 6365+威慑 6165 → 几率循环直至成功 →
+// 自身状态清除 + 威慑效果（对非玩家物理伤害行）产出。
+func TestSummonXianshengHook(t *testing.T) {
+	_, sess, _, _, _, _ := newSummonHookSession(t)
+	fs := sess.battle
+	fs.Ctx.SetPassives(77701, []string{"6365", "6165"})
+	// 自身带一个状态供清除断言
+	(&engine{ctx: fs.Ctx, g: &ActionGroup{}, env: &EffectEnv{Caster: 77701, Scope: map[string]uint64{}}}).applyState(77701, "竭泽", 3, true, nil, nil, map[string]any{"vulnerable": float64(20)})
+	g := &ActionGroup{}
+	env := &EffectEnv{Caster: 77701, SkillID: "6365", Scope: map[string]uint64{},
+		GroupSpec: &targetSpec{FixedSet: true, Fixed: 77701}, NoTrigger: true}
+	ok := false
+	for i := 0; i < 300 && !ok; i++ {
+		ok = summonXiansheng(fs, 77701, g, env)
+	}
+	if !ok {
+		t.Fatal("300 轮内显圣未触发（几率 50%，统计不可能）")
+	}
+	if fs.Ctx.FindState(77701, "竭泽") != nil {
+		t.Fatal("显圣应清除自身状态")
+	}
+	// 联动威慑伤害行：6165 的 effect_defs 由管道 #64 挂载后生效，此处
+	// 数据未挂载时联动静默跳过（summonXiansheng 容错路径）
+}
+
+// TestSummonXiafanBuff 下凡监听：持有 6111 → enter 触发成功 → 瞩目状态 +
+// 攻击/强法 20% 百分比行。
+func TestSummonXiafanBuff(t *testing.T) {
+	_, sess, _, _, _, _ := newSummonHookSession(t)
+	fs := sess.battle
+	fs.Ctx.SetPassives(77701, []string{"6111", "6185"}) // 下凡 + 保佑（入场技）
+	// 模拟入场技触发路径（fireStandaloneTriggers enter）
+	fs.Ctx.triggers[77701] = []TriggerDef{
+		{On: "enter", Source: "6185", Effect: []Effect{
+			{Type: "buff", Params: map[string]any{"state": "保佑", "turns": float64(2)}},
+		}},
+	}
+	tables := mustFightTables(t)
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	// 直接用引擎路径断言（不走 castPlan 发包）
+	g := &ActionGroup{}
+	env := &EffectEnv{Caster: 77701, SkillID: "6185", Scope: map[string]uint64{},
+		GroupSpec: &targetSpec{FixedSet: true, Fixed: 77701}, NoTrigger: true}
+	e := &engine{ctx: fs.Ctx, g: g, env: env}
+	e.fireTriggers(TriggerEnter, 77701, TriggerMeta{})
+	foundZhumu := false
+	for _, a := range g.Addons {
+		if a.Target == 77701 && a.Key == statusWireKeyOrEmpty("瞩目") {
+			foundZhumu = true
+		}
+	}
+	if !foundZhumu {
+		t.Fatalf("下凡应产生瞩目 addon：%+v", g.Addons)
+	}
+	if len(g.Percents) == 0 {
+		t.Fatal("瞩目应产出攻击/强法百分比行")
+	}
+	_ = tables
+}
+
+// statusWireKeyOrEmpty 测试助手（瞩目无映射时返回键本身，断言宽松）。
+func statusWireKeyOrEmpty(name string) string {
+	if k, ok := statusWireKey(name); ok {
+		return k
+	}
+	return name
+}

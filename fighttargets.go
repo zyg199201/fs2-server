@@ -208,9 +208,11 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 	if spec == nil {
 		spec = &targetSpec{Side: "enemy", Selector: "single"}
 	}
-	// 固定单位寻址（触发框架 #59）：存活校验后直返，不过几何。
+	// 固定单位寻址（触发框架 #59）：登记即可寻址，不做存活过滤——死亡事件
+	// 的缺省目标（自身）与 revive 原语（只对尸体生效）都要寻址到阵亡单位；
+	// 存活约束由各效果自行判定（applyDamage/applyRevive 各有闸）。
 	if spec.FixedSet {
-		if hp, _, ok := ctx.HPInfoOf(spec.Fixed); ok && hp > 0 {
+		if _, _, ok := ctx.HPInfoOf(spec.Fixed); ok {
 			return []int32{spec.Fixed}
 		}
 		return nil

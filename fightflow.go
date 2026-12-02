@@ -81,6 +81,11 @@ type BattleState struct {
 	// 增减（怒目/狂怒等暴击类），Attr/Attrs 查询时叠加（可能为负，钳 0 下限）。
 	SummonAttrMods map[int32]map[string]int64
 
+	// 战斗中途上场灵兽（#62 同仇敌忾替补）：SummonID → 实例指针（直挂
+	// PlayerState.Summons 元素，血量改动随存档实时持久化）。开战出战灵兽
+	// 不进本表（summonInstance 走 PlayerState 扫描），本表只补查表层。
+	Summons map[int32]*SummonInstance
+
 	// —— 操作者队列（设计 §4.4，T4.1）——
 	TurnTimeout     time.Duration      // 操作者收集超时阈值（<=0 用 fightTurnTimeoutDefault；测试注入短阈值）
 	TurnMu          sync.Mutex         // 队列状态锁（325 收包与超时定时器双 goroutine）
@@ -124,6 +129,9 @@ func (fs *BattleState) fabaoInstance(instanceID uint32) *FabaoInstance {
 func (fs *BattleState) summonByID(fighterID int32) *SummonInstance {
 	if fighterID <= 0 || fighterID >= fabaoFighterIDOffset {
 		return nil
+	}
+	if s, ok := fs.Summons[fighterID]; ok && s != nil {
+		return s
 	}
 	return fs.summonInstance(uint32(fighterID))
 }

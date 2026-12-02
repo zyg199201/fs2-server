@@ -703,10 +703,13 @@ func (s *Server) runOnDeath(sess *session, tables *FightTables, died []int32, de
 		}
 		trigLeave := fs.Ctx.TriggersOf(fid, TriggerLeave)
 		trigDeath := fs.Ctx.TriggersOf(fid, TriggerDeath)
+		// 特化钩子资格（#62）：重生/同仇敌忾持有者也进结算（数据管道不为
+		// 这些组挂 trigger defs，钩子自带几率掷骰）
+		special := fs.summonHasGroup(fid, "495", "375", "385")
 		// 死亡单位清场：状态/标记/嘲讽/挂账（复活由 on_death 效果重新加血，
 		// 51,die 行在 revive 内产出）
 		cleanupDead(fs, fid)
-		if len(defs) == 0 && len(trigLeave) == 0 && len(trigDeath) == 0 {
+		if len(defs) == 0 && len(trigLeave) == 0 && len(trigDeath) == 0 && !special {
 			continue
 		}
 		force, order := int32(1), fightSelfOrder
@@ -729,12 +732,17 @@ func (s *Server) runOnDeath(sess *session, tables *FightTables, died []int32, de
 		te := &engine{ctx: fs.Ctx, g: g, env: env}
 		te.fireTriggers(TriggerLeave, fid, TriggerMeta{})
 		te.fireTriggers(TriggerDeath, fid, TriggerMeta{})
-		if len(g.Rows) == 0 && len(g.Addons) == 0 && len(g.Percents) == 0 {
-			continue
+		// 特化钩子（#62）：重生（495 几率递减复活）→ 同仇敌忾（375/385
+		// 替补真实上场，62/15/66 三件套独立发包，设计 §6.9）
+		revived := summonChongsheng(fs, fid, g, env)
+		if len(g.Rows) > 0 || len(g.Addons) > 0 || len(g.Percents) > 0 {
+			plan := CastPlan{CasterID: fid, SkillID: tickShellSkillID, Force: force, Order: order,
+				Groups: []ActionGroup{*g}, Tick: true}
+			s.castPlan(sess, &plan, tables) // 递归：嵌套致死再触发 runOnDeath
 		}
-		plan := CastPlan{CasterID: fid, SkillID: tickShellSkillID, Force: force, Order: order,
-			Groups: []ActionGroup{*g}, Tick: true}
-		s.castPlan(sess, &plan, tables) // 递归：嵌套致死再触发 runOnDeath
+		if !revived {
+			s.summonReinforcement(sess, tables, fid)
+		}
 	}
 }
 

@@ -19,10 +19,14 @@ package fs2server
 // 不放大成战斗异常，注记在管道 _why_impl）。
 
 import (
+	"fmt"
 	"log"
 	"math/rand"
 	"sort"
+	"strconv"
 	"strings"
+
+	"fs2server/fightbuilder"
 )
 
 // TriggerDef 一条已解析的触发声明（by_id effect_defs 中 type=="trigger" 的条目）。
@@ -277,6 +281,11 @@ func (e *engine) fireTriggers(event string, holder int32, meta TriggerMeta) {
 		}
 		if err := runEffectDefs(e.ctx, e.g, t.Effect, env); err != nil {
 			log.Printf("fight: 触发技结算失败 fid=%d event=%s src=%s: %v", holder, event, t.Source, err)
+		} else if event == "enter" {
+			// 下凡（#62）：入场技实际触发 → 持有者获得瞩目
+			if bs, ok := e.ctx.src.(*BattleState); ok {
+				summonXiafanBuff(bs, holder, e.g, env)
+			}
 		}
 		if event == "enter" {
 			e.ctx.MarkEnterFired(holder)
@@ -342,6 +351,11 @@ func (s *Server) fireStandaloneTriggers(sess *session, tables *FightTables, fid 
 		}
 		if err := runEffectDefs(fs.Ctx, g, t.Effect, e.env); err != nil {
 			log.Printf("fight: 触发技结算失败 fid=%d event=%s src=%s: %v", fid, t.On, t.Source, err)
+		} else if t.On == "enter" {
+			// 下凡（#62）：入场技实际触发 → 持有者获得瞩目
+			if bs, ok := fs.Ctx.src.(*BattleState); ok {
+				summonXiafanBuff(bs, fid, g, e.env)
+			}
 		}
 		if t.On == "enter" {
 			fs.Ctx.MarkEnterFired(fid)
@@ -373,6 +387,37 @@ func (s *Server) fireScheduledTriggers(sess *session, tables *FightTables) {
 			}
 		}
 	}
+	// 显圣（#62）：持有 6365 的灵兽每回合额外一次随机联动判定（独立于数据
+	// round 触发；成功在 fireStandaloneTriggers 外独立发射——需要 Server 发包
+	// 能力，抽成带组的方法在下方复用 emitTriggerGroup）
+	for _, fid := range fs.Ctx.TriggerHolders() {
+		s.summonXianshengRound(sess, tables, fid)
+	}
+}
+
+// summonXianshengRound 显圣 round 判定的发射包装（独立组独立计划）。
+func (s *Server) summonXianshengRound(sess *session, tables *FightTables, fid int32) {
+	fs := sess.battle
+	if fs == nil || fs.Finishing || fs.Ctx == nil || fs.Ctx.TriggerDepth > 2 {
+		return
+	}
+	g := &ActionGroup{}
+	force, order := int32(1), fightSelfOrder
+	if p, ok := fs.Ctx.positions[fid]; ok {
+		force, order = p.force, p.order
+	}
+	env := &EffectEnv{Caster: fid, SkillID: "6365", Scope: map[string]uint64{},
+		CmdForce: force, CmdOrder: order,
+		GroupSpec: &targetSpec{FixedSet: true, Fixed: fid}, NoTrigger: true}
+	if !summonXiansheng(fs, fid, g, env) {
+		return
+	}
+	if len(g.Rows) == 0 && len(g.Addons) == 0 && len(g.Percents) == 0 {
+		return
+	}
+	plan := CastPlan{CasterID: fid, SkillID: tickShellSkillID, Force: force, Order: order,
+		Groups: []ActionGroup{*g}, Tick: true}
+	s.castPlan(sess, &plan, tables)
 }
 
 // _ 触发事件名常量（调用点可读性）。
@@ -472,4 +517,206 @@ func registerSummonStatMods(fs *BattleState, fid int32, s *SummonInstance, skill
 		fs.SummonAttrMods = map[int32]map[string]int64{}
 	}
 	fs.SummonAttrMods[fid] = mods
+}
+
+// ---------- 特化钩子（#62，设计 §6.6/§6.9） ----------
+// 四条数据表达不了的触发技在 Go 实现（管道侧不为这些组挂 trigger defs，
+// why_impl 注记声明）：重生 495（几率递减+复活）、显圣 6365（清状态+随机
+// 联动威慑/保佑）、下凡 6111（监听入场技获得瞩目）、同仇敌忾 375/385
+// （替补真实上场）。
+
+// summonHasGroup 持有者是否拥有某组灵兽被动（pet 短 id 精确匹配或 6 位
+// 前缀——hasPassive 只认 6 位前缀，pet id 常短于 6 位）。
+func (fs *BattleState) summonHasGroup(fid int32, groups ...string) bool {
+	for _, sid := range fs.Ctx.PassivesOf(fid) {
+		for _, g := range groups {
+			if sid == g || (len(sid) >= 6 && sid[:6] == g) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// summonJingjieDenom 几率分母 1/(境界-5+1)，境界 <6 时按 1（不放大）。
+func summonJingjieDenom(ctx *TurnCtx, fid int32) int64 {
+	jj, ok := ctx.AttrOf(fid, "iJingjie")
+	if !ok {
+		return 1
+	}
+	den := int64(jj) - 5 + 1
+	if den < 1 {
+		den = 1
+	}
+	return den
+}
+
+// summonChongsheng 重生（death 钩子，runOnDeath 调用）：几率
+// 1/(境界-5+1)*30 回复 200000 气血法力；每次成功后几率 -20（百分点，递减
+// 幅度 desc 未给、发明口径注记）。成功返回 true（走 revive 效果行）。
+func summonChongsheng(fs *BattleState, fid int32, g *ActionGroup, env *EffectEnv) bool {
+	if !fs.summonHasGroup(fid, "495") {
+		return false
+	}
+	chance := 30 / summonJingjieDenom(fs.Ctx, fid)
+	chance -= int64(fs.Ctx.ResourceOf(fid, "cs_decay"))
+	if chance <= 0 || rand.Intn(100) >= int(chance) {
+		return false
+	}
+	// 克隆 env：revive 无自带目标，Fixed 指向尸体自身（不能落「敌方点选」兆底），
+	// NoTrigger 抑制复活回血重入触发
+	env = &EffectEnv{Caster: fid, SkillID: "495", Scope: env.Scope, CmdForce: env.CmdForce,
+		CmdOrder: env.CmdOrder, GroupSpec: &targetSpec{FixedSet: true, Fixed: fid}, NoTrigger: true}
+	e := &engine{ctx: fs.Ctx, g: g, env: env}
+	def := Effect{Type: "revive", Params: map[string]any{"formula": "200000"}}
+	if err := runEffectDefs(fs.Ctx, g, []Effect{def}, e.env); err != nil {
+		log.Printf("fight: 重生复活失败 fid=%d: %v", fid, err)
+		return false
+	}
+	fs.Ctx.AddResource(fid, "cs_decay", 20)
+	return true
+}
+
+// summonReinforcement 同仇敌忾（death 钩子，runOnDeath 调用）：几率
+// 1/(境界-5+1)*60（高级 385=100）召唤灵兽列表中排序靠前的未上场存活灵兽
+// 真实上场；每次成功后几率 -20（会话内，AddResource 累计）。
+// 上场三件套：62（UTF-8，中文名）+ 7/1/15…/2/8 初始血条 + 66 整表重发。
+// 客户端对战斗中途 62 无基线先例，真机不渲染时降级路径见设计 §6.9-7。
+func (s *Server) summonReinforcement(sess *session, tables *FightTables, fid int32) {
+	fs := sess.battle
+	if fs.PlayerState == nil {
+		return
+	}
+	base := int64(60)
+	if fs.summonHasGroup(fid, "385") {
+		base = 100
+	}
+	chance := base/summonJingjieDenom(fs.Ctx, fid) - int64(fs.Ctx.ResourceOf(fid, "tc_decay"))
+	if chance <= 0 || rand.Intn(100) >= int(chance) {
+		return
+	}
+	st := fs.PlayerState
+	for i := range st.Summons {
+		su := &st.Summons[i]
+		if uint32(fid) == su.SummonID || su.HP <= 0 {
+			continue // 排除当前出战与阵亡候选
+		}
+		if _, already := fs.Ctx.UnitOf(int32(su.SummonID)); already {
+			continue
+		}
+		// 登记：Summons 查表层（指针直挂 PlayerState 元素，血量改动随存档
+		// 实时持久化）+ Ctx 站位（freeOrder = 我方现有最大 order+1）
+		if fs.Summons == nil {
+			fs.Summons = map[int32]*SummonInstance{}
+		}
+		fs.Summons[int32(su.SummonID)] = su
+		order := int32(fightSummonOrder)
+		for _, p := range fs.Ctx.positions {
+			if p.force == 1 && p.order >= order {
+				order = p.order + 1
+			}
+		}
+		fs.Ctx.RegisterAt(int32(su.SummonID), UnitSummon, 1, order)
+		// 62 添加战士（UTF-8，与 StartFight 同款；名字空回退 TypeID）
+		name := su.Name
+		if name == "" {
+			name = strconv.FormatUint(uint64(su.TypeID), 10)
+		}
+		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
+			su.SummonID, name, order, su.Resid), true))
+		// 15 初始气血（包在 7…8 动作列表内，15 只在列表内生效）
+		pct := int32(100)
+		if su.MaxHP > 0 {
+			pct = int32(su.HP) * 100 / int32(su.MaxHP)
+		}
+		mpPct := int32(100)
+		if su.MaxMP > 0 {
+			mpPct = int32(su.MP) * 100 / int32(su.MaxMP)
+		}
+		init := []fightbuilder.Cmd{{7, "1110101"}, {1},
+			{15, int32(su.SummonID), "iHpMax", int32(su.MaxHP)},
+			{15, int32(su.SummonID), "iHp", int32(su.HP)},
+			{15, int32(su.SummonID), "iHpPercent", pct},
+			{15, int32(su.SummonID), "iMpMax", int32(su.MaxMP)},
+			{15, int32(su.SummonID), "iMp", int32(su.MP)},
+			{15, int32(su.SummonID), "iMpPercent", mpPct},
+			{2}, {8}}
+		s.sendPacket(sess, BuildFightMsg(init, false))
+		// 66 可操作列表整表重发（turnOperators 含新登记单位）
+		s.sendPacket(sess, buildFightMsgString(BuildFightOperatorCmd(fs.turnOperators()), false))
+		log.Printf("fight: 同仇敌忾替补上场 fid=%d 替补=%d order=%d", fid, su.SummonID, order)
+		fs.Ctx.AddResource(fid, "tc_decay", 20)
+		return
+	}
+}
+
+// summonXiansheng 显圣（round 钩子，fireScheduledTriggers 调用）：每回合几率
+// 50*0.5^(境界-5) 清除自身所有状态，并随机触发一个自身持有的威慑（6165/6175）
+// 或保佑（6185/6195）技能的入场效果（被选中技不再掷自身几率——desc「随机触发
+// 一个」，注记声明）。
+func summonXiansheng(fs *BattleState, fid int32, g *ActionGroup, env *EffectEnv) bool {
+	if !fs.summonHasGroup(fid, "6365") {
+		return false
+	}
+	scope := map[string]uint64{}
+	for _, k := range []string{"iJingjie", "iAttack", "iQiangdi", "iQianghuo", "iQiangfeng", "iQiangshui"} {
+		if v, ok := fs.Ctx.AttrOf(fid, k); ok {
+			scope[k] = v
+		}
+	}
+	ch, err := evalSkillExpr("50*0.5^(#k(iJingjie)-5)", scope)
+	if err != nil || ch <= 0 || rand.Intn(100) >= int(ch) {
+		return false
+	}
+	// 清自身所有状态（purge self 语义）
+	e := &engine{ctx: fs.Ctx, g: g, env: env}
+	_ = e.applyPurge(Effect{Params: map[string]any{"target": map[string]any{"side": "self", "selector": "single"}, "all": true}})
+	// 随机联动
+	held := []string{}
+	for _, sid := range fs.Ctx.PassivesOf(fid) {
+		if sid == "6165" || sid == "6175" || sid == "6185" || sid == "6195" {
+			held = append(held, sid)
+		}
+	}
+	if len(held) == 0 {
+		return true
+	}
+	pick := held[rand.Intn(len(held))]
+	data, err := LoadSkillData()
+	if err != nil {
+		return true
+	}
+	if info := data.ByID[pick]; info != nil {
+		for _, def := range info.EffectDefs {
+			if def.Type == "trigger" {
+				if on, _ := def.Params["on"].(string); on == "enter" {
+					if raw, ok := def.Params["effects"].([]any); ok {
+						_ = runEffectDefs(fs.Ctx, g, effectsFromJSON(raw), e.env)
+					}
+				}
+			}
+		}
+	}
+	return true
+}
+
+// summonXiafanBuff 下凡（enter 监听）：持有者任一入场技实际触发后获得瞩目
+//（攻击/强法提升 20%——强法按四系强 X 各 +20% 近似，注记声明）。6111 与
+// 9501 的被动段同口径。
+func summonXiafanBuff(fs *BattleState, fid int32, g *ActionGroup, env *EffectEnv) {
+	if !fs.summonHasGroup(fid, "6111") && !fs.summonHasGroup(fid, "9501") {
+		return
+	}
+	e := &engine{ctx: fs.Ctx, g: g, env: env}
+	p := map[string]any{"state": "瞩目", "turns": float64(3)}
+	e.applyBuffDebuff(Effect{Params: p}, false)
+	// +20% 攻击与四系强法（绝对值行，客户端按属性差显示）
+	for _, key := range []string{"iAttack", "iQiangdi", "iQianghuo", "iQiangfeng", "iQiangshui"} {
+		if v, ok := fs.Ctx.AttrOf(fid, key); ok {
+			delta := int64(float64(v) * 0.2)
+			if delta != 0 {
+				e.g.Percents = append(e.g.Percents, PercentRow{Target: fid, Prop: key, Value: int32(delta)})
+			}
+		}
+	}
 }

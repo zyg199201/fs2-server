@@ -148,18 +148,19 @@ func TestTriggerEnterOneShot(t *testing.T) {
 	}
 }
 
-// TestFixedTargetResolve Fixed 固定寻址：存活直返、阵亡过滤为空。
+// TestFixedTargetResolve Fixed 固定寻址：登记即可寻址（不做存活过滤——死亡
+// 事件的缺省目标与 revive 只对尸体生效都要寻址阵亡单位；存活闸归各效果）。
 func TestFixedTargetResolve(t *testing.T) {
 	ctx := newTriggerCtx(t)
 	got := resolveTargets(ctx, &targetSpec{FixedSet: true, Fixed: 2}, 1, 1, 1)
 	if len(got) != 1 || got[0] != 2 {
 		t.Fatalf("Fixed 存活应返回 [2]：%v", got)
 	}
-	// 阵亡过滤：压死 victim 血量后返回空
+	// 阵亡单位仍可寻址（revive 场景）
 	src := ctx.src.(*stubUnitSource)
 	src.hps[2] = [2]int32{0, 100000}
-	if got := resolveTargets(ctx, &targetSpec{FixedSet: true, Fixed: 2}, 1, 1, 1); len(got) != 0 {
-		t.Fatalf("Fixed 阵亡应返回空：%v", got)
+	if got := resolveTargets(ctx, &targetSpec{FixedSet: true, Fixed: 2}, 1, 1, 1); len(got) != 1 || got[0] != 2 {
+		t.Fatalf("Fixed 阵亡仍应返回 [2]（存活闸归效果层）：%v", got)
 	}
 }
 
