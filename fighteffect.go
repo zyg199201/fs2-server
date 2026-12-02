@@ -147,6 +147,10 @@ func (e *engine) applyOne(def Effect) error {
 		return e.applySwapHP(def)
 	case "stat_mod":
 		return nil // 注册期一次性注入（registerSummonStatMods），战斗期不执行
+	case "trigger":
+		// 触发声明由 fireTriggers 六事件点消费（special 类技 passive=false 但
+		// defs 全为 trigger——客户端正常不对其发包，防御性 no-op 不炸回合链）
+		return nil
 	default:
 		return fmt.Errorf("未知效果类型 %q（技能 %s）——禁止静默跳过: %w", def.Type, e.env.SkillID, ErrUnknownEffectType)
 	}

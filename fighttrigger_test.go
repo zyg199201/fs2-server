@@ -462,3 +462,66 @@ func TestTriggerStatusWire(t *testing.T) {
 		}
 	}
 }
+
+// TestTriggerDefsNotActiveCastable 数据守卫（#65）：真实 skills_data.json 里
+// 带 trigger defs 的灵兽技必须全部是 passive 标记（主动施放路径自然拒绝），
+// 例外仅 swap_hp 灵魂隔断 2015（主动技，def 无 trigger 类型）。
+func TestTriggerDefsNotActiveCastable(t *testing.T) {
+	data, err := LoadSkillData()
+	if err != nil {
+		t.Fatalf("技能表加载失败: %v", err)
+	}
+	n := 0
+	for sid, info := range data.ByID {
+		if info.Kind != "pet" {
+			continue
+		}
+		hasTrigger := false
+		for _, d := range info.EffectDefs {
+			if d.Type == "trigger" {
+				hasTrigger = true
+				break
+			}
+		}
+		if !hasTrigger {
+			continue
+		}
+		n++
+		if !info.Passive {
+			// special 类技（灭灵/复仇等）passive=false 但 defs 全为 trigger——
+			// 主动施放路径 applyOne 对 trigger no-op（防御兜底）；若有非 trigger
+			// 效果混入则真会误执行
+			for _, d2 := range info.EffectDefs {
+				if d2.Type != "trigger" {
+					t.Fatalf("pet 技 %s 非 passive 且混有非 trigger 效果 %q——主动施放会误执行", sid, d2.Type)
+				}
+			}
+		}
+	}
+	if n < 20 {
+		t.Fatalf("trigger 技数量异常（应 ≥20），实得 %d", n)
+	}
+	// trigger 体不允许含未知效果类型（runEffectDefs 会整链报错）
+	known := map[string]bool{}
+	for _, t2 := range []string{"damage", "heal", "cast_skill", "dot", "buff", "debuff", "control",
+		"taunt", "purge", "dispel", "spend", "restore_mp", "revive", "shield", "gain",
+		"interrupt", "cd_up", "refresh", "reveal", "copy_state", "drain", "reflect",
+		"heal_pct_of_damage", "mp_drain_pct_of_damage", "swap_hp", "stat_mod"} {
+		known[t2] = true
+	}
+	for sid, info := range data.ByID {
+		for _, d := range info.EffectDefs {
+			if d.Type != "trigger" {
+				continue
+			}
+			raw, _ := d.Params["effects"].([]any)
+			for _, x := range raw {
+				m, _ := x.(map[string]any)
+				tp, _ := m["type"].(string)
+				if !known[tp] {
+					t.Fatalf("pet 技 %s trigger 体含未知效果类型 %q", sid, tp)
+				}
+			}
+		}
+	}
+}
