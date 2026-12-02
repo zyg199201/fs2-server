@@ -59,6 +59,10 @@ const (
 	// 兑换所得材料的记账 key。客户端面板按 QC{jingjie}201 读装备材料，
 	// 服务端 Items 目前按字符串 key 记账，这里先用一个自解释键，待真机核对物品 id。
 	fabaoMaterialItemKey = "fabao_jilian_material"
+	// 每次祭炼消耗的材料组数。基线 stub_login.py 无祭炼模块（0 命中），
+	// 消耗口径为发明最小闭环（#72 材料链路修复：旧实现 1105 只产出材料、
+	// 1108 祭炼不读不扣——材料链路断+祭炼零成本白嫖）；待真机调数值。
+	fabaoJilianCostPerCast uint32 = 1
 )
 
 // fabaoMutate 在 actor goroutine 内执行：读 st、改 st、经 hh 发 S2C。
@@ -196,6 +200,7 @@ func primaryFabaoID(st *fs2server.PlayerState) uint32 {
 	return st.FabaoList[0].FabaoID
 }
 
+// ensureFazhenSlot 读或建法阵槽（写路径）。
 func ensureFazhenSlot(f *fs2server.FabaoInstance, idx int32) *fs2server.FazhenSlot {
 	for i := range f.Fazhen {
 		if f.Fazhen[i].Index == idx {
@@ -207,6 +212,16 @@ func ensureFazhenSlot(f *fs2server.FabaoInstance, idx int32) *fs2server.FazhenSl
 	}
 	f.Fazhen = append(f.Fazhen, fs2server.NewFazhenSlot(idx))
 	return &f.Fazhen[len(f.Fazhen)-1]
+}
+
+// fazhenSlot 只读查法阵槽（#72 祭炼拒绝路径用：材料不足时不建空槽）。
+func fazhenSlot(f *fs2server.FabaoInstance, idx int32) *fs2server.FazhenSlot {
+	for i := range f.Fazhen {
+		if f.Fazhen[i].Index == idx {
+			return &f.Fazhen[i]
+		}
+	}
+	return nil
 }
 
 // ---- S2C 组包 ----
@@ -337,6 +352,18 @@ func (h FabaoJilian) Handle(a *fs2server.PlayerActor, args []interface{}) {
 		if f == nil {
 			return
 		}
+		// 材料消耗（#72 材料链路闭环）：1105 兑换的材料是祭炼的唯一消耗源，
+		// 余额不足拒绝且不写属性（对齐 #71 内丹余额拒绝模式），回当前
+		// fazhen 快照让面板恢复可操作。
+		if st.Items[fabaoMaterialItemKey] < fabaoJilianCostPerCast {
+			if slot := fazhenSlot(f, idx); slot != nil {
+				hh.reply(a, fnClientFabaoFazhenInfo, fabaoFazhenValues(id, slot))
+			} else {
+				hh.reply(a, fnClientFabaoInfo, fabaoInfoValues(primaryFabaoID(st)))
+			}
+			return
+		}
+		st.Items[fabaoMaterialItemKey] -= fabaoJilianCostPerCast
 		slot := ensureFazhenSlot(f, idx)
 		// 祭炼属性占位数值，待真机调数值；lock_list 中的 key 保留旧值。
 		for _, kv := range []struct{ key, value int32 }{

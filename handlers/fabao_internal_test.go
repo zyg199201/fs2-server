@@ -275,18 +275,23 @@ func TestFabaoInitAllPos(t *testing.T) {
 }
 
 // TestFabaoJilian 覆盖 1108：改 Fazhen.Props，lock_list 中的 key 保留旧值，回 1097。
+// #72 材料链路闭环：祭炼消耗 fabaoJilianCostPerCast 组材料（1105 兑换所得）。
 func TestFabaoJilian(t *testing.T) {
 	f := newFabaoFixture(t)
 	fid := f.fidOf("rpc_server_fabao_jilian")
 	if fid != 1108 {
 		t.Fatalf("jilian fid=%d want=1108", fid)
 	}
+	f.st.Items[fabaoMaterialItemKey] = 5
 	args := f.call(t, fid, []interface{}{int32(1), int32(1), int32(3), []int32{propKeyAttack}})
 	if len(args) != 4 {
 		t.Fatalf("UnpackCall 产出 %d 参，期望 4", len(args))
 	}
 	if _, ok := args[3].([]interface{}); !ok {
 		t.Fatalf("lock_list 解包类型=%T，期望 []interface{}", args[3])
+	}
+	if got := f.st.Items[fabaoMaterialItemKey]; got != 4 {
+		t.Fatalf("材料数=%d，期望 4（祭炼扣 1）", got)
 	}
 
 	slot := f.st.FabaoList[0].Fazhen[0]
@@ -308,6 +313,43 @@ func TestFabaoJilian(t *testing.T) {
 	pairs := pairMap(t, info["KeyValuePair"])
 	wantI32(t, pairs[propKeyAttack]["iValue"], 7, "锁定属性 iValue")
 	wantI32(t, pairs[propKeyAgile]["iValue"], 8, "祭炼属性 iValue")
+	f.noMoreFrames(t)
+}
+
+// TestFabaoJilianNoMaterial 覆盖 1108 拒绝路径（#72 材料链路闭环）：材料
+// 不足时拒绝且不写属性、不建空槽，回未修改的 fazhen 快照（面板恢复可操作）。
+// 旧实现祭炼零成本白嫖（1105 只产出材料、1108 不读不扣）。
+func TestFabaoJilianNoMaterial(t *testing.T) {
+	f := newFabaoFixture(t)
+	fid := f.fidOf("rpc_server_fabao_jilian")
+	// 材料为零（idx=2 无既有槽 → 拒绝路径回 1098 fabao_info）
+	f.call(t, fid, []interface{}{int32(1), int32(2), int32(3), []int32{}})
+	for _, s := range f.st.FabaoList[0].Fazhen {
+		if s.Index == 2 {
+			t.Fatal("拒绝路径建了 idx=2 空槽")
+		}
+	}
+	if p := f.nextFrame(t, f.fidOf("rpc_client_fabao_info")); p == nil {
+		t.Fatal("拒绝路径未回 fabao_info")
+	}
+	f.noMoreFrames(t)
+
+	// 足额后可正常祭炼（idx=2 新建槽，回 1097）
+	f.st.Items[fabaoMaterialItemKey] = 1
+	f.call(t, fid, []interface{}{int32(1), int32(2), int32(3), []int32{}})
+	if got := f.st.Items[fabaoMaterialItemKey]; got != 0 {
+		t.Fatalf("材料数=%d，期望 0", got)
+	}
+	found := false
+	for _, s := range f.st.FabaoList[0].Fazhen {
+		if s.Index == 2 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("足额祭炼未落 idx=2 槽")
+	}
+	f.nextFrame(t, f.fidOf("rpc_client_fabao_fazhen_info"))
 	f.noMoreFrames(t)
 }
 

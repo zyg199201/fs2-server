@@ -25,6 +25,12 @@ import (
 // 本任务的 MergeTurnCommand 绕开 PackCall，直接手工构造 FPacket，
 // 见 fight.go。真实接入要等 Task 8 C2 wire 错位修复 + 抓真实
 // C2S 包确认 325 的参数布局。
+//
+// #72 注记（纯桩/死代码定性）：本文件 FightStart 与 RegisterFightHandlers
+// 是 T1 时代骨架，从未接线（main.go 只调 RegisterFightHandlers 空注册）。
+// 真实战斗实现在 fs2server 包回合引擎——HandleFightCmd（fightturn.go:187，
+// pid=325，由战斗 session 层分派），不走本文件的 dispatch。保留骨架仅为
+// main.go 调用不炸；后续接入副本开战（rpc_server_enter_copy 链路）时重写。
 
 // FightStart 处理副本进入后开战斗。
 //

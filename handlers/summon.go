@@ -427,6 +427,10 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 	}}
 
 	// 431 other_summon_info [other_uid] → 394 other_summon_info（9 个上线值）。
+	// #72 注记（primary 冒充，架构限制）：语义应回「对方出战宠」，当前回的是
+	// 自己的 primarySummon——fs2server 无全局 actor/PlayerState 索引（每玩家
+	// 独立 actor goroutine，跨玩家读需注册表+锁），接入跨玩家数据通路后改为
+	// 取对方 FightSummonID 实例快照。
 	reg["rpc_server_other_summon_info"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
 		uid, ok := summonArgID(args, 0)
 		if !ok {
