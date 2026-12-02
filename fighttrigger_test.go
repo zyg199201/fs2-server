@@ -444,3 +444,21 @@ func TestStatModCollectAndApply(t *testing.T) {
 		t.Fatalf("stat_mod 战斗期应为 no-op: %v", err)
 	}
 }
+
+// TestTriggerStatusWire 灵兽触发技产出状态的白名单映射守卫（#63）：客户端
+// 有表项的必须映射成功（否则状态行被 composer 跳过，玩家看不到图标）。
+func TestTriggerStatusWire(t *testing.T) {
+	_ = LoadStatusNames()
+	for _, st := range []string{"保佑", "瞩目", "隐身", "梦魇", "失魂", "中邪",
+		"血咒", "碧磷", "殷厚", "灵性", "攻坚", "减速", "竭泽", "破胆"} {
+		if _, ok := statusWireKey(st); !ok {
+			t.Fatalf("状态 %q 应有客户端映射（status_names.json）", st)
+		}
+	}
+	// 无表项四条：跳行口径（不发状态行），此处仅确认不 panic 且无映射
+	for _, st := range []string{"炎火之心", "重置", "魔将", "迅捷"} {
+		if _, ok := statusWireKey(st); ok {
+			t.Logf("状态 %q 意外获得映射（客户端表已更新？更新头注释）", st)
+		}
+	}
+}

@@ -30275,7 +30275,8 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=1995，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：一刀两断：物理命中几率忽视防御——引擎伤害链未建模目标防御（emitDamage 无防御减项），忽视防御无消费方，挂空声明仅注记；真实现待防御入链"
   },
   "6111": {
    "name": "下凡",
@@ -30300,7 +30301,8 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:zhumu；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:zhumu；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6111，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：下凡：监听自身入场技实际触发获得瞩目（攻/强法+20%，四系强法均摊为近似口径），Go 钩子（summonXiafanBuff）"
   },
   "6185": {
    "name": "保佑",
@@ -30327,7 +30329,29 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6185，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：保佑：入场几率 50*0.5^(境界-5) 己方血量最低者获保佑（抵御1次致死）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*50",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "保佑",
+       "turns": 99,
+       "target": {
+        "side": "ally",
+        "selector": "sort",
+        "by": "hp_percent",
+        "order": "asc",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "545": {
    "name": "化灵",
@@ -30354,7 +30378,26 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=545，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：化灵：受击几率用1法力替换2气血耗损（20%%法力下限）——引擎无替换消耗原语，以「太上法身」状态近似（1:1 换蓝、无下限），口径偏差注记",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "attacked",
+     "chance_formula": "1/(#k(iJingjie)-5+1)*50",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "太上法身",
+       "turns": 3,
+       "target": {
+        "side": "self",
+        "selector": "single"
+       }
+      }
+     ]
+    }
+   ]
   },
   "3305": {
    "name": "反震",
@@ -30381,7 +30424,21 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:reflect；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:reflect；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3305，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：反震：受击几率 75/25%% 反弹（reflect 原语，物理）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "attacked",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*75",
+     "effects": [
+      {
+       "type": "reflect",
+       "pct": 25
+      }
+     ]
+    }
+   ]
   },
   "375": {
    "name": "同仇敌忾",
@@ -30408,7 +30465,8 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=375，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：同仇敌忾：召唤替补真实上场，Go 钩子（summonReinforcement）。几率 1/(境界-5+1)*60，成功后几率-20（几率-20 递减为发明口径（desc 未给幅度））"
   },
   "9201": {
    "name": "地涌金莲",
@@ -30471,7 +30529,44 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:zhongxie；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:zhongxie；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6225，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：天威：入场几率敌方随机失魂 + 小几率（10%%，desc 未给，发明口径）魔族/魂族灵兽中邪（种族条件未建模注记）；拆两条独立几率触发",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*25",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "失魂",
+       "turns": 3,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*25*0.2",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "中邪",
+       "turns": 2,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "9501": {
    "name": "天神下凡",
@@ -30534,7 +30629,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:zhongxie；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:zhongxie；分类依据=audit",
+   "why_impl": "灵兽触发技（base=1935，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：失心：离场几率敌方随机中邪",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*60",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "中邪",
+       "turns": 2,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "3155": {
    "name": "奇袭",
@@ -30561,7 +30676,20 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:yinshen；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3155，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：奇袭：解除隐身回合暴击等级提升——解除隐身状态机未建模，以常驻 stat_mod 近似（偏差注记）",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iWuliBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(10+0.75*#k(iGrade))^(3/2)"
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iFashuBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(10+0.75*#k(iGrade))^(3/2)"
+    }
+   ]
   },
   "6165": {
    "name": "威慑",
@@ -30589,7 +30717,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6165，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：威慑：入场几率对非玩家（敌方随机）物理伤害",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*50",
+     "effects": [
+      {
+       "type": "damage",
+       "element": "物理",
+       "formula": "(#k(iAttack)+2147*3/2)*0.8",
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "235": {
    "name": "怒目",
@@ -30616,7 +30764,15 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=235，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：怒目：物理暴击程度+30/(境界-5+1)%%",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iWuliBaojidu",
+     "formula": "1/(#k(iJingjie)-5+1)*30"
+    }
+   ]
   },
   "7785": {
    "name": "攻坚",
@@ -30644,7 +30800,33 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7785，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：攻坚：入场 stat_mod 攻击+15/(境界-5+1)%%；死亡主人获攻坚",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iAttack",
+     "formula": "#k(iAttack)*0.15/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "trigger",
+     "on": "death",
+     "chance_formula": "",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "攻坚",
+       "turns": 99,
+       "attr": "iAttack",
+       "value_formula": "#k(iAttack)*0.15/(#k(iJingjie)-5+1)",
+       "target": {
+        "side": "master",
+        "selector": "single"
+       }
+      }
+     ]
+    }
+   ]
   },
   "6365": {
    "name": "显圣",
@@ -30671,7 +30853,8 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6365，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：显圣：每回合几率 50*0.5^(境界-5) 清自身全状态并随机联动已持威慑/保佑的入场效果（联动技不掷自身几率，发明口径注记），Go 钩子（summonXiansheng）"
   },
   "215": {
    "name": "暴虎冯河",
@@ -30698,7 +30881,15 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=215，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：暴虎冯河：物理暴击等级公式增量",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iWuliBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(4+0.3*#k(iGrade))^(3/2)"
+    }
+   ]
   },
   "7745": {
    "name": "殷厚",
@@ -30726,7 +30917,33 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7745，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：殷厚：入场 stat_mod 气血上限+15/(境界-5+1)%%；死亡主人获殷厚（上限+%s）",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iHpMax",
+     "formula": "#k(iHpMax)*0.15/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "trigger",
+     "on": "death",
+     "chance_formula": "",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "殷厚",
+       "turns": 99,
+       "attr": "iHpMax",
+       "value_formula": "#k(iHpMax)*0.15/(#k(iJingjie)-5+1)",
+       "target": {
+        "side": "master",
+        "selector": "single"
+       }
+      }
+     ]
+    }
+   ]
   },
   "7645": {
    "name": "流芳",
@@ -30754,7 +30971,28 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7645，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：流芳：离场几率己方血量最低两人回血",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "heal",
+       "formula": "(#k(iHpMax)/8+5347*3/2)*0.6",
+       "target": {
+        "side": "ally",
+        "selector": "sort",
+        "by": "hp_percent",
+        "order": "asc",
+        "count": 2
+       }
+      }
+     ]
+    }
+   ]
   },
   "3495": {
    "name": "潜伏",
@@ -30781,7 +31019,26 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:yinshen；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3495，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：潜伏：出场几率隐身——「出场」以入场事件近似（引擎无离场后重入概念，口径注记）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "1/(#k(iJingjie)-5+1)*100",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "隐身",
+       "turns": 99,
+       "target": {
+        "side": "self",
+        "selector": "single"
+       }
+      }
+     ]
+    }
+   ]
   },
   "3605": {
    "name": "潜踪",
@@ -30808,7 +31065,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:yinshen；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3605，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：潜踪：法术命中未暴击几率隐身——暴击条件未建模（引擎无暴击事件旗标传入触发，口径注记）；「第2次未暴击再触发」状态机未实现",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "隐身",
+       "turns": 2,
+       "target": {
+        "side": "self",
+        "selector": "single"
+       }
+      }
+     ],
+     "cond": "magic"
+    }
+   ]
   },
   "295": {
    "name": "灵光一闪",
@@ -30835,7 +31112,15 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=295，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：灵光一闪：法术暴击等级",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iFashuBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(4+0.3*#k(iGrade))^(3/2)"
+    }
+   ]
   },
   "7765": {
    "name": "灵性",
@@ -30863,7 +31148,48 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7765，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：灵性：入场 stat_mod 强法（四系各）+15/(境界-5+1)%%；死亡主人获灵性（MAX4 系近似取强火）",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iQiangdi",
+     "formula": "#k(iQiangdi)*0.15/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iQianghuo",
+     "formula": "#k(iQianghuo)*0.15/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iQiangfeng",
+     "formula": "#k(iQiangfeng)*0.15/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iQiangshui",
+     "formula": "#k(iQiangshui)*0.15/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "trigger",
+     "on": "death",
+     "chance_formula": "",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "灵性",
+       "turns": 99,
+       "attr": "iQianghuo",
+       "value_formula": "MAX4(#k(iQiangdi))(#k(iQiangshui))(#k(iQiangfeng))(#k(iQianghuo))*0.15/(#k(iJingjie)-5+1)",
+       "target": {
+        "side": "master",
+        "selector": "single"
+       }
+      }
+     ]
+    }
+   ]
   },
   "315": {
    "name": "灵犀",
@@ -30890,7 +31216,15 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=315，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：灵犀：法术暴击程度+30/(境界-5+1)%%",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iFashuBaojidu",
+     "formula": "1/(#k(iJingjie)-5+1)*30"
+    }
+   ]
   },
   "2005": {
    "name": "炎火之心",
@@ -30917,7 +31251,29 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=2005，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：炎火之心：法术命中几率强火+50%%一回合（value_formula 持有者快照）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*50",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "炎火之心",
+       "turns": 1,
+       "attr": "iQianghuo",
+       "value_formula": "#k(iQianghuo)*0.5",
+       "target": {
+        "side": "self",
+        "selector": "single"
+       }
+      }
+     ],
+     "cond": "magic"
+    }
+   ]
   },
   "3105": {
    "name": "狂怒",
@@ -30944,7 +31300,20 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3105，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：狂怒：物理暴击等级 + 攻击-10%%（pct 负增量）",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iWuliBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(6+0.45*#k(iGrade))^(3/2)"
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iAttack",
+     "pct": -10
+    }
+   ]
   },
   "3121": {
    "name": "直取要害",
@@ -30969,7 +31338,20 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3121，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：直取要害：双暴击程度+30%%",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iWuliBaojidu",
+     "value": 30
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iFashuBaojidu",
+     "value": 30
+    }
+   ]
   },
   "3465": {
    "name": "碧磷",
@@ -30996,7 +31378,34 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3465，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：碧磷：风刺/狂滔/山崩命中且暴击几率上毒（暴击条件未建模注记；技能名限定 when_cast）；毒值=触发技 50%% 法术伤害快照（pct_of_trigger_dmg）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "dot",
+       "state": "碧磷",
+       "turns": 2,
+       "pct_of_trigger_dmg": 50,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ],
+     "cond": "magic",
+     "when_cast": [
+      "风刺",
+      "狂滔",
+      "山崩"
+     ]
+    }
+   ]
   },
   "4795": {
    "name": "索命",
@@ -31023,7 +31432,29 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:mengyan；分类依据=audit",
+   "why_impl": "灵兽触发技（base=4795，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：索命：死亡离场对敌方血量最低玩家（玩家条件未建模，取敌方血量最低）地属性伤害；「需消耗梦魇状态」施法侧条件未建模注记",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "death",
+     "chance_formula": "",
+     "effects": [
+      {
+       "type": "damage",
+       "element": "地",
+       "formula": "(#k(iQiangdi)+2404*3/2)*1.5",
+       "target": {
+        "side": "enemy",
+        "selector": "sort",
+        "by": "hp_percent",
+        "order": "asc",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "1955": {
    "name": "血咒",
@@ -31051,7 +31482,28 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=1955，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：血咒：离场几率敌方随机血咒（每回合 #k(iHpMax)*0.07/(境界-5+1) 伤害 dot）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*60",
+     "effects": [
+      {
+       "type": "dot",
+       "state": "血咒",
+       "turns": 3,
+       "formula": "#k(iHpMax)*0.07/(#k(iJingjie)-5+1)",
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "6545": {
    "name": "追杀",
@@ -31078,7 +31530,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6545，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：追杀：法术技杀死单位后随机对敌方剩余 1 单位法术伤害——「杀死」判定未建模（以法术命中近似，口径注记）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "",
+     "effects": [
+      {
+       "type": "damage",
+       "formula": "(MAX4(#k(iQiangdi))(#k(iQiangshui))(#k(iQiangfeng))(#k(iQianghuo))+2641*3/2)*0.8",
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ],
+     "cond": "magic"
+    }
+   ]
   },
   "7625": {
    "name": "遗言",
@@ -31105,7 +31577,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7625，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：遗言：离场几率敌方随机失魂",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*40",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "失魂",
+       "turns": 3,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "495": {
    "name": "重生",
@@ -31132,7 +31624,8 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=495，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：重生：几率 1/(境界-5+1)*30 复活回复 200000 气血法力，成功后几率-20（递减幅度 desc 未给，几率-20 递减为发明口径（desc 未给幅度）），Go 钩子（summonChongsheng）"
   },
   "6145": {
    "name": "重置",
@@ -31159,7 +31652,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:invuln；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:invuln；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6145，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：重置：入场几率敌方随机获重置（下一技失效）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*30",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "重置",
+       "turns": 2,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "7665": {
    "name": "陪葬",
@@ -31188,7 +31701,29 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7665，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：陪葬：离场几率对血量低于 X 的 1 个非玩家（阈值未建模，取敌方血量最低近似）地属性伤害",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*50",
+     "effects": [
+      {
+       "type": "damage",
+       "element": "地",
+       "formula": "MAX5(#k(iAttack))(#k(iQiangdi))(#k(iQiangfeng))(#k(iQianghuo))(#k(iQiangshui))*1.5",
+       "target": {
+        "side": "enemy",
+        "selector": "sort",
+        "by": "hp_percent",
+        "order": "asc",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "6585": {
    "name": "震慑",
@@ -31215,7 +31750,31 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6585，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：震慑：入场（无几率）敌方速度最快者降速 iSpeed/10+144",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "减速",
+       "turns": 3,
+       "attr": "iSpeed",
+       "value_formula": "#k(iSpeed)/10+144",
+       "target": {
+        "side": "enemy",
+        "selector": "sort",
+        "by": "speed",
+        "order": "desc",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "3365": {
    "name": "震爆",
@@ -31242,7 +31801,15 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3365，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：震爆：法术暴击等级 + 法术攻击-10%%（法术攻击键未建模，挂 iFashu 近似注记）",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iFashuBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(6+0.45*#k(iGrade))^(3/2)"
+    }
+   ]
   },
   "6195": {
    "name": "高级保佑",
@@ -31269,7 +31836,29 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6195，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级保佑：同 6185 几率基数 100",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "保佑",
+       "turns": 99,
+       "target": {
+        "side": "ally",
+        "selector": "sort",
+        "by": "hp_percent",
+        "order": "asc",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "3315": {
    "name": "高级反震",
@@ -31296,7 +31885,21 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:reflect；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:reflect；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3315，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级反震：同 3305 几率 100/50%%",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "attacked",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "reflect",
+       "pct": 50
+      }
+     ]
+    }
+   ]
   },
   "385": {
    "name": "高级同仇敌忾",
@@ -31323,7 +31926,8 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=385，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级同仇敌忾：同 375，几率基数 100，Go 钩子"
   },
   "6235": {
    "name": "高级天威",
@@ -31350,7 +31954,44 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:zhongxie；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:zhongxie；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6235，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级天威：同 6225 几率基数 50",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*50",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "失魂",
+       "turns": 3,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*50*0.2",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "中邪",
+       "turns": 2,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "1945": {
    "name": "高级失心",
@@ -31377,7 +32018,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:zhongxie；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:zhongxie；分类依据=audit",
+   "why_impl": "灵兽触发技（base=1945，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级失心：同 1935 几率基数 100",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "中邪",
+       "turns": 2,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "3165": {
    "name": "高级奇袭",
@@ -31404,7 +32065,20 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:yinshen；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:yinshen；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3165，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级奇袭：同 3155 基数 (16+1.2*等级)",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iWuliBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(16+1.2*#k(iGrade))^(3/2)"
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iFashuBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(16+1.2*#k(iGrade))^(3/2)"
+    }
+   ]
   },
   "6175": {
    "name": "高级威慑",
@@ -31432,7 +32106,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6175，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级威慑：同 6165 几率基数 100 系数 1.0",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "damage",
+       "element": "物理",
+       "formula": "(#k(iAttack)+2147*3/2)*1.0",
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "245": {
    "name": "高级怒目",
@@ -31459,7 +32153,15 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=245，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级怒目：程度+50/(境界-5+1)%%",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iWuliBaojidu",
+     "formula": "1/(#k(iJingjie)-5+1)*50"
+    }
+   ]
   },
   "7795": {
    "name": "高级攻坚",
@@ -31487,7 +32189,33 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7795，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级攻坚：同 7785 基数 25%%",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iAttack",
+     "formula": "#k(iAttack)*0.25/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "trigger",
+     "on": "death",
+     "chance_formula": "",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "攻坚",
+       "turns": 99,
+       "attr": "iAttack",
+       "value_formula": "#k(iAttack)*0.25/(#k(iJingjie)-5+1)",
+       "target": {
+        "side": "master",
+        "selector": "single"
+       }
+      }
+     ]
+    }
+   ]
   },
   "225": {
    "name": "高级暴虎冯河",
@@ -31514,7 +32242,15 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=225，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级暴虎冯河：基数 (6+0.45*等级)",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iWuliBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(6+0.45*#k(iGrade))^(3/2)"
+    }
+   ]
   },
   "7755": {
    "name": "高级殷厚",
@@ -31542,7 +32278,33 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7755，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级殷厚：同 7745 基数 25%%",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iHpMax",
+     "formula": "#k(iHpMax)*0.25/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "trigger",
+     "on": "death",
+     "chance_formula": "",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "殷厚",
+       "turns": 99,
+       "attr": "iHpMax",
+       "value_formula": "#k(iHpMax)*0.25/(#k(iJingjie)-5+1)",
+       "target": {
+        "side": "master",
+        "selector": "single"
+       }
+      }
+     ]
+    }
+   ]
   },
   "7655": {
    "name": "高级流芳",
@@ -31570,7 +32332,28 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7655，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级流芳：同 7645 系数 1.0",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "heal",
+       "formula": "(#k(iHpMax)/8+5347*3/2)*1.0",
+       "target": {
+        "side": "ally",
+        "selector": "sort",
+        "by": "hp_percent",
+        "order": "asc",
+        "count": 2
+       }
+      }
+     ]
+    }
+   ]
   },
   "305": {
    "name": "高级灵光一闪",
@@ -31597,7 +32380,15 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=305，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级灵光一闪：基数 (6+0.45*等级)",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iFashuBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(6+0.45*#k(iGrade))^(3/2)"
+    }
+   ]
   },
   "7775": {
    "name": "高级灵性",
@@ -31625,7 +32416,48 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7775，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级灵性：同 7765 基数 25%%",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iQiangdi",
+     "formula": "#k(iQiangdi)*0.25/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iQianghuo",
+     "formula": "#k(iQianghuo)*0.25/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iQiangfeng",
+     "formula": "#k(iQiangfeng)*0.25/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iQiangshui",
+     "formula": "#k(iQiangshui)*0.25/(#k(iJingjie)-5+1)"
+    },
+    {
+     "type": "trigger",
+     "on": "death",
+     "chance_formula": "",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "灵性",
+       "turns": 99,
+       "attr": "iQianghuo",
+       "value_formula": "MAX4(#k(iQiangdi))(#k(iQiangshui))(#k(iQiangfeng))(#k(iQianghuo))*0.25/(#k(iJingjie)-5+1)",
+       "target": {
+        "side": "master",
+        "selector": "single"
+       }
+      }
+     ]
+    }
+   ]
   },
   "325": {
    "name": "高级灵犀",
@@ -31652,7 +32484,15 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=325，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级灵犀：程度+50/(境界-5+1)%%",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iFashuBaojidu",
+     "formula": "1/(#k(iJingjie)-5+1)*50"
+    }
+   ]
   },
   "3115": {
    "name": "高级狂怒",
@@ -31679,7 +32519,20 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3115，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级狂怒：基数 (8+0.6*等级)",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iWuliBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(8+0.6*#k(iGrade))^(3/2)"
+    },
+    {
+     "type": "stat_mod",
+     "attr": "iAttack",
+     "pct": -10
+    }
+   ]
   },
   "1965": {
    "name": "高级血咒",
@@ -31707,7 +32560,28 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=1965，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级血咒：同 1955 几率基数 100 系数 0.1",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "dot",
+       "state": "血咒",
+       "turns": 3,
+       "formula": "#k(iHpMax)*0.1/(#k(iJingjie)-5+1)",
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "6555": {
    "name": "高级追杀",
@@ -31734,7 +32608,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6555，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级追杀：同 6545 系数 1.2",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "",
+     "effects": [
+      {
+       "type": "damage",
+       "formula": "(MAX4(#k(iQiangdi))(#k(iQiangshui))(#k(iQiangfeng))(#k(iQianghuo))+2641*3/2)*1.2",
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ],
+     "cond": "magic"
+    }
+   ]
   },
   "7635": {
    "name": "高级遗言",
@@ -31761,7 +32655,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7635，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级遗言：同 7625 几率基数 60",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*60",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "失魂",
+       "turns": 3,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "6155": {
    "name": "高级重置",
@@ -31788,7 +32702,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；机制:invuln；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；机制:invuln；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6155，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级重置：同 6145 几率基数 60",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "enter",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*60",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "重置",
+       "turns": 2,
+       "target": {
+        "side": "enemy",
+        "selector": "random",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "7675": {
    "name": "高级陪葬",
@@ -31817,7 +32751,29 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7675，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级陪葬：同 7665 几率基数 70",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*70",
+     "effects": [
+      {
+       "type": "damage",
+       "element": "地",
+       "formula": "MAX5(#k(iAttack))(#k(iQiangdi))(#k(iQiangfeng))(#k(iQianghuo))(#k(iQiangshui))*1.5",
+       "target": {
+        "side": "enemy",
+        "selector": "sort",
+        "by": "hp_percent",
+        "order": "asc",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "3375": {
    "name": "高级震爆",
@@ -31844,7 +32800,15 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=3375，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级震爆：基数 (8+0.6*等级)",
+   "effect_defs": [
+    {
+     "type": "stat_mod",
+     "attr": "iFashuBaoji",
+     "formula": "1/(#k(iJingjie)-5+1)*(8+0.6*#k(iGrade))^(3/2)"
+    }
+   ]
   },
   "1985": {
    "name": "高级魔将",
@@ -31871,7 +32835,29 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=1985，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级魔将：同 1975 几率基数 100",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "魔将",
+       "turns": 3,
+       "target": {
+        "side": "enemy",
+        "selector": "sort",
+        "by": "speed",
+        "order": "desc",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "1975": {
    "name": "魔将",
@@ -31898,7 +32884,29 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(passive_trigger)；分类依据=audit"
+   "_why": "人工审计(passive_trigger)；分类依据=audit",
+   "why_impl": "灵兽触发技（base=1975，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：魔将：离场几率敌方攻击最高者获魔将（禁物理）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "leave",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*65",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "魔将",
+       "turns": 3,
+       "target": {
+        "side": "enemy",
+        "selector": "sort",
+        "by": "speed",
+        "order": "desc",
+        "count": 1
+       }
+      }
+     ]
+    }
+   ]
   },
   "7935": {
    "name": "报恩",
@@ -32100,7 +33108,39 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:slow；分类依据=audit"
+   "_why": "人工审计(special)；机制:slow；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7995，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：减速：命中几率目标减速（iSpeed/15）+ 主人加同等速度（同等值取持有者口径近似）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*30",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "减速",
+       "turns": 3,
+       "attr": "iSpeed",
+       "value_formula": "#k(iSpeed)/15",
+       "target": {
+        "side": "attacker",
+        "selector": "single"
+       }
+      },
+      {
+       "type": "buff",
+       "state": "迅捷",
+       "turns": 3,
+       "attr": "iSpeed",
+       "value_formula": "#k(iSpeed)/15",
+       "target": {
+        "side": "master",
+        "selector": "single"
+       }
+      }
+     ]
+    }
+   ]
   },
   "4845": {
    "name": "召梦",
@@ -32172,7 +33212,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:reflect；分类依据=audit"
+   "_why": "人工审计(special)；机制:reflect；分类依据=audit",
+   "why_impl": "灵兽触发技（base=1675，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：复仇：受物理攻击几率反击（span 血量越低伤害越高，desc「面对同境界敌人」条件未建模注记）；不可与高级同存",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "attacked",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*50",
+     "effects": [
+      {
+       "type": "damage",
+       "element": "物理",
+       "span": {
+        "by": "target_hp",
+        "lo": "(#k(iAttack)+2515*3/2)*0.5",
+        "hi": "(#k(iAttack)+2515*3/2)"
+       }
+      }
+     ],
+     "cond": "physical"
+    }
+   ]
   },
   "1925": {
    "name": "幻血",
@@ -32242,7 +33302,32 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(special)；机制:mengyan；分类依据=audit",
+   "why_impl": "灵兽触发技（base=4935，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：悔梦：使用魂殇/荒歌/生杀/莫测时几率重新进入梦魇（回合数缺省 3，desc 未给）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "cast",
+     "chance_formula": "60*0.5^(#k(iJingjie)-5)",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "梦魇",
+       "turns": 3,
+       "target": {
+        "side": "self",
+        "selector": "single"
+       }
+      }
+     ],
+     "when_cast": [
+      "魂殇",
+      "荒歌",
+      "生杀",
+      "莫测"
+     ]
+    }
+   ]
   },
   "7715": {
    "name": "护主",
@@ -32318,7 +33403,21 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:regen；分类依据=audit"
+   "_why": "人工审计(special)；机制:regen；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7905，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：暗渡：命中几率主人回当次伤害 50%%（heal_pct_of_damage 原语）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "50/(#k(iJingjie)-5+1)",
+     "effects": [
+      {
+       "type": "heal_pct_of_damage",
+       "pct": 50
+      }
+     ]
+    }
+   ]
   },
   "4835": {
    "name": "森罗",
@@ -32393,7 +33492,30 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(special)；机制:mengyan；分类依据=audit",
+   "why_impl": "灵兽触发技（base=4765，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：沉梦：使用生兆/易灵时几率重新进入梦魇",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "cast",
+     "chance_formula": "100*0.5^(#k(iJingjie)-5)",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "梦魇",
+       "turns": 3,
+       "target": {
+        "side": "self",
+        "selector": "single"
+       }
+      }
+     ],
+     "when_cast": [
+      "生兆",
+      "易灵"
+     ]
+    }
+   ]
   },
   "6485": {
    "name": "灭灵",
@@ -32420,7 +33542,22 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:manaburn；分类依据=audit"
+   "_why": "人工审计(special)；机制:manaburn；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6485，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：灭灵：风属性法术命中几率目标额外失蓝当次伤害 50%%（mp_drain_pct_of_damage 原语；风属性限定以 magic 近似注记）",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "40*0.5^(#k(iJingjie)-5)",
+     "effects": [
+      {
+       "type": "mp_drain_pct_of_damage",
+       "pct": 50
+      }
+     ],
+     "cond": "magic"
+    }
+   ]
   },
   "2015": {
    "name": "灵魂隔断",
@@ -32452,7 +33589,18 @@
      "target": "enemy"
     }
    ],
-   "_why": "人工审计(special)；「将自己的气血比例与目标灵兽的气血比例对换」→ swap_hp；机制:swap；分类依据=audit"
+   "_why": "人工审计(special)；「将自己的气血比例与目标灵兽的气血比例对换」→ swap_hp；机制:swap；分类依据=audit",
+   "why_impl": "灵兽触发技（base=2015，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：灵魂隔断：主动技几率对换与目标灵兽气血比例（swap_hp 原语；目标敌 summon 定向未建模，取敌方点选口径注记）",
+   "effect_defs": [
+    {
+     "type": "swap_hp",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     }
+    }
+   ]
   },
   "8005": {
    "name": "高级减速",
@@ -32480,7 +33628,39 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:slow；分类依据=audit"
+   "_why": "人工审计(special)；机制:slow；分类依据=audit",
+   "why_impl": "灵兽触发技（base=8005，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级减速：同 7995 几率基数 40 系数 /10",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*40",
+     "effects": [
+      {
+       "type": "debuff",
+       "state": "减速",
+       "turns": 3,
+       "attr": "iSpeed",
+       "value_formula": "#k(iSpeed)/10",
+       "target": {
+        "side": "attacker",
+        "selector": "single"
+       }
+      },
+      {
+       "type": "buff",
+       "state": "迅捷",
+       "turns": 3,
+       "attr": "iSpeed",
+       "value_formula": "#k(iSpeed)/10",
+       "target": {
+        "side": "master",
+        "selector": "single"
+       }
+      }
+     ]
+    }
+   ]
   },
   "1685": {
    "name": "高级复仇",
@@ -32509,7 +33689,27 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:reflect；分类依据=audit"
+   "_why": "人工审计(special)；机制:reflect；分类依据=audit",
+   "why_impl": "灵兽触发技（base=1685，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级复仇：同 1675 几率基数 100",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "attacked",
+     "chance_formula": "0.5^(#k(iJingjie)-5)*100",
+     "effects": [
+      {
+       "type": "damage",
+       "element": "物理",
+       "span": {
+        "by": "target_hp",
+        "lo": "(#k(iAttack)+2515*3/2)*0.5",
+        "hi": "(#k(iAttack)+2515*3/2)"
+       }
+      }
+     ],
+     "cond": "physical"
+    }
+   ]
   },
   "4945": {
    "name": "高级悔梦",
@@ -32536,7 +33736,32 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:mengyan；分类依据=audit"
+   "_why": "人工审计(special)；机制:mengyan；分类依据=audit",
+   "why_impl": "灵兽触发技（base=4945，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级悔梦：同 4935 几率基数 100",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "cast",
+     "chance_formula": "100*0.5^(#k(iJingjie)-5)",
+     "effects": [
+      {
+       "type": "buff",
+       "state": "梦魇",
+       "turns": 3,
+       "target": {
+        "side": "self",
+        "selector": "single"
+       }
+      }
+     ],
+     "when_cast": [
+      "魂殇",
+      "荒歌",
+      "生杀",
+      "莫测"
+     ]
+    }
+   ]
   },
   "7725": {
    "name": "高级护主",
@@ -32612,7 +33837,21 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:regen；分类依据=audit"
+   "_why": "人工审计(special)；机制:regen；分类依据=audit",
+   "why_impl": "灵兽触发技（base=7915，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级暗渡：同 7905 几率基数 100",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "100/(#k(iJingjie)-5+1)",
+     "effects": [
+      {
+       "type": "heal_pct_of_damage",
+       "pct": 50
+      }
+     ]
+    }
+   ]
   },
   "6495": {
    "name": "高级灭灵",
@@ -32639,7 +33878,22 @@
     "mp_cost_pct": 0.0
    },
    "effects_hint": [],
-   "_why": "人工审计(special)；机制:manaburn；分类依据=audit"
+   "_why": "人工审计(special)；机制:manaburn；分类依据=audit",
+   "why_impl": "灵兽触发技（base=6495，来源 skill_catalog，事件接线 fighttrigger.go 六事件点 fireTriggers）：高级灭灵：同 6485 几率基数 75",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "on": "hit",
+     "chance_formula": "75*0.5^(#k(iJingjie)-5)",
+     "effects": [
+      {
+       "type": "mp_drain_pct_of_damage",
+       "pct": 50
+      }
+     ],
+     "cond": "magic"
+    }
+   ]
   },
   "1810101": {
    "name": "神通降魔",

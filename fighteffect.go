@@ -1099,8 +1099,14 @@ func (e *engine) applyDot(def Effect) error {
 		if !e.hitChance(p) {
 			continue
 		}
-		// bonus（钻心蛊：非玩家 ×1.1）在登记时冻结进快照基值
+		// pct_of_trigger_dmg（碧磷 3465：每回合受「触发该状态技能」50% 法术
+		// 伤害）——以当次触发伤害 ×pct 冻结为快照基值（trigger 环境注入）
 		var base uint64
+		if tp, ok := effFloat(p, "pct_of_trigger_dmg"); ok && tp > 0 && e.env.TriggerDmg > 0 {
+			base = uint64(int64(e.env.TriggerDmg) * int64(tp) / 100)
+			hasFormula = false // 直值口径，无公式
+		}
+		// bonus（钻心蛊：非玩家 ×1.1）在登记时冻结进快照基值
 		if hasFormula {
 			v, err := evalSkillExpr(expr, e.env.Scope)
 			if err != nil {

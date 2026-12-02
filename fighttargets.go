@@ -370,6 +370,20 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 		}
 		return out
 
+	case "random":
+		// 纯随机选取（触发框架 #64：失心/遗言/魔将/血咒/天威/追杀等「随机
+		// 1 个敌方」口径）——洗牌取 count（缺省 1）。
+		members := membersOf(side)
+		rand.Shuffle(len(members), func(i, j int) { members[i], members[j] = members[j], members[i] })
+		n := spec.Count
+		if n <= 0 {
+			n = 1
+		}
+		if n > len(members) {
+			n = len(members)
+		}
+		return members[:n]
+
 	case "sort":
 		members := membersOf(side)
 		// 合格过滤（尸体/封印不可选——回魂咒 sort 选尸走 IncludeDead 口径）
