@@ -228,6 +228,12 @@ type TurnCtx struct {
 	triggers     map[int32][]TriggerDef // fighter_id -> 触发声明（开战登记，fireTriggers 按 on 过滤）
 	enterFired   map[int32]bool         // enter 一次性语义（首回合触发后不再重复）
 	TriggerDepth int32                  // 触发链深度（防互递归：trigger→cast_skill→trigger 限深 2）
+
+	// —— 蓄力延时（招差术 142060）——
+	// fighter_id -> 剩余延时回合数：>0 时 releasePendingCharges 跳过释放并保留
+	// 蓄力计划，下一回合末再尝试（客户端保持 xuli 蓄力动画）。由 delay_charge
+	// 原语写入、回合末释放阶段消费。
+	chargeDelay map[int32]int32
 }
 
 // cdNotice 一条待发 42 技能CD 包的登记（T4.3）：SetCD 时记录本回合施放过的
@@ -240,20 +246,47 @@ type cdNotice struct {
 // NewTurnCtx 创建空上下文。
 func NewTurnCtx() *TurnCtx {
 	return &TurnCtx{
-		units:      map[int32]UnitType{},
-		positions:  map[int32]unitPos{},
-		flags:      map[int32]map[string]bool{},
-		cds:        map[int32]map[string]int32{},
-		states:     map[int32][]*activeState{},
-		tauntBy:    map[int32]int32{},
-		shields:    map[string]*shieldPool{},
-		res:        map[int32]map[string]int32{},
-		resCap:     map[int32]map[string]int32{},
-		passives:   map[int32][]string{},
-		triggers:   map[int32][]TriggerDef{},
-		enterFired: map[int32]bool{},
+		units:       map[int32]UnitType{},
+		positions:   map[int32]unitPos{},
+		flags:       map[int32]map[string]bool{},
+		cds:         map[int32]map[string]int32{},
+		states:      map[int32][]*activeState{},
+		tauntBy:     map[int32]int32{},
+		shields:     map[string]*shieldPool{},
+		res:         map[int32]map[string]int32{},
+		resCap:      map[int32]map[string]int32{},
+		passives:    map[int32][]string{},
+		triggers:    map[int32][]TriggerDef{},
+		enterFired:  map[int32]bool{},
+		chargeDelay: map[int32]int32{},
 	}
 }
+
+// AddChargeDelay 累加目标的蓄力延时（招差术 142060：desc「使目标的施法蓄力延时+1」）。
+func (c *TurnCtx) AddChargeDelay(fid int32, n int32) {
+	if n <= 0 {
+		return
+	}
+	if c.chargeDelay == nil {
+		c.chargeDelay = map[int32]int32{}
+	}
+	c.chargeDelay[fid] += n
+}
+
+// ChargeDelayOf 查询目标剩余蓄力延时回合数。
+func (c *TurnCtx) ChargeDelayOf(fid int32) int32 { return c.chargeDelay[fid] }
+
+// ConsumeChargeDelay 消费 1 回合延时（releasePendingCharges 调用）；返回消费前的值。
+func (c *TurnCtx) ConsumeChargeDelay(fid int32) int32 {
+	d := c.chargeDelay[fid]
+	if d > 0 {
+		c.chargeDelay[fid] = d - 1
+	}
+	return d
+}
+
+// ClearChargeDelay 清除延时残留（无蓄力计划的目标，回合末释放阶段收尾调用）。
+func (c *TurnCtx) ClearChargeDelay(fid int32) { delete(c.chargeDelay, fid) }
 
 // Register 登记参战单位类型（64 添加法宝等无固定站位单位用；62 添加战士走 RegisterAt）。
 func (c *TurnCtx) Register(fighterID int32, ut UnitType) {

@@ -20,6 +20,7 @@ package fs2server
 // 标注「待实现/待修」（断言按 desc 写，修复后去掉 skip 即转绿）。
 
 import (
+	"strconv"
 	"testing"
 	"time"
 )
@@ -595,5 +596,120 @@ func Test142MirrorHeal(t *testing.T) {
 	}
 	if gotMP != wantMP {
 		t.Errorf("镜天每回合末回蓝应为 %d（(iQiangshui+2182)/4），实得 %d", wantMP, gotMP)
+	}
+}
+
+// ---------- 8. Test142ZhaochaiDelay ----------
+
+// Test142ZhaochaiDelay 守卫招差术 142060 的蓄力延时（desc「使目标的施法蓄力延时+1」，
+// 引擎新能力 delay_charge）：
+//   - 数据：142060 defs = `delay_charge{add:1, state:迟缓, turns:1}`；「迟缓」wire=chihuan；
+//   - 行为 a：施放 1420603 → 目标获得「迟缓」状态 + ChargeDelayOf(target)==1；
+//   - 行为 b：蓄力计划 + 延时>0 → `releasePendingCharges` **跳过释放**（计划保留在
+//     PendingCharges、客户端 xuli 不清、无 13/51 帧），延时计数递减到 0；
+//     下一次（延时 0）正常释放（帧流含 13 与 51,self,xuli，计划清空）。
+func Test142ZhaochaiDelay(t *testing.T) {
+	data, err := LoadSkillData()
+	if err != nil {
+		t.Fatalf("加载 skills_data.json 失败: %v", err)
+	}
+	grp := data.ByGroup["142060"]
+	if grp == nil {
+		t.Fatal("skills_data.json 缺 by_group.142060（招差术）")
+	}
+	dc := xk142Def(t, grp, "delay_charge", "")
+	if dc == nil {
+		t.Fatal("142060 缺 delay_charge 效果声明")
+	}
+	if add, _ := effInt(dc.Params, "add"); add != 1 {
+		t.Errorf("142060 delay_charge.add 应为 1（延时+1），实得 %d", add)
+	}
+	if st, _ := effString(dc.Params, "state"); st != "迟缓" {
+		t.Errorf("142060 delay_charge.state 应为「迟缓」，实得 %q", st)
+	}
+	if turns, _ := effInt(dc.Params, "turns"); turns != 1 {
+		t.Errorf("142060 delay_charge.turns 应为 1，实得 %d", turns)
+	}
+	if wire, ok := statusWireKey("迟缓"); !ok || wire != "chihuan" {
+		t.Errorf("「迟缓」状态 wire 应为 chihuan（客户端 fight_status），实得 %q（ok=%v）", wire, ok)
+	}
+
+	// 行为 a：施放招差术 → 目标获得迟缓状态 + 蓄力延时计数 1。
+	// 注：招差术只有 1 级（by_id 1420601），没有 02~04 级条目。
+	ctx := newSkillCtx()
+	src := ctx.src.(*stubUnitSource)
+	src.skills[100001] = []uint32{1420601}
+	if _, err := (skillHandler{}).Resolve(ctx, FightCmd{
+		OpID: 100001, Action: "skill", SkillID: "1420601", Force: 2, Order: 13,
+	}); err != nil {
+		t.Fatalf("招差术 1420601 Resolve 失败: %v", err)
+	}
+	if !ctx.HasState(900001, "迟缓") {
+		t.Errorf("招差术施放后目标应获得「迟缓」状态（desc：施法蓄力延时+1）")
+	}
+	if d := ctx.ChargeDelayOf(900001); d != 1 {
+		t.Errorf("招差术施放后目标蓄力延时计数应为 1，实得 %d", d)
+	}
+
+	// 行为 b：构造玩家蓄力中（PendingCharges[uid]=plan）+ 延时 1 → 跳过释放；延时归零后正常释放。
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	uid := int32(sess.actor.State.UID)
+	srv.StartFight(sess, true) // 斩妖战单敌
+	drainFrames(ch, 60*time.Millisecond)
+	fs := sess.battle
+	tables := mustFightTables(t)
+	enemy := fs.Enemies[0]
+	uidStr := strconv.FormatInt(int64(uid), 10)
+	// 手工构造本回合缓存的蓄力释放计划（真实形态：13 + 伤害行 + 51,self,xuli）。
+	plan := &CastPlan{
+		CasterID: uid, SkillID: "1610403", Force: 2, Order: 13, Release: true,
+		Groups: []ActionGroup{{
+			Rows:     []EffectRow{{Target: enemy.ID, Value: -100, Kind: "hp", Hit: true}},
+			Percents: []PercentRow{{Target: enemy.ID, Prop: "iHpPercent", Value: 90}},
+			Addons:   []AddonRow{{Target: uid, Key: "xuli", Clear: true}},
+		}},
+	}
+	fs.PendingCharges[uid] = plan
+	fs.Ctx.AddChargeDelay(uid, 1)
+	drainFrames(ch, 10*time.Millisecond) // 清掉启动帧
+
+	if srv.releasePendingCharges(sess, tables) {
+		t.Fatal("延时未归零时 releasePendingCharges 不应收场（应返回 false）")
+	}
+	// 计划保留、延时递减到 0、客户端 xuli 不清（本回合无 13/51 帧）。
+	if kept, ok := fs.PendingCharges[uid]; !ok || kept != plan {
+		t.Errorf("蓄力延时期间计划应保留在 PendingCharges，实得 %+v", fs.PendingCharges)
+	}
+	if d := fs.Ctx.ChargeDelayOf(uid); d != 0 {
+		t.Errorf("延时消费后计数应为 0（本回合消耗 1 回合延时），实得 %d", d)
+	}
+	skipViews := xkParseFrames(drainFrames(ch, 30*time.Millisecond))
+	for _, fv := range skipViews {
+		if fv.has13 || fv.segs["51,"+uidStr+",xuli"] {
+			t.Fatalf("蓄力延时期间不应下发释放组（13/51,self,xuli），实得帧流：%s", xkFrameSummary(skipViews))
+		}
+	}
+
+	// 第二次（延时 0）正常释放：13 + 51,self,xuli 出现，计划清空。
+	if srv.releasePendingCharges(sess, tables) {
+		t.Fatal("正常释放不应触发收场（应返回 false）")
+	}
+	if len(fs.PendingCharges) != 0 {
+		t.Errorf("释放后 PendingCharges 应清空，实得 %+v", fs.PendingCharges)
+	}
+	releaseViews := xkParseFrames(drainFrames(ch, 60*time.Millisecond))
+	has13, has51 := false, false
+	for _, fv := range releaseViews {
+		if fv.has13 {
+			has13 = true
+		}
+		if fv.segs["51,"+uidStr+",xuli"] {
+			has51 = true
+		}
+	}
+	if !has13 || !has51 {
+		t.Errorf("延时归零后应正常释放（帧流需含 13 与 51,%s,xuli），实得帧流：%s", uidStr, xkFrameSummary(releaseViews))
 	}
 }

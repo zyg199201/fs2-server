@@ -136,6 +136,8 @@ func (e *engine) applyOne(def Effect) error {
 		return e.applyCDUp(def)
 	case "refresh":
 		return e.applyRefresh(def)
+	case "delay_charge":
+		return e.applyDelayCharge(def)
 	case "reveal":
 		return e.applyReveal(def)
 	case "copy_state":
@@ -1927,6 +1929,35 @@ func (e *engine) applyRefresh(def Effect) error {
 					}
 				}
 			}
+		}
+	}
+	return nil
+}
+
+// applyDelayCharge 蓄力延时（招差术 142060：desc「使目标的施法蓄力延时+1」）：
+// 给目标累加 ChargeDelay；目标正在蓄力时，releasePendingCharges 会跳过释放并
+// 把计划保留到下一回合末（客户端保持 xuli 蓄力动画）。同时挂「迟缓」状态
+// （客户端 chihuan，info_fight_status 的 desc 原文即"此目标施法蓄力延时+1"），
+// 让玩家在状态栏看到延时生效。
+func (e *engine) applyDelayCharge(def Effect) error {
+	p := def.Params
+	add, _ := effInt(p, "add")
+	if add <= 0 {
+		add = 1
+	}
+	state, _ := effString(p, "state")
+	turns, _ := effInt(p, "turns")
+	if turns <= 0 {
+		turns = 1
+	}
+	if !e.hitChance(p) {
+		return nil
+	}
+	for _, target := range e.targetsOf(def) {
+		e.ctx.AddChargeDelay(target, add)
+		if state != "" {
+			e.applyState(target, state, turns, true, nil, nil, p)
+			e.ctx.AddLinger(LingerTick{Target: target, Key: state, Rounds: turns})
 		}
 	}
 	return nil

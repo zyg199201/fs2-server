@@ -541,6 +541,13 @@ func (s *Server) releasePendingCharges(sess *session, tables *FightTables) bool 
 	// 先取走清空：无论本次释放成功/失败/收场，蓄力计划都只属于本回合，
 	// 跨回合残留会让上一回合的蓄力技在下一回合凭空打出。
 	fs.PendingCharges = map[int32]*CastPlan{}
+	// 清理"没有蓄力计划却挂着延时"的残留（招差术对非蓄力目标施放时写入的
+	// chargeDelay 无意义，避免残留影响该目标未来的蓄力）。
+	for id := range fs.Ctx.chargeDelay {
+		if _, ok := charges[id]; !ok {
+			fs.Ctx.ClearChargeDelay(id)
+		}
+	}
 	if fs.PlayerHP <= 0 {
 		return false // 玩家已阵亡：蓄力技作废（Python 玩家死亡直接 finish，不 flush）
 	}
@@ -556,6 +563,14 @@ func (s *Server) releasePendingCharges(sess *session, tables *FightTables) bool 
 	for _, id := range ids {
 		plan := charges[id]
 		if plan == nil {
+			continue
+		}
+		// 蓄力延时（招差术 142060：desc「使目标的施法蓄力延时+1」）：延时计数
+		// >0 → 本回合不释放，计划保留到下一回合末（客户端 xuli 蓄力动画保持、
+		// 51 不清），延时计数递减；消费后计划会随下一回合末再次进入本函数。
+		if d := fs.Ctx.ConsumeChargeDelay(id); d > 0 {
+			fs.PendingCharges[id] = plan
+			log.Printf("fight: 蓄力延时 op=%d：本回合不释放（剩余延时 %d 回合）", id, d-1)
 			continue
 		}
 		dropped := dropDeadChargeRows(fs, plan)

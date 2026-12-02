@@ -42926,16 +42926,18 @@
    "formulas": [],
    "effects_detail": [
     {
-     "type": "buff",
-     "state": "蓄力",
+     "type": "delay_charge",
+     "add": 1,
+     "state": "迟缓",
      "turns": 1
     }
    ],
    "effect_defs": [
     {
-     "type": "buff",
-     "state": "蓄力",
-     "turns_up": 1
+     "type": "delay_charge",
+     "add": 1,
+     "state": "迟缓",
+     "turns": 1
     }
    ],
    "why_impl": "招差术已实现：buff 蓄力 turns_up=1 精确延时（desc「使目标的施法蓄力延时+1」——只对已有蓄力目标+1回合，无蓄力者不挂新状态）。"
