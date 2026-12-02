@@ -69,3 +69,37 @@ func TestFabaoShentongDebuff(t *testing.T) {
 	}
 	t.Fatal("1810101 defs 缺 debuff 降速段（#66 回归）")
 }
+
+// TestFabaoSkillIDsTypeRange 数据守卫（#73）：fabaoSkillIDs 覆盖 info_fabao_config
+// 全部 TypeID（实测 101..110）——旧范围 101..109 漏 110 招妖幡（skill1..4=
+// 1811001..1811004 万妖降服，战斗技能表永不返回 → 技能失效）。
+func TestFabaoSkillIDsTypeRange(t *testing.T) {
+	for _, tc := range []struct {
+		typeID uint32
+		want   []uint32
+	}{
+		{101, []uint32{1810101, 1810102, 1810103, 1810104}},
+		{104, []uint32{1810401, 1810402, 1810403, 1810404}},
+		{110, []uint32{1811001, 1811002, 1811003, 1811004}},
+		{111, nil},
+		{100, nil},
+	} {
+		got := fabaoSkillIDs(tc.typeID)
+		if len(got) != len(tc.want) {
+			t.Fatalf("fabaoSkillIDs(%d) = %v，want %v", tc.typeID, got, tc.want)
+		}
+		for i := range got {
+			if got[i] != tc.want[i] {
+				t.Fatalf("fabaoSkillIDs(%d)[%d] = %d，want %d", tc.typeID, i, got[i], tc.want[i])
+			}
+		}
+	}
+	// 110 招妖幡技能在 skills_data.json 有结构化声明（万妖降服 buff）
+	data, err := LoadSkillData()
+	if err != nil {
+		t.Fatalf("技能表加载失败: %v", err)
+	}
+	if defs := data.EffectDefsOf("1811001"); len(defs) == 0 {
+		t.Fatal("1811001 缺 effect_defs——110 号法宝技能无法执行")
+	}
+}

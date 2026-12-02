@@ -189,10 +189,11 @@ var fabaoPropNames = map[int32]string{
 // 对应 181NN0{1..4}。已核对 embed/info/info_fabao_config.lua.dec 的
 // [104] skill1..4=1810401..1810404 与推导一致（设计 §3 约束 6：配置表不硬编码）。
 // 当前 Go 侧没有该表的加载器——LoadFightTables 只加载 client_skill/fight_status
-// 的导出 JSON，lua.dec 未导出；故保留按 TypeID 101..109 推导，待加载器接入后
-// 改为读配置表。
+// 的导出 JSON，lua.dec 未导出；故保留按 TypeID 推导，待加载器接入后
+// 改为读配置表。#73 修复：TypeID 范围 101..110（旧 101..109 漏 110 招妖幡
+// skill1..4=1811001..1811004——info_fabao_config 实测全部 TypeID 共 101..110）。
 func fabaoSkillIDs(typeID uint32) []uint32 {
-	if typeID < 101 || typeID > 109 {
+	if typeID < 101 || typeID > 110 {
 		return nil
 	}
 	base := (typeID-100)*100 + 1810000
