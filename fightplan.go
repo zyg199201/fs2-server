@@ -112,10 +112,16 @@ type LingerTick struct {
 	Scope   map[string]uint64 // 公式变量快照（登记时冻结——基线 _xk_set 在施放时冻结 dmg 的同款口径，跳伤不受中途 buff 干扰）
 	Flag    string            // 到期要清的 Flags 键（如 FlagNoAct）；空 = 纯状态（到期只发 51）
 	Heal    bool              // true = 每回合发回血行（hot：雨泽咒/露华引/泥偶术），false = 扣血（dot）
-	Growth  float64           // 每跳乘数递增（钻心蛊 2.0 翻倍/清谈 1.5）；<=1 无递增
-	Mult    float64           // 当前跳乘数（内部递推：dmg=base*Mult; Mult*=Growth）
-	Layers  int32             // 叠层数（毒箭/反噬 max_layers）：跳伤 = 公式值×层数
-	Spread  bool              // 到期传染（风魂：回合归 0 时感染敌方随机一个单位）
+	// RestoreMP true = 每回合发回蓝行（镜天 desc「持续回复…法力」）；Formula 为
+	// 回蓝公式（by_id formulas[1]=(iQiangshui+N)/4）。与 Heal 互斥（hp/mp 两条行）。
+	RestoreMP bool
+	// MPFormula 与 Heal 共存时的"同帧回蓝"公式（镜天：每回合 hp+mp 各一行）。
+	// Heal=true 时用 MPFormula；纯回蓝用 RestoreMP+Formula。
+	MPFormula string
+	Growth    float64 // 每跳乘数递增（钻心蛊 2.0 翻倍/清谈 1.5）；<=1 无递增
+	Mult      float64 // 当前跳乘数（内部递推：dmg=base*Mult; Mult*=Growth）
+	Layers    int32   // 叠层数（毒箭/反噬 max_layers）：跳伤 = 公式值×层数
+	Spread    bool    // 到期传染（风魂：回合归 0 时感染敌方随机一个单位）
 	// Owner 施法者 fighter_id（星落 30% 转化口径 A 的治疗归属，设计块 D）。
 	// 登记点 applyDotState 只冻结环境快照，本字段由 tickLingers 从
 	// Scope["__caster"]（skillHandler 构建公式 scope 时写入）惰性回填——不依赖

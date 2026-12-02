@@ -810,6 +810,10 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 		pct    int32
 		hasVal bool
 		heal   bool // hot 回血
+		mp     bool // hot 回蓝（镜天持续回法力，纯回蓝模式）
+		mpVal  int32
+		mpPct  int32
+		hasMp  bool // 与 heal 同帧的回蓝行（MPFormula）
 	}
 	items := make([]tickItem, 0, len(fs.Ctx.Lingers))
 	convertItems := make([]tickItem, 0, len(fs.Ctx.Lingers)) // 本跳需按 heal ratio 转化的 dot
@@ -826,7 +830,22 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 		}
 		it := tickItem{lt: lt, rounds: lt.Rounds - 1}
 		if lt.Formula != "" {
-			if lt.Heal {
+			if lt.RestoreMP {
+				// 持续回蓝（镜天 desc「持续回复 (q+3273)/4 法力」）：5 行 + 15 iMpPercent
+				if mp, maxMP, ok := fs.Ctx.MPInfoOf(lt.Target); ok {
+					v, err := evalSkillExpr(lt.Formula, lt.Scope)
+					if err == nil && v > 0 {
+						remain := int64(mp) + int64(v)
+						if remain > int64(maxMP) {
+							remain = int64(maxMP)
+						}
+						it.val = int32(v)
+						it.pct = int32(remain * 100 / int64(maxMP))
+						it.hasVal = true
+						it.mp = true
+					}
+				}
+			} else if lt.Heal {
 				if hp, maxHP, ok := fs.Ctx.HPInfoOf(lt.Target); ok && hp >= 0 {
 					v, err := evalSkillExpr(lt.Formula, lt.Scope)
 					if err == nil && v > 0 {
@@ -838,6 +857,21 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 						it.pct = int32(remain * 100 / int64(maxHP))
 						it.hasVal = true
 						it.heal = true
+						// 同帧回蓝（镜天 142070：heal_from_value + restore_mp_from_value
+						// 共用同一条 Linger）——hp 行后紧跟 mp 行。
+						if lt.MPFormula != "" {
+							if mp, maxMP, ok2 := fs.Ctx.MPInfoOf(lt.Target); ok2 {
+								if mv, err2 := evalSkillExpr(lt.MPFormula, lt.Scope); err2 == nil && mv > 0 {
+									rm := int64(mp) + int64(mv)
+									if rm > int64(maxMP) {
+										rm = int64(maxMP)
+									}
+									it.mpVal = int32(mv)
+									it.mpPct = int32(rm * 100 / int64(maxMP))
+									it.hasMp = true
+								}
+							}
+						}
 					}
 				}
 			} else if hp, maxHP, ok := fs.Ctx.HPInfoOf(lt.Target); ok && hp > 0 {
@@ -914,11 +948,20 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 	for _, it := range items { // 跳伤/跳血行：4 行 + 15 血条（hit=true 进 3 受击）
 		if it.hasVal {
 			v := -it.val
-			if it.heal {
+			if it.heal || it.mp {
 				v = it.val
 			}
-			g.Rows = append(g.Rows, EffectRow{Target: it.lt.Target, Value: v, Kind: "hp", Hit: true})
-			g.Percents = append(g.Percents, PercentRow{Target: it.lt.Target, Prop: "iHpPercent", Value: it.pct})
+			kind, prop := "hp", "iHpPercent"
+			if it.mp {
+				kind, prop = "mp", "iMpPercent"
+			}
+			g.Rows = append(g.Rows, EffectRow{Target: it.lt.Target, Value: v, Kind: kind, Hit: true})
+			g.Percents = append(g.Percents, PercentRow{Target: it.lt.Target, Prop: prop, Value: it.pct})
+			// 与 heal 同帧的回蓝行（镜天：每回合 hp 行 + mp 行各一条）
+			if it.hasMp {
+				g.Rows = append(g.Rows, EffectRow{Target: it.lt.Target, Value: it.mpVal, Kind: "mp", Hit: true})
+				g.Percents = append(g.Percents, PercentRow{Target: it.lt.Target, Prop: "iMpPercent", Value: it.mpPct})
+			}
 		}
 	}
 	// 每跳转化治疗（星落 30% 口径）：本回合末每一次持续伤害都即时按 heal 段

@@ -15654,7 +15654,9 @@
     "side": "enemy",
     "selector": "area",
     "shape": "around",
-    "count": 4
+    "count": 4,
+    "allow_sealed": true,
+    "require_center_state": "封印"
    },
    "kind": "hero",
    "category": "damage",
@@ -15691,7 +15693,9 @@
     "side": "enemy",
     "selector": "area",
     "shape": "around",
-    "count": 4
+    "count": 4,
+    "allow_sealed": true,
+    "require_center_state": "封印"
    },
    "kind": "hero",
    "category": "damage",
@@ -15728,7 +15732,9 @@
     "side": "enemy",
     "selector": "area",
     "shape": "around",
-    "count": 4
+    "count": 4,
+    "allow_sealed": true,
+    "require_center_state": "封印"
    },
    "kind": "hero",
    "category": "damage",
@@ -15765,7 +15771,9 @@
     "side": "enemy",
     "selector": "area",
     "shape": "around",
-    "count": 4
+    "count": 4,
+    "allow_sealed": true,
+    "require_center_state": "封印"
    },
    "kind": "hero",
    "category": "damage",
@@ -15802,7 +15810,9 @@
     "side": "enemy",
     "selector": "area",
     "shape": "around",
-    "count": 4
+    "count": 4,
+    "allow_sealed": true,
+    "require_center_state": "封印"
    },
    "kind": "hero",
    "category": "damage",
@@ -42718,7 +42728,8 @@
     {
      "type": "damage",
      "formula": 0,
-     "element": "水"
+     "element": "水",
+     "bonus": {}
     }
    ],
    "effect_defs": [
@@ -42804,7 +42815,7 @@
        "type": "dot",
        "formula": 0,
        "state": "伤寒",
-       "turns": 6,
+       "turns": 3,
        "hit_chance": 50,
        "target": {
         "side": "enemy",
@@ -42858,8 +42869,13 @@
      "type": "debuff",
      "state": "减速",
      "turns": 4,
-     "attr": "speed",
-     "value": -300
+     "attr": "iSpeed",
+     "value_by_grade": [
+      -200,
+      -250,
+      -300,
+      -300
+     ]
     }
    ],
    "effect_defs": [
@@ -42872,8 +42888,13 @@
      "type": "debuff",
      "state": "减速",
      "turns": 4,
-     "attr": "speed",
-     "value": -300
+     "attr": "iSpeed",
+     "value_by_grade": [
+      -200,
+      -250,
+      -300,
+      -300
+     ]
     }
    ],
    "why_impl": "desc「#f0水伤同时降低目标的300速度」-> damage 水 + debuff 减速(attr speed -300, 客户端 jiansu)；cd=2"
@@ -42954,15 +42975,10 @@
      "state": "镜天",
      "turns": 2,
      "heal_from_value": true,
-     "instant": true
-    },
-    {
-     "type": "heal",
-     "formula": 0
-    },
-    {
-     "type": "restore_mp",
-     "formula": 0
+     "restore_mp_from_value": true,
+     "traits": [
+      "untargetable"
+     ]
     }
    ],
    "_why": "分类依据=audit(skills.json effects)",
@@ -42972,21 +42988,7 @@
      "state": "镜天",
      "turns": 2,
      "heal_from_value": true,
-     "instant": true,
-     "traits": [
-      "untargetable"
-     ]
-    },
-    {
-     "type": "heal",
-     "formula": 0,
-     "traits": [
-      "untargetable"
-     ]
-    },
-    {
-     "type": "restore_mp",
-     "formula": 0,
+     "restore_mp_from_value": true,
      "traits": [
       "untargetable"
      ]
@@ -43026,7 +43028,8 @@
     {
      "type": "control",
      "state": "封印",
-     "turns": 4
+     "turns": 4,
+     "hit_chance_formula": "100 - #k(iKangshui)/#k(iQiangshui)*100 + #k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
     }
    ],
    "effect_defs": [
@@ -43036,7 +43039,8 @@
      "turns": 4,
      "traits": [
       "untargetable"
-     ]
+     ],
+     "hit_chance_formula": "100 - #k(iKangshui)/#k(iQiangshui)*100 + #k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
     }
    ],
    "why_impl": "desc「对敌方速度最快的4个单位施放5级冰封术」-> control 封印 sort by speed desc count4；「5级」=沿用冰封术(伤害/命中率公式待接)；cd=4",

@@ -480,23 +480,28 @@ func TestJingtianUntargetableSkipWire(t *testing.T) {
 	if g.Addons[0].Bout == nil || *g.Addons[0].Bout != 2 {
 		t.Fatalf("镜天 seal 行 bout=%v，want 2", g.Addons[0].Bout)
 	}
-	// 回血 per-level 正确性（2026-12-02 修复组级满级公式污染）：每条回血行
-	// 都必须是 (iQiangshui+2182)/2 = 1582（1420703 desc 公式）；出现 2128
-	// （组级 (982+3273)/2）即 per-level 被污染。cast 期 instant + heal 段可能
-	// 产出多行（composer 合并后线上只发一条），按行值断言而非总数。
-	heals := []int64{}
-	for _, r := range g.Rows {
-		if r.Target == 100002 && r.Kind == "hp" && r.Value > 0 {
-			heals = append(heals, int64(r.Value))
+	// 回血/回蓝 per-level 正确性（2026-12-02 镜天改单 buff：cast 期不再即时回血，
+	// 回血回蓝都由 tick 每回合承担——断言登记的 Linger 公式按 per-level 求值：
+	// 回血 (982+2182)/2=1582、回蓝 (982+2182)/4=791；2128/1064 = 组级满级污染）。
+	var healFormula, mpFormula string
+	for _, lt := range ctx.Lingers {
+		if lt.Target == 100002 && lt.Key == "镜天" {
+			healFormula, mpFormula = lt.Formula, lt.MPFormula
 		}
 	}
-	if len(heals) == 0 {
-		t.Fatal("镜天应有首跳回血行")
+	if healFormula == "" {
+		t.Fatal("镜天应登记持续回血 Linger（每回合回血）")
 	}
-	for _, v := range heals {
-		if v != 1582 {
-			t.Fatalf("镜天回血=%d，want 1582（(982+2182)/2 per-level；2128=组级满级污染）", v)
-		}
+	if v, err := evalSkillExpr(healFormula, map[string]uint64{"iQiangshui": 982}); err != nil || v != 1582 {
+		t.Fatalf("镜天回血公式=%q 求值=%d(err=%v)，want 1582（(982+2182)/2 per-level；2128=组级满级污染）",
+			healFormula, v, err)
+	}
+	if mpFormula == "" {
+		t.Fatal("镜天应登记持续回蓝公式（MPFormula，每回合法力）")
+	}
+	if v, err := evalSkillExpr(mpFormula, map[string]uint64{"iQiangshui": 982}); err != nil || v != 791 {
+		t.Fatalf("镜天回蓝公式=%q 求值=%d(err=%v)，want 791（(982+2182)/4 per-level；1064=组级满级污染）",
+			mpFormula, v, err)
 	}
 	// 服务端状态表照常登记（跳行≠不生效）
 	if !ctx.HasState(100002, "镜天") {

@@ -444,7 +444,10 @@ func (e *engine) applyExplode(target int32, bonus map[string]any, physical bool,
 	// 爆炸元素（伏火 desc「受到…*0.6]火伤害」）：explode_element 优先于主伤害元素，
 	// 否则物理主伤害的爆炸会被按物理结算（法术抗性/减免分轨失真）。
 	if el, ok := effString(bonus, "explode_element"); ok && el != "" {
-		physical = !elemIsPhysical(map[string]any{"element": el})
+		// elemIsPhysical 对「物理」返回 true、水/火/风等法术元素 false——直接赋值。
+		// 旧实现取了反（!elemIsPhysical），水/火爆炸被按物理轨道结算（暴击/物免池
+		// 失真，143040 伏火与 142030 六棱飞霜同受影响）。
+		physical = elemIsPhysical(map[string]any{"element": el})
 	}
 	// 中心目标是否也吃爆炸：伏火 desc「使目标以及周围单位受到 0.6 火伤害」→
 	// include_center=true 时中心除主伤害外再吃一次爆炸火伤；西风烈 desc
@@ -1472,8 +1475,24 @@ func (e *engine) applyBuffDebuff(def Effect, negative bool) error {
 			if v, err := evalSkillExpr(expr, scope); err == nil && v > 0 {
 				scope["__base"] = uint64(v)
 			}
+			// 持续回蓝与持续回血共用同一条 Linger：AddLinger 对同 Target+Key
+			// 原地替换——各登一条会互相覆盖（镜天"只回蓝不回血"即此因）。
+			// restore_mp_from_value 时把 MP 公式放进 MPFormula，tick 同帧发 hp+mp 两行。
+			mexpr := ""
+			if effBool(p, "restore_mp_from_value") {
+				mexpr, _ = effString(p, "mp_formula")
+				if mexpr == "" {
+					if data, err := LoadSkillData(); err == nil {
+						if s := data.ByID[e.env.SkillID]; s != nil && len(s.Formulas) > 1 {
+							mexpr = s.Formulas[1]
+						} else if gd := data.GroupOf(e.env.SkillID); gd != nil && len(gd.Formulas) > 1 {
+							mexpr = gd.Formulas[1]
+						}
+					}
+				}
+			}
 			e.ctx.AddLinger(LingerTick{Target: target, Key: key, Formula: expr,
-				Rounds: turns, Scope: scope, Heal: true})
+				Rounds: turns, Scope: scope, Heal: true, MPFormula: mexpr})
 			if effBool(p, "instant") && expr != "" {
 				if v, err := evalSkillExpr(expr, e.env.Scope); err == nil && v > 0 {
 					e.emitHeal(target, int64(v), false)
