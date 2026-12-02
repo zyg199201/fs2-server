@@ -1043,3 +1043,59 @@ func TestFinishFightRestoresSummon(t *testing.T) {
 		t.Fatalf("收场应回满灵兽：HP=%d/%d MP=%d/%d", su.HP, su.MaxHP, su.MP, su.MaxMP)
 	}
 }
+
+// TestSummonTriggerReflect 灵兽触发技端到端（#59）：受击侧 attacked 触发
+// （反震口径）经真实 enemyTurn → castPlan → applyPlan 链路反弹伤害给攻击者，
+// 且触发体伤害不重入触发（NoTrigger）。
+func TestSummonTriggerReflect(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	st := sess.actor.State
+	st.Summons = append(st.Summons, NewSummonInstance(100005, 11011))
+	su := &st.Summons[len(st.Summons)-1]
+	su.HP, su.MaxHP = 90000, 90000
+	petID := int32(su.SummonID)
+	sess.battle.Ctx.RegisterAt(petID, UnitSummon, 1, 9)
+	// 玩家封印（untargetable）→ 敌方必打灵兽，确定性
+	sess.battle.Ctx.SetFlag(int32(sess.actor.State.UID), FlagUntargetable)
+	sess.battle.PlayerHP, sess.battle.PlayerMax = 1<<30, 1<<30
+
+	enemy := sess.battle.Enemies[0]
+	enemyHP0 := enemy.HP
+	// 受击反弹触发：反震口径（伤害固定 500，目标=攻击者）
+	sess.battle.Ctx.triggers[petID] = []TriggerDef{
+		{On: "attacked", Source: "3305", Effect: []Effect{
+			{Type: "damage", Params: map[string]any{"formula": "500"}},
+		}},
+	}
+	plans := srv.enemyTurn(sess, tables)
+	drainFrames(ch, 80*time.Millisecond)
+	if len(plans) == 0 {
+		t.Fatal("敌方未出手")
+	}
+	// 敌方被打掉血：反弹行在敌方计划组内且目标=敌方 id
+	reflected := int32(0)
+	for _, p := range plans {
+		for _, g := range p.Groups {
+			for _, r := range g.Rows {
+				if r.Target == enemy.ID && r.Value < 0 {
+					reflected += -r.Value
+				}
+			}
+		}
+	}
+	if reflected < 500 {
+		t.Fatalf("受击反弹未生效：反弹合计 %d（期望 ≥500）", reflected)
+	}
+	if enemy.HP >= enemyHP0 {
+		t.Fatalf("敌方血量未落（%d→%d），applyPlan 未处理反弹行", enemyHP0, enemy.HP)
+	}
+	// 灵兽掉血（被敌方选中攻击）
+	if su.HP >= su.MaxHP {
+		t.Fatal("灵兽未被攻击到血量")
+	}
+}

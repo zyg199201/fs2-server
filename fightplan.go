@@ -188,6 +188,11 @@ type TurnCtx struct {
 	res      map[int32]map[string]int32 // fighter_id -> 资源名 -> 数值（rage/soul/skull，基线 skill_mechanics 同套）
 	resCap   map[int32]map[string]int32 // fighter_id -> 资源名 -> 上限（蓄势被动改 rage 上限，默认 rageCapDefault）
 	passives map[int32][]string         // fighter_id -> 已学被动组 id 列表（开战时登记，伤害/治疗/施法钩子查询）
+
+	// —— M5.6 触发框架（fighttrigger.go）——
+	triggers     map[int32][]TriggerDef // fighter_id -> 触发声明（开战登记，fireTriggers 按 on 过滤）
+	enterFired   map[int32]bool         // enter 一次性语义（首回合触发后不再重复）
+	TriggerDepth int32                  // 触发链深度（防互递归：trigger→cast_skill→trigger 限深 2）
 }
 
 // cdNotice 一条待发 42 技能CD 包的登记（T4.3）：SetCD 时记录本回合施放过的
@@ -210,6 +215,8 @@ func NewTurnCtx() *TurnCtx {
 		res:       map[int32]map[string]int32{},
 		resCap:    map[int32]map[string]int32{},
 		passives:  map[int32][]string{},
+		triggers:  map[int32][]TriggerDef{},
+		enterFired: map[int32]bool{},
 	}
 }
 

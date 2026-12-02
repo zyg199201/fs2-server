@@ -77,6 +77,10 @@ type BattleState struct {
 	// （StartFight 赋值；nil 时退化为仅玩家/敌方，兼容手工构造 BattleState 的测试）。
 	PlayerState *PlayerState
 
+	// stat_mod 属性叠加层（#61，设计 §6.5）：灵兽登记时一次性结算的被动属性
+	// 增减（怒目/狂怒等暴击类），Attr/Attrs 查询时叠加（可能为负，钳 0 下限）。
+	SummonAttrMods map[int32]map[string]int64
+
 	// —— 操作者队列（设计 §4.4，T4.1）——
 	TurnTimeout     time.Duration      // 操作者收集超时阈值（<=0 用 fightTurnTimeoutDefault；测试注入短阈值）
 	TurnMu          sync.Mutex         // 队列状态锁（325 收包与超时定时器双 goroutine）
@@ -215,6 +219,9 @@ func fabaoAttrs(f *FabaoInstance) map[string]uint64 {
 func (fs *BattleState) Attr(fighterID int32, key string) (uint64, bool) {
 	if s := fs.summonByID(fighterID); s != nil {
 		v, ok := summonAttrs(s)[key]
+		if ok {
+			v = fs.applyAttrMod(fighterID, key, v)
+		}
 		return v, ok
 	}
 	if f := fs.fabaoByID(fighterID); f != nil {
@@ -277,7 +284,11 @@ func (fs *BattleState) MPInfo(fighterID int32) (int32, int32, bool) {
 // （敌方伤害固定值，设计 §3.3）。
 func (fs *BattleState) Attrs(fighterID int32) (map[string]uint64, bool) {
 	if s := fs.summonByID(fighterID); s != nil {
-		return summonAttrs(s), true
+		attrs := summonAttrs(s)
+		for k := range attrs {
+			attrs[k] = fs.applyAttrMod(fighterID, k, attrs[k])
+		}
+		return attrs, true
 	}
 	if f := fs.fabaoByID(fighterID); f != nil {
 		return fabaoAttrs(f), true
@@ -409,6 +420,11 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 		raw = append(raw, s.SkillLib...)
 		raw = append(raw, s.Skills...)
 		registerSummonPassives(fs.Ctx, int32(s.SummonID), raw)
+		// 触发框架（#59）：灵兽触发声明登记（同源双集合），round/enter/
+		// hit/attacked/death/leave/cast 七事件的数据驱动出口
+		registerSummonTriggers(fs.Ctx, int32(s.SummonID), raw)
+		// stat_mod 注入通道（#61）：暴击类 13 条被动属性一次性结算进叠加层
+		registerSummonStatMods(fs, int32(s.SummonID), s, raw)
 	}
 	if f := fs.fabaoInstance(st.FightFabaoID); f != nil {
 		fs.Ctx.RegisterAt(fabaoFighterID(f.FabaoID), UnitFabao, 1, fightFabaoOrder)

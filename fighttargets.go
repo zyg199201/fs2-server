@@ -51,6 +51,11 @@ type targetSpec struct {
 	CountResMax      int // 0=不限
 	CountResourceSet bool
 
+	// Fixed（触发框架 #59）：固定单位寻址——hit/attacked 触发的缺省目标指向
+	// 事件相对方（一刀两断打被打者、反震打攻击者），不经 side/selector 几何。
+	Fixed    int32
+	FixedSet bool
+
 	// Random（睥睨天下 113030）：范围内随机取 count 个，中心保留。
 	Random bool
 
@@ -202,6 +207,13 @@ func aoeOffsets(spec *targetSpec) map[[2]int]bool {
 func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder int32) []int32 {
 	if spec == nil {
 		spec = &targetSpec{Side: "enemy", Selector: "single"}
+	}
+	// 固定单位寻址（触发框架 #59）：存活校验后直返，不过几何。
+	if spec.FixedSet {
+		if hp, _, ok := ctx.HPInfoOf(spec.Fixed); ok && hp > 0 {
+			return []int32{spec.Fixed}
+		}
+		return nil
 	}
 	// count_resource 展开（回魂咒）：n = max(min, 持有量)，cap 钳制；无资源
 	// 时至少 min（基线 engine._resolve_target）。

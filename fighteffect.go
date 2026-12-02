@@ -48,6 +48,12 @@ type EffectEnv struct {
 	LastValue  int64             // 上一条公式求值结果（gain amount_from_value 消费）
 	DealtTotal int64             // 本计划已产出的直接伤害合计（星落 ratio 治疗消费）
 	Depth      int32             // 嵌套深度（cast_skill/on_death 递归限深）
+	NoTrigger  bool              // 触发效果体内不回咽喉⑦（#59：防触发伤害重入 hit/attacked 自触发）
+	// 触发事件上下文（#60 原语消费）：reflect/heal_pct_of_damage/
+	// mp_drain_pct_of_damage 按“当次伤害”结算，targetSpec side=attacker/master 寻址。
+	TriggerOther    int32  // 事件相对方（hit=被打者 / attacked=攻击者）
+	TriggerDmg      int32  // 当次伤害值
+	TriggerPhysical bool   // 当次伤害是否物理
 }
 
 // engine 一次效果执行的上下文（g 为产出目标动作组）。
@@ -131,6 +137,16 @@ func (e *engine) applyOne(def Effect) error {
 		return e.applyCopyState(def)
 	case "drain":
 		return e.applyDrain(def)
+	case "reflect":
+		return e.applyReflect(def)
+	case "heal_pct_of_damage":
+		return e.applyHealPctOfDamage(def)
+	case "mp_drain_pct_of_damage":
+		return e.applyMPDrainPctOfDamage(def)
+	case "swap_hp":
+		return e.applySwapHP(def)
+	case "stat_mod":
+		return nil // 注册期一次性注入（registerSummonStatMods），战斗期不执行
 	default:
 		return fmt.Errorf("未知效果类型 %q（技能 %s）——禁止静默跳过: %w", def.Type, e.env.SkillID, ErrUnknownEffectType)
 	}
@@ -145,7 +161,32 @@ func (e *engine) targetsOf(def Effect) []int32 {
 	if spec == nil {
 		spec = e.env.GroupSpec
 	}
+	// 触发事件寻址（#60）：side=attacker → 事件相对方；side=master →
+	// 施法灵兽的主人（英雄）——暗渡给主人回血、减速给主人加速度。
+	if spec != nil {
+		switch spec.Side {
+		case "attacker":
+			if e.env.TriggerOther != 0 {
+				return []int32{e.env.TriggerOther}
+			}
+			return nil
+		case "master":
+			if m := e.masterOf(e.env.Caster); m != 0 {
+				return []int32{m}
+			}
+			return nil
+		}
+	}
 	return resolveTargets(e.ctx, spec, e.env.Caster, e.env.CmdForce, e.env.CmdOrder)
+}
+
+// masterOf 灵兽的主人寻址（#60）：施法者是我方灵兽实例 → 主人 = 玩家 UID；
+// 非灵兽（英雄自身触发）→ 主人是自己。
+func (e *engine) masterOf(fid int32) int32 {
+	if bs, ok := e.ctx.src.(*BattleState); ok && bs.summonByID(fid) != nil {
+		return int32(bs.PlayerUID)
+	}
+	return fid
 }
 
 func mapOf(v any) map[string]any {
@@ -1885,6 +1926,15 @@ func (e *engine) passiveOnDamage(attacker, target int32, dmg int32, physical boo
 			}
 		}
 	}
+	// 触发框架（#59）：伤害事件的 trigger 声明——攻击侧 hit（一刀两断/
+	// 炎火之心/碧磷/暗渡/灭灵），受击侧 attacked（反震/化灵/复仇）。
+	// 灵兽被动技的 data-driven 出口，与上面硬编码玩家被动并存。
+	// NoTrigger 抑制：触发效果体（含 reflect/嵌套 cast_skill）产生的伤害
+	// 不再触发 hit/attacked——防自触发递归与倍伤（实测无闸时一刀两断×3）。
+	if !e.env.NoTrigger {
+		e.fireTriggers(TriggerHit, attacker, TriggerMeta{Other: target, Dmg: dmg, Physical: physical, Skill: e.env.SkillID})
+		e.fireTriggers(TriggerAttacked, target, TriggerMeta{Other: attacker, Dmg: dmg, Physical: physical, Skill: e.env.SkillID})
+	}
 }
 
 // hasPassive 单位是否已学某被动组（组 id 6 位前缀）。
@@ -2046,3 +2096,141 @@ func copyScope(scope map[string]uint64) map[string]uint64 {
 
 // jsonToAny 兼容旧调用点（参数透传）。
 func jsonToAny(v any) any { return v }
+
+// ---------- 触发事件原语（#60，设计 §6.2） ----------
+
+// pctParam 百分比参数：数值或公式（持有者 scope）双形态。
+func (e *engine) pctParam(p map[string]any, key string) (int64, error) {
+	if f, ok := effFloat(p, key); ok {
+		return int64(f), nil
+	}
+	expr, ok := effString(p, key)
+	if !ok {
+		return 100, nil // 缺省 100%（desc 未给百分比的兜底，注记声明）
+	}
+	return e.evalFormula(expr)
+}
+
+// applyReflect 反震（受击反弹）：把当次伤害的 pct% 以物理伤害打回攻击者。
+// 触发环境带 NoTrigger，反弹伤害不再触发 hit/attacked（防互弹死循环）。
+func (e *engine) applyReflect(def Effect) error {
+	if e.env.TriggerOther == 0 || e.env.TriggerDmg <= 0 {
+		return nil // 非伤害事件上下文，静默跳过
+	}
+	pct, err := e.pctParam(def.Params, "pct")
+	if err != nil {
+		return err
+	}
+	dmg := int64(e.env.TriggerDmg) * pct / 100
+	if dmg <= 0 {
+		return nil
+	}
+	e.emitDamage(e.env.TriggerOther, dmg, true) // 反震为物理伤害（基线 skill_effects 同口径）
+	return nil
+}
+
+// applyHealPctOfDamage 暗渡（命中回主人血）：主人恢复当次伤害 pct% 的气血。
+// 缺省目标 = 主人（desc 口径）；显式 target 优先。
+func (e *engine) applyHealPctOfDamage(def Effect) error {
+	if e.env.TriggerDmg <= 0 {
+		return nil
+	}
+	pct, err := e.pctParam(def.Params, "pct")
+	if err != nil {
+		return err
+	}
+	heal := int64(e.env.TriggerDmg) * pct / 100
+	if heal <= 0 {
+		return nil
+	}
+	var targets []int32
+	if mapOf(def.Params["target"]) != nil {
+		targets = e.targetsOf(def)
+	}
+	if len(targets) == 0 {
+		targets = []int32{e.masterOf(e.env.Caster)}
+	}
+	e.emitHeal(target0(targets), heal, true)
+	return nil
+}
+
+// applyMPDrainPctOfDamage 灭灵（命中抽蓝）：目标额外损失当次伤害 pct% 的法力。
+// 缺省目标 = 事件相对方（被打者）；显式 target 优先。
+func (e *engine) applyMPDrainPctOfDamage(def Effect) error {
+	if e.env.TriggerDmg <= 0 || e.env.TriggerOther == 0 {
+		return nil
+	}
+	pct, err := e.pctParam(def.Params, "pct")
+	if err != nil {
+		return err
+	}
+	lost := int64(e.env.TriggerDmg) * pct / 100
+	if lost <= 0 {
+		return nil
+	}
+	var targets []int32
+	if mapOf(def.Params["target"]) != nil {
+		targets = e.targetsOf(def)
+	}
+	if len(targets) == 0 {
+		targets = []int32{e.env.TriggerOther}
+	}
+	e.emitMP(target0(targets), -lost)
+	return nil
+}
+
+// applySwapHP 灵魂隔断（主动技）：几率将施法者与目标的气血**比例**对换。
+// 行为差值行（applyPlan 对所有单位类型都是 delta 语义），比例交换后各自
+// 绝对血量 = 对方比例 × 自己上限（血量不等比，比例恒等）。
+func (e *engine) applySwapHP(def Effect) error {
+	targets := e.targetsOf(def)
+	if len(targets) == 0 {
+		return nil
+	}
+	t := target0(targets)
+	if t == e.env.Caster {
+		return nil
+	}
+	// 几率（chance_formula 持有者 scope，灵魂隔断 0.5^(境界-5)*100）
+	if cf, ok := effString(def.Params, "chance_formula"); ok {
+		ch, err := evalSkillExpr(cf, e.env.Scope)
+		if err != nil || ch <= 0 {
+			return nil
+		}
+		if ch < 100 && rand.Intn(100) >= int(ch) {
+			return nil
+		}
+	}
+	chp, cmax, ok1 := e.ctx.HPInfoOf(e.env.Caster)
+	thp, tmax, ok2 := e.ctx.HPInfoOf(t)
+	if !ok1 || !ok2 || cmax <= 0 || tmax <= 0 {
+		return nil
+	}
+	newC := int64(float64(cmax) * float64(thp) / float64(tmax))
+	newT := int64(float64(tmax) * float64(chp) / float64(cmax))
+	newC = clampInt64(newC, 0, int64(cmax))
+	newT = clampInt64(newT, 0, int64(tmax))
+	// 施法者行（比例对换后自己视角）
+	if dC := int32(newC - int64(chp)); dC != 0 {
+		pctC, _ := e.hpPercentAfter(e.env.Caster, dC)
+		e.g.Rows = append(e.g.Rows, EffectRow{Target: e.env.Caster, Value: dC, Kind: "hp", Hit: true})
+		e.g.Percents = append(e.g.Percents, PercentRow{Target: e.env.Caster, Prop: "iHpPercent", Value: pctC})
+	}
+	if dT := int32(newT - int64(thp)); dT != 0 {
+		pctT, _ := e.hpPercentAfter(t, dT)
+		e.g.Rows = append(e.g.Rows, EffectRow{Target: t, Value: dT, Kind: "hp", Hit: true})
+		e.g.Percents = append(e.g.Percents, PercentRow{Target: t, Prop: "iHpPercent", Value: pctT})
+	}
+	return nil
+}
+
+// clampInt64 区间钳制（swap 血量边界）。
+func clampInt64(v, lo, hi int64) int64 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}

@@ -278,6 +278,9 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 		log.Printf("fight: 战斗资源表加载失败，本回合施法流将被跳过: %v", err)
 		tables = nil
 	}
+	// 触发框架（#59）：回合开始的调度型触发——round 每回合、enter 首回合
+	// 一次性（入场技保佑/瞩目先于本回合出手生效）。无登记单位时空转。
+	s.fireScheduledTriggers(sess, tables)
 	// 操作者侧（玩家先、灵兽后，设计 §3.3）
 	for _, op := range ops {
 		if cmd, got := cmds[op]; got {
@@ -647,6 +650,12 @@ func (s *Server) castPlan(sess *session, plan *CastPlan, tables *FightTables) bo
 	}
 	s.sendPacket(sess, BuildFightMsg(cmds, false))
 	applyPlan(sess.battle, plan)
+	// 触发框架（#59）：cast 事件——非壳计划发射后对施法者触发（玩家/灵兽/
+	// 敌方统一覆盖；悔梦/沉梦「使用特定技能时」口径）。壳计划（dot/hot tick、
+	// on_death/触发自身）不重入，防 trigger→cast→trigger 无限链。
+	if !plan.Tick {
+		s.fireStandaloneTriggers(sess, tables, plan.CasterID, TriggerMeta{Skill: plan.SkillID}, TriggerCast)
+	}
 	// M5 死亡后置钩子：on_death 状态触发（尸爆爆炸/玄火针复活）+ 死亡单位
 	// 状态/标记/挂账清理。递归深度 3 防连环尸爆死循环。
 	died := planDiedIDs(plan)
@@ -680,7 +689,8 @@ func (s *Server) runOnDeath(sess *session, tables *FightTables, died []int32, de
 	}
 	fs := sess.battle
 	for _, fid := range died {
-		// 收集死亡单位身上的 on_death 声明
+		// 收集死亡单位身上的 on_death 声明 + 触发框架的 leave/death 声明（#59：
+		// 灵兽离场只有死亡一条路——leave 效果在清场前收集、与 death 同组先后触发）
 		defs := []Effect{}
 		var scope map[string]uint64
 		for _, st := range fs.Ctx.StatesOf(fid) {
@@ -691,10 +701,12 @@ func (s *Server) runOnDeath(sess *session, tables *FightTables, died []int32, de
 				scope = sc
 			}
 		}
+		trigLeave := fs.Ctx.TriggersOf(fid, TriggerLeave)
+		trigDeath := fs.Ctx.TriggersOf(fid, TriggerDeath)
 		// 死亡单位清场：状态/标记/嘲讽/挂账（复活由 on_death 效果重新加血，
 		// 51,die 行在 revive 内产出）
 		cleanupDead(fs, fid)
-		if len(defs) == 0 {
+		if len(defs) == 0 && len(trigLeave) == 0 && len(trigDeath) == 0 {
 			continue
 		}
 		force, order := int32(1), fightSelfOrder
@@ -707,10 +719,16 @@ func (s *Server) runOnDeath(sess *session, tables *FightTables, died []int32, de
 		}
 		g := &ActionGroup{}
 		env := &EffectEnv{Caster: fid, SkillID: "on_death", Scope: scope, CmdForce: force, CmdOrder: order}
-		if err := runEffectDefs(fs.Ctx, g, defs, env); err != nil {
-			log.Printf("fight: on_death 结算失败 fid=%d: %v", fid, err)
-			continue
+		if len(defs) > 0 {
+			if err := runEffectDefs(fs.Ctx, g, defs, env); err != nil {
+				log.Printf("fight: on_death 结算失败 fid=%d: %v", fid, err)
+			}
 		}
+		// 触发框架（#59）：leave 先于 death（同组先后，注记口径），效果内
+		// 自带目标寻址，缺省指向自身
+		te := &engine{ctx: fs.Ctx, g: g, env: env}
+		te.fireTriggers(TriggerLeave, fid, TriggerMeta{})
+		te.fireTriggers(TriggerDeath, fid, TriggerMeta{})
 		if len(g.Rows) == 0 && len(g.Addons) == 0 && len(g.Percents) == 0 {
 			continue
 		}
