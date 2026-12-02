@@ -555,6 +555,25 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 			}
 			s.sendPacket(sess, pak.Bytes())
 		}
+		// 6.6) 出战灵兽"参战"标记（fid 395 rpc_client_set_summon_fight，单参数
+		// summon_id）：客户端 hero 数据 fight_summon_id 是灵兽头像显隐的唯一开关
+		// ——主界面 hero_panel.lua.dec:415 监听 fight_summon_id_change，战斗内
+		// fight_prop_wnd.init 再从 hero_panel 拷贝可见性（fight_prop_wnd.lua.dec
+		// "wnd_summon_bg…btn_summon_image" 那段）。漏发 395 → 主界面与战斗里
+		// 右上角灵兽头像都不显示、点不开（真机 12-02 实证）。
+		// 法宝头像（1102 rpc_client_fabao_setfight）暂不发：它还要 1098/1099
+		// 法宝资料包先填充 hero.fabao_prop_list 才有图可显，属法宝上线补全。
+		for i := range st.Summons {
+			if st.Summons[i].SummonID == st.FightSummonID && st.FightSummonID != 0 {
+				pak, err := proto.PackCall(s.RpcCfg, 395, []interface{}{int32(st.Summons[i].SummonID)})
+				if err != nil {
+					log.Printf("login: uid=%d 打包 395(summon=%d) 失败: %v", st.UID, st.FightSummonID, err)
+					continue
+				}
+				s.sendPacket(sess, pak.Bytes())
+				break
+			}
+		}
 	}
 
 	// 7) 技能列表 + 快捷栏（每组只发最高级，客户端按 sub(skill_id,1,-3) 聚合）

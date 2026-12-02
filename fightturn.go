@@ -43,26 +43,23 @@ const (
 // ---------- 队列状态（BattleState 的方法） ----------
 
 // turnOperators 生成本回合 66 可操作列表（设计 §4.4）：玩家先、存活参战
-// 灵兽后（Ctx 登记 UnitSummon 的单位，fighter_id 升序保证稳定），再后是
-// 出战法宝（Ctx 登记 UnitFabao；T7 C2 让客户端拿到 op 才能发 325）；
+// 灵兽后（Ctx 登记 UnitSummon 的单位，fighter_id 升序保证稳定）。法宝不进
+// 列表：客户端从不出 op=法宝 的 325（法宝施法由玩家点法宝按钮发 cmd="fabao"，
+// op=玩家 uid），法宝在 66 里只会让回合引擎每回合等 30 秒超时（真机日志实证）。
 // 带控制标记（FlagNoAct）的单位不在列表。存活判定：HPInfoOf 查得到且 hp<=0
-// 视为死亡（灵兽血量源 §5.5 接入，查不到的单位视作存活；法宝固定 1/1）。
+// 视为死亡（灵兽血量源 §5.5 接入，查不到的单位视作存活）。
 // Ctx 不判 nil（T4.1 遗留②口径统一）：StartFight 在赋 sess.battle 前完成
 // 登记，「battle 可见 ⇒ Ctx 就绪」是全局不变量，零散 nil 防御已去除。
 func (fs *BattleState) turnOperators() []int32 {
 	ops := []int32{int32(fs.PlayerUID)}
-	// 灵兽、法宝共用同一套过滤口径（被控/死亡不入 66）；分段遍历保证
-	// 顺序稳定：玩家 → 灵兽（id 升序）→ 法宝（编码 id 升序）。
-	for _, ids := range [][]int32{fs.Ctx.SummonIDs(), fs.Ctx.FabaoIDs()} {
-		for _, id := range ids {
-			if fs.Ctx.HasFlag(id, FlagNoAct) {
-				continue
-			}
-			if hp, _, ok := fs.Ctx.HPInfoOf(id); ok && hp <= 0 {
-				continue
-			}
-			ops = append(ops, id)
+	for _, id := range fs.Ctx.SummonIDs() {
+		if fs.Ctx.HasFlag(id, FlagNoAct) {
+			continue
 		}
+		if hp, _, ok := fs.Ctx.HPInfoOf(id); ok && hp <= 0 {
+			continue
+		}
+		ops = append(ops, id)
 	}
 	return ops
 }

@@ -157,8 +157,8 @@ func fightCmdLines(frames [][]byte, cmd string) []string {
 	return out
 }
 
-// 真机修复回归：67/70 按单位单独发（宠物/法宝各有自己的面板），
-// 66 里每个 op 都必须单独发一条 6 就绪帧（否则客户端一直等该单位就位）。
+// 真机修复回归：67/70 按单位单独发（宠物有自己的面板；法宝不是战斗单位，
+// 走 64 添加法宝、不发 67/70、不进 66），66 里每个 op 都必须单独发一条 6 就绪帧。
 func TestFightPanelsAndReadyFramesForAllOperators(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
@@ -182,9 +182,8 @@ func TestFightPanelsAndReadyFramesForAllOperators(t *testing.T) {
 	frames := drainFrames(ch, 80*time.Millisecond)
 
 	want67 := map[string]bool{
-		"67,100002,1110103,1110203,1110301":          false,
-		"67,77,9601":                                 false,
-		"67,1000088,1810401,1810402,1810403,1810404": false,
+		"67,100002,1110103,1110203,1110301": false,
+		"67,77,9601":                        false,
 	}
 	for _, l := range fightCmdLines(frames, "67") {
 		if _, ok := want67[l]; ok {
@@ -196,11 +195,25 @@ func TestFightPanelsAndReadyFramesForAllOperators(t *testing.T) {
 			t.Errorf("缺 67 技能帧 %q；实得 %v", l, fightCmdLines(frames, "67"))
 		}
 	}
+	// 法宝不再是战斗单位：不应有任何 67/70/62 帧指向法宝编码 id，
+	// 入场走 64 添加法宝（add_fabao.lua.dec 客户端契约）。
+	panelLines := fightCmdLines(frames, "67")
+	panelLines = append(panelLines, fightCmdLines(frames, "70")...)
+	panelLines = append(panelLines, fightCmdLines(frames, "62")...)
+	for _, id := range []string{"67,1000088", "70,1000088", "62,1000088"} {
+		for _, l := range panelLines {
+			if strings.HasPrefix(l, id) {
+				t.Errorf("法宝不应再走战士/面板通道，实得 %q", l)
+			}
+		}
+	}
+	if l := fightCmdLine(frames, "64"); l != "64,1000088,100002,104,1" {
+		t.Errorf("缺 64 添加法宝帧（fabao_id,owner,type_id,jingjie），实得 %q", l)
+	}
 
 	want70 := map[string]bool{
 		"70,100002,attack,skill,defense,item,auto,escape,hold,summon,fabao,catch": false,
 		"70,77,attack,skill,defense,hold":                                         false,
-		"70,1000088,attack,skill,defense,hold":                                    false,
 	}
 	for _, l := range fightCmdLines(frames, "70") {
 		if _, ok := want70[l]; ok {
@@ -619,9 +632,10 @@ func TestFightEscapeFinishesFight(t *testing.T) {
 }
 
 // TestStartFightRegistersSummonFabao §5.5 开战接入：出战灵兽/法宝按存档 id
-// 登记为 UnitSummon/UnitFabao（force=1、英雄之后连续站位），62 同步多发两条、
-// 15 初始气血按实例字段下发；66 可操作列表含灵兽和法宝（T7 C2 法宝需拿到
-// op 才能发 325）。法宝 fighter_id 用实例 id + 偏移编码（T7 C3）。
+// 登记为 UnitSummon/UnitFabao（force=1、英雄之后连续站位），灵兽走 62、
+// 法宝走 64 添加法宝（客户端契约：法宝不是战士）；15 初始气血只发灵兽；
+// 66 可操作列表只含玩家+灵兽（法宝从不出 op=法宝 的 325）。
+// 法宝 fighter_id 用实例 id + 偏移编码（T7 C3）。
 func TestStartFightRegistersSummonFabao(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
@@ -661,23 +675,27 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 	if id, ok := ctx.FighterAt(1, fightFabaoOrder); !ok || id != fabaoID {
 		t.Fatalf("FighterAt(1,%d) 应为法宝 %d，实得 (%d,%v)", fightFabaoOrder, fabaoID, id, ok)
 	}
-	// 斩妖战 1 敌 + 玩家 + 灵兽 + 法宝 = 4 条 62
-	if n := countCmd(frames, "62"); n != 4 {
-		t.Fatalf("62 添加战士应多发灵兽/法宝共 4 条，实得 %d", n)
+	// 斩妖战 1 敌 + 玩家 + 灵兽 = 3 条 62（法宝走 64，不再冒充战士）
+	if n := countCmd(frames, "62"); n != 3 {
+		t.Fatalf("62 添加战士应为 敌+玩家+灵兽 共 3 条，实得 %d", n)
 	}
-	// 站位对齐 Python：宠物 order=3（玩家正前方），法宝 order=4（相邻前排）；
-	// 法宝 shape 用 resid：typeID 104 → 34004（旧实现发 104 客户端加载不到形象）。
-	for _, want := range []string{"62,77,测试灵兽,1,3,12345", "62,1000088,黑风袋,1,4,34004"} {
-		found := false
-		for _, f := range frames {
-			if strings.Contains(fightMsgPayload(f), want) {
-				found = true
-				break
-			}
+	// 站位对齐 Python：宠物 order=3（玩家正前方）。法宝不再出现在 62 里。
+	foundSummon62 := false
+	for _, f := range frames {
+		p := fightMsgPayload(f)
+		if strings.Contains(p, "62,77,测试灵兽,1,3,12345") {
+			foundSummon62 = true
 		}
-		if !found {
-			t.Fatalf("62 帧缺 %q", want)
+		if strings.Contains(p, "62,1000088") {
+			t.Fatalf("法宝不应再走 62 添加战士，实得 %s", p)
 		}
+	}
+	if !foundSummon62 {
+		t.Fatalf("62 帧缺灵兽条目 %q", "62,77,测试灵兽,1,3,12345")
+	}
+	// 64 添加法宝（fabao_id,owner_id,type_id,jingjie；add_fabao.lua.dec 契约）
+	if l := fightCmdLine(frames, "64"); l != "64,1000088,100002,104,1" {
+		t.Fatalf("缺 64 添加法宝帧，实得 %q", l)
 	}
 	// 15 初始气血：灵兽取实例 HP/MaxHP/MP/MaxMP，法宝用固定 1/1。
 	initPayload := ""
@@ -690,15 +708,20 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 	for _, want := range []string{
 		"15,77,iHpMax,1000", "15,77,iHp,900", "15,77,iHpPercent,90",
 		"15,77,iMpMax,100", "15,77,iMp,50", "15,77,iMpPercent,50",
-		"15,1000088,iHpMax,1", "15,1000088,iHp,1",
 	} {
 		if !strings.Contains(initPayload, want) {
 			t.Fatalf("15 初始气血帧缺 %q：%s", want, initPayload)
 		}
 	}
-	// 66：玩家 + 灵兽 + 法宝（T7 C2：法宝必须拿到 op 才能发 325）。
-	if line := fightCmdLine(frames, "66"); line != "66,100002,77,1000088" {
-		t.Fatalf("66 可操作列表应为 [66,玩家,灵兽,法宝]，实得 %q", line)
+	// 法宝不是战斗单位：15 对未知 fighter_id 是客户端静默 no-op，服务端不发。
+	for _, f := range frames {
+		if p := fightMsgPayload(f); strings.Contains(p, "15,1000088") {
+			t.Fatalf("法宝不应再发 15 属性帧，实得 %s", p)
+		}
+	}
+	// 66：玩家 + 灵兽（法宝从不出 op=法宝 的 325，进了 66 只会每回合等 30s 超时）。
+	if line := fightCmdLine(frames, "66"); line != "66,100002,77" {
+		t.Fatalf("66 可操作列表应为 [66,玩家,灵兽]，实得 %q", line)
 	}
 
 	// UnitStateSource 实例属性/技能表（设计 §5.5）
@@ -717,15 +740,16 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 }
 
 // TestDefaultSummonFabaoEndToEnd 默认档（Normalize 生成的灵兽1+法宝1，HP/ID
-// 全不手动塞）端到端守卫 T7 三个 Critical：
+// 全不手动塞）端到端守卫 T7 三个 Critical + 12-02 客户端契约修正：
 //   - C1：灵兽有初始血 → 进 66 → summonHandler 真实路径可达；
-//   - C2：法宝也进 66 → 客户端拿得到 op → 325 到达 fabao handler；
-//   - C3：灵兽/法宝同实例 id=1 时 fighter_id 编码隔离 → 62 两条独立单位、
-//     属性源各读各的（HP 100 vs 1），不会被互相覆盖。
+//   - C2'：法宝不再进 66（客户端从不出 op=法宝 的 325；法宝走 64 入场，
+//     施法由玩家点法宝按钮发 cmd="fabao"，op=玩家 uid）；
+//   - C3：灵兽/法宝同实例 id=1 时 fighter_id 编码隔离 → 属性源各读各的
+//     （HP 100 vs 1），不会被互相覆盖。
 //
-// 325 走真实 handleLogin→HandleFightCmd（含 operatorInTurn 前置校验）；
-// 三条指令集齐后 settleTurn 逐条结算：灵兽与法宝都产出真实 7…8 施法流
-// （T8 补齐 client_skill 后 1810101 过 composer 白名单，施法帧/伤害均断言）。
+// 325 走真实 handleLogin→HandleFightCmd（含 operatorInTurn 前置校验 + 现网
+// pid 头格式）；玩家+灵兽两条指令集齐后 settleTurn 结算，法宝编码 id 的 325
+// 必须被拒（无 6 熄角标、无施法帧）。
 func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	// 收口日志：法宝路径绝不能再出现"未接入"（旧 skillHandler 的错误分支）。
 	var logs bytes.Buffer
@@ -766,33 +790,33 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	frames := drainFrames(ch, 80*time.Millisecond)
 	ctx := sess.battle.Ctx
 
-	// ---- 62：force=1 的灵兽/法宝必须各自独立（C3：id 不互相覆盖）----
-	summon62, fabao62 := "", ""
+	// ---- 62/64：force=1 的灵兽必须独立成 62 战士（C3），法宝必须走 64 ----
+	summon62, fabao64 := "", ""
 	for _, f := range frames {
 		for _, seg := range strings.Split(fightMsgPayload(f), ";") {
 			fld := strings.Split(seg, ",")
-			if len(fld) < 6 || fld[0] != "62" || fld[3] != "1" {
+			if len(fld) < 5 {
 				continue
 			}
-			if fld[4] == strconv.Itoa(int(fightSummonOrder)) {
+			if fld[0] == "62" && len(fld) >= 6 && fld[3] == "1" && fld[4] == strconv.Itoa(int(fightSummonOrder)) {
 				summon62 = seg
 			}
-			if fld[4] == strconv.Itoa(int(fightFabaoOrder)) {
-				fabao62 = seg
+			if fld[0] == "64" {
+				fabao64 = seg
+			}
+			if fld[0] == "62" && strings.HasPrefix(seg, "62,"+strconv.Itoa(int(fabaoFighterID(1)))) {
+				t.Fatalf("法宝不应再走 62 添加战士（真机'法宝当宠物入场'根因），实得 %q", seg)
 			}
 		}
 	}
-	fabaoFighter := fabaoFighterID(1)
 	if !strings.HasPrefix(summon62, "62,1,") {
 		t.Fatalf("C3：62 应有灵兽实例 id=1 的 force=1 单位，实得 %q", summon62)
 	}
-	if !strings.HasPrefix(fabao62, "62,"+strconv.Itoa(int(fabaoFighter))+",") {
-		t.Fatalf("C3：62 应有法宝编码 id=%d 的 force=1 单位，实得 %q", fabaoFighter, fabao62)
+	// 64 添加法宝：fabao_id=编码 id、owner=玩家、type_id=101、jingjie=1
+	if fabao64 != "64,"+strconv.Itoa(int(fabaoFighterID(1)))+",100002,101,1" {
+		t.Fatalf("C2'：法宝入场应为 64 添加法宝帧，实得 %q", fabao64)
 	}
-	// 真机修复 #5：typeID 101 的 shape 必须是 resid 34001；旧实现发 101 客户端加载不到形象。
-	if !strings.HasSuffix(fabao62, ","+strconv.Itoa(int(fightFabaoOrder))+",34001,") {
-		t.Fatalf("法宝 62 帧 shape 应为 34001（typeID 101），实得 %q", fabao62)
-	}
+	fabaoFighter := fabaoFighterID(1)
 	if ut, ok := ctx.UnitOf(1); !ok || ut != UnitSummon {
 		t.Fatalf("C3：灵兽 id=1 应登记 UnitSummon，实得 (%v,%v)", ut, ok)
 	}
@@ -812,11 +836,11 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 		t.Fatalf("C3：法宝血量应独立为 1/1，实得 (%d,%d,%v)", hp, maxHP, ok)
 	}
 
-	// ---- 66：玩家 + 灵兽 op + 法宝 op，且每个字段都是已登记单位 ----
+	// ---- 66：玩家 + 灵兽 op（法宝不是操作者），且每个字段都是已登记单位 ----
 	line66 := fightCmdLine(frames, "66")
-	want66 := "66,100002,1," + strconv.Itoa(int(fabaoFighter))
+	want66 := "66,100002,1"
 	if line66 != want66 {
-		t.Fatalf("66 可操作列表应为 %q（含灵兽和法宝 op），实得 %q", want66, line66)
+		t.Fatalf("66 可操作列表应为 %q（玩家+灵兽，法宝不进 66），实得 %q", want66, line66)
 	}
 	for _, field := range strings.Split(line66, ",")[1:] {
 		id, err := strconv.ParseInt(field, 10, 32)
@@ -841,12 +865,17 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	}
 	playerFrames := send(int32(st.UID), "attack", "attack", "2", "13") // 玩家普攻
 	summonFrames := send(1, "summon", "", "2", "13")                   // 灵兽普攻（无 SkillID）
-	fabaoFrames := send(fabaoFighter, "fabao", "1810101", "2", "13")   // 法宝技（默认 101 的 skill1）
-	cmdPayloads := append(append(playerFrames, summonFrames...), fabaoFrames...)
+	// 客户端契约守卫：op=法宝编码 id 的 325 必须被拒（客户端从不出这种包）；
+	// 玩家 cmd="fabao"（真实施法入口）当前由 skillHandler 走 defense 兜底，
+	// 待法宝资料包（1098/1099）上线后接入真实施法。
+	fabaoOpFrames := send(fabaoFighter, "fabao", "1810101", "2", "13")
+	playerFabaoFrames := send(int32(st.UID), "fabao", "1810101", "2", "13")
+	cmdPayloads := append(append(playerFrames, summonFrames...), fabaoOpFrames...)
+	cmdPayloads = append(cmdPayloads, playerFabaoFrames...)
 	all := strings.Join(cmdPayloads, "\n")
 
-	// 三条 6,op 熄角标齐 → 证明三条 325 全部通过 opInList 前置校验（C1/C2）
-	for _, op := range []string{"6,100002", "6,1", "6," + strconv.Itoa(int(fabaoFighter))} {
+	// 玩家/灵兽两条 6,op 熄角标齐 → 两条 325 全部通过 opInList 前置校验（C1）
+	for _, op := range []string{"6,100002", "6,1"} {
 		found := false
 		for _, p := range cmdPayloads {
 			for _, seg := range strings.Split(p, ";") {
@@ -859,6 +888,10 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 			t.Fatalf("325 op=%s 未通过 HandleFightCmd 列表校验（缺 6,op 熄角标）", op)
 		}
 	}
+	// op=法宝编码 id 的 325：无 6 熄角标（被 opInList 拒绝）
+	if strings.Contains(strings.Join(fabaoOpFrames, "\n"), "6,"+strconv.Itoa(int(fabaoFighter))) {
+		t.Fatalf("op=法宝 的 325 不应通过列表校验（法宝不是操作者）")
+	}
 
 	// 灵兽产出有效 CastPlan：caster=1、skill=1110101、伤害按 Att=250 落库。
 	if !strings.Contains(all, "13,1,1110101,2,13") {
@@ -867,17 +900,12 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	if !strings.Contains(all, "4,299999,-250") {
 		t.Fatalf("灵兽普攻应按实例 Att=250 落 4 伤害行")
 	}
-	// 法宝：真实 325 → fabao handler → CastPlan → composer 必须产出施法帧，
-	// 口径与灵兽一致（T8：client_skill 已补 1810101，白名单不再拒绝组装）。
-	// 默认 101 的 skill1=1810101（fabaoFighterID(1)=1000001），法宝无属性
-	// 注入 → iAttack=0 → 公式 (iAttack+340)=340。只查 fabaoFrames，确保这两行
-	// 确实由法宝那条 325 产出，而不是玩家/灵兽的帧碰巧同值。
-	fabaoAll := strings.Join(fabaoFrames, "\n")
-	if !strings.Contains(fabaoAll, "13,1000001,1810101,2,13") {
-		t.Fatalf("法宝技未产出真实 13 施法帧（白名单/composer 仍拒绝）\nPAYLOADS:\n%s\nLOGS:\n%s", fabaoAll, logs.String())
-	}
-	if !strings.Contains(fabaoAll, "4,299999,-340") {
-		t.Fatalf("法宝技应按公式产出 4 伤害行 -340\nPAYLOADS:\n%s\nLOGS:\n%s", fabaoAll, logs.String())
+	// 法宝编码 id 的 325 与玩家 cmd="fabao" 都不应产出法宝施法流（C2'）。
+	// 法宝真实施法（玩家 cmd="fabao" → fabaoCastHandler）待 1098/1099 法宝
+	// 资料包上线后接入；当前口径：不 crash、不施法、按 defense 兜底。
+	fabaoAll := strings.Join(append(fabaoOpFrames, playerFabaoFrames...), "\n")
+	if strings.Contains(fabaoAll, "13,"+strconv.Itoa(int(fabaoFighter))+",1810101") {
+		t.Fatalf("法宝不应再经 op=法宝 的 325 施法（旧协议已废）\nPAYLOADS:\n%s", fabaoAll)
 	}
 	for _, bad := range []string{"未接入", "无 handler", "未登记单位类型", "组流失败", "序列守卫失败"} {
 		if strings.Contains(logs.String(), bad) {

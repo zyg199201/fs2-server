@@ -483,8 +483,7 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,2,%d,%d,",
 			e.ID, e.Name, e.Order, e.Shape), true))
 	}
-	// 62 同步多发灵兽/法宝（force=1，name/shape 取实例字段；灵兽 shape 用 resid，
-	// 法宝 shape 用 fabaoResid(TypeID) 映射出的 resid——TypeID 直接当 shape 会加载失败）。
+	// 62 同步多发灵兽（force=1，name/shape 取实例字段；灵兽 shape 用 resid）。
 	if su := fs.summonInstance(st.FightSummonID); su != nil {
 		name := su.Name
 		if name == "" {
@@ -493,14 +492,14 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
 			su.SummonID, name, fightSummonOrder, su.Resid), true))
 	}
+	// 64 添加法宝（fight_protocol.lua.dec「添加法宝」分支 / add_fabao.lua.dec:3-47）：
+	// 法宝不是战士——62 会让客户端按战斗单位建出灵兽式模型（真机"法宝被当成
+	// 宠物入场"实证）。参数 = fabao_id,owner_id,type_id,jingjie；客户端用 owner 的
+	// force/order 自动定位法宝漂浮位（add_fabao.lua.dec:12-21），所以不传站位。
+	// fabao_id 用 Ctx/325 同一编码空间（fabaoFighterID），保持全链路一致。
 	if fa := fs.fabaoInstance(st.FightFabaoID); fa != nil {
-		name := fa.Name
-		if name == "" {
-			name = strconv.FormatUint(uint64(fa.TypeID), 10)
-		}
-		// 法宝 62 的 fighter_id 用编码值，与 Ctx 登记/66/325 同一空间（T7 C3）
-		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
-			fabaoFighterID(fa.FabaoID), name, fightFabaoOrder, fabaoResid(fa.TypeID)), true))
+		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("64,%d,%d,%d,%d",
+			fabaoFighterID(fa.FabaoID), st.UID, fa.TypeID, fa.Jingjie), true))
 	}
 	// 15 初始气血/法力（包在 7..8 里，因为 15 只在动作列表内生效）
 	init := []fightbuilder.Cmd{{7, "1110101"}, {1}}
@@ -526,12 +525,10 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	for _, e := range fs.Enemies {
 		addProps(e.ID, e.HP, e.MaxHP, e.MP, e.MaxMP)
 	}
-	// 15 初始气血帧：灵兽取实例 HP/MP/上限，法宝无血量字段用固定 1/1。
+	// 15 初始气血帧：灵兽取实例 HP/MP/上限。法宝不是战斗单位（64 添加法宝，
+	// 客户端 _fighter_list 里没有它），15 对未知 id 静默 no-op，不发。
 	if su := fs.summonInstance(st.FightSummonID); su != nil {
 		addProps(int32(su.SummonID), int32(su.HP), int32(su.MaxHP), int32(su.MP), int32(su.MaxMP))
-	}
-	if fa := fs.fabaoInstance(st.FightFabaoID); fa != nil {
-		addProps(fabaoFighterID(fa.FabaoID), fightFabaoHP, fightFabaoHP, 0, 0)
 	}
 	init = append(init, fightbuilder.Cmd{2}, fightbuilder.Cmd{8})
 	s.sendPacket(sess, BuildFightMsg(init, false))
@@ -539,9 +536,10 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	//   67 = [67, uid, skillId...] —— 第二个字段必须是 uid
 	//   70 = [70, uid, "attack","skill",...] —— 必须是英文操作名，
 	//        客户端拿它查本地文本；发技能 id 会显示 ???（真机踩过）
-	//   66 = [66, uid...] —— 可操作列表（设计 §4.4：玩家 + 存活参战灵兽 +
-	//        出战法宝，被控单位不在列表；T7 C2 法宝必须出现在 66 里客户端
-	//        才拿得到 op 发 325，否则 fabao 指令永远到不了 handler）；
+	//   66 = [66, uid...] —— 可操作列表（设计 §4.4：玩家 + 存活参战灵兽；
+	//        法宝不在列表——客户端从不出 op=法宝 的 325，法宝施法由玩家点
+	//        法宝按钮发 cmd="fabao"（fight_fabao_wnd.lua.dec:31），把法宝放
+	//        进 66 会让回合引擎每回合等它 30 秒超时（真机日志实证）；
 	//        准备完毕是独立命令 6，曾误拼成 "66,uid,6,uid"，6 会被客户端
 	//        当成 fighter_id=6 的幽灵单位
 	// 67/70 必须逐单位下发：Python 权威录像玩家与宠物各有独立两条，
@@ -565,19 +563,13 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	sendPanel67(int32(st.UID), st.Skills)
 	sendPanel70(int32(st.UID), "attack,skill,defense,item,auto,escape,hold,summon,fabao,catch")
 	// 出战灵兽：67 技能取实例 Skills（数字 id 原样发，短 id 如 9601 也保留），
-	// 70 按钮更少（Python 同款）。
+	// 70 按钮更少（Python 同款）。法宝不发 67/70——它不是战斗单位，没有
+	// 独立操作面板；玩家的 70 面板已含 "fabao" 按钮（施法入口见上 66 注释）。
 	if su := fs.summonInstance(st.FightSummonID); su != nil {
 		if ids, ok := fs.SkillList(int32(su.SummonID)); ok {
 			sendPanel67(int32(su.SummonID), ids)
 		}
 		sendPanel70(int32(su.SummonID), "attack,skill,defense,hold")
-	}
-	// 出战法宝：67 技能来自 fabaoSkillIDs（取不到则只发 70，客户端仍可点攻击/待机），
-	// 70 用 fabaoFighterID 编码后的战斗 id（与 66/325 同一空间）。
-	if fa := fs.fabaoInstance(st.FightFabaoID); fa != nil {
-		fid := fabaoFighterID(fa.FabaoID)
-		sendPanel67(fid, fabaoSkillIDs(fa.TypeID))
-		sendPanel70(fid, "attack,skill,defense,hold")
 	}
 	ops := fs.turnOperators()
 	s.sendPacket(sess, buildFightMsgString(BuildFightOperatorCmd(ops), false))

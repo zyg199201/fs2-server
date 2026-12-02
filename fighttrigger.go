@@ -194,7 +194,7 @@ func (c *TurnCtx) TriggerHolders() []int32 {
 
 // EnterFired / MarkEnterFired enter 事件一次性语义（首回合触发后不再重复）。
 func (c *TurnCtx) EnterFired(fid int32) bool { return c.enterFired[fid] }
-func (c *TurnCtx) MarkEnterFired(fid int32) { c.enterFired[fid] = true }
+func (c *TurnCtx) MarkEnterFired(fid int32)  { c.enterFired[fid] = true }
 
 // —— 引擎侧触发放射 ——
 
@@ -263,14 +263,14 @@ func (e *engine) fireTriggers(event string, holder int32, meta TriggerMeta) {
 			force, order = p.force, p.order
 		}
 		env := &EffectEnv{
-			Caster:    holder,
-			SkillID:   t.Source,
-			Scope:     scope,
-			CmdForce:  force,
-			CmdOrder:  order,
-			GroupSpec: &targetSpec{FixedSet: true, Fixed: def},
-			Depth:     e.env.Depth + 1,
-			NoTrigger: true,
+			Caster:          holder,
+			SkillID:         t.Source,
+			Scope:           scope,
+			CmdForce:        force,
+			CmdOrder:        order,
+			GroupSpec:       &targetSpec{FixedSet: true, Fixed: def},
+			Depth:           e.env.Depth + 1,
+			NoTrigger:       true,
 			TriggerOther:    meta.Other,
 			TriggerDmg:      meta.Dmg,
 			TriggerPhysical: meta.Physical,
@@ -323,8 +323,8 @@ func (s *Server) fireStandaloneTriggers(sess *session, tables *FightTables, fid 
 		e := &engine{ctx: fs.Ctx, g: g, env: &EffectEnv{
 			Caster: fid, SkillID: t.Source, Scope: map[string]uint64{},
 			CmdForce: force, CmdOrder: order,
-			GroupSpec: &targetSpec{FixedSet: true, Fixed: fid},
-			NoTrigger: true,
+			GroupSpec:       &targetSpec{FixedSet: true, Fixed: fid},
+			NoTrigger:       true,
 			TriggerOther:    meta.Other,
 			TriggerDmg:      meta.Dmg,
 			TriggerPhysical: meta.Physical,
@@ -701,7 +701,7 @@ func summonXiansheng(fs *BattleState, fid int32, g *ActionGroup, env *EffectEnv)
 }
 
 // summonXiafanBuff 下凡（enter 监听）：持有者任一入场技实际触发后获得瞩目
-//（攻击/强法提升 20%——强法按四系强 X 各 +20% 近似，注记声明）。6111 与
+// （攻击/强法提升 20%——强法按四系强 X 各 +20% 近似，注记声明）。6111 与
 // 9501 的被动段同口径。
 func summonXiafanBuff(fs *BattleState, fid int32, g *ActionGroup, env *EffectEnv) {
 	if !fs.summonHasGroup(fid, "6111") && !fs.summonHasGroup(fid, "9501") {

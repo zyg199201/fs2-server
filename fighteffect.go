@@ -51,9 +51,9 @@ type EffectEnv struct {
 	NoTrigger  bool              // 触发效果体内不回咽喉⑦（#59：防触发伤害重入 hit/attacked 自触发）
 	// 触发事件上下文（#60 原语消费）：reflect/heal_pct_of_damage/
 	// mp_drain_pct_of_damage 按“当次伤害”结算，targetSpec side=attacker/master 寻址。
-	TriggerOther    int32  // 事件相对方（hit=被打者 / attacked=攻击者）
-	TriggerDmg      int32  // 当次伤害值
-	TriggerPhysical bool   // 当次伤害是否物理
+	TriggerOther    int32 // 事件相对方（hit=被打者 / attacked=攻击者）
+	TriggerDmg      int32 // 当次伤害值
+	TriggerPhysical bool  // 当次伤害是否物理
 }
 
 // engine 一次效果执行的上下文（g 为产出目标动作组）。

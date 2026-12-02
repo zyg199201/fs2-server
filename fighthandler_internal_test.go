@@ -870,13 +870,13 @@ func TestFabaoSkillNotUnwired(t *testing.T) {
 func TestSummonPassivesRegistration(t *testing.T) {
 	ctx := NewTurnCtx()
 	registerSummonPassives(ctx, 100003, []string{
-		"9601",  // 生死劫 passive=true（pet 4 位 base 原样命中）
-		"3305",  // 反震 passive_trigger
-		"7611",  // 傀儡 passive_immune
-		"15",    // 养生 passive_stat（2 位）
-		"275",   // 气贯
-		"9501",  // 天神下凡 passive=true
-		"8005",  // 高级减速（special 类，passive=false）——不得登记
+		"9601", // 生死劫 passive=true（pet 4 位 base 原样命中）
+		"3305", // 反震 passive_trigger
+		"7611", // 傀儡 passive_immune
+		"15",   // 养生 passive_stat（2 位）
+		"275",  // 气贯
+		"9501", // 天神下凡 passive=true
+		"8005", // 高级减速（special 类，passive=false）——不得登记
 	})
 	list := ctx.PassivesOf(100003)
 	if len(list) == 0 {

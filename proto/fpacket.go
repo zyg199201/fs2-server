@@ -62,13 +62,17 @@ func (p *FPacket) read4() (uint32, error) {
 
 func (p *FPacket) ReadInt32() (int32, error) {
 	u, err := p.read4()
-	if err != nil { return 0, err }
+	if err != nil {
+		return 0, err
+	}
 	return int32(u), nil
 }
 
 func (p *FPacket) ReadBuffer() ([]byte, error) {
 	l, err := p.read4()
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	if int64(l) > int64(len(p.buf)-p.pos) {
 		return nil, io.ErrUnexpectedEOF
 	}
@@ -80,6 +84,8 @@ func (p *FPacket) ReadBuffer() ([]byte, error) {
 
 func (p *FPacket) ReadString() (string, error) {
 	b, err := p.ReadBuffer()
-	if err != nil { return "", err }
+	if err != nil {
+		return "", err
+	}
 	return string(b), nil
 }

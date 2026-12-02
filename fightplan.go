@@ -205,17 +205,17 @@ type cdNotice struct {
 // NewTurnCtx 创建空上下文。
 func NewTurnCtx() *TurnCtx {
 	return &TurnCtx{
-		units:     map[int32]UnitType{},
-		positions: map[int32]unitPos{},
-		flags:     map[int32]map[string]bool{},
-		cds:       map[int32]map[string]int32{},
-		states:    map[int32][]*activeState{},
-		tauntBy:   map[int32]int32{},
-		shields:   map[string]*shieldPool{},
-		res:       map[int32]map[string]int32{},
-		resCap:    map[int32]map[string]int32{},
-		passives:  map[int32][]string{},
-		triggers:  map[int32][]TriggerDef{},
+		units:      map[int32]UnitType{},
+		positions:  map[int32]unitPos{},
+		flags:      map[int32]map[string]bool{},
+		cds:        map[int32]map[string]int32{},
+		states:     map[int32][]*activeState{},
+		tauntBy:    map[int32]int32{},
+		shields:    map[string]*shieldPool{},
+		res:        map[int32]map[string]int32{},
+		resCap:     map[int32]map[string]int32{},
+		passives:   map[int32][]string{},
+		triggers:   map[int32][]TriggerDef{},
 		enterFired: map[int32]bool{},
 	}
 }

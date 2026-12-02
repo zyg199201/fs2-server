@@ -143,8 +143,9 @@ func (s *Server) saveCoord(st *PlayerState, reason string) {
 // 方向字节 1-8 对应的格坐标增量。
 // Lua DIR_* 表（waiter.lua.dec:3-10）是 0-7：0=RIGHT_DOWN 1=LEFT_DOWN 2=LEFT_UP
 // 3=RIGHT_UP 4=DOWN 5=LEFT 6=UP 7=RIGHT；抓包字节为 1-8（+1 编码，无 0）。
-//   1 RIGHT_DOWN  2 LEFT_DOWN  3 LEFT_UP  4 RIGHT_UP
-//   5 DOWN        6 LEFT       7 UP       8 RIGHT
+//
+//	1 RIGHT_DOWN  2 LEFT_DOWN  3 LEFT_UP  4 RIGHT_UP
+//	5 DOWN        6 LEFT       7 UP       8 RIGHT
 //
 // 方向表来自 C++ 客户端反编译（2026-12-01，权威）：
 // fsrunner.exe 的 0xA44810 把 (dx,dy) 与全局表 0xC82DE0 的 9 组 [dx,dy] 逐一比对，

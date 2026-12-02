@@ -16,7 +16,7 @@ func TestStorageRoundtrip(t *testing.T) {
 		HP: 1000, MP: 500, HPMax: 1000, MPMax: 500,
 		Attrs: map[string]uint64{"iAttack": 12, "iDefence": 6},
 		Items: map[string]uint32{"ZH00103": 5, "DH00104": 100},
-		Cash: 500, Yuanbao: 0,
+		Cash:  500, Yuanbao: 0,
 	}
 	if err := fs2server.SavePlayer(dir, st.UID, st); err != nil {
 		t.Fatal(err)
@@ -25,7 +25,9 @@ func TestStorageRoundtrip(t *testing.T) {
 		t.Fatalf("file missing: %v", err)
 	}
 	got, err := fs2server.LoadPlayer(dir, 100001)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if got.UID != 100001 || got.Name != "zyg2012" || got.Level != 50 {
 		t.Fatalf("mismatch: %+v", got)
 	}
@@ -53,8 +55,12 @@ func TestStorageScan(t *testing.T) {
 		_ = fs2server.SavePlayer(dir, st.UID, st)
 	}
 	all, err := fs2server.ScanPlayers(dir)
-	if err != nil { t.Fatal(err) }
-	if len(all) != 3 { t.Fatalf("scan got=%d want=3", len(all)) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 3 {
+		t.Fatalf("scan got=%d want=3", len(all))
+	}
 }
 
 func TestStorageScanSmallUID(t *testing.T) {

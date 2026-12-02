@@ -182,7 +182,7 @@ func TestCollectSummonTriggersNormalization(t *testing.T) {
 			}},
 			"1810405": {Name: "心魔", Kind: "fabao", EffectDefs: []EffectDef{
 				{Type: "trigger", Params: map[string]any{
-					"on": "enter",
+					"on":             "enter",
 					"chance_formula": "50",
 					"effects": []any{
 						map[string]any{"type": "debuff", "state": "心魔", "turns": float64(2)},

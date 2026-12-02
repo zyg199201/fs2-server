@@ -18,10 +18,16 @@ type rc4Case struct {
 
 func TestRC4MatchesPython(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("golden", "rc4.json"))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	var cases []rc4Case
-	if err := json.Unmarshal(b, &cases); err != nil { t.Fatal(err) }
-	if len(cases) == 0 { t.Fatal("no cases") }
+	if err := json.Unmarshal(b, &cases); err != nil {
+		t.Fatal(err)
+	}
+	if len(cases) == 0 {
+		t.Fatal("no cases")
+	}
 
 	for i, c := range cases {
 		r := proto.NewRC4(c.Seed)

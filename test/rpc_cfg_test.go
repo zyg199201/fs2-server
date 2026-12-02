@@ -11,9 +11,13 @@ import (
 func loadCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
-	if err != nil { t.Fatalf("read rpc.cfg: %v", err) }
+	if err != nil {
+		t.Fatalf("read rpc.cfg: %v", err)
+	}
 	cfg, err := proto.LoadRpcCfg(b)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	return cfg
 }
 
@@ -38,7 +42,9 @@ func TestRpcCfgByName(t *testing.T) {
 		"rpc_client_trade_begin",
 	} {
 		fi := cfg.ByName(name)
-		if fi == nil { t.Fatalf("missing func %q", name) }
+		if fi == nil {
+			t.Fatalf("missing func %q", name)
+		}
 	}
 }
 
@@ -49,7 +55,9 @@ func TestRpcCfgByIDConsistency(t *testing.T) {
 			t.Fatalf("ByID(%d) nil", fid)
 		}
 	}
-	if len(cfg.ServerFuncs) == 0 { t.Fatal("no server funcs") }
+	if len(cfg.ServerFuncs) == 0 {
+		t.Fatal("no server funcs")
+	}
 }
 
 func TestRpcCfgStructIndex(t *testing.T) {

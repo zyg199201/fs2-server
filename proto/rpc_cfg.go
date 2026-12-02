@@ -40,19 +40,33 @@ type RpcConfig struct {
 }
 
 func (c *RpcConfig) ByID(fid int) *FuncInfo {
-	if f, ok := c.ServerFuncs[fid]; ok { return f }
-	if f, ok := c.ClientFuncs[fid]; ok { return f }
+	if f, ok := c.ServerFuncs[fid]; ok {
+		return f
+	}
+	if f, ok := c.ClientFuncs[fid]; ok {
+		return f
+	}
 	return nil
 }
 
 func (c *RpcConfig) ByName(name string) *FuncInfo {
-	for _, f := range c.ServerFuncs { if f.Name == name { return f } }
-	for _, f := range c.ClientFuncs { if f.Name == name { return f } }
+	for _, f := range c.ServerFuncs {
+		if f.Name == name {
+			return f
+		}
+	}
+	for _, f := range c.ClientFuncs {
+		if f.Name == name {
+			return f
+		}
+	}
 	return nil
 }
 
 func (c *RpcConfig) StructByIndex(idx int) *StructT {
-	if idx < 1 || idx > len(c.Structs) { return nil }
+	if idx < 1 || idx > len(c.Structs) {
+		return nil
+	}
 	return &c.Structs[idx-1]
 }
 
@@ -60,8 +74,11 @@ func LoadRpcCfg(data []byte) (*RpcConfig, error) {
 	lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
 	pos := 0
 	next := func() (string, bool) {
-		if pos >= len(lines) { return "", false }
-		l := lines[pos]; pos++
+		if pos >= len(lines) {
+			return "", false
+		}
+		l := lines[pos]
+		pos++
 		return l, true
 	}
 
@@ -71,21 +88,29 @@ func LoadRpcCfg(data []byte) (*RpcConfig, error) {
 	}
 
 	header, ok := next()
-	if !ok { return nil, fmt.Errorf("rpc.cfg: empty") }
+	if !ok {
+		return nil, fmt.Errorf("rpc.cfg: empty")
+	}
 	kv := splitKV(header)
 	n, err := strconv.Atoi(kv["class_table_num"])
-	if err != nil { return nil, fmt.Errorf("rpc.cfg: class_table_num %v", err) }
+	if err != nil {
+		return nil, fmt.Errorf("rpc.cfg: class_table_num %v", err)
+	}
 	cfg.ClassTableNum = n
 
 	for i := 0; i < n; i++ {
 		line, ok := next()
-		if !ok { return nil, fmt.Errorf("rpc.cfg: short struct header %d", i) }
+		if !ok {
+			return nil, fmt.Errorf("rpc.cfg: short struct header %d", i)
+		}
 		kv = splitKV(line)
 		fc, _ := strconv.Atoi(kv["field_count"])
 		st := StructT{Name: kv["class_name"]}
 		for j := 0; j < fc; j++ {
 			fl, ok := next()
-			if !ok { return nil, fmt.Errorf("rpc.cfg: short field %d.%d", i, j) }
+			if !ok {
+				return nil, fmt.Errorf("rpc.cfg: short field %d.%d", i, j)
+			}
 			fk := splitKV(fl)
 			ft, _ := strconv.Atoi(fk["field_type"])
 			ci, _ := strconv.Atoi(fk["class_index"])
@@ -100,14 +125,20 @@ func LoadRpcCfg(data []byte) (*RpcConfig, error) {
 
 	// 实测：函数段前有 function_table_num:<n>（不是 function_count，见 embed/rpc.cfg:1521）
 	fcLine, ok := next()
-	if !ok { return nil, fmt.Errorf("rpc.cfg: no function_table_num") }
+	if !ok {
+		return nil, fmt.Errorf("rpc.cfg: no function_table_num")
+	}
 	kv = splitKV(fcLine)
 	fn, err := strconv.Atoi(kv["function_table_num"])
-	if err != nil { return nil, fmt.Errorf("rpc.cfg: function_table_num %v", err) }
+	if err != nil {
+		return nil, fmt.Errorf("rpc.cfg: function_table_num %v", err)
+	}
 
 	for i := 0; i < fn; i++ {
 		fl, ok := next()
-		if !ok { return nil, fmt.Errorf("rpc.cfg: short func header %d", i) }
+		if !ok {
+			return nil, fmt.Errorf("rpc.cfg: short func header %d", i)
+		}
 		fk := splitKV(fl)
 		fid, _ := strconv.Atoi(fk["function_id"])
 		cimp := fk["c_imp"] == "1"
@@ -118,7 +149,9 @@ func LoadRpcCfg(data []byte) (*RpcConfig, error) {
 		fi.ArgList = append(fi.ArgList, Arg{}) // ctx 占位
 		for j := 0; j < ac; j++ {
 			al, ok := next()
-			if !ok { return nil, fmt.Errorf("rpc.cfg: short arg %d.%d", i, j) }
+			if !ok {
+				return nil, fmt.Errorf("rpc.cfg: short arg %d.%d", i, j)
+			}
 			ak := splitKV(al)
 			at, _ := strconv.Atoi(ak["arg_type"])
 			ci, _ := strconv.Atoi(ak["class_index"])
@@ -140,7 +173,9 @@ func splitKV(line string) map[string]string {
 	out := map[string]string{}
 	for _, seg := range strings.Split(line, ",") {
 		seg = strings.TrimSpace(seg)
-		if seg == "" { continue }
+		if seg == "" {
+			continue
+		}
 		if i := strings.Index(seg, "="); i > 0 && !strings.Contains(seg[:i], ":") {
 			out[seg[:i]] = seg[i+1:]
 			continue

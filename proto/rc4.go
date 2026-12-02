@@ -9,7 +9,9 @@ type RC4 struct {
 
 func NewRC4(seed uint32) *RC4 {
 	r := &RC4{Seed: seed}
-	for i := range r.SBox { r.SBox[i] = byte(i) }
+	for i := range r.SBox {
+		r.SBox[i] = byte(i)
+	}
 	k := [4]byte{
 		byte(seed),
 		byte(seed >> 8),
@@ -34,6 +36,8 @@ func (r *RC4) next() byte {
 
 func (r *RC4) Transform(data []byte) []byte {
 	out := make([]byte, len(data))
-	for i, b := range data { out[i] = b ^ r.next() }
+	for i, b := range data {
+		out[i] = b ^ r.next()
+	}
 	return out
 }

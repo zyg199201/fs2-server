@@ -28,25 +28,26 @@ const testUID = uint32(100001)
 
 // 下行帧要解出的 pid（登录链路应答）。
 const (
-	pidVersionReturnTest = 3
-	pidLoginReturnTest   = 270
-	pidEnterSceneTest    = 28
-	pidHeroPropTest      = 284
-	pidPlayerDetailTest  = 290
-	pidAddPlayerTest     = 17
-	pidLoginFinishTest   = 300
-	pidSkillListTest     = 497
-	pidShortcutTest      = 293
-	pidMissionInfoTest   = 471
-	pidSummonInfoTest    = 406
-	pidAddMissionTest    = 467
-	pidTrackDescTest     = 482
-	pidPlayerInfoTest    = 82
-	pidIAttrTest         = 495
-	pidCAttrTest         = 491
-	pidMissionFinishTest = 472
-	pidLoginKeyTest      = 264
-	pidVerifyReturnTest  = 266
+	pidVersionReturnTest  = 3
+	pidLoginReturnTest    = 270
+	pidEnterSceneTest     = 28
+	pidHeroPropTest       = 284
+	pidPlayerDetailTest   = 290
+	pidAddPlayerTest      = 17
+	pidLoginFinishTest    = 300
+	pidSkillListTest      = 497
+	pidShortcutTest       = 293
+	pidMissionInfoTest    = 471
+	pidSummonInfoTest     = 406
+	pidSetSummonFightTest = 395
+	pidAddMissionTest     = 467
+	pidTrackDescTest      = 482
+	pidPlayerInfoTest     = 82
+	pidIAttrTest          = 495
+	pidCAttrTest          = 491
+	pidMissionFinishTest  = 472
+	pidLoginKeyTest       = 264
+	pidVerifyReturnTest   = 266
 )
 
 // enterGamePIDs 是进图全量下发的帧序（无技能存档：跳过 497/293）。
@@ -54,7 +55,8 @@ const (
 var enterGamePIDs = []uint32{
 	pidLoginReturnTest, pidEnterSceneTest, pidHeroPropTest, pidPlayerDetailTest,
 	pidAddPlayerTest, pidHeroPropTest, // 284 rebind
-	pidSummonInfoTest, // 406 宠物栏：Normalize 给空存档补 1 只默认灵兽
+	pidSummonInfoTest,     // 406 宠物栏：Normalize 给空存档补 1 只默认灵兽
+	pidSetSummonFightTest, // 395 出战灵兽参战标记（头像显隐开关，sendEnterGame 6.6 段）
 	pidMissionInfoTest, pidAddMissionTest, pidTrackDescTest, pidPlayerInfoTest,
 	pidIAttrTest, pidCAttrTest, pidLoginFinishTest, pidMissionFinishTest,
 }
