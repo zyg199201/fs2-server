@@ -24251,7 +24251,7 @@
      "value_formula": "1/(#k(iJingjie)-5+1)*(2+0.15*#k(iGrade))^1.5"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=489，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=489，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "9136": {
    "name": "神行",
@@ -24338,7 +24338,7 @@
      "value_formula": "1/(#k(iJingjie)-5+1)*(6+0.45*#k(iGrade))^1.5"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=487，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=487，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4915": {
    "name": "莫测",
@@ -24390,7 +24390,7 @@
      "value_formula": "1/(#k(iJingjie)-5+1)*(2+0.15*#k(iGrade))^1.5"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=491，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=491，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "9116": {
    "name": "蛮力",
@@ -24476,7 +24476,7 @@
      "value_formula": "1/(#k(iJingjie)-5+1)*(6+0.45*#k(iGrade))^1.5"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=485，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=485，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3615": {
    "name": "乱眼",
@@ -24521,7 +24521,7 @@
      "hit_chance_formula": "0.5^(#k(iJingjie)-5)*100"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=361，来源 skill_catalog 客户端全量目录+人工校对）：category=control，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=361，来源 skill_catalog 客户端全量目录+人工校对）：category=control，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6315": {
    "name": "劝化",
@@ -24566,7 +24566,7 @@
      "state": "瞩目"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=631，来源 skill_catalog 客户端全量目录+人工校对）：category=control，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=631，来源 skill_catalog 客户端全量目录+人工校对）：category=control，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "5125": {
    "name": "惊梦",
@@ -24625,7 +24625,7 @@
      "state": "隐身"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=512，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=512，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7735": {
    "name": "护盾",
@@ -24670,7 +24670,7 @@
      "state": "蓄力"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=773，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=773，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "8035": {
    "name": "断后",
@@ -24718,7 +24718,7 @@
      "value_formula": "100*0.5^(#k(iJingjie)-5)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=803，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=803，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "5095": {
    "name": "缚魂",
@@ -24766,7 +24766,7 @@
      "hit_chance_formula": "100*0.5^(#k(iJingjie)-5)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=509，来源 skill_catalog 客户端全量目录+人工校对）：category=control，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=509，来源 skill_catalog 客户端全量目录+人工校对）：category=control，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4805": {
    "name": "邪视",
@@ -24831,7 +24831,7 @@
      "state": "封印"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=480，来源 skill_catalog 客户端全量目录+人工校对）：category=dot，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=480，来源 skill_catalog 客户端全量目录+人工校对）：category=dot，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7925": {
    "name": "仇恨",
@@ -24879,7 +24879,7 @@
      "formula": "(#k(iAttack)+2147*3/2)*0.4"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=792，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=792，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3455": {
    "name": "山崩",
@@ -24926,7 +24926,7 @@
      "formula": "(#k(iQiangdi)+2198*3/2)*0.4"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=345，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=345，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6395": {
    "name": "巨灵",
@@ -24974,7 +24974,7 @@
      "formula": "(#k(iAttack)+2147*3/2)*0.6"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=639，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=639，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1875": {
    "name": "火瀑",
@@ -25021,7 +25021,7 @@
      "formula": "(#k(iQianghuo)+2168*3/2)*0.7"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=187，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=187，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3445": {
    "name": "狂滔",
@@ -25069,7 +25069,7 @@
      "formula": "(#k(iQiangshui)+2168*3/2)*0.8"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=344，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=344，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3215": {
    "name": "破障",
@@ -25118,7 +25118,7 @@
      "formula": "(#k(iAttack)+2384*3/2)*0.8"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=321，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=321，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6245": {
    "name": "驱鬼",
@@ -25165,7 +25165,7 @@
      "formula": "(#k(iQiangfeng)+2641*3/2)*0.5"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=624，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=624，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6405": {
    "name": "高级巨灵",
@@ -25213,7 +25213,7 @@
      "formula": "(#k(iAttack)+2147*3/2)*0.75"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=640，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=640，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1885": {
    "name": "高级火瀑",
@@ -25260,7 +25260,7 @@
      "formula": "(#k(iQianghuo)+2168*3/2)*0.85"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=188，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=188，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3505": {
    "name": "高级破障",
@@ -25309,7 +25309,7 @@
      "formula": "(#k(iAttack)+2384*3/2)*1"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=350，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=350，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6255": {
    "name": "高级驱鬼",
@@ -25356,7 +25356,7 @@
      "formula": "(#k(iQiangfeng)+2641*3/2)*0.6"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=625，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=625，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1915": {
    "name": "业火",
@@ -25433,7 +25433,7 @@
      "state": "业火"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=191，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=191，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4625": {
    "name": "冥咒",
@@ -25476,7 +25476,7 @@
      "formula": "(#k(iQiangdi)+2404*3/2)*1"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=462，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=462，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "405": {
    "name": "化烬",
@@ -25519,7 +25519,7 @@
      "formula": "#k(iQianghuo)+1670*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=40，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=40，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "8015": {
    "name": "反馈",
@@ -25579,7 +25579,7 @@
      "state": "护盾"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=801，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=801，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "395": {
    "name": "地裂",
@@ -25622,7 +25622,7 @@
      "formula": "#k(iQiangdi)+1670*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=39，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=39，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7945": {
    "name": "嫁祸",
@@ -25680,7 +25680,7 @@
      "count": 3
     }
    ],
-   "why_impl": "灵兽/法宝技（base=794，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=794，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3235": {
    "name": "巧击",
@@ -25740,7 +25740,7 @@
      "state": "隐身"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=323，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=323，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4645": {
    "name": "幽击",
@@ -25784,7 +25784,7 @@
      "formula": "(#k(iAttack)+2404*3/2)*1"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=464，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=464，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3175": {
    "name": "恐吓",
@@ -25846,7 +25846,7 @@
      "hit_chance_formula": "MAX2(0)(0.25*((#k(iAttack)-6000)/#k(iAttack)+#k(iWuliPofang)^0.67/(20+#k(iGrade)*1.5))/(#k(iJingjie)-5+1)*100)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=317，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=317，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "5115": {
    "name": "掠魄",
@@ -25911,10 +25911,10 @@
      "turns": 1,
      "state": "梦魇",
      "attr": "defence",
-     "value": -0.25
+     "value_formula": "#k(iAttack)/4"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=511，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=511，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4815": {
    "name": "残景",
@@ -25974,7 +25974,7 @@
      "formula": "(#k(iQiangdi)+2404*3/2)*1.2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=481，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=481，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "5105": {
    "name": "残魂",
@@ -26038,10 +26038,10 @@
      "turns": 1,
      "state": "梦魇",
      "attr": "attack",
-     "value": -0.5
+     "value_formula": "#k(iQiangdi)/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=510，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=510，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1715": {
    "name": "毁劫",
@@ -26089,7 +26089,7 @@
      "formula": "(#k(iHpMax)/5+2068*3/2)*0.8"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=171，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=171，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3415": {
    "name": "水牢",
@@ -26152,7 +26152,7 @@
      "hit_chance_formula": "0.5^(#k(iJingjie)-5)*75"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=341，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=341，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1745": {
    "name": "沸血",
@@ -26197,7 +26197,7 @@
      "formula": "#k(iAttack)+2515*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=174，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=174，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "415": {
    "name": "滔天",
@@ -26240,7 +26240,7 @@
      "formula": "#k(iQiangshui)+1670*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=41，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=41，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1895": {
    "name": "焚魄",
@@ -26283,7 +26283,7 @@
      "formula": "#k(iQianghuo)+2168*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=189，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=189，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "8025": {
    "name": "百川归海",
@@ -26343,7 +26343,7 @@
      "state": "护盾"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=802，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=802，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6455": {
    "name": "秘法",
@@ -26391,7 +26391,7 @@
      "formula": "(#k(iQiangfeng)+2641*3/2)*0.3"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=645，来源 skill_catalog 客户端全量目录+人工校对）：category=multi_hit，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=645，来源 skill_catalog 客户端全量目录+人工校对）：category=multi_hit，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7705": {
    "name": "舍生",
@@ -26434,7 +26434,7 @@
      "formula": "#k(iQiangshui)+2404*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=770，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=770，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1765": {
    "name": "血影",
@@ -26494,7 +26494,7 @@
      "state": "血影"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=176，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=176，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1785": {
    "name": "裁决",
@@ -26539,7 +26539,7 @@
      "formula": "(#k(iAttack)+2515*3/2)*0.9"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=178，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=178，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3195": {
    "name": "连击",
@@ -26599,7 +26599,7 @@
      "formula": "(#k(iAttack)+2384*3/2)*0.3"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=319，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=319，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4825": {
    "name": "逝魂",
@@ -26660,7 +26660,7 @@
      "formula": "(#k(iAttack)+2404*3/2)*1.2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=482，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=482，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6505": {
    "name": "雷击",
@@ -26721,7 +26721,7 @@
      "hit_chance_formula": "MAX2(0)(0.25*((#k(iQiangfeng)-6000)/#k(iQiangfeng)+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5))/(#k(iJingjie)-5+1)*100)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=650，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=650，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3435": {
    "name": "风刺",
@@ -26764,7 +26764,7 @@
      "formula": "(#k(iQiangfeng)+2198*3/2)*0.7"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=343，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=343，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4635": {
    "name": "高级冥咒",
@@ -26807,7 +26807,7 @@
      "formula": "(#k(iQiangdi)+2404*3/2)*1.2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=463，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=463，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "515": {
    "name": "高级化烬",
@@ -26850,7 +26850,7 @@
      "formula": "(#k(iQianghuo)+1670*3/2)*1.4"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=51，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=51，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "505": {
    "name": "高级地裂",
@@ -26893,7 +26893,7 @@
      "formula": "(#k(iQiangdi)+1670*3/2)*1.4"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=50，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=50，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7955": {
    "name": "高级嫁祸",
@@ -26951,7 +26951,7 @@
      "count": 3
     }
    ],
-   "why_impl": "灵兽/法宝技（base=795，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=795，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4655": {
    "name": "高级幽击",
@@ -26995,7 +26995,7 @@
      "formula": "(#k(iAttack)+2404*3/2)*1.2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=465，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=465，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3185": {
    "name": "高级恐吓",
@@ -27057,7 +27057,7 @@
      "hit_chance_formula": "MAX2(0)(0.35*((#k(iAttack)-6000)/#k(iAttack)+#k(iWuliPofang)^0.67/(20+#k(iGrade)*1.5))/(#k(iJingjie)-5+1)*100)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=318，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=318，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1725": {
    "name": "高级毁劫",
@@ -27105,7 +27105,7 @@
      "formula": "(#k(iHpMax)/5+2068*3/2)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=172，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=172，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3425": {
    "name": "高级水牢",
@@ -27168,7 +27168,7 @@
      "hit_chance_formula": "0.5^(#k(iJingjie)-5)*100"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=342，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=342，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1755": {
    "name": "高级沸血",
@@ -27213,7 +27213,7 @@
      "formula": "(#k(iAttack)+2515*3/2)*1.2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=175，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=175，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "525": {
    "name": "高级滔天",
@@ -27256,7 +27256,7 @@
      "formula": "(#k(iQiangshui)+1670*3/2)*1.4"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=52，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=52，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1905": {
    "name": "高级焚魄",
@@ -27299,7 +27299,7 @@
      "formula": "(#k(iQianghuo)+2168*3/2)*1.2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=190，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=190，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6575": {
    "name": "高级秘法",
@@ -27347,7 +27347,7 @@
      "formula": "(#k(iQiangfeng)+2641*3/2)*0.3"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=657，来源 skill_catalog 客户端全量目录+人工校对）：category=multi_hit，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=657，来源 skill_catalog 客户端全量目录+人工校对）：category=multi_hit，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3205": {
    "name": "高级连击",
@@ -27407,7 +27407,7 @@
      "formula": "(#k(iAttack)+2384*3/2)*0.4"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=320，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=320，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6515": {
    "name": "高级雷击",
@@ -27468,7 +27468,7 @@
      "hit_chance_formula": "MAX2(0)(0.35*((#k(iQiangfeng)-6000)/#k(iQiangfeng)+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5))/(#k(iJingjie)-5+1)*100)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=651，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=651，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "535": {
    "name": "高级龙卷",
@@ -27511,7 +27511,7 @@
      "formula": "(#k(iQiangfeng)+1670*3/2)*1.4"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=53，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=53，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "425": {
    "name": "龙卷",
@@ -27554,7 +27554,7 @@
      "formula": "#k(iQiangfeng)+1670*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=42，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=42，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6295": {
    "name": "除秽",
@@ -27617,7 +27617,7 @@
      "value_formula": "50*0.5^(#k(iJingjie)-5)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=629，来源 skill_catalog 客户端全量目录+人工校对）：category=dispel，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=629，来源 skill_catalog 客户端全量目录+人工校对）：category=dispel，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3145": {
    "name": "隐身",
@@ -27680,7 +27680,7 @@
      "count": 1
     }
    ],
-   "why_impl": "灵兽/法宝技（base=314，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=314，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "5135": {
    "name": "高级召梦",
@@ -27743,7 +27743,7 @@
      "value_formula": "100*0.5^(#k(iJingjie)-5)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=513，来源 skill_catalog 客户端全量目录+人工校对）：category=purge，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=513，来源 skill_catalog 客户端全量目录+人工校对）：category=purge，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6305": {
    "name": "高级除秽",
@@ -27806,7 +27806,7 @@
      "value_formula": "80*0.5^(#k(iJingjie)-5)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=630，来源 skill_catalog 客户端全量目录+人工校对）：category=dispel，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=630，来源 skill_catalog 客户端全量目录+人工校对）：category=dispel，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6385": {
    "name": "明鉴",
@@ -27869,7 +27869,7 @@
      }
     }
    ],
-   "why_impl": "灵兽/法宝技（base=638，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=638，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6565": {
    "name": "高级明鉴",
@@ -27932,7 +27932,7 @@
      }
     }
    ],
-   "why_impl": "灵兽/法宝技（base=656，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=656，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7885": {
    "name": "借花献佛",
@@ -27991,7 +27991,7 @@
      "count": 3
     }
    ],
-   "why_impl": "灵兽/法宝技（base=788，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=788，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4705": {
    "name": "化魄",
@@ -28034,7 +28034,7 @@
      "formula": "(#k(iAttack)+2404*3/2)*0.8"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=470，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=470，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6595": {
    "name": "天降甘霖",
@@ -28077,7 +28077,7 @@
      "formula": "#k(iHpMax)*6/100+2068*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=659，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=659，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4725": {
    "name": "摄灵",
@@ -28120,7 +28120,7 @@
      "formula": "(#k(iAttack)+2404*3/2)*1"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=472，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=472，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6415": {
    "name": "普渡",
@@ -28163,7 +28163,7 @@
      "formula": "#k(iHpMax)/10+2068*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=641，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=641，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4665": {
    "name": "汲命",
@@ -28206,7 +28206,7 @@
      "formula": "(#k(iQiangdi)+2404*3/2)*0.8"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=466，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=466，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4685": {
    "name": "灵诱",
@@ -28249,7 +28249,7 @@
      "formula": "(#k(iQiangdi)+2404*3/2)*1"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=468，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=468，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4745": {
    "name": "生兆",
@@ -28293,7 +28293,7 @@
      "formula": "#k(iHpMax)*0.2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=474，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=474，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "3625": {
    "name": "自疗",
@@ -28336,7 +28336,7 @@
      "formula": "#k(iHpMax)*25/100+4746"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=362，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=362，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1735": {
    "name": "醉生",
@@ -28398,10 +28398,10 @@
      "turns": 2,
      "state": "醉生",
      "attr": "heal_rate",
-     "value": -50
+     "value_formula": "0.5^(#k(iJingjie)-5)*50"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=173，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=173，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7895": {
    "name": "高级借花献佛",
@@ -28460,7 +28460,7 @@
      "count": 3
     }
    ],
-   "why_impl": "灵兽/法宝技（base=789，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=789，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "6425": {
    "name": "高级普渡",
@@ -28503,7 +28503,7 @@
      "formula": "#k(iHpMax)/6+2068*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=642，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=642，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4755": {
    "name": "易灵",
@@ -28551,7 +28551,7 @@
      "formula": "#k(iMpMax)*0.2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=475，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=475，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7855": {
    "name": "自焚",
@@ -28599,7 +28599,7 @@
      "formula": "(#k(iHpMax)/4+5347*3/2)*0.6"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=785，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=785，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7865": {
    "name": "高级自焚",
@@ -28647,7 +28647,7 @@
      "formula": "(#k(iHpMax)/4+5347*3/2)*1"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=786，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=786，来源 skill_catalog 客户端全量目录+人工校对）：category=heal_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7611": {
    "name": "傀儡",
@@ -28752,26 +28752,26 @@
    "effect_defs": [
     {
      "type": "damage",
+     "element": "物理",
+     "formula": "(#k(iAttack)+2147)*1.6",
      "target": {
       "side": "enemy",
       "selector": "single"
-     },
-     "element": "物理",
-     "formula": "#k(iHpMax)/5"
+     }
     },
     {
      "type": "debuff",
+     "state": "降抗",
+     "turns": 3,
+     "attr": "iKangfa",
+     "value_formula": "(#k(iAttack)+2147)*1.6*0.3",
      "target": {
       "side": "enemy",
       "selector": "single"
-     },
-     "turns": 3,
-     "state": "免疫",
-     "attr": "kangfa",
-     "value": null
+     }
     }
    ],
-   "why_impl": "灵兽/法宝技（base=960，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "异物已修正（#66/#67）：主动段 damage=@F1（原错挂被动公式 iHpMax/5——catalog_to_effectdefs 忽略 params.formula 显式索引所致）+ debuff 降全抗 @F2（catalog state 误标『免疫』，主动段语义为降全抗，state 发明名『降抗』）；被动段（主人死亡时减半/气血每回合降 @F0）属 passive_immune 状态机，未建模注记"
   },
   "285": {
    "name": "高级气贯",
@@ -29289,7 +29289,7 @@
       "side": "enemy",
       "selector": "single"
      },
-     "formula": "(#k(iQiangdi)+111)*0.4"
+     "formula": "(#k(iQiangdi)+111)*0.8"
     },
     {
      "type": "debuff",
@@ -29300,10 +29300,10 @@
      "turns": 5,
      "state": "梦魇",
      "attr": "hp_max",
-     "value": null
+     "value_formula": "(#k(iQiangdi)+111)*0.4"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=940，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=940，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_aoe，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "175": {
    "name": "炎阳",
@@ -29602,7 +29602,7 @@
      "default_attack": true
     }
    ],
-   "why_impl": "灵兽/法宝技（base=48，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=48，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "475": {
    "name": "铁壁",
@@ -32950,7 +32950,7 @@
      "formula": "#k(iHp)*0.1+4278*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=793，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=793，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4775": {
    "name": "还阳",
@@ -32993,7 +32993,7 @@
      "formula": "#k(iHpMax)/8+2404*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=477，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=477，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "8045": {
    "name": "高级报恩",
@@ -33037,7 +33037,7 @@
      "formula": "#k(iHp)*0.2+4278*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=804，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=804，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4785": {
    "name": "高级还阳",
@@ -33080,7 +33080,7 @@
      "formula": "#k(iHpMax)/4+2404*3/2"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=478，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=478，来源 skill_catalog 客户端全量目录+人工校对）：category=revive，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7995": {
    "name": "减速",
@@ -33183,7 +33183,7 @@
      "formula": "100*0.5^(#k(iJingjie)-5)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=484，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=484，来源 skill_catalog 客户端全量目录+人工校对）：category=drain，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1675": {
    "name": "复仇",
@@ -33275,7 +33275,7 @@
      "formula": "#k(iMpMax)*0.3+1160*3"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=192，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=192，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4935": {
    "name": "悔梦",
@@ -33376,7 +33376,7 @@
      "value_formula": "40/(#k(iJingjie)-5+1)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=771，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=771，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7905": {
    "name": "暗渡",
@@ -33465,7 +33465,7 @@
      "value_formula": "100*0.5^(#k(iJingjie)-5)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=483，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=483，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "4765": {
    "name": "沉梦",
@@ -33810,7 +33810,7 @@
      "value_formula": "60/(#k(iJingjie)-5+1)"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=772，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=772，来源 skill_catalog 客户端全量目录+人工校对）：category=buff，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "7915": {
    "name": "高级暗渡",
@@ -33922,15 +33922,26 @@
    "effect_defs": [
     {
      "type": "damage",
+     "element": "物理",
+     "formula": "(#k(iAttack)+340)",
      "target": {
       "side": "enemy",
       "selector": "single"
-     },
-     "element": "物理",
-     "formula": "(#k(iAttack)+340)"
+     }
+    },
+    {
+     "type": "debuff",
+     "state": "减速",
+     "turns": 3,
+     "attr": "iSpeed",
+     "value": 300,
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     }
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181010，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "神通降魔已实现：单体（速度最快）物伤+降速300（#66 缺段补齐：catalog 漏 debuff 段，desc 权威；降速回合数缺省 3）"
   },
   "1810102": {
    "name": "神通降魔",
@@ -33959,15 +33970,26 @@
    "effect_defs": [
     {
      "type": "damage",
+     "element": "物理",
+     "formula": "(#k(iAttack)+2182)",
      "target": {
       "side": "enemy",
       "selector": "single"
-     },
-     "element": "物理",
-     "formula": "(#k(iAttack)+340)"
+     }
+    },
+    {
+     "type": "debuff",
+     "state": "减速",
+     "turns": 3,
+     "attr": "iSpeed",
+     "value": 300,
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     }
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181010，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "神通降魔已实现：单体（速度最快）物伤+降速300（#66 缺段补齐：catalog 漏 debuff 段，desc 权威；降速回合数缺省 3）"
   },
   "1810103": {
    "name": "神通降魔",
@@ -33996,15 +34018,26 @@
    "effect_defs": [
     {
      "type": "damage",
+     "element": "物理",
+     "formula": "(#k(iAttack)+2182)",
      "target": {
       "side": "enemy",
       "selector": "single"
-     },
-     "element": "物理",
-     "formula": "(#k(iAttack)+340)"
+     }
+    },
+    {
+     "type": "debuff",
+     "state": "减速",
+     "turns": 3,
+     "attr": "iSpeed",
+     "value": 300,
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     }
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181010，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "神通降魔已实现：单体（速度最快）物伤+降速300（#66 缺段补齐：catalog 漏 debuff 段，desc 权威；降速回合数缺省 3）"
   },
   "1810104": {
    "name": "神通降魔",
@@ -34033,15 +34066,26 @@
    "effect_defs": [
     {
      "type": "damage",
+     "element": "物理",
+     "formula": "(#k(iAttack)+2182)",
      "target": {
       "side": "enemy",
       "selector": "single"
-     },
-     "element": "物理",
-     "formula": "(#k(iAttack)+340)"
+     }
+    },
+    {
+     "type": "debuff",
+     "state": "减速",
+     "turns": 3,
+     "attr": "iSpeed",
+     "value": 300,
+     "target": {
+      "side": "enemy",
+      "selector": "single"
+     }
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181010，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "神通降魔已实现：单体（速度最快）物伤+降速300（#66 缺段补齐：catalog 漏 debuff 段，desc 权威；降速回合数缺省 3）"
   },
   "1810201": {
    "name": "雾露真水",
@@ -34074,7 +34118,7 @@
      "formula": "(#k(iQiangshui)+340)*6/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810202": {
    "name": "雾露真水",
@@ -34104,10 +34148,10 @@
       "side": "enemy",
       "selector": "single"
      },
-     "formula": "(#k(iQiangshui)+340)*6/10"
+     "formula": "(#k(iQiangshui)+2182)*6/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810203": {
    "name": "雾露真水",
@@ -34137,10 +34181,10 @@
       "side": "enemy",
       "selector": "single"
      },
-     "formula": "(#k(iQiangshui)+340)*6/10"
+     "formula": "(#k(iQiangshui)+2182)*6/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810204": {
    "name": "雾露真水",
@@ -34170,10 +34214,10 @@
       "side": "enemy",
       "selector": "single"
      },
-     "formula": "(#k(iQiangshui)+340)*6/10"
+     "formula": "(#k(iQiangshui)+2182)*6/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181020，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810301": {
    "name": "地蕴五毒",
@@ -34206,7 +34250,7 @@
      "formula": "(#k(iQiangdi)+340)*5/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810302": {
    "name": "地蕴五毒",
@@ -34236,10 +34280,10 @@
       "side": "enemy",
       "selector": "single"
      },
-     "formula": "(#k(iQiangdi)+340)*5/10"
+     "formula": "(#k(iQiangdi)+2182)*5/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810303": {
    "name": "地蕴五毒",
@@ -34269,10 +34313,10 @@
       "side": "enemy",
       "selector": "single"
      },
-     "formula": "(#k(iQiangdi)+340)*5/10"
+     "formula": "(#k(iQiangdi)+2182)*5/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810304": {
    "name": "地蕴五毒",
@@ -34302,10 +34346,10 @@
       "side": "enemy",
       "selector": "single"
      },
-     "formula": "(#k(iQiangdi)+340)*5/10"
+     "formula": "(#k(iQiangdi)+2182)*5/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181030，来源 skill_catalog 客户端全量目录+人工校对）：category=damage_single，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810401": {
    "name": "连珠火箭",
@@ -34346,7 +34390,7 @@
      }
     }
    ],
-   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；递减无——desc 未写递减，与灵兽秘法 repeat_decay 不同）。"
+   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；公式 @F0=该 ID per-level 权威，#67）"
   },
   "1810402": {
    "name": "连珠火箭",
@@ -34375,7 +34419,7 @@
     {
      "type": "damage",
      "element": "火",
-     "formula": "(#k(iQianghuo)+340)*4/10",
+     "formula": "(#k(iQianghuo)+2182)*4/10",
      "repeat_range": {
       "min": 2,
       "max": 5
@@ -34387,7 +34431,7 @@
      }
     }
    ],
-   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；递减无——desc 未写递减，与灵兽秘法 repeat_decay 不同）。"
+   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；公式 @F0=该 ID per-level 权威，#67）"
   },
   "1810403": {
    "name": "连珠火箭",
@@ -34416,7 +34460,7 @@
     {
      "type": "damage",
      "element": "火",
-     "formula": "(#k(iQianghuo)+340)*4/10",
+     "formula": "(#k(iQianghuo)+2182)*4/10",
      "repeat_range": {
       "min": 2,
       "max": 5
@@ -34428,7 +34472,7 @@
      }
     }
    ],
-   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；递减无——desc 未写递减，与灵兽秘法 repeat_decay 不同）。"
+   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；公式 @F0=该 ID per-level 权威，#67）"
   },
   "1810404": {
    "name": "连珠火箭",
@@ -34457,7 +34501,7 @@
     {
      "type": "damage",
      "element": "火",
-     "formula": "(#k(iQianghuo)+340)*4/10",
+     "formula": "(#k(iQianghuo)+2182)*4/10",
      "repeat_range": {
       "min": 2,
       "max": 5
@@ -34469,7 +34513,7 @@
      }
     }
    ],
-   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；递减无——desc 未写递减，与灵兽秘法 repeat_decay 不同）。"
+   "why_impl": "连珠火箭已实现：随机单目标 2~5 段火伤（repeat_range 随机，基线 multi_hit 段数 desc 口径；公式 @F0=该 ID per-level 权威，#67）"
   },
   "1810501": {
    "name": "天昏地暗",
@@ -34506,7 +34550,7 @@
      }
     }
    ],
-   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」）。"
+   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」；公式 @F0 per-level，#67）"
   },
   "1810502": {
    "name": "天昏地暗",
@@ -34533,7 +34577,7 @@
     {
      "type": "damage",
      "element": "风",
-     "formula": "(#k(iQiangfeng)+340)*7/20",
+     "formula": "(#k(iQiangfeng)+2182)*7/20",
      "repeat": 4,
      "target": {
       "side": "enemy",
@@ -34543,7 +34587,7 @@
      }
     }
    ],
-   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」）。"
+   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」；公式 @F0 per-level，#67）"
   },
   "1810503": {
    "name": "天昏地暗",
@@ -34570,7 +34614,7 @@
     {
      "type": "damage",
      "element": "风",
-     "formula": "(#k(iQiangfeng)+340)*7/20",
+     "formula": "(#k(iQiangfeng)+2182)*7/20",
      "repeat": 4,
      "target": {
       "side": "enemy",
@@ -34580,7 +34624,7 @@
      }
     }
    ],
-   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」）。"
+   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」；公式 @F0 per-level，#67）"
   },
   "1810504": {
    "name": "天昏地暗",
@@ -34607,7 +34651,7 @@
     {
      "type": "damage",
      "element": "风",
-     "formula": "(#k(iQiangfeng)+340)*7/20",
+     "formula": "(#k(iQiangfeng)+2182)*7/20",
      "repeat": 4,
      "target": {
       "side": "enemy",
@@ -34617,7 +34661,7 @@
      }
     }
    ],
-   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」）。"
+   "why_impl": "天昏地暗已实现：十字 4 目标各 4 段风伤（repeat=4 全体段数；desc「造成4次伤害」；公式 @F0 per-level，#67）"
   },
   "1810601": {
    "name": "氤氲紫气",
@@ -34653,7 +34697,7 @@
      }
     }
    ],
-   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）。"
+   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）"
   },
   "1810602": {
    "name": "氤氲紫气",
@@ -34689,7 +34733,7 @@
      }
     }
    ],
-   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）。"
+   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）"
   },
   "1810603": {
    "name": "氤氲紫气",
@@ -34725,7 +34769,7 @@
      }
     }
    ],
-   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）。"
+   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）"
   },
   "1810604": {
    "name": "氤氲紫气",
@@ -34761,7 +34805,7 @@
      }
     }
    ],
-   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）。"
+   "why_impl": "氤氲紫气已实现（近似）：己方血量最少 2 单位挂水镜吸收盾，盾值=iAttack（desc 无数值，基线无权威口径，近似声明）"
   },
   "1810701": {
    "name": "四海升平",
@@ -34794,7 +34838,7 @@
      "formula": "(#k(iQiangshui)+340)*6/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810702": {
    "name": "四海升平",
@@ -34824,10 +34868,10 @@
       "side": "ally",
       "selector": "single"
      },
-     "formula": "(#k(iQiangshui)+340)*6/10"
+     "formula": "(#k(iQiangshui)+2182)*6/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810703": {
    "name": "四海升平",
@@ -34857,10 +34901,10 @@
       "side": "ally",
       "selector": "single"
      },
-     "formula": "(#k(iQiangshui)+340)*6/10"
+     "formula": "(#k(iQiangshui)+2182)*6/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810704": {
    "name": "四海升平",
@@ -34890,10 +34934,10 @@
       "side": "ally",
       "selector": "single"
      },
-     "formula": "(#k(iQiangshui)+340)*6/10"
+     "formula": "(#k(iQiangshui)+2182)*6/10"
     }
    ],
-   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式统一 base 满级口径（基线 SUMMON_CATALOG.get(id[:-1]) 同款全局一份公式）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
+   "why_impl": "灵兽/法宝技（base=181070，来源 skill_catalog 客户端全量目录+人工校对）：category=heal，公式取 by_id[sid].formulas 该 ID 权威per-level 表（#67 修复：旧口径统一 base 一份公式致 2~4 级全按 1 级算）；状态回合缺省 3（基线 DEFAULT_TURNS），desc「持续X回合」由 catalog.last 承载。"
   },
   "1810801": {
    "name": "夺魄一刀",
@@ -34927,7 +34971,7 @@
      }
     }
    ],
-   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链。"
+   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链"
   },
   "1810802": {
    "name": "夺魄一刀",
@@ -34961,7 +35005,7 @@
      }
     }
    ],
-   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链。"
+   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链"
   },
   "1810803": {
    "name": "夺魄一刀",
@@ -34995,7 +35039,7 @@
      }
     }
    ],
-   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链。"
+   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链"
   },
   "1810804": {
    "name": "夺魄一刀",
@@ -35029,7 +35073,7 @@
      }
     }
    ],
-   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链。"
+   "why_impl": "夺魄一刀已实现（近似）：span by target_hp 目标气血越低伤害越接近 hi（区间 0.4~1.5 倍 iAttack 为近似口径）；「无视目标防御」emitDamage 无 bypass 原语，走正常减伤链"
   },
   "1810901": {
    "name": "乾坤清定",
@@ -35062,7 +35106,7 @@
      "count": -1
     }
    ],
-   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）。"
+   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）"
   },
   "1810902": {
    "name": "乾坤清定",
@@ -35095,7 +35139,7 @@
      "count": -1
     }
    ],
-   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）。"
+   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）"
   },
   "1810903": {
    "name": "乾坤清定",
@@ -35128,7 +35172,7 @@
      "count": -1
     }
    ],
-   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）。"
+   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）"
   },
   "1810904": {
    "name": "乾坤清定",
@@ -35161,7 +35205,7 @@
      "count": -1
     }
    ],
-   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）。"
+   "why_impl": "乾坤清定已实现：驱散目标封印（dispel named）"
   },
   "1811001": {
    "name": "万妖降服",
@@ -35199,7 +35243,7 @@
      }
     }
    ],
-   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（desc 公式）。"
+   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（公式 @F0 per-level，#67）"
   },
   "1811002": {
    "name": "万妖降服",
@@ -35228,7 +35272,7 @@
     {
      "type": "buff",
      "attr": "iAttack",
-     "value_formula": "(#k(iAttack)+340)*2/10",
+     "value_formula": "(#k(iAttack)+2182)*2/10",
      "turns": 3,
      "state": "万妖降服",
      "target": {
@@ -35237,7 +35281,7 @@
      }
     }
    ],
-   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（desc 公式）。"
+   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（公式 @F0 per-level，#67）"
   },
   "1811003": {
    "name": "万妖降服",
@@ -35266,7 +35310,7 @@
     {
      "type": "buff",
      "attr": "iAttack",
-     "value_formula": "(#k(iAttack)+340)*2/10",
+     "value_formula": "(#k(iAttack)+2182)*2/10",
      "turns": 3,
      "state": "万妖降服",
      "target": {
@@ -35275,7 +35319,7 @@
      }
     }
    ],
-   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（desc 公式）。"
+   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（公式 @F0 per-level，#67）"
   },
   "1811004": {
    "name": "万妖降服",
@@ -35304,7 +35348,7 @@
     {
      "type": "buff",
      "attr": "iAttack",
-     "value_formula": "(#k(iAttack)+340)*2/10",
+     "value_formula": "(#k(iAttack)+2182)*2/10",
      "turns": 3,
      "state": "万妖降服",
      "target": {
@@ -35313,7 +35357,7 @@
      }
     }
    ],
-   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（desc 公式）。"
+   "why_impl": "万妖降服已实现：己方全体全攻 buff 3 回合（公式 @F0 per-level，#67）"
   },
   "1811101": {
    "name": "风驰电掣",
@@ -35352,7 +35396,7 @@
      }
     }
    ],
-   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）。"
+   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）"
   },
   "1811102": {
    "name": "风驰电掣",
@@ -35391,7 +35435,7 @@
      }
     }
    ],
-   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）。"
+   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）"
   },
   "1811103": {
    "name": "风驰电掣",
@@ -35430,7 +35474,7 @@
      }
     }
    ],
-   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）。"
+   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）"
   },
   "1811104": {
    "name": "风驰电掣",
@@ -35469,7 +35513,7 @@
      }
     }
    ],
-   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）。"
+   "why_impl": "风驰电掣已实现（近似）：己方速度最低 2 单位加速 3 回合（数值公式按法宝通用形态近似）"
   },
   "1811201": {
    "name": "不可侵犯",
@@ -35506,7 +35550,7 @@
      }
     }
    ],
-   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）。"
+   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）"
   },
   "1811202": {
    "name": "不可侵犯",
@@ -35543,7 +35587,7 @@
      }
     }
    ],
-   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）。"
+   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）"
   },
   "1811203": {
    "name": "不可侵犯",
@@ -35580,7 +35624,7 @@
      }
     }
    ],
-   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）。"
+   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）"
   },
   "1811204": {
    "name": "不可侵犯",
@@ -35617,7 +35661,7 @@
      }
     }
    ],
-   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）。"
+   "why_impl": "不可侵犯已实现（近似）：己方 3x3 挂反伤状态（反伤结算需被动钩子接入，比例公式已冻结；近似声明）"
   },
   "1820101": {
    "name": "风行术",
