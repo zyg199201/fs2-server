@@ -651,36 +651,31 @@ func Test142ZhaochaiDelay(t *testing.T) {
 		t.Errorf("招差术施放后目标蓄力延时计数应为 1，实得 %d", d)
 	}
 
-	// 行为 b：构造玩家蓄力中（PendingCharges[uid]=plan）+ 延时 1 → 跳过释放；延时归零后正常释放。
+	// 行为 b：构造待释放蓄力指令（PendingChargeCmds）+ 延时 1 → 跳过释放；
+	// 延时归零后重新 Resolve 执行效果并下发释放组（13 + 51,self,xuli）。
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
 	uid := int32(sess.actor.State.UID)
+	// 注入真实蓄力技（凌梦 1420803，数据 xuli=1）供释放阶段 Resolve。
+	sess.actor.State.Skills = append(sess.actor.State.Skills, 1420803)
 	srv.StartFight(sess, true) // 斩妖战单敌
 	drainFrames(ch, 60*time.Millisecond)
 	fs := sess.battle
 	tables := mustFightTables(t)
 	enemy := fs.Enemies[0]
 	uidStr := strconv.FormatInt(int64(uid), 10)
-	// 手工构造本回合缓存的蓄力释放计划（真实形态：13 + 伤害行 + 51,self,xuli）。
-	plan := &CastPlan{
-		CasterID: uid, SkillID: "1610403", Force: 2, Order: 13, Release: true,
-		Groups: []ActionGroup{{
-			Rows:     []EffectRow{{Target: enemy.ID, Value: -100, Kind: "hp", Hit: true}},
-			Percents: []PercentRow{{Target: enemy.ID, Prop: "iHpPercent", Value: 90}},
-			Addons:   []AddonRow{{Target: uid, Key: "xuli", Clear: true}},
-		}},
-	}
-	fs.PendingCharges[uid] = plan
+	cmd := FightCmd{OpID: uid, Action: "skill", SkillID: "1420803", Force: 2, Order: int32(enemy.Order)}
+	fs.Ctx.AddPendingChargeCmd(cmd)
 	fs.Ctx.AddChargeDelay(uid, 1)
 	drainFrames(ch, 10*time.Millisecond) // 清掉启动帧
 
 	if srv.releasePendingCharges(sess, tables) {
 		t.Fatal("延时未归零时 releasePendingCharges 不应收场（应返回 false）")
 	}
-	// 计划保留、延时递减到 0、客户端 xuli 不清（本回合无 13/51 帧）。
-	if kept, ok := fs.PendingCharges[uid]; !ok || kept != plan {
-		t.Errorf("蓄力延时期间计划应保留在 PendingCharges，实得 %+v", fs.PendingCharges)
+	// 指令保留、延时递减到 0、客户端 xuli 不清（本回合无 13/51 帧）。
+	if kept := fs.Ctx.PendingChargeCmds; len(kept) != 1 || kept[0].SkillID != "1420803" {
+		t.Errorf("蓄力延时期间指令应保留在 PendingChargeCmds，实得 %+v", kept)
 	}
 	if d := fs.Ctx.ChargeDelayOf(uid); d != 0 {
 		t.Errorf("延时消费后计数应为 0（本回合消耗 1 回合延时），实得 %d", d)
@@ -692,12 +687,12 @@ func Test142ZhaochaiDelay(t *testing.T) {
 		}
 	}
 
-	// 第二次（延时 0）正常释放：13 + 51,self,xuli 出现，计划清空。
+	// 第二次（延时 0）正常释放：13 + 51,self,xuli 出现，指令清空。
 	if srv.releasePendingCharges(sess, tables) {
 		t.Fatal("正常释放不应触发收场（应返回 false）")
 	}
-	if len(fs.PendingCharges) != 0 {
-		t.Errorf("释放后 PendingCharges 应清空，实得 %+v", fs.PendingCharges)
+	if len(fs.Ctx.PendingChargeCmds) != 0 {
+		t.Errorf("释放后 PendingChargeCmds 应清空，实得 %+v", fs.Ctx.PendingChargeCmds)
 	}
 	releaseViews := xkParseFrames(drainFrames(ch, 60*time.Millisecond))
 	has13, has51 := false, false

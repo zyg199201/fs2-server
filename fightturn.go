@@ -522,92 +522,86 @@ func (fs *BattleState) settleTurnOrder(ops []int32, cmds map[int32]FightCmd) (no
 	return normal, charge
 }
 
-// releasePendingCharges 回合末释放本回合缓存的蓄力计划（设计块 B 规则 3/4，
-// 基线 stub_login._charge_cmds flush 同款）：本回合全部动作（含敌方反击）
-// 播完后，按蓄力单位**速度降序**依次打出。返回 true 表示释放过程中已收场
-// （敌方全灭/玩家被尸爆打死），调用方须立即 return 不再发 17/20/tick。
+// releasePendingCharges 回合末释放本回合缓存的蓄力指令（2026-12-02 修正）：
+// 姿势阶段只缓存指令（不执行效果），这里在**敌方行动之后**重新 Resolve 执行
+// 完整效果并下发释放组——封印/控制类蓄力技（凌梦 142080 等）因此不会在敌方
+// 行动前生效（旧实现姿势阶段 runEffectDefs，真机录像实证蓄力当回合敌方 4 个
+// 直接 FlagNoAct 不出手）。
 //
-// 释放前按当前 hp 校验（指令构造时目标还活着，敌方/宠物可能已经把它打倒）：
-// 剥掉指向已阵亡单位的相关行；剥完组里没有任何「真打」（无负伤害行）时连
-// 13/12 一起不发——13 是施法/攻击动画的唯一开关，留着就是对着尸体空挥一次；
-// 51,self,xuli（撤蓄力状态与特效）必须留下，否则客户端蓄力角标永远挂着
-// （基线 _charge_drop_dead_targets 注释同款）。
+// 按蓄力单位速度降序释放；招差术 142060 的延时计数 >0 时指令保留到下一回合。
+// 返回 true 表示释放过程中已收场（敌方全灭/玩家被尸爆打死），调用方须立即
+// return 不再发 17/20/tick。
 func (s *Server) releasePendingCharges(sess *session, tables *FightTables) bool {
 	fs := sess.battle
-	charges := fs.PendingCharges
-	if len(charges) == 0 {
+	cmds := fs.Ctx.TakePendingChargeCmds()
+	if len(cmds) == 0 {
 		return false
 	}
-	// 先取走清空：无论本次释放成功/失败/收场，蓄力计划都只属于本回合，
-	// 跨回合残留会让上一回合的蓄力技在下一回合凭空打出。
-	fs.PendingCharges = map[int32]*CastPlan{}
-	// 清理"没有蓄力计划却挂着延时"的残留（招差术对非蓄力目标施放时写入的
+	// 清理"没有蓄力指令却挂着延时"的残留（招差术对非蓄力目标施放时写入的
 	// chargeDelay 无意义，避免残留影响该目标未来的蓄力）。
 	for id := range fs.Ctx.chargeDelay {
-		if _, ok := charges[id]; !ok {
+		found := false
+		for _, c := range cmds {
+			if c.OpID == id {
+				found = true
+				break
+			}
+		}
+		if !found {
 			fs.Ctx.ClearChargeDelay(id)
 		}
 	}
 	if fs.PlayerHP <= 0 {
 		return false // 玩家已阵亡：蓄力技作废（Python 玩家死亡直接 finish，不 flush）
 	}
-	ids := make([]int32, 0, len(charges))
-	for id := range charges {
-		ids = append(ids, id)
-	}
-	sort.SliceStable(ids, func(i, j int) bool {
-		vi, _ := fs.Ctx.AttrOf(ids[i], "iSpeed")
-		vj, _ := fs.Ctx.AttrOf(ids[j], "iSpeed")
+	sort.SliceStable(cmds, func(i, j int) bool {
+		vi, _ := fs.Ctx.AttrOf(cmds[i].OpID, "iSpeed")
+		vj, _ := fs.Ctx.AttrOf(cmds[j].OpID, "iSpeed")
 		return vi > vj
 	})
-	for _, id := range ids {
-		plan := charges[id]
-		if plan == nil {
-			continue
-		}
+	for _, cmd := range cmds {
 		// 蓄力延时（招差术 142060：desc「使目标的施法蓄力延时+1」）：延时计数
-		// >0 → 本回合不释放，计划保留到下一回合末（客户端 xuli 蓄力动画保持、
-		// 51 不清），延时计数递减；消费后计划会随下一回合末再次进入本函数。
-		if d := fs.Ctx.ConsumeChargeDelay(id); d > 0 {
-			fs.PendingCharges[id] = plan
-			log.Printf("fight: 蓄力延时 op=%d：本回合不释放（剩余延时 %d 回合）", id, d-1)
+		// >0 → 本回合不释放，指令保留到下一回合末（客户端 xuli 蓄力动画保持、
+		// 51 不清），延时计数递减；消费后指令会随下一回合末再次进入本函数。
+		if d := fs.Ctx.ConsumeChargeDelay(cmd.OpID); d > 0 {
+			fs.Ctx.AddPendingChargeCmd(cmd)
+			log.Printf("fight: 蓄力延时 op=%d：本回合不释放（剩余延时 %d 回合）", cmd.OpID, d-1)
 			continue
 		}
-		dropped := dropDeadChargeRows(fs, plan)
-		if dropped > 0 {
-			log.Printf("fight: 蓄力技 %s 延迟出手时目标已阵亡 -> 剥掉 %d 条打空包 op=%d",
-				plan.SkillID, dropped, id)
-		}
-		if dropped > 0 && !planHasRealHit(plan) {
-			// 只有「原本打得到、但目标已被打倒导致整组打空」才去 13/12：
-			// 连 13/12 一起不发，只留 51,self,xuli 清蓄力状态（基线
-			// _charge_drop_dead_targets 同款：dropped>0 且 !_group_hits_left）。
-			// 纯状态/控制/治疗型蓄力技（如凌梦 142080 只挂冰封）本就没有伤害
-			// 行，dropped==0 → 照常播施法动作，不能被误判成"空挥"。
-			plan.NoCast = true
-		}
-		if !s.castPlan(sess, plan, tables) {
-			// 组流失败：本计划不落库（与普通施法同口径，CD 已在施放阶段登记
-			// 成功——姿势组已发，客户端已看到蓄力状态，不再回滚 CD）
-			log.Printf("fight: 蓄力释放组流失败 op=%d skill=%s", id, plan.SkillID)
+		// 释放阶段重新 Resolve：效果（状态/扣蓝/CD）此刻才执行并落库。
+		fs.Ctx.ReleasePhase = true
+		plans, err := actionHandlers["skill"].Resolve(fs.Ctx, cmd)
+		fs.Ctx.ReleasePhase = false
+		if err != nil {
+			log.Printf("fight: 蓄力释放结算失败 op=%d skill=%s: %v", cmd.OpID, cmd.SkillID, err)
+			// 兜底清姿势：xuli 状态 bout=999 永续，不发 51 客户端角标永久挂。
+			s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("51,%d,xuli", cmd.OpID), false))
 			continue
 		}
-		if fs.Finishing {
-			return true
-		}
-		if fs.PlayerHP <= 0 {
-			s.FinishFight(sess, false) // 释放触发的尸爆可能反噬玩家
-			return true
-		}
-		alive := 0
-		for _, e := range fs.Enemies {
-			if e.HP > 0 {
-				alive++
+		for i := range plans {
+			plan := &plans[i]
+			if !s.castPlan(sess, plan, tables) {
+				// 组流失败：本计划不落库（与普通施法同口径）
+				log.Printf("fight: 蓄力释放组流失败 op=%d skill=%s", cmd.OpID, cmd.SkillID)
+				continue
 			}
-		}
-		if alive == 0 {
-			s.FinishFight(sess, true) // 蓄力技打死最后一只 = 胜利收场
-			return true
+			if fs.Finishing {
+				return true
+			}
+			if fs.PlayerHP <= 0 {
+				s.FinishFight(sess, false) // 释放触发的尸爆可能反噬玩家
+				return true
+			}
+			alive := 0
+			for _, e := range fs.Enemies {
+				if e.HP > 0 {
+					alive++
+				}
+			}
+			if alive == 0 {
+				s.FinishFight(sess, true) // 蓄力技打死最后一只 = 胜利收场
+				return true
+			}
 		}
 	}
 	return false

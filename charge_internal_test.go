@@ -34,22 +34,24 @@ func chargeCtx(skills ...uint32) *TurnCtx {
 	return ctx
 }
 
-// TestChargeSkillPoseAndReleasePlans 蓄力技（凌梦 1420803，xuli=1）产出两条计划：
-//   - 姿势组：NoCast、无 4/15 行、仅 50,self,xuli,999（设计块 B 第 2/5/6 点）；
-//   - 释放组：Release、末尾 51,self,xuli 清除行、效果行在组内（延后下发）。
-//
-// 非蓄力技（1110103）仍只产 1 条普通计划（姿势分支不影响常规技能）。
+// TestChargeSkillPoseAndReleasePlans 蓄力技两阶段 Resolve（2026-12-02 蓄力时机
+// 修正：效果必须延迟到敌方行动之后，否则封印类蓄力技在敌方行动前生效）：
+//   - 姿势阶段：1 条姿势计划（NoCast、仅 50,self,xuli,999），指令缓存到
+//     PendingChargeCmds，**不执行效果、不扣蓝、不登记 CD**；
+//   - 释放阶段（ReleasePhase=true）：1 条释放计划（效果行 + 51,self,xuli
+//     Clear 行），此时效果/扣蓝/CD 才生效；
+//   - 非蓄力技仍只产 1 条普通计划（姿势分支不影响常规技能）。
 func TestChargeSkillPoseAndReleasePlans(t *testing.T) {
 	ctx := chargeCtx(1420803, 1110103)
-	plans, err := skillHandler{}.Resolve(ctx,
-		FightCmd{OpID: 100001, Action: "skill", SkillID: "1420803", Force: 2, Order: 13})
+	cmd := FightCmd{OpID: 100001, Action: "skill", SkillID: "1420803", Force: 2, Order: 13}
+	plans, err := skillHandler{}.Resolve(ctx, cmd)
 	if err != nil {
-		t.Fatalf("蓄力技 Resolve 失败: %v", err)
+		t.Fatalf("蓄力技姿势阶段 Resolve 失败: %v", err)
 	}
-	if len(plans) != 2 {
-		t.Fatalf("蓄力技应产出 [姿势, 释放] 两条计划，实得 %d 条", len(plans))
+	if len(plans) != 1 {
+		t.Fatalf("蓄力技姿势阶段应产出 1 条姿势计划，实得 %d 条", len(plans))
 	}
-	pose, release := plans[0], plans[1]
+	pose := plans[0]
 	if !pose.NoCast || pose.Release {
 		t.Fatalf("姿势组应 NoCast=true 且 Release=false: %+v", pose)
 	}
@@ -70,9 +72,29 @@ func TestChargeSkillPoseAndReleasePlans(t *testing.T) {
 	if a.Target != 100001 || a.Key != chargeStateKey || a.Clear || a.Bout == nil || *a.Bout != chargePoseBout {
 		t.Fatalf("姿势组应为 50,self,xuli,999（实得 %+v）", a)
 	}
-
-	if !release.Release || release.NoCast {
-		t.Fatalf("释放组应 Release=true 且 NoCast=false: %+v", release)
+	// 姿势阶段不得执行效果：指令缓存、蓝量/CD 未动
+	if len(ctx.PendingChargeCmds) != 1 || ctx.PendingChargeCmds[0].SkillID != "1420803" {
+		t.Fatalf("姿势阶段应缓存 1 条待释放指令，实得 %+v", ctx.PendingChargeCmds)
+	}
+	if mp, _, ok := ctx.MPInfoOf(100001); !ok || mp != 3000 {
+		t.Fatalf("姿势阶段不应扣蓝（实得 mp=%d）", mp)
+	}
+	if left, ok := ctx.CDLeft(100001, "1420803"); ok && left > 0 {
+		t.Fatalf("姿势阶段不应登记 CD（实得 %d）", left)
+	}
+	// 释放阶段：重新 Resolve 执行完整效果并产出释放计划
+	ctx.ReleasePhase = true
+	releases, err := skillHandler{}.Resolve(ctx, ctx.PendingChargeCmds[0])
+	ctx.ReleasePhase = false
+	if err != nil {
+		t.Fatalf("蓄力释放阶段 Resolve 失败: %v", err)
+	}
+	if len(releases) != 1 {
+		t.Fatalf("释放阶段应产出 1 条释放计划，实得 %d 条", len(releases))
+	}
+	release := releases[0]
+	if release.NoCast {
+		t.Fatalf("释放组不应 NoCast: %+v", release)
 	}
 	cleared := false
 	for _, ra := range release.Groups[0].Addons {
@@ -83,20 +105,19 @@ func TestChargeSkillPoseAndReleasePlans(t *testing.T) {
 	if !cleared {
 		t.Fatalf("释放组必须含 51,self,xuli 清蓄力状态: %+v", release.Groups[0].Addons)
 	}
-	// 蓄力技的 CD 在施放阶段登记（42 在 20 后下发；凌梦 142080 cd=4）
+	// 释放阶段才登记 CD（凌梦 142080 cd=4）
 	if left, ok := ctx.CDLeft(100001, "1420803"); !ok || left != 4 {
-		t.Fatalf("蓄力技应登记 CD=4，实得 (%d,%v)", left, ok)
+		t.Fatalf("释放阶段应登记 CD=4，实得 (%d,%v)", left, ok)
 	}
-
 	// 非蓄力技：单计划、不缓存
 	ctx2 := chargeCtx(1420803, 1110103)
-	plans, err = skillHandler{}.Resolve(ctx2,
+	plans2, err := skillHandler{}.Resolve(ctx2,
 		FightCmd{OpID: 100001, Action: "skill", SkillID: "1110103", Force: 2, Order: 13})
 	if err != nil {
 		t.Fatalf("非蓄力技 Resolve 失败: %v", err)
 	}
-	if len(plans) != 1 || plans[0].Release || plans[0].NoCast {
-		t.Fatalf("非蓄力技应产 1 条普通计划，实得 %+v", plans)
+	if len(plans2) != 1 || plans2[0].Release || plans2[0].NoCast {
+		t.Fatalf("非蓄力技应产 1 条普通计划，实得 %+v", plans2)
 	}
 }
 

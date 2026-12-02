@@ -297,6 +297,18 @@ func resolveSkill(ctx *TurnCtx, cmd FightCmd, wantKind string) ([]CastPlan, erro
 		return nil, fmt.Errorf("fight: 技能 %s 冷却中（剩 %d 回合）", cmd.SkillID, left)
 	}
 
+	// 蓄力技姿势阶段（数据 xuli>0 且非释放阶段）：本回合所有人动作完成后才
+	// 释放——此时只发姿势组（7/1/50,self,xuli,999/2/8，无 13/12），**不执行
+	// 效果、不扣蓝、不登记 CD、不登记状态**，指令缓存到回合末
+	// releasePendingCharges 重新 Resolve 执行完整效果。
+	// 旧实现姿势阶段就 runEffectDefs（状态立即登记）→ 封印类蓄力技（凌梦
+	// 142080）在敌方行动前生效，蓄力当回合敌方 4 个直接 FlagNoAct 不出手
+	//（2026-12-02 真机录像实证：敌方 6 个只 2 个出手）。
+	if skillIsChargeSkill(cmd.SkillID) && !ctx.ReleasePhase {
+		ctx.AddPendingChargeCmd(cmd)
+		return []CastPlan{chargePosePlan(cmd)}, nil
+	}
+
 	data, err := LoadSkillData()
 	if err != nil {
 		return nil, fmt.Errorf("fight: 技能 %s 公式表加载失败: %w", cmd.SkillID, err)
@@ -487,16 +499,12 @@ func resolveSkill(ctx *TurnCtx, cmd FightCmd, wantKind string) ([]CastPlan, erro
 	// CD 登记：命中后 42,uid,skill,cd 归回合引擎（T4.3，见 SetCD 注释）
 	ctx.SetCD(cmd.OpID, cmd.SkillID, int32(info.CD))
 
-	// 蓄力技（数据 xuli>0，设计块 B）：本回合所有人动作完成后才释放——
-	//   ① 姿势组【施放阶段立即发】：7,skill/1/50,self,xuli,999/2/8，无 13/12，
-	//      蓄力特效来自 xuli 状态本身；
-	//   ② 释放组【缓存到回合末】：13 + 效果行 + 51,self,xuli，由 settleTurn 在
-	//      敌方行动之后按蓄力单位速度降序释放（目标届时可能已阵亡，释放前剥行）。
-	// 效果流在施放阶段已跑完（登记状态/挂账），伤害/治疗行留在释放组里延后下发。
-	if skillIsChargeSkill(cmd.SkillID) {
-		pose := chargePosePlan(cmd)
-		release := chargeReleasePlan(cmd, *g)
-		return []CastPlan{pose, release}, nil
+	// 蓄力技释放阶段（ReleasePhase=true，由 releasePendingCharges 在敌方行动
+	// 之后发起）：完整效果已在上面执行（状态/扣蓝/CD 此时才生效），组末追加
+	// 51,self,xuli 清蓄力姿势（与基线 b.clear_addon(uid,"xuli") 同款；无 51
+	// 客户端蓄力角标会永久挂）。
+	if ctx.ReleasePhase && skillIsChargeSkill(cmd.SkillID) {
+		g.Addons = append(g.Addons, AddonRow{Target: cmd.OpID, Key: chargeStateKey, Clear: true})
 	}
 
 	plan := CastPlan{

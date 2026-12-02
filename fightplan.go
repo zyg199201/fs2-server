@@ -234,6 +234,16 @@ type TurnCtx struct {
 	// 蓄力计划，下一回合末再尝试（客户端保持 xuli 蓄力动画）。由 delay_charge
 	// 原语写入、回合末释放阶段消费。
 	chargeDelay map[int32]int32
+
+	// —— 蓄力释放阶段（2026-12-02 修正：效果延迟到敌方行动之后执行）——
+	// PendingChargeCmds 本回合待释放的蓄力指令：姿势阶段只缓存 cmd（不执行
+	// 效果/扣蓝/CD），回合末 releasePendingCharges 重新 Resolve 执行完整效果
+	// 并下发释放组——否则封印类蓄力技在敌方行动前就生效（凌梦真机实证：
+	// 蓄力当回合敌方 4 个直接 FlagNoAct 不出手）。
+	PendingChargeCmds []FightCmd
+	// ReleasePhase true = 当前 Resolve 处于蓄力释放阶段：skillHandler 走完整
+	// 效果路径并在组末追加 51,self,xuli 清姿势。
+	ReleasePhase bool
 }
 
 // cdNotice 一条待发 42 技能CD 包的登记（T4.3）：SetCD 时记录本回合施放过的
@@ -271,6 +281,18 @@ func (c *TurnCtx) AddChargeDelay(fid int32, n int32) {
 		c.chargeDelay = map[int32]int32{}
 	}
 	c.chargeDelay[fid] += n
+}
+
+// AddPendingChargeCmd 缓存一条待释放的蓄力指令（姿势阶段调用，不执行效果）。
+func (c *TurnCtx) AddPendingChargeCmd(cmd FightCmd) {
+	c.PendingChargeCmds = append(c.PendingChargeCmds, cmd)
+}
+
+// TakePendingChargeCmds 取走并清空蓄力指令列表（回合末释放阶段消费一次）。
+func (c *TurnCtx) TakePendingChargeCmds() []FightCmd {
+	out := c.PendingChargeCmds
+	c.PendingChargeCmds = nil
+	return out
 }
 
 // ChargeDelayOf 查询目标剩余蓄力延时回合数。

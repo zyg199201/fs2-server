@@ -42979,7 +42979,8 @@
      "heal_from_value": true,
      "restore_mp_from_value": true,
      "traits": [
-      "untargetable"
+      "untargetable",
+      "cannot_act"
      ]
     }
    ],
@@ -42992,7 +42993,8 @@
      "heal_from_value": true,
      "restore_mp_from_value": true,
      "traits": [
-      "untargetable"
+      "untargetable",
+      "cannot_act"
      ]
     }
    ],
