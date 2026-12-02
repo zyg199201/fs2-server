@@ -18,10 +18,14 @@ import (
 
 const (
 	fightSelfOrder = int32(8)
-	// 灵兽/法宝站位：英雄 8、敌方占 7/8/12/13/14/18，取 10/11 连续且不与
-	// 现有槽位冲突（62 同步下发、FighterAt 寻址均用这两个值）。
-	fightSummonOrder = int32(10)
-	fightFabaoOrder  = int32(11)
+	// 站位对齐 Python 权威口径（stub_login.py:2495-2545，录像 62 帧实测）：
+	// delta_x=(order-1)%5, delta_y=floor((order-1)/5)，玩家 order=8 → 格(2,1)；
+	// FIGHT_PET_ORDER=3 → 格(2,0)，正是玩家正前方一格（录像 `62,10000103,宠物,1,3,...`）。
+	// 旧值 10 是 Go 自造槽位，宠物被排到后排，真机表现为站位不对。
+	fightSummonOrder = int32(3)
+	// 法宝无 Python 参考：取相邻前排空位 order=4 → 格(3,0)，force=1 阵型内，
+	// 与玩家 8 / 宠物 3 不冲突。RegisterAt / 62 / FighterAt / 66 全用同一常量。
+	fightFabaoOrder = int32(4)
 	// 法宝实例没有 HP/MP 字段：给 1/1 让 15 初始气血帧可下发，存活判定不误伤。
 	fightFabaoHP    = int32(1)
 	fightEnemyBase  = int32(900001)
@@ -163,8 +167,8 @@ func summonAttrs(s *SummonInstance) map[string]uint64 {
 		"iHpMax":     uint64(s.MaxHP),
 		"iMp":        uint64(s.MP),
 		"iMpMax":     uint64(s.MaxMP),
-		"iJingjie":     uint64(s.Jingjie),
-		"iGrade":       uint64(s.Level),
+		"iJingjie":   uint64(s.Jingjie),
+		"iGrade":     uint64(s.Level),
 		// 暴击等级（设计 §6.5）：存档字段首次带进战斗；率在引擎内由
 		// BaojiRate 换算（fightcrit.go），程度由 stat_mod/buff 注入（缺省 0）。
 		"iWuliBaoji":  uint64(s.PhyBaoji),
@@ -193,6 +197,23 @@ func fabaoSkillIDs(typeID uint32) []uint32 {
 	}
 	base := (typeID-100)*100 + 1810000
 	return []uint32{base + 1, base + 2, base + 3, base + 4}
+}
+
+// fabaoResid 把配置 id 映射成客户端形象资源 id（62 帧 shape）。
+// 来源：embed/info/info_fabao_config.lua.dec 实测 [101].resid=34001、[104].resid=34004、
+// [109].resid=34009 —— 即 101..109 → 34001..34009（resid = 34000 + typeID - 100）。
+// 旧实现直接把 TypeID=101 当 shape，客户端按 101 找形象资源失败 → "战斗没法宝"。
+// 1..9 口径也兼容（存档若只存序号则 resid = 34000 + typeID）。
+// 当前按公式推导，待配置表加载器接入后改为查表（同 fabaoSkillIDs）。
+func fabaoResid(typeID uint32) int32 {
+	switch {
+	case typeID >= 101:
+		return int32(34000 + typeID - 100)
+	case typeID >= 1:
+		return int32(34000 + typeID)
+	default:
+		return 0
+	}
 }
 
 // fabaoAttrs 把法宝 Props 的 int32 属性键转成公式变量名（设计 §5.5）。
@@ -461,8 +482,8 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,2,%d,%d,",
 			e.ID, e.Name, e.Order, e.Shape), true))
 	}
-	// 62 同步多发灵兽/法宝（force=1，name/shape 取实例字段；法宝无 resid，
-	// 用 TypeID 作 shape——设计 §5.5 允许 TypeID 或固定值）。
+	// 62 同步多发灵兽/法宝（force=1，name/shape 取实例字段；灵兽 shape 用 resid，
+	// 法宝 shape 用 fabaoResid(TypeID) 映射出的 resid——TypeID 直接当 shape 会加载失败）。
 	if su := fs.summonInstance(st.FightSummonID); su != nil {
 		name := su.Name
 		if name == "" {
@@ -478,7 +499,7 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 		}
 		// 法宝 62 的 fighter_id 用编码值，与 Ctx 登记/66/325 同一空间（T7 C3）
 		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
-			fabaoFighterID(fa.FabaoID), name, fightFabaoOrder, fa.TypeID), true))
+			fabaoFighterID(fa.FabaoID), name, fightFabaoOrder, fabaoResid(fa.TypeID)), true))
 	}
 	// 15 初始气血/法力（包在 7..8 里，因为 15 只在动作列表内生效）
 	init := []fightbuilder.Cmd{{7, "1110101"}, {1}}
@@ -522,27 +543,70 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	//        才拿得到 op 发 325，否则 fabao 指令永远到不了 handler）；
 	//        准备完毕是独立命令 6，曾误拼成 "66,uid,6,uid"，6 会被客户端
 	//        当成 fighter_id=6 的幽灵单位
-	skillIDs := []string{}
-	for _, sid := range st.Skills {
-		skillIDs = append(skillIDs, strconv.FormatUint(uint64(sid), 10))
+	// 67/70 必须逐单位下发：Python 权威录像玩家与宠物各有独立两条，
+	// 宠物不单独发 70 就没有任何按钮（stub_login.py:2495-2545）。
+	// 按钮名一律英文小写，客户端拿它查本地文本；发中文/技能 id 会显示 ???。
+	sendPanel67 := func(id int32, ids []uint32) {
+		if len(ids) == 0 {
+			return
+		}
+		parts := make([]string, 0, len(ids))
+		for _, sid := range ids {
+			parts = append(parts, strconv.FormatUint(uint64(sid), 10))
+		}
+		s.sendPacket(sess, buildFightMsgString("67,"+strconv.Itoa(int(id))+","+
+			strings.Join(parts, ","), false))
 	}
-	if len(skillIDs) > 0 {
-		s.sendPacket(sess, buildFightMsgString("67,"+strconv.FormatUint(uint64(st.UID), 10)+","+
-			strings.Join(skillIDs, ","), false))
+	sendPanel70 := func(id int32, buttons string) {
+		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("70,%d,%s", id, buttons), false))
 	}
-	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf(
-		"70,%d,attack,skill,defense,item,auto,escape,hold,summon,fabao,catch", st.UID), false))
-	s.sendPacket(sess, buildFightMsgString(BuildFightOperatorCmd(fs.turnOperators()), false))
-	// 6 准备完毕：独立命令（stub_login.py 同款），不属于 66 的 fighter_id 列表
-	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("6,%d", st.UID), false))
+	// 玩家：完整按钮面板
+	sendPanel67(int32(st.UID), st.Skills)
+	sendPanel70(int32(st.UID), "attack,skill,defense,item,auto,escape,hold,summon,fabao,catch")
+	// 出战灵兽：67 技能取实例 Skills（数字 id 原样发，短 id 如 9601 也保留），
+	// 70 按钮更少（Python 同款）。
+	if su := fs.summonInstance(st.FightSummonID); su != nil {
+		if ids, ok := fs.SkillList(int32(su.SummonID)); ok {
+			sendPanel67(int32(su.SummonID), ids)
+		}
+		sendPanel70(int32(su.SummonID), "attack,skill,defense,hold")
+	}
+	// 出战法宝：67 技能来自 fabaoSkillIDs（取不到则只发 70，客户端仍可点攻击/待机），
+	// 70 用 fabaoFighterID 编码后的战斗 id（与 66/325 同一空间）。
+	if fa := fs.fabaoInstance(st.FightFabaoID); fa != nil {
+		fid := fabaoFighterID(fa.FabaoID)
+		sendPanel67(fid, fabaoSkillIDs(fa.TypeID))
+		sendPanel70(fid, "attack,skill,defense,hold")
+	}
+	ops := fs.turnOperators()
+	s.sendPacket(sess, buildFightMsgString(BuildFightOperatorCmd(ops), false))
+	// 6 准备完毕：66 里每个 op 都必须单独发一条 6（stub_login.py 同款）。
+	// 旧实现只发玩家，客户端一直等灵兽/法宝就位 → 真机"点了技能没反应"。
+	for _, op := range ops {
+		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("6,%d", op), false))
+	}
 	// 18 当前回合 + 19 回合开始 + 16 等待指令（整回合 19 只发一次）
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
 	s.sendPacket(sess, buildFightMsgString("19", false))
 	s.sendPacket(sess, buildFightMsgString("16,60", false))
+	// 16,60 之后必须重发 6 就绪帧（Python 帧 75-76）：客户端收到才激活输入、
+	// 玩家点技能才会发 325。旧实现只在 66 后发一次、16,60 后不重发 → 客户端
+	// 一直"等待中"，全程零玩家施法帧（真机 08:22 录像实证）。
+	s.sendReadyFrames(sess, ops)
 	// 开启第 1 回合操作者队列并武装 30s 超时定时器（设计 §4.4）
 	fs.beginTurn()
 	s.armTurnFightTimer(sess)
 	log.Printf("fight: uid=%d 开战 zhanmo=%v 敌人=%d", st.UID, zhanmo, len(fs.Enemies))
+}
+
+// sendReadyFrames 发 6 就绪帧：66 里每个 op 单独一条（stub_login.py 契约）。
+// 两个调用点——开战 66 之后（Python 帧 70-71）、每回合 16,60 之后（Python 帧
+// 75-76）。客户端在 16,60 后收到这批 6 才进入可输入状态；漏发则玩家点技能
+// 不发 325，表现成"点了技能没反应、全程我方零出手"。
+func (s *Server) sendReadyFrames(sess *session, ops []int32) {
+	for _, op := range ops {
+		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("6,%d", op), false))
+	}
 }
 
 // enemyTurn 旧实现已删除（T4.2）：单 builder casterID 固定 900001 把所有怪

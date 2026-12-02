@@ -144,6 +144,107 @@ func TestFightPanelCommands(t *testing.T) {
 	}
 }
 
+// fightCmdLines 收集所有同 cmd 的战斗命令（fightCmdLine 只取第一条）。
+func fightCmdLines(frames [][]byte, cmd string) []string {
+	out := []string{}
+	for _, p := range frames {
+		for _, seg := range strings.Split(fightMsgPayload(p), ";") {
+			if seg == cmd || strings.HasPrefix(seg, cmd+",") {
+				out = append(out, seg)
+			}
+		}
+	}
+	return out
+}
+
+// 真机修复回归：67/70 按单位单独发（宠物/法宝各有自己的面板），
+// 66 里每个 op 都必须单独发一条 6 就绪帧（否则客户端一直等该单位就位）。
+func TestFightPanelsAndReadyFramesForAllOperators(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	st := sess.actor.State
+
+	su := NewSummonInstance(77, 11011)
+	su.Name = "测试灵兽"
+	su.Resid = 12345
+	su.Skills = []string{"9601", "not-a-number", ""} // 短 id 原样发，非数字项过滤
+	su.HP, su.MaxHP, su.MP, su.MaxMP = 900, 1000, 50, 100
+	st.Summons = []SummonInstance{su}
+	st.FightSummonID = su.SummonID
+	fa := NewFabaoInstance(104)
+	fa.FabaoID = 88
+	fa.Name = "黑风袋"
+	st.FabaoList = []FabaoInstance{fa}
+	st.FightFabaoID = fa.FabaoID
+
+	srv.StartFight(sess, true)
+	frames := drainFrames(ch, 80*time.Millisecond)
+
+	want67 := map[string]bool{
+		"67,100002,1110103,1110203,1110301":          false,
+		"67,77,9601":                                 false,
+		"67,1000088,1810401,1810402,1810403,1810404": false,
+	}
+	for _, l := range fightCmdLines(frames, "67") {
+		if _, ok := want67[l]; ok {
+			want67[l] = true
+		}
+	}
+	for l, ok := range want67 {
+		if !ok {
+			t.Errorf("缺 67 技能帧 %q；实得 %v", l, fightCmdLines(frames, "67"))
+		}
+	}
+
+	want70 := map[string]bool{
+		"70,100002,attack,skill,defense,item,auto,escape,hold,summon,fabao,catch": false,
+		"70,77,attack,skill,defense,hold":                                         false,
+		"70,1000088,attack,skill,defense,hold":                                    false,
+	}
+	for _, l := range fightCmdLines(frames, "70") {
+		if _, ok := want70[l]; ok {
+			want70[l] = true
+		}
+	}
+	for l, ok := range want70 {
+		if !ok {
+			t.Errorf("缺 70 面板帧 %q；实得 %v", l, fightCmdLines(frames, "70"))
+		}
+	}
+	for _, l := range fightCmdLines(frames, "70") {
+		for _, fld := range strings.Split(l, ",")[2:] {
+			if fld != strings.ToLower(fld) || !strings.Contains(
+				"|attack|skill|defense|item|auto|escape|hold|summon|fabao|catch|", "|"+fld+"|") {
+				t.Errorf("70 按钮名必须是已知英文小写，实得 %q", l)
+			}
+		}
+	}
+
+	ops := sess.battle.turnOperators()
+	if line := fightCmdLine(frames, "66"); line != BuildFightOperatorCmd(ops) {
+		t.Fatalf("66 应与 turnOperators 一致，实得 %q want %q", line, BuildFightOperatorCmd(ops))
+	}
+	ready := fightCmdLines(frames, "6")
+	// 开战发两轮 6 就绪帧（Python 帧 70-71 在 66 后、75-76 在 16,60 后）：
+	// 客户端只在 16,60 后收到这批 6 才激活输入、玩家点技能才发 325。
+	if len(ready) != 2*len(ops) {
+		t.Fatalf("6 就绪帧应每 op 两条（66后+16,60后）：实得 %d 条 %v，66 op=%v", len(ready), ready, ops)
+	}
+	for _, op := range ops {
+		want := "6," + strconv.Itoa(int(op))
+		count := 0
+		for _, l := range ready {
+			if l == want {
+				count++
+			}
+		}
+		if count != 2 {
+			t.Errorf("op %d 应恰好两条 6 就绪帧（一轮 66 后、一轮 16,60 后），实得 %d 条", op, count)
+		}
+	}
+}
+
 // T1.2 接线守卫：325 走 parseFightCmd 严格解析（设计 §3.1）——
 // 畸形包（空包/旧 i32 数组格式/白名单外 cmd/截断字符串）一律解析失败即 return，
 // 不发战斗帧、不掉血、不推进回合；合法新格式包仍走现有伤害流程。
@@ -564,7 +665,9 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 	if n := countCmd(frames, "62"); n != 4 {
 		t.Fatalf("62 添加战士应多发灵兽/法宝共 4 条，实得 %d", n)
 	}
-	for _, want := range []string{"62,77,测试灵兽,1,10,12345", "62,1000088,黑风袋,1,11,104"} {
+	// 站位对齐 Python：宠物 order=3（玩家正前方），法宝 order=4（相邻前排）；
+	// 法宝 shape 用 resid：typeID 104 → 34004（旧实现发 104 客户端加载不到形象）。
+	for _, want := range []string{"62,77,测试灵兽,1,3,12345", "62,1000088,黑风袋,1,4,34004"} {
 		found := false
 		for _, f := range frames {
 			if strings.Contains(fightMsgPayload(f), want) {
@@ -685,6 +788,10 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	}
 	if !strings.HasPrefix(fabao62, "62,"+strconv.Itoa(int(fabaoFighter))+",") {
 		t.Fatalf("C3：62 应有法宝编码 id=%d 的 force=1 单位，实得 %q", fabaoFighter, fabao62)
+	}
+	// 真机修复 #5：typeID 101 的 shape 必须是 resid 34001；旧实现发 101 客户端加载不到形象。
+	if !strings.HasSuffix(fabao62, ","+strconv.Itoa(int(fightFabaoOrder))+",34001,") {
+		t.Fatalf("法宝 62 帧 shape 应为 34001（typeID 101），实得 %q", fabao62)
 	}
 	if ut, ok := ctx.UnitOf(1); !ok || ut != UnitSummon {
 		t.Fatalf("C3：灵兽 id=1 应登记 UnitSummon，实得 (%v,%v)", ut, ok)

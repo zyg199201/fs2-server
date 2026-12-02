@@ -38,6 +38,7 @@ const (
 	pidSkillListTest     = 497
 	pidShortcutTest      = 293
 	pidMissionInfoTest   = 471
+	pidSummonInfoTest    = 406
 	pidAddMissionTest    = 467
 	pidTrackDescTest     = 482
 	pidPlayerInfoTest    = 82
@@ -53,6 +54,7 @@ const (
 var enterGamePIDs = []uint32{
 	pidLoginReturnTest, pidEnterSceneTest, pidHeroPropTest, pidPlayerDetailTest,
 	pidAddPlayerTest, pidHeroPropTest, // 284 rebind
+	pidSummonInfoTest, // 406 宠物栏：Normalize 给空存档补 1 只默认灵兽
 	pidMissionInfoTest, pidAddMissionTest, pidTrackDescTest, pidPlayerInfoTest,
 	pidIAttrTest, pidCAttrTest, pidLoginFinishTest, pidMissionFinishTest,
 }

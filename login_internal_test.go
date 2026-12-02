@@ -18,7 +18,9 @@ func captureSession(t *testing.T, srv *Server) (*session, <-chan []byte) {
 	t.Cleanup(func() { a.Close(); b.Close() })
 	sess := &session{s: srv, cid: 1, conn: a}
 	sess.wire = &wireConn{inner: a, mu: srv.sendLock()}
-	ch := make(chan []byte, 16)
+	// 64 帧缓冲：进图全量下发 + 每宠一条 406 会超过 16（旧容量下写入端与
+	// 读取端互等导致 net.Pipe 死锁）。
+	ch := make(chan []byte, 64)
 	go func() {
 		buf := make([]byte, 65536)
 		for {
