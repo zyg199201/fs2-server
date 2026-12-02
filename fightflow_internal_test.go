@@ -226,8 +226,10 @@ func TestFightPanelsAndReadyFramesForAllOperators(t *testing.T) {
 		t.Fatalf("66 应与 turnOperators 一致，实得 %q want %q", line, BuildFightOperatorCmd(ops))
 	}
 	ready := fightCmdLines(frames, "6")
-	if len(ready) != len(ops) {
-		t.Fatalf("6 就绪帧应每 op 一条：实得 %d 条 %v，66 op=%v", len(ready), ready, ops)
+	// 开战发两轮 6 就绪帧（Python 帧 70-71 在 66 后、75-76 在 16,60 后）：
+	// 客户端只在 16,60 后收到这批 6 才激活输入、玩家点技能才发 325。
+	if len(ready) != 2*len(ops) {
+		t.Fatalf("6 就绪帧应每 op 两条（66后+16,60后）：实得 %d 条 %v，66 op=%v", len(ready), ready, ops)
 	}
 	for _, op := range ops {
 		want := "6," + strconv.Itoa(int(op))
@@ -237,8 +239,8 @@ func TestFightPanelsAndReadyFramesForAllOperators(t *testing.T) {
 				count++
 			}
 		}
-		if count != 1 {
-			t.Errorf("op %d 应恰好一条 6 就绪帧，实得 %d 条", op, count)
+		if count != 2 {
+			t.Errorf("op %d 应恰好两条 6 就绪帧（一轮 66 后、一轮 16,60 后），实得 %d 条", op, count)
 		}
 	}
 }

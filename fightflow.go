@@ -565,10 +565,24 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
 	s.sendPacket(sess, buildFightMsgString("19", false))
 	s.sendPacket(sess, buildFightMsgString("16,60", false))
+	// 16,60 之后必须重发 6 就绪帧（Python 帧 75-76）：客户端收到才激活输入、
+	// 玩家点技能才会发 325。旧实现只在 66 后发一次、16,60 后不重发 → 客户端
+	// 一直"等待中"，全程零玩家施法帧（真机 08:22 录像实证）。
+	s.sendReadyFrames(sess, ops)
 	// 开启第 1 回合操作者队列并武装 30s 超时定时器（设计 §4.4）
 	fs.beginTurn()
 	s.armTurnFightTimer(sess)
 	log.Printf("fight: uid=%d 开战 zhanmo=%v 敌人=%d", st.UID, zhanmo, len(fs.Enemies))
+}
+
+// sendReadyFrames 发 6 就绪帧：66 里每个 op 单独一条（stub_login.py 契约）。
+// 两个调用点——开战 66 之后（Python 帧 70-71）、每回合 16,60 之后（Python 帧
+// 75-76）。客户端在 16,60 后收到这批 6 才进入可输入状态；漏发则玩家点技能
+// 不发 325，表现成"点了技能没反应、全程我方零出手"。
+func (s *Server) sendReadyFrames(sess *session, ops []int32) {
+	for _, op := range ops {
+		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("6,%d", op), false))
+	}
 }
 
 // enemyTurn 旧实现已删除（T4.2）：单 builder casterID 固定 900001 把所有怪

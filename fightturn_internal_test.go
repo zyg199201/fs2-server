@@ -107,8 +107,11 @@ func TestFightTurnQueueDualOperators(t *testing.T) {
 	// 灵兽 325：集齐 → 结算并推进回合
 	srv.handleLogin(sess, 325, buildFightPayload(petID, "attack", "attack", "2", "13"))
 	frames = drainFrames(ch, 120*time.Millisecond)
-	if n := countCmd(frames, "6,"+petStr); n != 1 {
-		t.Fatalf("灵兽指令缓存后应发 6,op 熄角标，实得 %d", n)
+	// 6,petID 出现 2 次：1 次是灵兽交指令时的熄角标（缓存时发）、1 次是推进到
+	// 回合 2 时 16,60 后的重发就绪帧（Python 帧 75-76 契约）。两者职责不同但
+	// 都是 6,op，本帧流合并计数。
+	if n := countCmd(frames, "6,"+petStr); n != 2 {
+		t.Fatalf("灵兽指令缓存后应发 6,op 熄角标+回合推进重发共 2 条，实得 %d", n)
 	}
 	if sess.battle.Turn != 2 {
 		t.Fatalf("集齐后应结算并推进到回合 2，实得 Turn=%d", sess.battle.Turn)

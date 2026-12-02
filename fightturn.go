@@ -349,6 +349,11 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
 	s.sendPacket(sess, buildFightMsgString("19", false))
 	s.sendPacket(sess, buildFightMsgString("16,60", false))
+	// 16,60 之后重发所有存活操作者的 6 就绪帧（Python 基线 _fight_round_tail
+	// 同款）：客户端收到才激活输入、玩家点技能才发 325。漏发则每回合客户端都
+	// 卡"等待中"，我方全程零出手（真机 08:22 录像 10 回合零施法帧实证）。
+	// 用当前 turnOperators()（已过滤死亡/被控），与开战段 sendReadyFrames 同一函数。
+	s.sendReadyFrames(sess, fs.turnOperators())
 	// 开启下一回合操作者队列并重新武装超时定时器
 	fs.beginTurn()
 	s.armTurnFightTimer(sess)
