@@ -1,8 +1,11 @@
 package fs2server
 
 import (
+	"strconv"
 	"testing"
 	"time"
+
+	"fs2server/proto"
 )
 
 // entergame_internal_test.go —— 进图全量下发的帧序守卫（M2）。
@@ -42,6 +45,98 @@ done:
 		if got[i] != want[i] {
 			t.Fatalf("第 %d 帧 pid=%d，期望 %d；全序列 %v", i+1, got[i], want[i], got)
 		}
+	}
+}
+
+// 真机修复 #1：登录 rebind 后必须有每个灵兽一条 406（宠物栏空根因）。
+func TestEnterGameSendsSummonInfo406(t *testing.T) {
+	raw, err := embedAll.ReadFile("embed/rpc.cfg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := proto.LoadRpcCfg(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(nil)
+	srv.RpcCfg = cfg
+	srv.DisableNPCPush = true
+	sess, ch := captureSession(t, srv)
+	st := &PlayerState{
+		UID: 100001, Name: "测试号", Icon: 10001, Level: 60,
+		SceneID: 1001, PosX: 100, PosY: 100,
+		Skills: []uint32{1110103}, Attrs: map[string]uint64{},
+	}
+	for i := 0; i < 4; i++ {
+		su := NewSummonInstance(uint32(2001+i), 11011)
+		su.Name = "pet" + strconv.Itoa(i)
+		su.Resid = uint32(24001 + i)
+		su.Skills = []string{"4625", "4645"}
+		st.Summons = append(st.Summons, su)
+	}
+	srv.sendEnterGame(sess, st)
+	frames := drainFrames(ch, 80*time.Millisecond)
+
+	seq := []uint32{}
+	for _, p := range frames {
+		seq = append(seq, payloadPID(p))
+	}
+	idx := func(pid uint32) int {
+		for i, p := range seq {
+			if p == pid {
+				return i
+			}
+		}
+		return -1
+	}
+	rebind, first406, first497 := idx(284), -1, idx(497)
+	for i, p := range seq {
+		if p == 406 && first406 < 0 {
+			first406 = i
+		}
+	}
+	if rebind < 0 || first406 < 0 || first497 < 0 || !(rebind < first406 && first406 < first497) {
+		t.Fatalf("406 必须在 284 rebind 与 497 之间：284@%d 406@%d 497@%d，序列 %v",
+			rebind, first406, first497, seq)
+	}
+
+	got := map[int32]bool{}
+	for _, p := range frames {
+		if payloadPID(p) != 406 {
+			continue
+		}
+		pak, err := proto.ParseFPacket(p)
+		if err != nil {
+			t.Fatalf("ParseFPacket(406): %v", err)
+		}
+		vals, err := proto.UnpackCall(cfg, 406, pak)
+		if err != nil {
+			t.Fatalf("UnpackCall(406): %v", err)
+		}
+		if len(vals) != 3 {
+			t.Fatalf("406 应有 3 个上线值（summon_t/summon_skill_t/effect_list），实得 %d", len(vals))
+		}
+		summon, ok := vals[0].(map[string]interface{})
+		if !ok {
+			t.Fatalf("406 第一值应为 summon_t，实得 %T", vals[0])
+		}
+		id, ok := summon["summid"].(int32)
+		if !ok {
+			t.Fatalf("406 summid 类型应为 int32，实得 %T", summon["summid"])
+		}
+		got[id] = true
+		if name, _ := summon["name"].(string); name == "" {
+			t.Errorf("406 summid=%d 的 name 不应为空", id)
+		}
+	}
+	for i := 0; i < 4; i++ {
+		want := int32(2001 + i)
+		if !got[want] {
+			t.Errorf("缺 406 帧 summid=%d；实得 %v", want, got)
+		}
+	}
+	if len(got) != 4 {
+		t.Fatalf("406 帧数应为 4，实得 %d：%v", len(got), got)
 	}
 }
 

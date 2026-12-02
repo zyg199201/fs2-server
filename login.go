@@ -6,6 +6,8 @@ import (
 	"log"
 	"os"
 	"time"
+
+	"fs2server/proto"
 )
 
 // login.go —— 登录链路（握手之后的 rpc_server_* 主链路）与下行帧构造器。
@@ -539,6 +541,21 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	// 6) hero_prop rebind：让 set_control_char_id 真正生效（第一次时角色实体还不存在）
 	s.sendPacket(sess, BuildHeroProp(uid, name, icon, 0, grade, st.Title, st.Faction,
 		int32(st.Cash), int32(st.Yuanbao), 0, 1))
+
+	// 6.5) 406 宠物栏：rebind 之后、497 之前，对每个灵兽实例主动下发一次
+	// rpc_client_summon_info（stub_login.py 有宠才发，所以空栏一帧都不发）。
+	// 主包能直连 proto.PackCall（Server.RpcCfg 由 main.go 注入），不必走
+	// handlers.Send —— 那条路会形成 fs2server ↔ handlers 循环依赖。
+	if s.RpcCfg != nil {
+		for i := range st.Summons {
+			pak, err := proto.PackCall(s.RpcCfg, 406, BuildSummonInfoValues(&st.Summons[i]))
+			if err != nil {
+				log.Printf("login: uid=%d 打包 406(summid=%d) 失败: %v", st.UID, st.Summons[i].SummonID, err)
+				continue
+			}
+			s.sendPacket(sess, pak.Bytes())
+		}
+	}
 
 	// 7) 技能列表 + 快捷栏（每组只发最高级，客户端按 sub(skill_id,1,-3) 聚合）
 	data, err := LoadSkillData()
