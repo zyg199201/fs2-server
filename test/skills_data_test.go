@@ -17,8 +17,8 @@ func TestSkillsDataLoad(t *testing.T) {
 	if len(data.ByID) != 1091 {
 		t.Fatalf("by_id 共 %d 条，期望 1091", len(data.ByID))
 	}
-	if len(data.ByGroup) != 111 {
-		t.Fatalf("by_group 共 %d 条，期望 111", len(data.ByGroup))
+	if len(data.ByGroup) != 112 {
+		t.Fatalf("by_group 共 %d 条，期望 112", len(data.ByGroup))
 	}
 	// 分类字段可用：kind 与 category 随表带入（宠物/法宝分类整理解导出）
 	kinds := map[string]int{}

@@ -87,6 +87,13 @@ type Server struct {
 	// 生产恒为 false。
 	DisableNPCPush bool
 
+	// FinishDelay/RoundGaps 测试注入：StartFight 创建 BattleState 时带入
+	//（收场演绎等待默认 4s；回合尾节奏缓冲默认 0.9s；324 等待兜底默认 8s；
+	// <=0 用默认，测试注入短阈值避免真等）。
+	FinishDelay  time.Duration
+	TickGap      time.Duration
+	DrawDoneWait time.Duration
+
 	// logger 缺省时用标准 log（同时写 stdout 与 logs/server.log）。
 	logger *log.Logger
 

@@ -38,6 +38,8 @@ const (
 	pidMove            = 37   // rpc_server_player_move
 	pidGoto            = 498  // rpc_server_goto_position
 	pidFightCmd        = 325  // rpc_server_fight_cmd
+	pidDrawDone        = 324  // rpc_server_draw_done（回合演绎完毕，推进下一回合的同步信号）
+	pidGroupCurrent    = 635  // rpc_server_group_current（切换装备/天赋系）
 	pidPing            = 1040 // rpc_server_ping
 )
 
@@ -279,7 +281,7 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 	case pidVersionCheck, pidVerify, pidRequestLoginKey, pidUseLoginKey,
 		pidLogin, pidNewUID, pidFastRegister, pidUpdatePlayer,
 		pidClickNPC, pidMenuReturn, pidAcceptMission, pidFinishMission,
-		pidMove, pidGoto, pidFightCmd, pidPing:
+		pidMove, pidGoto, pidFightCmd, pidDrawDone, pidGroupCurrent, pidPing:
 	default:
 		return false
 	}
@@ -370,6 +372,35 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 		s.HandleMove(sess, payload, true)
 	case pidFightCmd:
 		s.HandleFightCmd(sess, payload)
+	case pidDrawDone:
+		// 324 rpc_server_draw_done（客户端回合演绎队列执行到桶尾 normal_cmd_end
+		// 时发出，紧邻 prepare_next_turn 的回合 +1）——下一回合 18/19/16 的
+		// 精确推进信号，见 HandleDrawDone。arg_count=1（i32 演绎完成的回合号），
+		// 必须把 payload 一起传下去：只按 fs.Turn 记会导致迟到 324 污染门控
+		// （服务端已 +1 后收到旧回合 324 → DrawDoneTurn 记成新回合 → 下一回合
+		// 结算时误判"客户端已演完"→ 连发两次 18 跳回合）。
+		s.HandleDrawDone(sess, payload)
+	case pidGroupCurrent:
+		// 635 rpc_server_group_current(sel_index)：角色面板切换装备/天赋系。
+		// payload = [i32 pid][i32 sel_index]，sel_index 就是真实系号（11/12/13，
+		// 基线 stub_login.py:8487 实测注释：客户端 11/13 互换只发生在本地 UI，
+		// 发出的参数不做反换）。流程：写 st.Depart → 落盘 → 回 614 [i32 depart]
+		// → 按新系重发 497（客户端主面板按 497 内容分组显示，不重发就"切了没生效"）。
+		dep := readI32(payload, 4)
+		if dep < 11 || dep > 13 {
+			dep = departDefault
+		}
+		if sess.actor != nil && sess.actor.State != nil {
+			st := sess.actor.State
+			st.Depart = dep
+			if s.Cfg != nil {
+				if err := SavePlayer(s.Cfg.PlayersDir, st.UID, st); err != nil {
+					log.Printf("group_current: uid=%d 落盘 depart=%d 失败: %v", st.UID, dep, err)
+				}
+			}
+			s.sendSkillList497(sess, castableSkillIDs(st))
+		}
+		s.sendPacket(sess, append(u32LE(614), i32LE(dep)...))
 	case pidPing:
 		// [i32 time][i32 fps] -> 1039 原样回显 time。
 		s.sendPacket(sess, BuildPingReturn(readI32(payload, 4)))
@@ -577,37 +608,7 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	}
 
 	// 7) 技能列表 + 快捷栏（每组只发最高级，客户端按 sub(skill_id,1,-3) 聚合）
-	data, err := LoadSkillData()
-	if err == nil {
-		entries := []SkillEntry{}
-		for _, sid := range st.Skills {
-			sidStr := fmt.Sprintf("%07d", sid)
-			info := data.ByID[sidStr]
-			lv := int32(1)
-			if info != nil {
-				lv = int32(info.Req)
-				if lv < 1 {
-					lv = 1
-				}
-			}
-			desc := ""
-			if info != nil {
-				desc = info.Name
-			}
-			entries = append(entries, SkillEntry{ID: sidStr, Level: lv, Desc: desc})
-		}
-		if len(entries) > 0 {
-			s.sendPacket(sess, BuildSkillList(entries))
-			ids := make([]string, 0, len(entries))
-			for i, e := range entries {
-				if i >= 6 { // 快捷栏先填前 6 格
-					break
-				}
-				ids = append(ids, e.ID)
-			}
-			s.sendPacket(sess, BuildShortcutAddSkill(ids))
-		}
-	}
+	s.sendSkillList497(sess, st.Skills)
 
 	// 8) 任务三连：登录时只给面板显示用的测试任务；
 	//    真正的斩妖任务由 NPC 菜单 488 接取（见 Task 7）。
@@ -632,6 +633,45 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	// 12) user_login_finish + mission_login_finish（472 必须补，否则任务追踪不切换类型）
 	s.sendPacket(sess, BuildUserLoginFinish())
 	s.sendPacket(sess, BuildMissionLoginFinish())
+}
+
+// sendSkillList497 下发 497 技能列表 + 前 6 格快捷栏（登录全量、635 切系
+// 按新系过滤——调用方决定传 st.Skills 还是 castableSkillIDs(st)）。
+// 客户端主面板按 497 内容分组显示，切系不重发就"切了没生效"。
+func (s *Server) sendSkillList497(sess *session, sids []uint32) {
+	data, err := LoadSkillData()
+	if err != nil {
+		return
+	}
+	entries := []SkillEntry{}
+	for _, sid := range sids {
+		sidStr := fmt.Sprintf("%07d", sid)
+		info := data.ByID[sidStr]
+		lv := int32(1)
+		if info != nil {
+			lv = int32(info.Req)
+			if lv < 1 {
+				lv = 1
+			}
+		}
+		desc := ""
+		if info != nil {
+			desc = info.Name
+		}
+		entries = append(entries, SkillEntry{ID: sidStr, Level: lv, Desc: desc})
+	}
+	if len(entries) == 0 {
+		return
+	}
+	s.sendPacket(sess, BuildSkillList(entries))
+	ids := make([]string, 0, len(entries))
+	for i, e := range entries {
+		if i >= 6 { // 快捷栏先填前 6 格
+			break
+		}
+		ids = append(ids, e.ID)
+	}
+	s.sendPacket(sess, BuildShortcutAddSkill(ids))
 }
 
 // pushSceneNPCs 委托给 npcs.go 的真实实现（NPC 实体 + 金名 + 菜单登记）。

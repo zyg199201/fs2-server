@@ -62,6 +62,25 @@ func ComposeCast(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error
 // ——DOT 掉血没有施法动作，每回合重播施法动画属多余演出（基线明确注释）。
 // SkillID 仍须 ∈ client_skill（基线壳用普攻 id 1110101 占位，见 tickShellSkillID）。
 func ComposeTick(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error) {
+	return composeNoCastShell(plan, tables)
+}
+
+// ComposePose 无施法动作壳（设计块 B，基线 _send_charge_pose /
+// _charge_drop_dead_targets 同款）：7,skill / 1 / 50/51,self,xuli / 2 / 8，
+// 不带 11/12/13。两个调用方：
+//   - 蓄力姿势组：蓄力特效来自 50,self,xuli 状态本身，带 13 会先播一遍施法动作
+//     （释放时再播一遍）；
+//   - 蓄力释放组剥光已死目标后的"整组打空"：13/12 留着就是对尸体空挥。
+//
+// 与 ComposeTick 同内核（都不带 11/12/13），分成两个导出名只为调用侧语义
+// 自解释；白名单/行路由/序列守卫仍走同一实现。
+func ComposePose(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error) {
+	return composeNoCastShell(plan, tables)
+}
+
+// composeNoCastShell ComposeTick/ComposePose 共用内核：同一套白名单与行路由，
+// 壳省略 11/12/13（MarkNoCast）。
+func composeNoCastShell(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error) {
 	if err := checkComposeWhitelist(plan, tables); err != nil {
 		return nil, err
 	}
@@ -113,12 +132,17 @@ func emitGroups(b *fightbuilder.WireBuilder, plan *CastPlan) error {
 		if gi > 0 {
 			b.BeginGroup()
 		}
-		// 4 加血/5 加法（W3：hit=true 的目标由 builder 自动进 3 受击）
+		// 4 加血/5 加法（W3：hit=true 的目标由 builder 自动进 3 受击）。
+		// ★ 3 受击列表**只收伤害目标**（设计块 C 第 2 点）：治疗目标不得进 3，
+		//   否则客户端把受击/施法动画挂到治疗目标身上（星落把动画挂回自己
+		//   ——heal 段 emitHeal 产出的正是 Hit=true 的正值行）。这里按负值
+		//   统一收口：所有效果引擎路径（含 tick 的 hot 回血）都过 composer，
+		//   不依赖各 emit 点自觉。
 		for _, r := range g.Rows {
 			if r.Kind != "hp" && r.Kind != "mp" {
 				return fmt.Errorf("compose: 第 %d 组 EffectRow.Kind %q 非法（只支持 hp/mp）", gi+1, r.Kind)
 			}
-			b.Damage(r.Target, r.Value, r.Kind, r.Crit, r.Hit)
+			b.Damage(r.Target, r.Value, r.Kind, r.Crit, r.Hit && r.Value < 0)
 		}
 		for _, p := range g.Percents {
 			b.Percent(p.Target, p.Prop, p.Value)

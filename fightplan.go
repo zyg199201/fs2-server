@@ -15,6 +15,19 @@ type CastPlan struct {
 	Order    int32         // 13 放法落点 order
 	Groups   []ActionGroup // 1..2 动作组（1 组或多组连击）
 	Tick     bool          // tick 壳计划（T4.6 dot/控制回合结算）：castPlan 走 ComposeTick——壳无 11/12/13（基线 _xk_tick 同款），Force/Order/CasterID 不上线
+	// NoCast 无施法动作壳（ComposePose：7,skill/1/…/2/8，不带 11/12/13）。
+	// 两个用途（设计块 B，基线 stub_login._send_charge_pose /
+	// _charge_drop_dead_targets 同款）：
+	//  ① 蓄力姿势组：蓄力特效来自 50,self,xuli 状态本身（客户端
+	//     fighter.update_addon_effect 读 fight_status_config.xuli.effect_list），
+	//     带 13 会把施法动作先播一遍、释放时再播一遍；
+	//  ② 蓄力释放组剥光已死目标后"整组打空"：13/12 是冲到那格打一下的开关，
+	//     留着就是对着尸体空挥，但 51,self,xuli 必须保留清蓄力状态。
+	NoCast bool
+	// Release 蓄力释放计划（数据 xuli>0 的主动技）：handler 只打标记，缓存到
+	// BattleState.PendingCharges 归回合引擎——settleTurn 在敌方行动之后按蓄力
+	// 单位速度降序释放（设计块 B 规则 3"本回合所有人动作完成后依次释放"）。
+	Release bool
 }
 
 // ActionGroup 一个动作组（321 消息内部 1…2 一段）。
@@ -103,6 +116,22 @@ type LingerTick struct {
 	Mult    float64           // 当前跳乘数（内部递推：dmg=base*Mult; Mult*=Growth）
 	Layers  int32             // 叠层数（毒箭/反噬 max_layers）：跳伤 = 公式值×层数
 	Spread  bool              // 到期传染（风魂：回合归 0 时感染敌方随机一个单位）
+	// Owner 施法者 fighter_id（星落 30% 转化口径 A 的治疗归属，设计块 D）。
+	// 登记点 applyDotState 只冻结环境快照，本字段由 tickLingers 从
+	// Scope["__caster"]（skillHandler 构建公式 scope 时写入）惰性回填——不依赖
+	// 效果引擎改动，保持 LingerTick 字段的单一写者（回合引擎）。
+	Owner int32
+	// DealtTotal 本 DOT 已累计的实际跳伤合计（设计块 D 口径 A）：tickLingers
+	// 每跳按实际扣减累加（不含施放瞬时首跳——那部分已由施放回合的 heal 段
+	// 结算），到期最后一跳按 heal 段 ratio 再结算一次转化治疗。
+	DealtTotal int64
+	// InstantSettled instant 首跳已在施放回合结算（设计块 D 口径：总跳数 =
+	// instant 1 跳 + 后续 turns-1 跳 = turns）。登记点 applyDotState 的新登记
+	// 分支按 dot 声明的 instant 置位；tickLingers 首次 tick 见到它时**只递减
+	// 回合/续期、不发跳伤行**（否则 instant dot 会比设计多跳 1 次：星落实测
+	// 5 跳 vs 设计 4 跳），并把标记写回 false。restack 分支不结算 instant，
+	// 因此不置位。
+	InstantSettled bool
 }
 
 // activeState 单位身上的一个活动状态（M5 服务端权威模型）：dispel/purge/
@@ -398,6 +427,35 @@ func (c *TurnCtx) CDLeft(fighterID int32, skillID string) (int32, bool) {
 	return left, ok
 }
 
+// AdjustCDByGroup 按 6 位组前缀调整单位已登记技能 CD（落星 143070：desc
+// 「施放后后羿射日的技能冷却回合-1」）。CD 表键是 7 位技能 id，6 位组 id
+// 精确匹配永远失效，必须按前缀遍历；匹配项登记 42 待发通知让客户端同步。
+func (c *TurnCtx) AdjustCDByGroup(fighterID int32, group string, delta int32) {
+	if c.cds[fighterID] == nil {
+		return
+	}
+	for k, v := range c.cds[fighterID] {
+		if len(k) <= len(group) || k[:len(group)] != group {
+			continue
+		}
+		nv := v + delta
+		if nv < 0 {
+			nv = 0
+		}
+		c.cds[fighterID][k] = nv
+		dup := false
+		for _, n := range c.cdPending {
+			if n.uid == fighterID && n.skill == k {
+				dup = true
+				break
+			}
+		}
+		if !dup {
+			c.cdPending = append(c.cdPending, cdNotice{uid: fighterID, skill: k})
+		}
+	}
+}
+
 // AddCDAll 调整单位全部已登记技能的 CD（cd_up 效果：玄之又玄 +2、
 // 众妙之门 -999 重置、太上回阳施法者全技能 +1）；下限 0。
 func (c *TurnCtx) AddCDAll(fighterID int32, delta int32) {
@@ -423,8 +481,19 @@ func (c *TurnCtx) TickCDs() {
 	}
 }
 
-// AddLinger 登记 dot（技能施放时调用）。
+// AddLinger 登记 dot（技能施放时调用）。同 (target,key) 已有登记则**原地替换**——
+// 基线 _addon_list 每单位同名状态单条，重施法=刷新回合数；2026-12-02 修复：
+// 旧实现 append 叠加，双 linger（如凌梦封印+六棱再封同目标）在旧者到期时
+// RemoveState 把新封印状态连坐删除（录像 18-59-07 回合2：900003 封 4 回合
+// 当回合即被 51 清=「提前解封」），且 keep-check 把 FlagNoAct 卡死（敌方永久
+// 静止实证）。
 func (c *TurnCtx) AddLinger(tick LingerTick) {
+	for i := range c.Lingers {
+		if c.Lingers[i].Target == tick.Target && c.Lingers[i].Key == tick.Key {
+			c.Lingers[i] = tick
+			return
+		}
+	}
 	c.Lingers = append(c.Lingers, tick)
 }
 
@@ -469,6 +538,43 @@ func (c *TurnCtx) StatesOf(fid int32) []*activeState {
 	return c.states[fid]
 }
 
+// StateAttrMods 单位身上活动状态携带的属性增量（activeState.Attrs 同键累加；
+// 风怒 141070 的 iQiangfeng +500/1000/1500/2000×层数走这条通道）。BattleState
+// 的 Attr/Attrs 查询时叠加，让"buff 写属性"真正进入公式 scope（设计块 G 第 3
+// 点；效果引擎 applyBuffDebuff 已把 attr/value 写进 activeState.Attrs，此前
+// 无人消费 → 挂上风怒也不改变风寒伤害）。
+func (c *TurnCtx) StateAttrMods(fid int32) map[string]int64 {
+	sts := c.states[fid]
+	if len(sts) == 0 {
+		return nil
+	}
+	var mods map[string]int64
+	for _, s := range sts {
+		for k, v := range s.Attrs {
+			if v == 0 {
+				continue
+			}
+			if mods == nil {
+				mods = map[string]int64{}
+			}
+			mods[k] += int64(v)
+		}
+	}
+	return mods
+}
+
+// AddTriggers 追加单位触发声明。灵兽有 registerSummonTriggers（SkillLib ∪
+// Skills 双集合），玩家技能表此前只有 registerPassivesAtStart 的被动组登记、
+// 没有 trigger 收集 → 风怒 141070 的 cast 触发数据存在但无人消费（设计块 G
+// 第 2 点）。玩家登记入口在 fighthandler.registerPlayerTriggers，本方法只做
+// TurnCtx 侧落库。
+func (c *TurnCtx) AddTriggers(fid int32, defs []TriggerDef) {
+	if len(defs) == 0 {
+		return
+	}
+	c.triggers[fid] = append(c.triggers[fid], defs...)
+}
+
 // FindState 查询单位是否带某状态；带则返回其指针。
 func (c *TurnCtx) FindState(fid int32, key string) *activeState {
 	for _, s := range c.states[fid] {
@@ -482,6 +588,32 @@ func (c *TurnCtx) FindState(fid int32, key string) *activeState {
 // HasState 查询单位是否带某状态（cond target_has_state / bonus 判定用）。
 func (c *TurnCtx) HasState(fid int32, key string) bool {
 	return c.FindState(fid, key) != nil
+}
+
+// RecomputeFlags 按（剩余状态 × 原语）重算控制标记——**状态表权威口径**：
+// 状态删除（到期/驱散/爆裂消耗）后调用，无存活同原语状态即清标记。
+// 2026-12-02 修复标记泄漏：heal/buff 类 LingerTick.Flag 为空，到期只删状态
+// 不清标记——镜天/雪衣（untargetable）到期后单位永久不可被选中（录像
+// 18-59-07 回合 5 起敌方全员空过、战斗拖到 24 回合逃跑实证）。嘲讽不经
+// traits 映射，由调用侧特判 ClearTaunt。
+func (c *TurnCtx) RecomputeFlags(fid int32) {
+	for _, flag := range []string{FlagNoAct, FlagUntargetable} {
+		keep := false
+		for _, s := range c.StatesOf(fid) {
+			for _, f := range stateFlagsList(s.Traits) {
+				if f == flag {
+					keep = true
+					break
+				}
+			}
+			if keep {
+				break
+			}
+		}
+		if !keep {
+			c.ClearFlag(fid, flag)
+		}
+	}
 }
 
 // RemoveState 移除单位身上的一个状态（dispel/purge/到期清除）：同步移除
@@ -576,8 +708,17 @@ func (c *TurnCtx) AddResource(fid int32, name string, n int32) int32 {
 
 // SpendResource 扣资源；不足时返回 false 且不动数值（gating 技能"不够不能放"）。
 func (c *TurnCtx) SpendResource(fid int32, name string, n int32) bool {
+	// 扣 0（spend-all 分支在单位没有该资源表时的常见入参）直接成功：不建表，
+	// 更避免对 nil map 赋值 panic（万虫蛊 131080 spend-all 实测：玩家无 skull
+	// 资源表 → c.res[fid]==nil → 0<0 为 false → 赋值 nil map 崩服务端）。
+	if n <= 0 {
+		return true
+	}
 	if c.res[fid][name] < n {
 		return false
+	}
+	if c.res[fid] == nil {
+		c.res[fid] = map[string]int32{}
 	}
 	c.res[fid][name] -= n
 	return true

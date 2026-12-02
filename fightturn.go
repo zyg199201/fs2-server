@@ -21,14 +21,18 @@ import (
 	"log"
 	"math"
 	"math/rand"
+	"sort"
+	"strconv"
 	"time"
 
 	"fs2server/fightbuilder"
 )
 
-// fightTurnTimeoutDefault 操作者收集超时（设计 §4.4：30s 超时按 defense 兜底）。
+// fightTurnTimeoutDefault 操作者收集超时（2026-12-02 用户裁决：60s 对齐客户端
+// `16,60` 倒计时——旧 30s < 客户端演绎/倒计时 60s，玩家还在看上回合动画时
+// 回合已被兜底跳过，体感"第一回合直接跳到第三回合"）。超时按 defense 兜底。
 // BattleState.TurnTimeout<=0 时生效；测试注入短阈值避免真等。
-const fightTurnTimeoutDefault = 30 * time.Second
+const fightTurnTimeoutDefault = 60 * time.Second
 
 // enemyAttackSkillID 敌方普攻的 13 放法动画 id（设计 §3.3 骨架 7,1110103）：
 // client_skill 表内存在的战击动画 id（已 grep 确认），客户端据此播怪出手特效。
@@ -89,7 +93,28 @@ func (fs *BattleState) beginTurn() {
 	fs.TurnMu.Lock()
 	fs.TurnOps = ops
 	fs.TurnCmds = map[int32]FightCmd{}
+	fs.TurnFinishSent = false // 新回合重新允许关桶（20 每回合一条哨兵）
 	fs.TurnMu.Unlock()
+}
+
+// sendBoutEndOnce 回合关桶 20：整回合至多一条（TurnFinishSent 哨兵）。
+// 客户端契约（fight_protocol.lua.dec:778-787 + command_list.lua.dec:151）：
+// 每条 20 → TURNFINISH → 战斗回合数 +1，且全部状态角标/技能 CD 本地 -1——
+// 同回合双发即右上角回合数跳号 + 持续技能/CD 提前一期到期。Python 基线
+// 曾因 legacy 构造器与 bridge 收尾各发一次踩过此坑（stub_login.py:6671
+// 注释"同一回合两个 20，客户端回合数跳号"），以 _fight_20_seen 哨兵修复；
+// Go 侧同款防御，保证即便未来新增发送路径也不可能同回合双发。
+func (s *Server) sendBoutEndOnce(sess *session, fs *BattleState) {
+	fs.TurnMu.Lock()
+	dup := fs.TurnFinishSent
+	fs.TurnFinishSent = true
+	fs.LastBoutEndTurn = fs.Turn // 324 归属记账：客户端 324 永远确认「最近收到的 20」
+	fs.TurnMu.Unlock()
+	if dup {
+		log.Printf("fight: 回合 %d 检测到重复 20 关桶，已拦截（每回合至多一条）", fs.Turn)
+		return
+	}
+	s.sendPacket(sess, buildFightMsgString("20", false))
 }
 
 // stopTurnTimer 停掉本回合超时定时器（结算入口取走队列后调用，不终止
@@ -278,8 +303,17 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 	// 触发框架（#59）：回合开始的调度型触发——round 每回合、enter 首回合
 	// 一次性（入场技保佑/瞩目先于本回合出手生效）。无登记单位时空转。
 	s.fireScheduledTriggers(sess, tables)
-	// 操作者侧（玩家先、灵兽后，设计 §3.3）
-	for _, op := range ops {
+	// 操作者侧执行顺序（设计块 B 规则 3）：非蓄力单位速度降序 → 蓄力单位速度
+	// 降序；同速保 66 列表原序（稳定排序）。蓄力单位的指令在正常阶段只发姿势组
+	// 并把释放计划压进 PendingCharges，真正出手在敌方行动之后（见
+	// releasePendingCharges）。
+	normalOps, chargeOps := fs.settleTurnOrder(ops, cmds)
+	for _, op := range normalOps {
+		if cmd, got := cmds[op]; got {
+			s.resolveOperatorCmd(sess, cmd, tables)
+		}
+	}
+	for _, op := range chargeOps {
 		if cmd, got := cmds[op]; got {
 			s.resolveOperatorCmd(sess, cmd, tables)
 		}
@@ -308,6 +342,13 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 		s.FinishFight(sess, false)
 		return
 	}
+	// 蓄力释放（设计块 B 规则 3/4，基线 stub_login._charge_cmds flush 同款）：
+	// 本回合全部动作（含敌方反击）播完后，按蓄力单位速度降序依次打出；释放前
+	// 按当前 hp 剥掉已阵亡目标的行，整组打空则连 13/12 都不发、只留 51,self,xuli。
+	// 时序在 17/20 之前——蓄力动作仍属本回合。
+	if s.releasePendingCharges(sess, tables) {
+		return // 释放导致收场（敌方全灭/玩家被尸爆打死），FinishFight 已处理
+	}
 	// 防御免伤标志回合收尾清除（设计 §3.2"回合收尾清除"，与回合推进同点）：
 	// 本回合列表内全员清（含超时兜底置上的）
 	for _, op := range ops {
@@ -316,13 +357,23 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 	// 17 等待指令结束：关 16,60 等待窗口（客户端 cmd_wait_cmd_end 置我方
 	// ready=true），设计 §3.3 收尾序列首位、20 之前
 	s.sendPacket(sess, buildFightMsgString("17", false))
-	// 20 只在整回合全部动作（含敌方反击）之后发一次（设计 §4.5）
-	s.sendPacket(sess, buildFightMsgString("20", false))
+	// 20 只在整回合全部动作（含敌方反击）之后发一次（设计 §4.5；哨兵保证
+	// 同回合至多一条，见 sendBoutEndOnce）
+	s.sendBoutEndOnce(sess, fs)
 	// CD 表递减 + 42 技能CD 包（设计 §4.5：42 在 20 之后；Python 基线同款，
 	// 先 20 再发避免客户端 cmd_bout_end(20) 把刚设的值又减 1。42 值取递减后
 	// 的 CDLeft，与服务端 CDLeft、客户端显示逐回合同步）
 	fs.Ctx.TickCDs()
 	s.sendPendingCDs(sess)
+	// 节奏缓冲①（对齐基线 _fight_round_tail sleep(0.9)，42 之后 _xk_tick 之前）：
+	// 给客户端执行队列时间消化本回合动作与 normal_cmd_end 的回合 +1——客户端
+	// 18,N 由协议层立即硬设而 +1 在队列尾部，无缓冲时 18,N 先到、+1 后执行，
+	// 显示恒偏 +1（"第一回合直接跳到第三回合"根因，见 BattleState.TickGapDelay）。
+	gapTick := fs.TickGapDelay
+	if gapTick <= 0 {
+		gapTick = fightTickGapDefault
+	}
+	time.Sleep(gapTick)
 	// dot/控制回合结算（T4.6，设计 §4.7③；基线 stub_login._fight_round_tail
 	// 末尾 _xk_tick 同款时序：20/42 之后、下一回合 18 之前）——跳伤、到期 51、
 	// 控制解除都在这一步
@@ -344,8 +395,94 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 		s.FinishFight(sess, true) // 毒伤打死最后一只 = 胜利收场
 		return
 	}
-	// 下一回合
+	// 下一回合推进：等客户端 324（draw_done）再发 66/18/19/16/6（2026-12-02
+	// 跳回合终修）。客户端契约：演绎队列执行到桶尾 normal_cmd_end 时先发 324
+	// 再 prepare_next_turn(+1)——此时发 18,N 硬设与 +1 结果一致（幂等覆盖），
+	// 任何动画长度下都不跳号。固定 sleep（基线 0.9+0.4s 配方）只是近似，长
+	// 动画回合仍跳（20:36 版本实测）；324 丢失由 DrawDoneWait 超时兜底。
+	// 324 已先到（客户端队列短于 TickGap）时同步推进，否则挂定时器等。
+	//
+	// armedFor 护栏（2026-12-02 20:56 录像 T3→T4→T5 背靠背双推进实证）：
+	// beginNextTurn 必须校验 fs.Turn 仍等于挂起时的回合号才 Turn++——同一
+	// closedTurn 的多次触发（324/超时/竞态重复）只有第一次生效，"一次结算
+	// 推进两回合、跳过整个 T4 的 17/20 结算"被构造性排除。
+	armedFor := fs.Turn
+	fs.TurnMu.Lock()
+	ready := fs.DrawDoneEarly // 324 在结算前已到（先到场景）：结算后立即推进
+	fs.DrawDoneEarly = false
+	fs.NextTurnPending = !ready // 只有定时器等待路径才挂 pending（ready 内联推进不再残留）
+	fs.PendingFor = armedFor
+	pendingFor := armedFor
+	fs.TurnMu.Unlock()
+	if ready {
+		log.Printf("fight: uid=%d turn=%d 324 先到，同步推进", sess.actor.State.UID, armedFor)
+		s.beginNextTurn(sess, fs, armedFor)
+		return
+	}
+	wait := fs.DrawDoneWait
+	if wait <= 0 {
+		wait = fightDrawDoneWaitDefault
+	}
+	fs.TurnMu.Lock()
+	// 挂新定时器前先停旧的：上一回合的兜底定时器若残留，30s 后触发时会把
+	// **下一回合**的 NextTurnPending 误当成自己的（全局 bool），清掉挂起标志
+	// 后用旧 armedFor 推进被护栏拒绝 → 该回合既没推进也没重挂定时器 = 卡死。
+	if fs.NextTurnTimer != nil {
+		fs.NextTurnTimer.Stop()
+	}
+	fs.NextTurnTimer = time.AfterFunc(wait, func() {
+		s.beginNextTurnIfPending(sess, fs, pendingFor)
+	})
+	fs.TurnMu.Unlock()
+}
+
+// beginNextTurnIfPending 定时器触发入口：pending 仍挂着（324 未抢先）才推进，
+// take-once 与 HandleDrawDone 互斥。
+func (s *Server) beginNextTurnIfPending(sess *session, fs *BattleState, armedFor int32) {
+	fs.TurnMu.Lock()
+	// 必须是"当前挂起的那个回合"的定时器才消费：旧定时器（未停干净/竞态）
+	// 的 armedFor 与新 PendingFor 不同，直接作废，不清新回合的挂起标志。
+	pending := fs.NextTurnPending && fs.PendingFor == armedFor
+	if pending {
+		fs.NextTurnPending = false
+		// 超时兜底推进后，紧邻到达的 324 属于刚被超时跳过的回合（迟到信号），
+		// 不是新回合的演绎完成——丢弃一次，避免下一回合结算误判 ready 跳回合。
+		fs.IgnoreOneDrawDone = true
+	}
+	fs.TurnMu.Unlock()
+	if pending {
+		log.Printf("fight: uid=%d turn=%d 超时未收到 324，兜底推进", sess.actor.State.UID, armedFor)
+		s.beginNextTurn(sess, fs, armedFor)
+	}
+}
+
+// beginNextTurn 推进下一回合：Turn++ → 66 可操作列表重发 → 18/19/16,60 →
+// 6 就绪帧 → beginTurn 复位哨兵/操作者队列 → 重新武装超时定时器。触发源：
+// HandleDrawDone（324 精确同步）或 NextTurnTimer 超时兜底。
+// 双重护栏：①armedFor——fs.Turn 必须仍等于挂起回合号才允许 Turn++（同一
+// 回合的重复触发/并发触发只有第一次生效，Turn++ 在 TurnMu 锁内完成）；②
+// Finishing/Active——收场竞态（等 324 期间逃跑/死亡）时静默放弃。
+func (s *Server) beginNextTurn(sess *session, fs *BattleState, armedFor int32) {
+	fs.TurnMu.Lock()
+	if fs.Finishing || !fs.Active || fs.Turn != armedFor {
+		fs.TurnMu.Unlock()
+		return
+	}
 	fs.Turn++
+	fs.TurnMu.Unlock()
+	log.Printf("fight: uid=%d 回合推进 %d→%d", sess.actor.State.UID, armedFor, armedFor+1)
+	// 66 可操作列表每回合重发（③④修复：灵兽指令尚未选择时所有单位已开始
+	// 行动 / 灵兽已死亡仍弹出灵兽操作面板）。客户端契约
+	// （fight_operate_mgr.lua.dec:35-43）：16(cmd_begin) 触发 begin_bout，
+	// 从 cfight._opertable_fighter_list（66 写入，set_operator_list.lua.dec:4）
+	// 拷贝本回合操作者队列，玩家交完指令后依次切到下一操作者的面板。
+	// 66 只在开战发一次时，灵兽死后客户端队列仍含死灵兽：玩家交完指令 →
+	// 客户端切到死灵兽的操作面板（④弹死灵兽面板）→ 灵兽 325 永远到不齐 →
+	// 服务端 30s 超时兜底才结算（③体感"所有单位突然一齐行动"）。
+	// 手册 §7.2 语义："66 一次性给出**本回合**可下指令的 fighter"——按
+	// turnOperators()（已过滤死亡/被控）在 16 之前刷新。开局首条 66 仍在
+	// StartFight。
+	s.sendPacket(sess, buildFightMsgString(BuildFightOperatorCmd(fs.turnOperators()), false))
 	s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
 	s.sendPacket(sess, buildFightMsgString("19", false))
 	s.sendPacket(sess, buildFightMsgString("16,60", false))
@@ -357,6 +494,218 @@ func (s *Server) settleTurn(sess *session, ops []int32, cmds map[int32]FightCmd)
 	// 开启下一回合操作者队列并重新武装超时定时器
 	fs.beginTurn()
 	s.armTurnFightTimer(sess)
+}
+
+// settleTurnOrder 本回合操作者执行顺序（设计块 B 规则 3）：非蓄力单位速度
+// 降序 → 蓄力单位速度降序；同速保 66 列表原序（SliceStable，客户端队列
+// 可复现）。蓄力单位在正常阶段只发姿势、释放延后到回合末。
+// 速度来源 ctx.AttrOf("iSpeed")：玩家/灵兽有真实速度，查不到按 0 参与排序
+// （不改变相对顺序，稳定排序兜底）。
+func (fs *BattleState) settleTurnOrder(ops []int32, cmds map[int32]FightCmd) (normal, charge []int32) {
+	for _, op := range ops {
+		cmd, got := cmds[op]
+		if got && isChargeCmd(cmd) {
+			charge = append(charge, op)
+		} else {
+			normal = append(normal, op)
+		}
+	}
+	speed := func(op int32) uint64 {
+		v, _ := fs.Ctx.AttrOf(op, "iSpeed")
+		return v
+	}
+	bySpeedDesc := func(list []int32) {
+		sort.SliceStable(list, func(i, j int) bool { return speed(list[i]) > speed(list[j]) })
+	}
+	bySpeedDesc(normal)
+	bySpeedDesc(charge)
+	return normal, charge
+}
+
+// releasePendingCharges 回合末释放本回合缓存的蓄力计划（设计块 B 规则 3/4，
+// 基线 stub_login._charge_cmds flush 同款）：本回合全部动作（含敌方反击）
+// 播完后，按蓄力单位**速度降序**依次打出。返回 true 表示释放过程中已收场
+// （敌方全灭/玩家被尸爆打死），调用方须立即 return 不再发 17/20/tick。
+//
+// 释放前按当前 hp 校验（指令构造时目标还活着，敌方/宠物可能已经把它打倒）：
+// 剥掉指向已阵亡单位的相关行；剥完组里没有任何「真打」（无负伤害行）时连
+// 13/12 一起不发——13 是施法/攻击动画的唯一开关，留着就是对着尸体空挥一次；
+// 51,self,xuli（撤蓄力状态与特效）必须留下，否则客户端蓄力角标永远挂着
+// （基线 _charge_drop_dead_targets 注释同款）。
+func (s *Server) releasePendingCharges(sess *session, tables *FightTables) bool {
+	fs := sess.battle
+	charges := fs.PendingCharges
+	if len(charges) == 0 {
+		return false
+	}
+	// 先取走清空：无论本次释放成功/失败/收场，蓄力计划都只属于本回合，
+	// 跨回合残留会让上一回合的蓄力技在下一回合凭空打出。
+	fs.PendingCharges = map[int32]*CastPlan{}
+	if fs.PlayerHP <= 0 {
+		return false // 玩家已阵亡：蓄力技作废（Python 玩家死亡直接 finish，不 flush）
+	}
+	ids := make([]int32, 0, len(charges))
+	for id := range charges {
+		ids = append(ids, id)
+	}
+	sort.SliceStable(ids, func(i, j int) bool {
+		vi, _ := fs.Ctx.AttrOf(ids[i], "iSpeed")
+		vj, _ := fs.Ctx.AttrOf(ids[j], "iSpeed")
+		return vi > vj
+	})
+	for _, id := range ids {
+		plan := charges[id]
+		if plan == nil {
+			continue
+		}
+		dropped := dropDeadChargeRows(fs, plan)
+		if dropped > 0 {
+			log.Printf("fight: 蓄力技 %s 延迟出手时目标已阵亡 -> 剥掉 %d 条打空包 op=%d",
+				plan.SkillID, dropped, id)
+		}
+		if dropped > 0 && !planHasRealHit(plan) {
+			// 只有「原本打得到、但目标已被打倒导致整组打空」才去 13/12：
+			// 连 13/12 一起不发，只留 51,self,xuli 清蓄力状态（基线
+			// _charge_drop_dead_targets 同款：dropped>0 且 !_group_hits_left）。
+			// 纯状态/控制/治疗型蓄力技（如凌梦 142080 只挂冰封）本就没有伤害
+			// 行，dropped==0 → 照常播施法动作，不能被误判成"空挥"。
+			plan.NoCast = true
+		}
+		if !s.castPlan(sess, plan, tables) {
+			// 组流失败：本计划不落库（与普通施法同口径，CD 已在施放阶段登记
+			// 成功——姿势组已发，客户端已看到蓄力状态，不再回滚 CD）
+			log.Printf("fight: 蓄力释放组流失败 op=%d skill=%s", id, plan.SkillID)
+			continue
+		}
+		if fs.Finishing {
+			return true
+		}
+		if fs.PlayerHP <= 0 {
+			s.FinishFight(sess, false) // 释放触发的尸爆可能反噬玩家
+			return true
+		}
+		alive := 0
+		for _, e := range fs.Enemies {
+			if e.HP > 0 {
+				alive++
+			}
+		}
+		if alive == 0 {
+			s.FinishFight(sess, true) // 蓄力技打死最后一只 = 胜利收场
+			return true
+		}
+	}
+	return false
+}
+
+// dropDeadChargeRows 蓄力释放前的存活校验（基线 _charge_drop_dead_targets 1:1）：
+// 目标在指令构造时活着、延后到回合末可能已阵亡。按当前 hp 剥掉指向死者的
+// 4/5/15 行、状态行与 50,die/82；整组是否打空由调用方用 planHasRealHit 判。
+// 只剥「当前 hp<=0 且查得到血量」的单位（HPInfo 查不到的照旧——与基线只对
+// 敌方表判死的口径一致，避免把己方回血/增益行误剥）。
+func dropDeadChargeRows(fs *BattleState, plan *CastPlan) int {
+	isDead := func(t int32) bool {
+		hp, _, ok := fs.HPInfo(t)
+		return ok && hp <= 0
+	}
+	dropped := 0
+	for gi := range plan.Groups {
+		g := &plan.Groups[gi]
+		rows := g.Rows[:0]
+		for _, r := range g.Rows {
+			if isDead(r.Target) {
+				dropped++
+				continue
+			}
+			rows = append(rows, r)
+		}
+		g.Rows = rows
+		percents := g.Percents[:0]
+		for _, p := range g.Percents {
+			if isDead(p.Target) {
+				dropped++
+				continue
+			}
+			percents = append(percents, p)
+		}
+		g.Percents = percents
+		addons := g.Addons[:0]
+		for _, a := range g.Addons {
+			if isDead(a.Target) {
+				dropped++
+				continue
+			}
+			addons = append(addons, a)
+		}
+		g.Addons = addons
+		dies := g.Dies[:0]
+		for _, d := range g.Dies {
+			if isDead(d) {
+				dropped++
+				continue
+			}
+			dies = append(dies, d)
+		}
+		g.Dies = dies
+		quits := g.Quits[:0]
+		for _, q := range g.Quits {
+			if isDead(q) {
+				dropped++
+				continue
+			}
+			quits = append(quits, q)
+		}
+		g.Quits = quits
+		hits := g.Hits[:0]
+		for _, h := range g.Hits {
+			if isDead(h) {
+				dropped++
+				continue
+			}
+			hits = append(hits, h)
+		}
+		g.Hits = hits
+	}
+	return dropped
+}
+
+// planHasRealHit 计划内是否还有「真打」：任一组有负值 hp 伤害行、对**其他单位**
+// 的负值 mp 行，或已登记死亡即算。整组打空时释放计划不能带 13/12（基线
+// _group_hits_left 同款：有 3 受击或负数伤害才算真打）；自身扣蓝行（施法代价）
+// 不算真打——蓄力技目标全灭时释放只清状态，不该对着空地播施法动作。
+func planHasRealHit(plan *CastPlan) bool {
+	for _, g := range plan.Groups {
+		if len(g.Dies) > 0 {
+			return true
+		}
+		for _, r := range g.Rows {
+			if r.Value >= 0 {
+				continue
+			}
+			switch r.Kind {
+			case "hp":
+				return true
+			case "mp":
+				if r.Target != plan.CasterID {
+					return true
+				}
+			}
+		}
+		// 控制/增益类蓄力技的释放组只有状态行（凌梦 142080 seal / 剑指亡魂
+		// control / 各类 buff）：不能当"打空"——否则 composer 走去壳流、没有 13，
+		// 客户端看不到施法动画（真机表现 = 蓄力完什么都没发生）。排除项只有
+		// 51 清除行与施法者自身的 xuli 姿势清除行。
+		for _, a := range g.Addons {
+			if a.Clear {
+				continue
+			}
+			if a.Target == plan.CasterID && a.Key == "xuli" {
+				continue
+			}
+			return true
+		}
+	}
+	return false
 }
 
 // resolveOperatorCmd 操作者侧单条指令结算（T4.2 内核，替换 T1.2 过渡 damage
@@ -375,12 +724,36 @@ func (s *Server) resolveOperatorCmd(sess *session, cmd FightCmd, tables *FightTa
 		log.Printf("fight: op=%d %s 结算失败，跳过本条: %v", cmd.OpID, cmd.Action, err)
 		return
 	}
+	// 蓄力技产出两条计划：[姿势组, 释放组]。姿势立即走 composer 下发；
+	// 释放组缓存到 PendingCharges，回合末（敌方行动之后）由
+	// releasePendingCharges 释放（设计块 B 规则 2/3）。
+	var release *CastPlan
+	poseOK := true
 	for i := range plans {
+		if plans[i].Release {
+			release = &plans[i]
+			continue
+		}
 		if !s.castPlan(sess, &plans[i], tables) {
 			// 组流失败：本计划不落库，CD 登记与待发 42 一并回滚（技能没施放
 			// 成功就不留 CD，双端认知不分叉）
+			poseOK = false
 			fs.Ctx.undoSetCD(plans[i].CasterID, plans[i].SkillID)
 		}
+	}
+	if release != nil {
+		if !poseOK {
+			// 姿势发不出去：释放也一并作废（客户端根本没看到蓄力状态）
+			log.Printf("fight: 蓄力姿势组流失败，释放计划作废 op=%d skill=%s",
+				release.CasterID, release.SkillID)
+			return
+		}
+		if fs.PendingCharges == nil {
+			fs.PendingCharges = map[int32]*CastPlan{}
+		}
+		fs.PendingCharges[release.CasterID] = release
+		log.Printf("fight: turn=%d op=%d 蓄力技 %s：姿势已发，释放延后到本回合最后",
+			fs.Turn, release.CasterID, release.SkillID)
 	}
 }
 
@@ -439,8 +812,18 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 		heal   bool // hot 回血
 	}
 	items := make([]tickItem, 0, len(fs.Ctx.Lingers))
-	acc := map[int32]int32{} // 本回合各目标已累计扣减（同目标多 dot 顺序结算）
+	convertItems := make([]tickItem, 0, len(fs.Ctx.Lingers)) // 本跳需按 heal ratio 转化的 dot
+	acc := map[int32]int32{}                                 // 本回合各目标已累计扣减（同目标多 dot 顺序结算）
 	for _, lt := range fs.Ctx.Lingers {
+		// 施法者归属回填（设计块 D）：登记点 applyDotState 只冻结环境快照，
+		// 施法者/技能 id 由 skillHandler 写进公式 scope 的 __caster/__skillid；
+		// 这里首次 tick 回填到 LingerTick（回合引擎是这些字段的唯一写者，
+		// 不依赖效果引擎改动）。
+		if lt.Owner == 0 {
+			if cid := lt.Scope["__caster"]; cid != 0 {
+				lt.Owner = int32(cid)
+			}
+		}
 		it := tickItem{lt: lt, rounds: lt.Rounds - 1}
 		if lt.Formula != "" {
 			if lt.Heal {
@@ -487,8 +870,22 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 					it.val = dmg
 					it.pct = int32(int64(remain) * 100 / int64(maxHP))
 					it.hasVal = true
+					// 实际跳伤累计（设计块 D 口径 A）：本跳伤害立即按 heal 段
+					// ratio 结算转化治疗（不再等到期一次结——用户实测口径：
+					// 每次回合末的持续伤害都应即时回复己方 30%）。
+					it.lt.DealtTotal += int64(dmg)
+					convertItems = append(convertItems, it)
 				}
 			}
+		}
+		// F 块取证日志（设计块 F 第 5 步，定位 327→654 翻倍 / 提前传染）：
+		// 打印本跳全部输入输出——__base 冻结值、层数、递增乘数、剩余回合、
+		// 本次跳伤。默认开启供 Lead 重编译复跑定位；定位完成后置 false 保留开关。
+		if fightTickDebug {
+			log.Printf("fight: [tickdbg] key=%s target=%d layers=%d mult=%.2f rounds=%d->%d base=%d dealt=%d heal=%v spread=%v instant=%v val=%d hasVal=%v",
+				it.lt.Key, it.lt.Target, it.lt.Layers, it.lt.Mult,
+				it.lt.Rounds, it.rounds, it.lt.Scope["__base"],
+				it.lt.DealtTotal, it.lt.Heal, it.lt.Spread, lt.InstantSettled, it.val, it.hasVal)
 		}
 		items = append(items, it)
 	}
@@ -503,6 +900,14 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 			expired[lingerKey{it.lt.Target, it.lt.Key}] = true
 		}
 	}
+	if fightTickDebug && len(expired) > 0 {
+		keys := make([]string, 0, len(expired))
+		for k := range expired {
+			keys = append(keys, fmt.Sprintf("%d/%s", k.t, k.k))
+		}
+		sort.Strings(keys)
+		log.Printf("fight: [tickdbg] expired=%v", keys)
+	}
 	plan := CastPlan{CasterID: fs.Ctx.Lingers[0].Target, SkillID: tickShellSkillID,
 		Groups: []ActionGroup{{}}, Tick: true} // CasterID 仅过日志/占位，不上线（ComposeTick 不消费：无 11/12/13）
 	g := &plan.Groups[0]
@@ -514,6 +919,16 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 			}
 			g.Rows = append(g.Rows, EffectRow{Target: it.lt.Target, Value: v, Kind: "hp", Hit: true})
 			g.Percents = append(g.Percents, PercentRow{Target: it.lt.Target, Prop: "iHpPercent", Value: it.pct})
+		}
+	}
+	// 每跳转化治疗（星落 30% 口径）：本回合末每一次持续伤害都即时按 heal 段
+	// ratio 回复己方血量最少单位（用户实测口径："回合末也要回复己方血量"）；
+	// 施放回合的即时首跳已由施放时 heal 段结算，两处相加即「直接+持续伤害
+	// 的 30%」。治疗目标按 heal 段声明解析（count:1，血量百分比最低的 1 个）。
+	for _, it := range convertItems {
+		if amount := s.dotConvertHeal(fs, g, it.lt, int64(it.val)); amount > 0 && fightTickDebug {
+			log.Printf("fight: [tickdbg] 本跳转化 key=%s target=%d dmg=%d heal=%d",
+				it.lt.Key, it.lt.Target, it.val, amount)
 		}
 	}
 	type renewal struct {
@@ -551,13 +966,20 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 	for _, it := range items {
 		if expired[lingerKey{it.lt.Target, it.lt.Key}] && it.lt.Spread && it.lt.Formula != "" {
 			if fid := s.randomAliveEnemy(fs, it.lt.Target); fid != 0 {
+				// F 块取证日志（设计块 F 第 5 步）：传染登记点——"源还剩 4 回合
+				// 就传染"的提前传染只能从这里或 expired 集合的判定差异产生。
+				if fightTickDebug {
+					log.Printf("fight: [tickdbg] spread key=%s from=%d(rounds=%d) to=%d rounds=3 dealt=%d",
+						it.lt.Key, it.lt.Target, it.lt.Rounds, fid, it.lt.DealtTotal)
+				}
 				if wire, ok := statusWireKey(it.lt.Key); ok {
 					bt := int32(3)
 					g.Addons = append(g.Addons, AddonRow{Target: fid, Key: wire, Bout: &bt})
 				}
 				scope := copyScope(it.lt.Scope)
 				spreadRows = append(spreadRows, LingerTick{Target: fid, Key: it.lt.Key,
-					Formula: it.lt.Formula, Rounds: 3, Scope: scope})
+					Formula: it.lt.Formula, Rounds: 3, Scope: scope, Heal: it.lt.Heal,
+					Owner: it.lt.Owner})
 			}
 		}
 	}
@@ -577,25 +999,18 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 		k := lingerKey{it.lt.Target, it.lt.Key}
 		if expired[k] {
 			fs.Ctx.RemoveState(it.lt.Target, it.lt.Key)
-			if it.lt.Flag != "" {
-				fs.Ctx.ClearFlag(it.lt.Target, it.lt.Flag)
-				if it.lt.Flag == FlagTaunted {
-					fs.Ctx.ClearTaunt(it.lt.Target)
-				}
+			if it.lt.Flag == FlagTaunted {
+				// 嘲讽不经 traits 映射，到期显式清关系与标记
+				fs.Ctx.ClearFlag(it.lt.Target, FlagTaunted)
+				fs.Ctx.ClearTaunt(it.lt.Target)
 			}
-			if it.lt.Flag == FlagNoAct || it.lt.Flag == FlagUntargetable {
-				// 同标记的其它状态仍存活则保留标记（T4.6 遗留 TODO 收口）
-				keep := false
-				for _, o := range items {
-					if o.lt.Target == it.lt.Target && !expired[lingerKey{o.lt.Target, o.lt.Key}] && o.lt.Flag == it.lt.Flag {
-						keep = true
-						break
-					}
-				}
-				if keep {
-					fs.Ctx.SetFlag(it.lt.Target, it.lt.Flag)
-				}
-			}
+			// 状态表权威重算控制标记（2026-12-02）：修两类录像实证缺陷——
+			// ① heal/buff 类 linger Flag 为空，镜天/雪衣 untargetable 到期不清
+			//  （玩家永久不可被选中 → 敌方全员空过，18-59-07 回合 5-23 实证）；
+			// ② 同键多 linger 叠加时旧者到期误清存活项标记。
+			// RecomputeFlags 按（剩余状态 × 原语）重算，同标记的其它状态仍存活
+			// 则保留标记（T4.6 遗留 TODO 收口的最终口径）。
+			fs.Ctx.RecomputeFlags(it.lt.Target)
 			continue
 		}
 		nk := it.lt
@@ -612,6 +1027,66 @@ func (s *Server) tickLingers(sess *session, tables *FightTables) *CastPlan {
 	kept = append(kept, spreadRows...)
 	fs.Ctx.Lingers = kept
 	return &plan
+}
+
+// fightTickDebug 回合尾 DOT 跳伤取证日志开关（设计块 F 第 5 步）：打印每个
+// Linger 的 key/target/layers/mult/rounds/__base、到期集合与传染登记点，用于
+// 定位实战 "327→654 翻倍" 与 "风魂提前传染"。取证已完成（根因=挽歌叠层/层数
+// 显示，见 22:43 真机验证），置 false 关闭；保留开关供后续复核。
+var fightTickDebug = false
+
+// dotConvertHeal DOT 到期转化治疗（星落 30% 口径 A，设计块 D）：
+// 该 DOT 到期最后一跳时，按**施放技能 heal 段的 ratio** 对 tick 累计跳伤
+// （lt.DealtTotal）结算一次转化治疗，追加 4 正行 + 15 iHpPercent 到 tick 组 g。
+// 治疗目标按 heal 段目标声明解析（数据 count:1 = 血量百分比最低的 1 个己方），
+// 出任何一环缺失（无施法者/无技能/无 ratio/无目标）都返回 0 不产行。
+// 返回实际治疗量（0=无转化）。
+func (s *Server) dotConvertHeal(fs *BattleState, g *ActionGroup, lt LingerTick, dmg int64) int64 {
+	if dmg <= 0 || lt.Owner == 0 || lt.Scope == nil {
+		return 0
+	}
+	sid := lt.Scope["__skillid"]
+	if sid == 0 {
+		return 0
+	}
+	data, err := LoadSkillData()
+	if err != nil {
+		return 0
+	}
+	skillID := strconv.FormatUint(sid, 10)
+	var ratio float64
+	var spec *targetSpec
+	found := false
+	for _, def := range data.EffectDefsOf(skillID) {
+		if def.Type != "heal" {
+			continue
+		}
+		r, ok := effFloat(def.Params, "ratio")
+		if !ok || r <= 0 {
+			continue
+		}
+		ratio = r
+		if m, ok := def.Params["target"].(map[string]any); ok {
+			spec = parseTargetSpec(m)
+		}
+		found = true
+		break
+	}
+	if !found {
+		return 0
+	}
+	amount := int64(math.Round(float64(dmg) * ratio))
+	if amount <= 0 {
+		return 0
+	}
+	targets := resolveTargets(fs.Ctx, spec, lt.Owner, 0, 0)
+	if len(targets) == 0 {
+		return 0
+	}
+	// 单目标结算（heal 段 count:1 口径）：数据缺 count 时也只治排序首位，
+	// 不放大成"每个己方各发全额"（实测 392→两个单位各 392 的缺陷口径）。
+	e := &engine{ctx: fs.Ctx, g: g, env: &EffectEnv{Caster: lt.Owner, SkillID: skillID}}
+	return e.emitHeal(targets[0], amount, true)
 }
 
 // randomAliveEnemy 随机一只与 exclude 不同的活怪（风魂传染用）。
@@ -638,8 +1113,11 @@ func (s *Server) castPlan(sess *session, plan *CastPlan, tables *FightTables) bo
 	// tick 壳计划走 ComposeTick（无 11/12/13 壳，基线 _xk_tick 同款）；
 	// 白名单/序列守卫/落库与其余步骤两路完全一致（composer 唯一出口不破）。
 	compose := ComposeCast
-	if plan.Tick {
-		compose = ComposeTick
+	switch {
+	case plan.Tick:
+		compose = ComposeTick // tick 壳计划（dot/hot 回合结算，无 11/12/13）
+	case plan.NoCast:
+		compose = ComposePose // 蓄力姿势组 / 打空释放组（无 11/12/13）
 	}
 	cmds, err := compose(plan, tables)
 	if err != nil {
@@ -909,6 +1387,13 @@ func (s *Server) enemyTurn(sess *session, tables *FightTables) []*CastPlan {
 	sent := []*CastPlan{}
 	for _, e := range fs.Enemies {
 		if e.HP <= 0 {
+			continue
+		}
+		// 封印控制（①修复：冰封术/凌梦冰冻的敌人仍可行动）：applyControl 给
+		// 被封印目标置 FlagNoAct（cannot_act，Linger 到期由 tickLingers 清），
+		// 操作者侧 turnOperators 已按它过滤，敌方行动此前漏查——被 seal 的怪
+		// 照常出手。本回合无法行动 = 整条跳过（不出手、不空挥）。
+		if fs.Ctx.HasFlag(e.ID, FlagNoAct) {
 			continue
 		}
 		target := s.enemyPickTarget(fs, e.ID)

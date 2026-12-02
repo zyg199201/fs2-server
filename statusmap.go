@@ -32,6 +32,14 @@ var (
 	statusErr     error
 )
 
+// wireOverrides 产品裁决补充映射（2026-12-02 用户裁决：镜天应**冰封**己方目标）。
+// 状态键保持服务端独立「镜天」——防与冰冻封印（冰封术 control「封印」→seal）
+// 同键合并（AddState turns 覆盖/到期清除连坐）；wire 行映射到客户端 seal：
+// 头顶显示冰封图标 + 剩余回合角标，到期 51 清除。键独立、行可见，两全。
+var wireOverrides = map[string]string{
+	"镜天": "seal",
+}
+
 // LoadStatusNames 从 embed 加载状态名映射（幂等；首次 statusWireKey 调用也会
 // 触发懒加载——测试桩无需显式装载）。
 func LoadStatusNames() error {
@@ -69,6 +77,9 @@ func statusWireKey(name string) (string, bool) {
 	LoadStatusNames() // 懒加载（幂等）
 	statusNamesMu.RLock()
 	defer statusNamesMu.RUnlock()
+	if k, ok := wireOverrides[name]; ok {
+		return k, true
+	}
 	if statusNames == nil {
 		return "", false
 	}

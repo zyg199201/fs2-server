@@ -55,26 +55,36 @@ var triggerEventSet = map[string]bool{
 
 // parseTriggerDef 从 effect_defs 条目解析触发声明；on 缺失/非法返回 nil
 // （管道自校验会拦截，Go 侧双保险）。
+//
+// 两种数据形态都支持：历史 trigger 数据是**平铺**（{"type":"trigger","on":...}，
+// effect_defs 的 EffectDef 解码约定）；141070 风怒等新数据写成
+// {"type":"trigger","params":{...}} 包裹——EffectDef 解码只抽 "type"，包裹形态
+// 会把整层参数留在 Params["params"] 下，不展开则 on 永远缺失、触发声明被静默
+// 丢弃（风怒永不触发）。展开只影响本函数，不动全局解码口径。
 func parseTriggerDef(def Effect, source string) *TriggerDef {
-	on, _ := def.Params["on"].(string)
+	p := def.Params
+	if inner, ok := p["params"].(map[string]any); ok {
+		p = inner
+	}
+	on, _ := p["on"].(string)
 	if !triggerEventSet[on] {
 		return nil
 	}
 	t := &TriggerDef{On: on, Source: source}
-	if ch, ok := def.Params["chance_formula"].(string); ok {
+	if ch, ok := p["chance_formula"].(string); ok {
 		t.Chance = ch
 	}
-	if raw, ok := def.Params["effects"].([]any); ok {
+	if raw, ok := p["effects"].([]any); ok {
 		t.Effect = effectsFromJSON(raw)
 	}
-	if wc, ok := def.Params["when_cast"].([]any); ok {
+	if wc, ok := p["when_cast"].([]any); ok {
 		for _, x := range wc {
 			if s, ok := x.(string); ok {
 				t.WhenCast = append(t.WhenCast, s)
 			}
 		}
 	}
-	if c, ok := def.Params["cond"].(string); ok {
+	if c, ok := p["cond"].(string); ok {
 		t.Cond = c
 	}
 	return t
@@ -165,6 +175,58 @@ func registerSummonTriggers(ctx *TurnCtx, fid int32, skillRaw []string) {
 	if len(defs) > 0 {
 		ctx.triggers[fid] = append(ctx.triggers[fid], defs...)
 	}
+}
+
+// collectPlayerTriggers 从玩家技能列表（PlayerState.Skills，7 位带等级尾位）
+// 收集触发声明（块 G：风怒 141070 的玩家被动入口）。effect_defs 挂 by_group、
+// 同一组各级共享，故按组去重取最高级（与 registerPassivesAtStart 同口径）——
+// 否则同一触发会被 4 个等级各登记一次，一次施法叠 4 层。组内无 trigger 声明
+// 的组自然跳过。
+//
+// 登记入口在 fighthandler.registerPlayerTriggers（engine-turn 写范围）：
+// 那里只做 LoadSkillData + ctx.AddTriggers(fid, collectPlayerTriggers(data, skills))，
+// 收集/去重逻辑统一收敛在本函数，防两处口径漂移。
+func collectPlayerTriggers(data *SkillDataFile, skills []uint32) []TriggerDef {
+	if data == nil || len(skills) == 0 {
+		return nil
+	}
+	// 组 id -> 该组已学的最高等级技能 id（"141070" -> "1410704"）
+	best := map[string]string{}
+	for _, s := range skills {
+		sid := strconv.FormatUint(uint64(s), 10)
+		if sid == "0" {
+			continue
+		}
+		g := sid
+		if len(sid) >= 6 {
+			g = sid[:6]
+		}
+		if cur, ok := best[g]; !ok || gradeFromID(sid) > gradeFromID(cur) {
+			best[g] = sid
+		}
+	}
+	groups := make([]string, 0, len(best))
+	for g := range best {
+		groups = append(groups, g)
+	}
+	sort.Strings(groups) // 稳定登记顺序（日志/测试可复现）
+	out := []TriggerDef{}
+	for _, g := range groups {
+		sid := best[g]
+		info := data.GroupOf(sid)
+		if info == nil {
+			continue
+		}
+		for _, def := range info.EffectDefs {
+			if def.Type != "trigger" {
+				continue
+			}
+			if t := parseTriggerDef(def, sid); t != nil {
+				out = append(out, *t)
+			}
+		}
+	}
+	return out
 }
 
 // —— TurnCtx 触发缓存（M5 触发框架基建）——

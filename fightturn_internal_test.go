@@ -1293,3 +1293,199 @@ func statusWireKeyOrEmpty(name string) string {
 	}
 	return name
 }
+
+// TestEnemyTurnSkipsSealedEnemies ①修复回归：冰封术/凌梦 applyControl 给被
+// 封印怪置 FlagNoAct（cannot_act），enemyTurn 必须整条跳过——被封印的怪本
+// 回合不出手、不空挥、不造成伤害（录像 100004-18-12 实证旧实现 seal 挂上后
+// 敌人当回合仍全部照常攻击）。
+func TestEnemyTurnSkipsSealedEnemies(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	for _, e := range sess.battle.Enemies {
+		sess.battle.Ctx.SetFlag(e.ID, FlagNoAct)
+	}
+	plans := srv.enemyTurn(sess, tables)
+	if len(plans) != 0 {
+		t.Fatalf("全部敌人被封印应 0 条出手计划，实得 %d", len(plans))
+	}
+	if frames := drainFrames(ch, 50*time.Millisecond); len(frames) != 0 {
+		t.Fatalf("被封印敌人不应有任何出手帧，实得 %d", len(frames))
+	}
+	if hp, max := sess.battle.PlayerHP, sess.battle.PlayerMax; hp != max {
+		t.Fatalf("被封印敌人不应造成伤害：PlayerHP=%d Max=%d", hp, max)
+	}
+}
+
+// TestSettleTurnResendsOperatorList ③④修复回归：66 可操作列表每回合重发
+// （客户端 fight_operate_mgr.begin_bout 在 16 时从 66 数据重建操作者队列；
+// 只在开战发一次则灵兽死后客户端仍切死灵兽面板、325 永远到不齐，30s 超时
+// 兜底才结算）。断言回合尾重发的 66 在 18/16 之前、内容与 turnOperators 一致。
+func TestSettleTurnResendsOperatorList(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+
+	// 回合尾应恰 1 条重发的 66（开场那条已在 StartFight 的 open 流里）
+	if n := countCmd(frames, "66"); n != 1 {
+		t.Fatalf("回合尾应重发 1 条 66 可操作列表，实得 %d", n)
+	}
+	want := BuildFightOperatorCmd(fs2OperatorList(sess.battle))
+	if got := fightCmdLine(frames, "66"); got != want {
+		t.Fatalf("重发 66=%q，期望 %q（与 turnOperators 一致）", got, want)
+	}
+	// 顺序：66 必须在下一回合 18/16 之前（客户端 begin_bout 由 16 触发）
+	pos66 := posOfCmd(frames, "66")
+	for _, cmd := range []string{"18,2", "16,60"} {
+		if p := posOfCmd(frames, cmd); p < 0 || p <= pos66 {
+			t.Fatalf("66 应在 %s 之前（66@%d，%s@%d）", cmd, pos66, cmd, p)
+		}
+	}
+}
+
+// fs2OperatorList 测试助手：取当前回合操作者列表（与 settleTurn 重发同源）。
+func fs2OperatorList(fs *BattleState) []int32 { return fs.turnOperators() }
+
+// TestBoutEndOncePerTurnMixedPaths 20 关桶哨兵回归（2026-12-02 用户报告"右上角
+// 回合数字跳动"）：客户端每条 20 → TURNFINISH → 战斗回合数 +1，且全部状态
+// 角标/技能 CD 本地 -1（fight_protocol.lua.dec:778 + fighter.lua.dec:181）——
+// 同回合双发即跳号 + 持续技能提前到期（Python 基线 stub_login.py:6671 实证
+// 案例，当年以 _fight_20_seen 哨兵修复）。本测试走"正常提交结算 + 超时兜底
+// 结算"混合路径连推多回合，逐回合断言恰好 1 条 20 且 18 回合号严格连续。
+func TestBoutEndOncePerTurnMixedPaths(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+
+	// 回合 1：正常提交（attack）结算
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames := drainFrames(ch, 120*time.Millisecond)
+	if n := countCmd(frames, "20"); n != 1 {
+		t.Fatalf("回合 1 应恰好 1 条 20，实得 %d", n)
+	}
+	if sess.battle.Turn != 2 {
+		t.Fatalf("回合 1 结算后应推进到 2，实得 %d", sess.battle.Turn)
+	}
+
+	// 回合 2：不交指令走超时兜底结算（注入短阈值）
+	sess.battle.TurnTimeout = 80 * time.Millisecond
+	srv.armTurnFightTimer(sess)
+	deadline := time.Now().Add(2 * time.Second)
+	for sess.battle.Turn < 3 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	frames = drainFrames(ch, 50*time.Millisecond)
+	sess.battle.killTurnTimer()
+	time.Sleep(80 * time.Millisecond)
+	frames = append(frames, drainFrames(ch, 50*time.Millisecond)...)
+	if sess.battle.Turn < 3 {
+		t.Fatalf("超时兜底应推进到回合 3，实得 %d", sess.battle.Turn)
+	}
+	if n := countCmd(frames, "20"); n != 1 {
+		t.Fatalf("回合 2（超时兜底）应恰好 1 条 20，实得 %d", n)
+	}
+
+	// 回合 3：再走一次正常提交，哨兵在 beginTurn 已复位
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	frames = drainFrames(ch, 120*time.Millisecond)
+	if n := countCmd(frames, "20"); n != 1 {
+		t.Fatalf("回合 3 应恰好 1 条 20，实得 %d", n)
+	}
+	if sess.battle.Turn != 4 {
+		t.Fatalf("回合 3 结算后应推进到 4，实得 %d", sess.battle.Turn)
+	}
+
+	// 哨兵直测：复位后同回合连发两次 sendBoutEndOnce——第一次合法发送，
+	// 第二次必须被拦截（合计恰好 1 条 20）
+	sess.battle.TurnMu.Lock()
+	sess.battle.TurnFinishSent = false
+	sess.battle.TurnMu.Unlock()
+	srv.sendBoutEndOnce(sess, sess.battle)
+	srv.sendBoutEndOnce(sess, sess.battle)
+	frames = drainFrames(ch, 50*time.Millisecond)
+	if n := countCmd(frames, "20"); n != 1 {
+		t.Fatalf("同回合连发两次关桶应只发 1 条 20（第二条拦截），实得 %d", n)
+	}
+}
+
+// TestDrawDoneGatesNextTurn 下一回合 324 门控回归（2026-12-02 跳回合终修）：
+// 客户端源码契约——18,N 由协议层 parse 时**立即**硬设 set_cur_turn（不入演绎
+// 队列），而 +1 在队列执行到 normal_cmd_end（20 追加、桶尾）时发生，客户端
+// 此刻先发 324（rpc_server_draw_done，rpc.cfg:1887）再 +1。固定 sleep 只是
+// 近似、长动画回合仍跳（20:36 版本实测）；正确做法是等 324 再发 66/18/19/16。
+// 本测试：DrawDoneWait 注入 250ms——未发 324 时 250ms 内**不得**收到 18；
+// HandleDrawDone 后立即收到，且 Turn 推进。
+func TestDrawDoneGatesNextTurn(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)          // 夹具 DrawDoneWait=30ms
+	srv.DrawDoneWait = 250 * time.Millisecond // 必须在 StartFight 前（StartFight 拷入）
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	early := drainFrames(ch, 60*time.Millisecond) // 远小于 250ms 兜底
+	if n := countCmd(early, "18"); n != 0 {
+		t.Fatalf("未收到 324 时不得推进下一回合，提前收到 %d 条 18", n)
+	}
+	if n := countCmd(early, "20"); n != 1 {
+		t.Fatalf("本回合 20 应已发出，实得 %d 条", n)
+	}
+	// 客户端演完队列发 324 → 服务端立即推进（nil payload = 回退按 fs.Turn 记）
+	srv.HandleDrawDone(sess, nil)
+	frames := drainFrames(ch, 100*time.Millisecond)
+	if n := countCmd(frames, "18"); n != 1 {
+		t.Fatalf("收到 324 后应立即推进 18，实得 %d 条", n)
+	}
+	if sess.battle.Turn != 2 {
+		t.Fatalf("324 推进后 Turn=%d，want 2", sess.battle.Turn)
+	}
+	// 推进块顺序：66（操作者列表）在 18/16 之前
+	if p66, p18 := posOfCmd(frames, "66"), posOfCmd(frames, "18"); p66 < 0 || p18 < 0 || p66 >= p18 {
+		t.Fatalf("66 应在 18 之前（66@%d 18@%d）", p66, p18)
+	}
+}
+
+// TestNextTurnFallbackWithoutDrawDone 324 丢失超时兜底回归：客户端异常不发
+// 324 时，DrawDoneWait 超时后必须兜底推进（不卡死战斗）；且兜底路径同样
+// 恰好 1 条 20、18 在 20 之后。
+func TestNextTurnFallbackWithoutDrawDone(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv) // 夹具 DrawDoneWait=30ms
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	uid := int32(sess.actor.State.UID)
+
+	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
+	deadline := time.Now().Add(2 * time.Second)
+	for sess.battle.Turn < 2 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if sess.battle.Turn != 2 {
+		t.Fatalf("无 324 时应超时兜底推进到 2，实得 %d", sess.battle.Turn)
+	}
+	frames := drainFrames(ch, 50*time.Millisecond)
+	if n := countCmd(frames, "20"); n != 1 {
+		t.Fatalf("兜底路径本回合应恰 1 条 20，实得 %d 条", n)
+	}
+	if n := countCmd(frames, "18"); n != 1 {
+		t.Fatalf("兜底路径应推进 18，实得 %d 条", n)
+	}
+	if posOfCmd(frames, "18") <= posOfCmd(frames, "20") {
+		t.Fatal("18 必须在 20 之后")
+	}
+}

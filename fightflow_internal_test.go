@@ -30,6 +30,13 @@ func fightSession(t *testing.T, srv *Server) (*session, <-chan []byte) {
 	st.FightSummonID = 0
 	st.FightFabaoID = 0
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
+	// 收场演绎等待/回合尾节奏缓冲注入短阈值（生产 4s/0.9s/0.4s 对齐基线）：
+	// 否则收场测试要等 4s、回合推进测试每回合多等 1.3s。
+	srv.FinishDelay = time.Millisecond
+	srv.TickGap = time.Millisecond
+	// 324 门控兜底注入短阈值：测试不发 324，下一回合靠超时兜底推进，
+	// 30ms 足够 drainFrames 捕获且不拖慢套件。
+	srv.DrawDoneWait = 30 * time.Millisecond
 	// 测试收尾断链残余 30s 超时定时器：否则测试进程存活期间它会继续驱动
 	// 闲置战斗逐回合结算，占住 server 级发送锁卡死后续测试。
 	t.Cleanup(func() {
@@ -911,5 +918,81 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 		if strings.Contains(logs.String(), bad) {
 			t.Fatalf("法宝路径不应报 %q，日志: %s", bad, logs.String())
 		}
+	}
+}
+
+// TestCastableSkillIDs 真机修复回归（2026-12-02：67 把全门派 29 个技能混发）：
+// 过滤管道对齐基线 castable_skill_list——①剔被动/触发技 ②按当前装备系
+// （前 3 位）③每组只留最高级 ④升序。玉虚宫 depart=11 → 系 151。
+func TestCastableSkillIDs(t *testing.T) {
+	st := &PlayerState{
+		School: 5, Depart: 11,
+		Skills: []uint32{
+			1510103, // 系 151 主动（组 15101 最高级）
+			1510101, // 同组低级 → 应被组内去重
+			1510502, // 瞬息风雷（Passive）→ 剔
+			1510201, // 火种（触发技：cd=0 且无耗蓝）→ 剔
+			1510902, // 夜焰（系 151 主动）
+			1520102, // 日月逆行（系 152，当前系外）→ 剔
+			1530901, // 幸运（Passive）→ 剔
+		},
+	}
+	got := castableSkillIDs(st)
+	if len(got) != 2 || got[0] != 1510103 || got[1] != 1510902 {
+		t.Fatalf("应得 [1510103 1510902]（剔被动/触发/系外/组内低级），实得 %v", got)
+	}
+	// depart 0 → 回退默认 11（同样 151 系）
+	st.Depart = 0
+	if got := castableSkillIDs(st); len(got) != 2 {
+		t.Fatalf("depart=0 应回退默认系 11，实得 %v", got)
+	}
+}
+
+// TestNormalizeSummonPosOneBased 真机修复回归（灵兽栏点不开）：客户端
+// summon_main_panel.init 用 insert_item(pos-1) 插行，pos=0 → insert_item(-1)
+// 把初始化打断。Pos 必须 1 基（基线 "pos": _k+1）。
+func TestNormalizeSummonPosOneBased(t *testing.T) {
+	st := &PlayerState{}
+	st.Summons = []SummonInstance{
+		{SummonID: 1, TypeID: 11011}, // 老档 0 基残留：Pos 缺省 0
+		{SummonID: 2, TypeID: 11011, Pos: 2},
+	}
+	st.Normalize()
+	if st.Summons[0].Pos != 1 {
+		t.Fatalf("Pos=0 老档应钳回 1，实得 %d", st.Summons[0].Pos)
+	}
+	if st.Summons[1].Pos != 2 {
+		t.Fatalf("合法 Pos 不应改动，实得 %d", st.Summons[1].Pos)
+	}
+}
+
+// TestFinishFightDelayedEnding 收场演绎等待回归（2026-12-02 用户报告"最后一回合
+// 还没演绎动作直接退出战斗"）：FinishFight 后「战斗立即结束」不再同步发出——
+// 服务端状态（回满血蓝/坐标）同步写，客户端可见的收场包延迟 FinishDelay
+// （生产 4s，对齐基线 stub_login.py _finish_fight sleep 4.0 等死亡动画），
+// 客户端 _really_end 直接终止演绎队列，提前发即"看着像瞬移回城"。
+func TestFinishFightDelayedEnding(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv) // 夹具已注入 srv.FinishDelay=1ms
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+
+	srv.FinishFight(sess, false)
+	// 服务端状态同步写：不等待演绎
+	st := sess.actor.State
+	if st.HP != st.HPMax || st.SceneID != 1002 {
+		t.Fatalf("战后状态应同步恢复: hp=%d scene=%d", st.HP, st.SceneID)
+	}
+	// 延迟后收到收场包（夹具 1ms 延迟 + 30ms 窗口足够）
+	time.Sleep(30 * time.Millisecond)
+	found := false
+	for _, f := range drainFrames(ch, 30*time.Millisecond) {
+		if strings.Contains(fightMsgPayload(f), "战斗立即结束") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("FinishDelay 后应收到「战斗立即结束」收场包")
 	}
 }

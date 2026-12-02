@@ -54,6 +54,9 @@ type EffectEnv struct {
 	TriggerOther    int32 // 事件相对方（hit=被打者 / attacked=攻击者）
 	TriggerDmg      int32 // 当次伤害值
 	TriggerPhysical bool  // 当次伤害是否物理
+	// LastRepeat 本计划上一条 damage 效果的实际段数（连弩 repeat_from_state 等）。
+	// 供后续 dot 段消费（见血封喉 desc「撕裂加深毒」——连击 N 段则毒箭叠 N 层）。
+	LastRepeat int32
 }
 
 // engine 一次效果执行的上下文（g 为产出目标动作组）。
@@ -105,6 +108,8 @@ func (e *engine) applyOne(def Effect) error {
 		return e.applyCastSkill(def)
 	case "dot":
 		return e.applyDot(def)
+	case "random_state":
+		return e.applyRandomState(def)
 	case "buff", "debuff":
 		return e.applyBuffDebuff(def, def.Type == "debuff")
 	case "control":
@@ -344,7 +349,9 @@ func (e *engine) condPass(target int32, cond any) bool {
 
 // bonusMult 增伤乘数（bonus.when 判定 + multiply；附带爆炸/消耗状态处理，
 // 西风烈星落爆炸/伏火火箭引爆语义）。返回乘数与是否触发。
-func (e *engine) bonusMult(target int32, bonus any, physical bool) (float64, bool) {
+// base 为本次主伤害（爆炸"相同伤害"口径用；<=0 时回退 env.LastValue 兼容
+// 只查 when 判定的调用侧）。
+func (e *engine) bonusMult(target int32, bonus any, physical bool, base int64) (float64, bool) {
 	m := mapOf(bonus)
 	if m == nil {
 		return 1, false
@@ -403,7 +410,7 @@ func (e *engine) bonusMult(target int32, bonus any, physical bool) (float64, boo
 	}
 	// 爆炸（西风烈：目标及周围受到相同伤害；伏火：目标及周围受到 explode_formula 火伤）
 	if ex := mapOf(m["explode"]); ex != nil {
-		e.applyExplode(target, m, physical)
+		e.applyExplode(target, m, physical, base)
 	}
 	// 消耗状态（爆炸消耗星落/火箭——dot 状态一并移除）
 	if cs, ok := m["consume_state"].(string); ok {
@@ -412,34 +419,59 @@ func (e *engine) bonusMult(target int32, bonus any, physical bool) (float64, boo
 	return mult, hasMult && mult != 1
 }
 
-// applyExplode 爆炸伤害：目标周围（around 3x3）受 explode_formula 或等额伤害
-// （西风烈 desc「爆炸对目标及周围单位造成相同伤害」）。
-func (e *engine) applyExplode(target int32, bonus map[string]any, physical bool) {
+// applyExplode 爆炸伤害：目标周围（around 3x3）其他敌方单位各受与主伤害相同的
+// 伤害（西风烈 desc「爆炸对目标及周围单位造成相同伤害」；伏火用 explode_formula
+// 指定火伤公式）。2026-12-02 修复两处根因：
+//  1. 数据 `"explode": {}` 是**空声明**——旧实现让 parseTargetSpec 的空 spec
+//     覆盖默认 area/around 声明，选择器退化为 single 只返回中心，中心随后被
+//     `id == target` 跳过 → 爆炸实际 0 目标（20:56 样本 900004/900005 未受击）。
+//     现在只有带 selector/shape/fanwei 的声明才覆盖默认 3x3 口径。
+//  2. 主伤害取调用侧传入的最终值（base），不再读 e.env.LastValue——后者是
+//     公式原值，经 scale/per_positive 放大后与主伤害不等（"相同伤害"失真）。
+func (e *engine) applyExplode(target int32, bonus map[string]any, physical bool, base int64) {
 	spec := &targetSpec{Side: "enemy", Selector: "area", Shape: "around", W: 3, H: 3, Count: 9, AllowSealed: true}
-	centerPos, ok := e.ctx.positions[target]
-	force, order := int32(2), centerPos.order
-	if !ok {
-		force, order = e.env.CmdForce, e.env.CmdOrder
-	} else {
-		force = centerPos.force
+	// 中心 = 主伤害目标本人的站位（爆炸围绕被击中的单位展开）；目标未登记
+	// （异常/合成 fixture）时退回本次点选位。
+	force, order := e.env.CmdForce, e.env.CmdOrder
+	if p, ok := e.ctx.positions[target]; ok {
+		force, order = p.force, p.order
 	}
 	if fs := mapOf(bonus["explode"]); fs != nil {
-		if s := parseTargetSpec(fs); s != nil {
+		if s := parseTargetSpec(fs); s != nil && (s.Selector != "" || s.Shape != "" || s.Fanwei != "") {
 			spec = s
 		}
 	}
-	expr, _ := effString(bonus, "explode_formula")
-	for _, id := range resolveTargets(e.ctx, spec, e.env.Caster, force, order) {
-		if id == target {
-			continue // 中心目标本体已吃主伤害
-		}
-		amount := e.env.LastValue
+	// 爆炸元素（伏火 desc「受到…*0.6]火伤害」）：explode_element 优先于主伤害元素，
+	// 否则物理主伤害的爆炸会被按物理结算（法术抗性/减免分轨失真）。
+	if el, ok := effString(bonus, "explode_element"); ok && el != "" {
+		physical = !elemIsPhysical(map[string]any{"element": el})
+	}
+	// 中心目标是否也吃爆炸：伏火 desc「使目标以及周围单位受到 0.6 火伤害」→
+	// include_center=true 时中心除主伤害外再吃一次爆炸火伤；西风烈 desc
+	// 「相同伤害」由主伤害承担，中心不重复（默认 false）。
+	includeCenter := false
+	if ex := mapOf(bonus["explode"]); ex != nil {
+		includeCenter = effBool(ex, "include_center")
+	}
+	amount := base
+	if expr, ok := effString(bonus, "explode_formula"); ok {
 		if expr != "" {
 			v, err := e.evalFormula(expr)
 			if err != nil {
-				continue
+				return // 公式坏：整条爆炸不发（不发 0 值行）
 			}
 			amount = v
+		}
+	}
+	if amount <= 0 {
+		amount = e.env.LastValue
+	}
+	if amount <= 0 {
+		return
+	}
+	for _, id := range resolveTargets(e.ctx, spec, e.env.Caster, force, order) {
+		if id == target && !includeCenter {
+			continue // 中心目标本体已吃主伤害（include_center=true 时也吃爆炸火伤）
 		}
 		e.emitDamage(id, amount, physical)
 	}
@@ -692,17 +724,21 @@ func (e *engine) emitMP(target int32, delta int64) int64 {
 
 // ---------- 咽喉：状态 ----------
 
-// stateFlags 状态原语 → 控制标记映射（到期由 Linger 统一清）。
-func stateFlags(traits []string) (flag string) {
+// stateFlagsList 状态原语 → 控制标记集合（一状态可同时携带多标记——封印
+// cannot_act+untargetable：desc「无法行动，但是也不会被攻击到」，2026-12-02
+// 修复 applyControl 硬编码 cannot_act 丢失配置 traits 的口径）。到期由
+// RecomputeFlags 统一清。
+func stateFlagsList(traits []string) []string {
+	var out []string
 	for _, t := range traits {
 		switch t {
 		case "cannot_act":
-			flag = FlagNoAct
+			out = append(out, FlagNoAct)
 		case "untargetable":
-			flag = FlagUntargetable
+			out = append(out, FlagUntargetable)
 		}
 	}
-	return flag
+	return out
 }
 
 // applyState 状态登记咽喉：50 行（状态名有客户端映射才发——无映射按基线
@@ -716,7 +752,7 @@ func (e *engine) applyState(target int32, key string, turns int32, negative bool
 		e.g.Addons = append(e.g.Addons, row)
 	}
 	e.ctx.AddState(target, &activeState{Key: key, Turns: turns, Negative: negative, Traits: traits, Attrs: attrs, Params: params})
-	if flag := stateFlags(traits); flag != "" {
+	for _, flag := range stateFlagsList(traits) {
 		e.ctx.SetFlag(target, flag)
 	}
 }
@@ -735,27 +771,14 @@ func (e *engine) removeStateRows(fid int32, key string) bool {
 	return true
 }
 
-// recomputeFlags 按（剩余状态 × 原语）重算控制标记——多状态共享 FlagNoAct 时
-// 短到期不误放长控制（T4.6 遗留 TODO 的 M5 收口）。
+// recomputeFlags 按（剩余状态 × 原语）重算控制标记——委托 TurnCtx.RecomputeFlags
+// （状态表权威）。嘲讽不经 traits 映射：无「嘲讽」状态时同步清 taunt 关系与标记
+// （旧实现无条件 ClearTaunt——驱散任意状态会误清嘲讽，此处按状态存在性收敛）。
 func (e *engine) recomputeFlags(fid int32) {
-	for _, flag := range []string{FlagNoAct, FlagUntargetable, FlagTaunted} {
-		keep := false
-		for _, s := range e.ctx.StatesOf(fid) {
-			if stateFlags(s.Traits) == flag {
-				keep = true
-				break
-			}
-		}
-		if !keep {
-			switch flag {
-			case FlagNoAct, FlagUntargetable:
-				e.ctx.ClearFlag(fid, flag)
-			case FlagTaunted:
-				if !keep {
-					e.ctx.ClearTaunt(fid)
-				}
-			}
-		}
+	e.ctx.RecomputeFlags(fid)
+	if e.ctx.FindState(fid, "嘲讽") == nil {
+		e.ctx.ClearTaunt(fid)
+		e.ctx.ClearFlag(fid, FlagTaunted)
 	}
 }
 
@@ -864,6 +887,7 @@ func (e *engine) applyDamage(def Effect) error {
 		}
 	}
 	perPositive, hasPerPos := effFloat(p, "per_positive")
+	e.env.LastRepeat = repeat // 供后续 dot 段读「连击段数」（见血封喉叠毒层数）
 	for _, target := range targets {
 		// cond 条件闸（风雨交加：目标处于逆境才有追加段）
 		if !e.condPass(target, p["cond"]) {
@@ -913,8 +937,8 @@ func (e *engine) applyDamage(def Effect) error {
 			n := e.countStates(target, false)
 			dmg = int64(math.Round(float64(dmg) * (1 + perPositive*float64(n))))
 		}
-		// bonus 增伤（含爆炸/消耗状态副作用）
-		if mult, triggered := e.bonusMult(target, p["bonus"], physical); triggered && mult > 1 {
+		// bonus 增伤（含爆炸/消耗状态副作用）：爆炸等额伤害以本次最终 dmg 为准
+		if mult, triggered := e.bonusMult(target, p["bonus"], physical, dmg); triggered && mult > 1 {
 			dmg = int64(math.Round(float64(dmg) * mult))
 		}
 		// 法力伤害（断喝：扣蓝不扣血）
@@ -1121,7 +1145,7 @@ func (e *engine) applyDot(def Effect) error {
 			if dv, ok := effInt(p, "formula_div"); ok && dv > 1 {
 				v /= uint64(dv)
 			}
-			if mult, triggered := e.bonusMult(target, p["bonus"], elemIsPhysical(p)); triggered && mult > 1 {
+			if mult, triggered := e.bonusMult(target, p["bonus"], elemIsPhysical(p), int64(v)); triggered && mult > 1 {
 				v = uint64(math.Round(float64(v) * mult))
 			}
 			if v > skillMaxDamage {
@@ -1134,11 +1158,87 @@ func (e *engine) applyDot(def Effect) error {
 	return nil
 }
 
+// applyRandomState 命中后按权重随机挂一个状态（雷翼 143010/020/030：desc
+// 「有 66%/33% 几率射出火箭或者毒箭」——基线 _xk_shoot 命中后 50/50 二选一；
+// 旧数据只挂毒箭，火箭分支 0%）。候选声明：
+//
+//	{"state":"火箭","kind":"buff","turns":3}
+//	{"state":"毒箭","kind":"dot","formula":1,"turns":3}
+//
+// formula 支持 per-level 数字索引（resolveFormulaNode 的 states 递归解析）。
+func (e *engine) applyRandomState(def Effect) error {
+	p := def.Params
+	raw, _ := p["states"].([]any)
+	cands := make([]map[string]any, 0, len(raw))
+	for _, x := range raw {
+		if m, ok := x.(map[string]any); ok {
+			cands = append(cands, m)
+		}
+	}
+	if len(cands) == 0 {
+		return nil
+	}
+	weights := make([]float64, len(cands))
+	total := 0.0
+	for i, c := range cands {
+		w := 1.0
+		if v, ok := effFloat(c, "weight"); ok && v > 0 {
+			w = v
+		}
+		weights[i] = w
+		total += w
+	}
+	// 逐目标独立掷骰（旧实现在整批层面掷一次：多目标 AOE 要么全挂要么全不挂，
+	// 玩家体感"火箭/毒箭几率低"；desc 的 66%/33% 是每个目标各自的触发率）。
+	for _, target := range e.targetsOf(def) {
+		if !e.hitChanceFor(target, p) {
+			continue
+		}
+		r := rand.Float64() * total
+		pick := cands[len(cands)-1]
+		for i, w := range weights {
+			if r < w {
+				pick = cands[i]
+				break
+			}
+			r -= w
+		}
+		state, _ := effString(pick, "state")
+		if state == "" {
+			continue
+		}
+		turns, _ := effInt(pick, "turns")
+		if turns <= 0 {
+			turns = 3
+		}
+		kind, _ := effString(pick, "kind")
+		if kind == "dot" {
+			formula, _ := effString(pick, "formula")
+			base := uint64(0)
+			if formula != "" {
+				if v, err := e.evalFormula(formula); err == nil && v > 0 {
+					base = uint64(v)
+				}
+			}
+			e.applyDotState(target, state, turns, formula, base, pick)
+			continue
+		}
+		e.applyState(target, state, turns, true, nil, nil, pick)
+	}
+	return nil
+}
+
 // applyDotState 单目标 dot 登记（层叠/传染/hot 公共底座）。
 func (e *engine) applyDotState(target int32, key string, turns int32, formula string, base uint64, p map[string]any) {
 	negative := true
 	growth, _ := effFloat(p, "growth")
 	spread := effBool(p, "spread_on_expire")
+	// 连击叠层（见血封喉 desc「撕裂加深毒，最多叠加5层」+ 用户口径"连击几次
+	// 叠几层"）：damage 段的连击段数经 env.LastRepeat 传来（连弩额外 2~4 段）。
+	inc := int32(1)
+	if effBool(p, "layers_from_last_repeat") && e.env.LastRepeat > 1 {
+		inc = e.env.LastRepeat
+	}
 	// 已有同 key dot：叠层/刷新（毒箭 max_layers=5、反噬 max_layers=4——
 	// "每次叠加都会刷新回合数"）
 	for i := range e.ctx.Lingers {
@@ -1148,12 +1248,9 @@ func (e *engine) applyDotState(target int32, key string, turns int32, formula st
 			if lt.Layers < 1 {
 				lt.Layers = 1
 			}
-			if hasMax && maxLayers > 0 {
-				if lt.Layers < maxLayers {
-					lt.Layers++
-				}
-			} else {
-				lt.Layers++
+			lt.Layers += inc
+			if hasMax && maxLayers > 0 && lt.Layers > maxLayers {
+				lt.Layers = maxLayers
 			}
 			lt.Rounds = turns
 			if lt.Formula == "" && formula != "" {
@@ -1163,17 +1260,28 @@ func (e *engine) applyDotState(target int32, key string, turns int32, formula st
 			if base > 0 {
 				lt.Scope["__base"] = base
 			}
-			// 50 续期行（层数/回合刷新；无映射跳行）
+			// 50 续期行 + 52 层数行（客户端 desc_ex「毒箭叠加层数：%s」靠 52；
+			// 只发 50 时层数显示永远停在 1——见血封喉/落星"加深毒层数"不可见）。
+			// Params 非空时 builder 的 Addon 会紧邻跟一条 52（不重复 50，W5 安全）。
 			bt := turns
 			if wire, ok := statusWireKey(key); ok {
-				e.g.Addons = append(e.g.Addons, AddonRow{Target: target, Key: wire, Bout: &bt})
+				e.g.Addons = append(e.g.Addons, AddonRow{Target: target, Key: wire, Bout: &bt,
+					Params: []int32{lt.Layers}})
 			}
 			return
 		}
 	}
-	// 新登记
+	// 新登记（连击叠层：见血封喉在连弩状态下首挂毒箭也要按连击段数叠层）
+	maxLayers, hasMax := effInt(p, "max_layers")
+	layers := inc
+	if hasMax && maxLayers > 0 && layers > maxLayers {
+		layers = maxLayers
+	}
 	lt := LingerTick{Target: target, Key: key, Formula: formula, Rounds: turns,
-		Scope: copyScope(e.env.Scope), Heal: false, Growth: growth, Layers: 1, Spread: spread}
+		Scope: copyScope(e.env.Scope), Heal: false, Growth: growth, Layers: layers, Spread: spread,
+		// instant 首跳在本函数末尾立即结算；tickLingers 每回合末照常跳伤
+		//（用户口径：回合末必须有持续伤害，且每跳即时转化治疗）。
+		InstantSettled: effBool(p, "instant") && formula != ""}
 	if base > 0 {
 		lt.Scope["__base"] = base
 	}
@@ -1234,14 +1342,19 @@ func (e *engine) applyBuffDebuff(def Effect, negative bool) error {
 	if !e.hitChance(p) {
 		return nil
 	}
-	// 层数：layers_random 随机 / max_layers 叠层
+	// 层数：layers_random 随机；stack_on_recast 叠加（风怒：每次触发 +1 层，
+	// max_layers 封顶）。注意不能把 max_layers 直接当"重复施放必叠层"的通用
+	// 语义——破甲 111040 的 max_layers=5 是"每回合 +1 层"的另一机制，审核
+	// 注记明确"先挂状态不叠加"，通用叠层会改变其数值口径，故叠层必须显式声明。
 	layers := int32(1)
 	if lr, ok := p["layers_random"].([]any); ok && len(lr) == 2 {
 		loF, _ := lr[0].(float64)
 		hiF, _ := lr[1].(float64)
 		layers = int32(loF) + int32(rand.Intn(int(hiF)-int(loF)+1))
 	}
-	// 属性值：value / value_formula
+	stackOnRecast := effBool(p, "stack_on_recast")
+	maxLayers, hasMaxLayers := effInt(p, "max_layers")
+	// 属性值：value_formula / value / value_by_grade
 	attrValue := int64(0)
 	if expr, ok := effString(p, "value_formula"); ok {
 		v, err := e.evalFormula(expr)
@@ -1251,6 +1364,21 @@ func (e *engine) applyBuffDebuff(def Effect, negative bool) error {
 		attrValue = v
 	} else if v, ok := effFloat(p, "value"); ok {
 		attrValue = int64(v)
+	} else if arr, ok := p["value_by_grade"].([]any); ok && len(arr) > 0 {
+		// value_by_grade（风怒 141070 等按技能等级给单层增量的 buff）：数组下标 =
+		// 技能等级-1。触发技的 env.SkillID 是持有者已学的最高等级被动 id
+		// （collectPlayerTriggers 按组取最高级），gradeFromID 即等级尾位；越界
+		// 按首/末元素钳制（低等级学 1 级、满级 4 级）。
+		idx := int(gradeFromID(e.env.SkillID)) - 1
+		if idx < 0 {
+			idx = 0
+		}
+		if idx >= len(arr) {
+			idx = len(arr) - 1
+		}
+		if f, ok := arr[idx].(float64); ok {
+			attrValue = int64(f)
+		}
 	}
 	// 吸收 cap（苦行）：shared 池登记
 	var poolFormula string
@@ -1269,15 +1397,26 @@ func (e *engine) applyBuffDebuff(def Effect, negative bool) error {
 		traits = append(traits, "vulnerable_pct")
 	}
 	for _, target := range targets {
+		// 本次层数：stack_on_recast 时按已有状态 +1（max_layers 封顶，无则不限）；
+		// 其余 buff 维持单次声明层数（旧口径不变）。
+		curLayers := layers
+		if stackOnRecast {
+			if cur := e.ctx.FindState(target, key); cur != nil && cur.Layers > 0 {
+				curLayers = cur.Layers + 1
+				if hasMaxLayers && maxLayers > 0 && curLayers > maxLayers {
+					curLayers = maxLayers
+				}
+			}
+		}
 		attrs := map[string]int32{}
 		// attr（字符串或数组——灵公显圣 5 属性同值）
 		switch av := p["attr"].(type) {
 		case string:
-			attrs[av] = int32(attrValue * int64(layers))
+			attrs[av] = int32(attrValue * int64(curLayers))
 		case []any:
 			for _, x := range av {
 				if s, ok := x.(string); ok {
-					attrs[s] = int32(attrValue * int64(layers))
+					attrs[s] = int32(attrValue * int64(curLayers))
 				}
 			}
 		}
@@ -1285,7 +1424,7 @@ func (e *engine) applyBuffDebuff(def Effect, negative bool) error {
 		if _, hasValue := effFloat(p, "value"); !hasValue {
 			if attr, ok := effString(p, "attr"); ok && attr == "iAttack" {
 				if atk, ok2 := e.ctx.AttrOf(target, "iAttack"); ok2 {
-					attrs[attr] = int32(math.Round(float64(atk) * 0.05 * float64(layers)))
+					attrs[attr] = int32(math.Round(float64(atk) * 0.05 * float64(curLayers)))
 				}
 			}
 		}
@@ -1302,9 +1441,9 @@ func (e *engine) applyBuffDebuff(def Effect, negative bool) error {
 			}
 		}
 		e.applyState(target, key, turns, negative, traits, attrs, p)
-		// 层数记录（祭剑 layers_random / 破甲叠层）
+		// 层数记录（祭剑 layers_random / 风怒 stack_on_recast / 破甲）
 		if st := e.ctx.FindState(target, key); st != nil {
-			st.Layers = layers
+			st.Layers = curLayers
 		}
 		// 15 属性行
 		for k, v := range attrs {
@@ -1318,7 +1457,13 @@ func (e *engine) applyBuffDebuff(def Effect, negative bool) error {
 			expr, _ := effString(p, "formula")
 			if expr == "" {
 				if data, err := LoadSkillData(); err == nil {
-					if gd := data.GroupOf(e.env.SkillID); gd != nil && len(gd.Formulas) > 0 {
+					// 公式表优先 by_id[skill] per-level 权威表（desc 公式随级变化：
+					// 镜天 1420701 +340 … 1420704 +3273）——组级 Formulas 是满级
+					// 口径，会污染低级（与 cast_skill 公式解析同口径，2026-12-02
+					// 镜天说明/生效一致性校正）
+					if s := data.ByID[e.env.SkillID]; s != nil && len(s.Formulas) > 0 {
+						expr = s.Formulas[0]
+					} else if gd := data.GroupOf(e.env.SkillID); gd != nil && len(gd.Formulas) > 0 {
 						expr = gd.Formulas[0]
 					}
 				}
@@ -1348,6 +1493,14 @@ func (e *engine) applyBuffDebuff(def Effect, negative bool) error {
 			}
 			pool.Members[target] = true
 			pool.Amount += int64(v)
+		}
+		// 定时 buff 统一登记到期 linger（heal_from_value 路径上面已自带）：
+		// 旧实现普通 buff（雪衣 隐身 / 固脉 / 金仙阵等 attr、纯状态类）只
+		// applyState 不登记 linger——tickLingers 永远扫不到，状态**永不到期**
+		//（隐身/封印 turns=2 实际永久，2026-12-02 录像取证修复）。turns=0
+		// 仍视为永久不登记；到期标记清理走 RecomputeFlags（状态表权威）。
+		if turns > 0 && !effBool(p, "heal_from_value") {
+			e.ctx.AddLinger(LingerTick{Target: target, Key: key, Rounds: turns})
 		}
 		// on_death 携带（尸爆/玄火针）：登记时冻结施法者属性快照到 __scope，
 		// 死亡触发时公式按施法者属性求值（尸爆伤害来自施法者而非尸体）
@@ -1382,7 +1535,18 @@ func (e *engine) applyControl(def Effect) error {
 		if e.hasTrait(target, "immune_control") {
 			continue
 		}
-		e.applyState(target, key, turns, true, []string{"cannot_act"}, nil, p)
+		// 控制恒带 cannot_act（无法行动）+ 配置 traits（冰封术/凌梦/六棱均声明
+		// untargetable——desc「无法行动，但是也不会被攻击到」，2026-12-02 修复
+		// 硬编码丢失配置口径）。
+		traits := []string{"cannot_act"}
+		if tr, ok := p["traits"].([]any); ok {
+			for _, x := range tr {
+				if s, ok2 := x.(string); ok2 && s != "cannot_act" {
+					traits = append(traits, s)
+				}
+			}
+		}
+		e.applyState(target, key, turns, true, traits, nil, p)
 		e.ctx.AddLinger(LingerTick{Target: target, Key: key, Rounds: turns, Flag: FlagNoAct})
 	}
 	return nil
@@ -1641,6 +1805,12 @@ func (e *engine) applyCDUp(def Effect) error {
 			ids = e.targetsOf(def)
 		}
 		for _, fid := range ids {
+			// 6 位 = 组前缀（落星 143070 cd_up.skill="143080" 对后羿射日各等级）：
+			// CD 表键是 7 位技能 id，精确 SetCD 永远不命中（旧实现 100% 失效）。
+			if len(skill) == 6 {
+				e.ctx.AdjustCDByGroup(fid, skill, int32(add))
+				continue
+			}
 			cur, _ := e.ctx.CDLeft(fid, skill)
 			next := cur + int32(add)
 			if next < 0 {
@@ -1680,14 +1850,60 @@ func (e *engine) applyRefresh(def Effect) error {
 					s.Turns = turns
 					if wire, ok := statusWireKey(key); ok {
 						bt := turns
-						e.g.Addons = append(e.g.Addons, AddonRow{Target: target, Key: wire, Bout: &bt})
+						// 同一动作组内已挂过该状态（挽歌 141080：dot(风魂) 段先发
+						// 50 行，紧随其后的 refresh(风魂) 再发一条）时**合并**为
+						// 一次挂状态、只更新 Bout——否则 composer 的 W5「同组重复
+						// 挂同一状态会重置 bout、状态清不掉」直接拒整条计划，
+						// 挽歌释放组（含 13 与 51,xuli）全部丢失。
+						merged := false
+						for i := range e.g.Addons {
+							a := &e.g.Addons[i]
+							if a.Target == target && a.Key == wire && !a.Clear {
+								a.Bout = &bt
+								merged = true
+								break
+							}
+						}
+						if !merged {
+							e.g.Addons = append(e.g.Addons, AddonRow{Target: target, Key: wire, Bout: &bt})
+						}
 					}
 				}
 				if layersUp > 0 {
+					maxLayers, hasMaxLayers := effInt(p, "max_layers")
+					var newLayers int32
 					for i := range e.ctx.Lingers {
 						lt := &e.ctx.Lingers[i]
 						if lt.Target == target && lt.Key == key {
 							lt.Layers += layersUp
+							if hasMaxLayers && maxLayers > 0 && lt.Layers > maxLayers {
+								lt.Layers = maxLayers
+							}
+							newLayers = lt.Layers
+						}
+					}
+					// 52 状态属性行：客户端 desc_ex 的「风寒叠加层数：%s」靠它显示；
+					// 不发的话服务端层数涨了、客户端层数永远停在 1（真机反馈
+					// "挽歌不叠加风寒/星落层数"）。合并进已挂的 50 行（builder 的
+					// Addon 在 Params 非空时自动跟一条 52），避免同组重复 50 触发 W5。
+					if newLayers > 0 {
+						if wire, ok := statusWireKey(key); ok {
+							params := []int32{newLayers}
+							merged := false
+							for i := range e.g.Addons {
+								a := &e.g.Addons[i]
+								if a.Target == target && a.Key == wire && !a.Clear {
+									a.Params = params
+									merged = true
+									break
+								}
+							}
+							if !merged {
+								e.g.Addons = append(e.g.Addons, AddonRow{Target: target, Key: wire, Params: params})
+							}
+							if st := e.ctx.FindState(target, key); st != nil {
+								st.Layers = newLayers
+							}
 						}
 					}
 				}
@@ -1833,7 +2049,7 @@ func (e *engine) applyDrain(def Effect) error {
 		// 数据无 mp_ratio 键时默认 0.5）
 		if dealt > 0 {
 			mult := 1.0
-			if _, triggered := e.bonusMult(target, p["bonus"], false); triggered {
+			if _, triggered := e.bonusMult(target, p["bonus"], false, dealt); triggered {
 				mult = 2
 			}
 			e.emitHeal(e.env.Caster, int64(math.Round(float64(dealt)*mult)), true)
@@ -2081,6 +2297,10 @@ func target0(ids []int32) int32 {
 }
 
 // effectsFromJSON 把 effect_defs 的 JSON 原始形态解码成 []Effect（加载层用）。
+// 兼容两种嵌套效果形态：历史数据**平铺**（{"type":"buff","state":...}），
+// 新数据可能是 {"type":"buff","params":{...}} 包裹（141070 风怒）。包裹形态
+// 不展开会让 applyBuffDebuff 取 p["state"] 落空（"缺 state"），风怒等触发效果
+// 全部结算失败。
 func effectsFromJSON(raw []any) []Effect {
 	out := make([]Effect, 0, len(raw))
 	for _, x := range raw {
@@ -2089,6 +2309,10 @@ func effectsFromJSON(raw []any) []Effect {
 			continue
 		}
 		t, _ := m["type"].(string)
+		if inner, ok2 := m["params"].(map[string]any); ok2 {
+			out = append(out, Effect{Type: t, Params: inner})
+			continue
+		}
 		delete(m, "type")
 		out = append(out, Effect{Type: t, Params: m})
 	}

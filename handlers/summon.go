@@ -44,6 +44,7 @@ const (
 	fnClientSummonMythic              = "rpc_client_summon_mythic"
 	fnClientSummonNiepanSectionInfo   = "rpc_client_summon_niepan_section_info"
 	fnClientSummonOpenEggPanel        = "rpc_client_summon_open_egg_panel"
+	fnClientSummonPawnMaxamount       = "rpc_client_summon_pawn_maxamount"
 	fnClientSummonPawnPanel           = "rpc_client_summon_pawn_panel"
 	fnClientSummonPawndel             = "rpc_client_summon_pawndel"
 	fnClientSummonPawninfo            = "rpc_client_summon_pawninfo"
@@ -545,7 +546,7 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 				// 11011 = info_summon_prop.lua.dec 的默认灵兽（state.go defaultSummonTypeID）。
 				st.Summons = append(st.Summons, fs2server.NewSummonInstance(id, 11011))
 				s = &st.Summons[len(st.Summons)-1]
-				s.Pos = int32(len(st.Summons) - 1)
+				s.Pos = int32(len(st.Summons)) // 1 基栏位（appended：len 即新栏位）
 			}
 			hh.reply(a, fnClientSummonInfo, summonInfoValues(s))
 		}, true
@@ -674,10 +675,18 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}, true
 	}}
 
-	// 447 summon_pawnlist [0 参] → 回 414 的 0 参数纯 fid 帧。
+	// 447 summon_pawnlist [0 参] → 回 413 容量帧（②修复：战斗开始时错误弹出
+	// 灵兽寄存菜单）。旧实现回 414 pawn_panel——rpc_client_summon_pawn_panel
+	// 客户端无条件 panel.open；而 summon_storage_panel.init（面板每次创建时）
+	// 会发 447，get_panel 是惰性创建（context2.lua.dec:1982，不带 only_get 就
+	// new+init），home_mgr.leave 关面板时先 get_panel 再 close——创建瞬间发
+	// 447，服务端回 414 又把刚创建的面板打开，表现成"离开家园/战斗开始时
+	// 寄存菜单凭空弹出"。寄存列表数据由面板 init 自取本地
+	// （get_storage_summon_prop_list），447 只需回容量（413 只 set_capacity，
+	// 不触发 open；容量 4 = 面板 _capactiy 默认值）。
 	reg["rpc_server_summon_pawnlist"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
-			hh.reply(a, fnClientSummonPawnPanel, []interface{}{})
+			hh.reply(a, fnClientSummonPawnMaxamount, []interface{}{int32(4)})
 		}, true
 	}}
 

@@ -3,6 +3,7 @@ package fs2server
 import (
 	"fmt"
 	"log"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -90,6 +91,13 @@ type BattleState struct {
 	// 不进本表（summonInstance 走 PlayerState 扫描），本表只补查表层。
 	Summons map[int32]*SummonInstance
 
+	// PendingCharges 本回合待释放的蓄力计划（设计块 B，key = 施法者 fighter_id）：
+	// 蓄力技的指令在施放阶段只发姿势组（50,self,xuli 状态特效），释放组缓存到
+	// 这里；settleTurn 在敌方行动之后按蓄力单位**速度降序**逐个 castPlan 释放，
+	// 释放前按当前 hp 剥掉已阵亡目标的行（基线 _charge_drop_dead_targets 同款）。
+	// 每回合结算末尾必清空——跨回合残留会让上一回合的蓄力技在下一回合凭空打出。
+	PendingCharges map[int32]*CastPlan
+
 	// —— 操作者队列（设计 §4.4，T4.1）——
 	TurnTimeout     time.Duration      // 操作者收集超时阈值（<=0 用 fightTurnTimeoutDefault；测试注入短阈值）
 	TurnMu          sync.Mutex         // 队列状态锁（325 收包与超时定时器双 goroutine）
@@ -98,7 +106,53 @@ type BattleState struct {
 	TurnTimer       *time.Timer        // 超时定时器（超时者按 defense 兜底）
 	TurnSeq         uint64             // 定时器世代号：arm/stop 递增使旧回调失效（防链式续 timer 漏停）
 	TurnTimerKilled bool               // 定时器终止旗标：置位后 arm 不再武装（测试收尾断链用）
+	TurnFinishSent  bool               // 本回合 20 关桶哨兵：settleTurn 发 20 前置位，beginTurn 复位。
+	// 每回合至多一条 20 由构造保证——客户端每条 20 都会战斗回合数 +1 且全部
+	// 状态角标/CD 本地 -1，双发即"右上角回合数跳号 + 持续技能提前到期"
+	// （Python 基线 _fight_20_seen 哨兵同款防御，stub_login.py:6671 实证案例）。
+
+	// FinishDelay 收场演绎等待（2026-12-02 对齐基线 _finish_fight sleep 4.0）：
+	// 发「战斗立即结束」前等死亡/倒地动画播完（约 3~4s）——旧实现同步立即发，
+	// 客户端 _really_end 直接终止演绎队列，"还没演绎回合动作就退出战斗"。
+	// <=0 用 fightFinishDelayDefault；测试注入短阈值避免真等。
+	FinishDelay time.Duration
+
+	// DrawDoneTurn/NextTurnPending/NextTurnTimer：下一回合 324 门控（2026-12-02
+	// 跳回合终修）。客户端契约（fight.lua.dec:570-590）：演绎队列执行到桶尾
+	// normal_cmd_end 时**先发 324（rpc_server_draw_done，rpc.cfg:1887）再
+	// prepare_next_turn(+1)**；而 18,N 由协议层 parse 时立即硬设 set_cur_turn。
+	// 固定 sleep（基线 0.9+0.4s 配方）只是近似——动画长短不定，长动画回合
+	// 队列 +1 晚于 18,N 到达，显示仍偏 +1（20:36 版本实测仍跳）。本字段组把
+	// 推进改为事件驱动：settleTurn 发完 20/42/tick 后挂起 NextTurnPending，
+	// 收到 324（HandleDrawDone → DrawDoneTurn=N）才发 66/18/19/16/6；324 丢失
+	// 由 NextTurnTimer 超时兜底。DrawDoneTurn 由 TurnMu 保护。
+	DrawDoneTurn      int32         // 客户端最后确认演绎完毕的回合号（324 到达时 = fs.Turn，供日志/排障）
+	LastBoutEndTurn   int32         // 最近一条 20 关桶所对应的回合号（sendBoutEndOnce 记账；324 归属判定用）
+	PendingFor        int32         // 挂起等待 324 的回合号（settleTurn 设置；beginNextTurn 的 armedFor 用它，迟到 324 不会重复推进）
+	DrawDoneEarly     bool          // 324 在 settleTurn 之前到达（客户端队列短于 TickGap）：结算后立即消费
+	IgnoreOneDrawDone bool          // 超时兜底推进后置位：丢弃紧邻的迟到 324（它不是新回合的完成信号）
+	NextTurnPending   bool          // 已结算待推进旗标（take-once：324/超时先到者推进）
+	NextTurnTimer     *time.Timer   // 324 超时兜底定时器（FinishFight 时 Stop）
+	DrawDoneWait      time.Duration // 等 324 的兜底超时；<=0 用 fightDrawDoneWaitDefault
+
+	// 回合尾节奏缓冲（对齐基线 _fight_round_tail sleep(0.9)）：42 之后、DOT
+	// tick 之前给客户端留出接收/排队本回合动作流的时间（tick 行排在客户端
+	// 队列 normal_cmd_end 之后，时序与基线一致）。下一回合推进已由 324 门控
+	// 接管（见 DrawDoneTurn 注释），0.4s 固定缓冲废除。
+	TickGapDelay time.Duration // 敌方结算/42 之后、DOT tick 之前（基线 0.9s）
 }
+
+// 回合尾节奏默认值（stub_login.py _fight_round_tail：sleep(0.9) 后 _xk_tick）。
+const fightTickGapDefault = 900 * time.Millisecond
+
+// fightDrawDoneWaitDefault 等客户端 324 的兜底超时：正常情况客户端队列演完
+// 即发（动画 1~5s，多目标 DOT 长回合可能到 15s+）；8s 会在大动画回合提前兜底
+// 推进，玩家看到"18,N 之后立刻 18,N+1"跳回合。放到 30s，只兜底真丢失。
+const fightDrawDoneWaitDefault = 30 * time.Second
+
+// fightFinishDelayDefault 收场演绎等待默认值（stub_login.py:2130 基线口径：
+// "几个怪一起倒地时动画还没结束就被战斗立即结束打断，看着像瞬移回城，给 4 秒"）。
+const fightFinishDelayDefault = 4 * time.Second
 
 // summonInstance / fabaoInstance 按实例 id 在 PlayerState 里查实例（设计 §5.5）。
 // 返回的是切片内元素指针，结算引擎 applyPlan 对血量的就地写回对状态源实时可见
@@ -244,9 +298,39 @@ func fabaoAttrs(f *FabaoInstance) map[string]uint64 {
 	return m
 }
 
+// enemyByID 按 fighter_id 查敌方单位（HPInfo/MPInfo/Attr 同源遍历口径）。
+func (fs *BattleState) enemyByID(fighterID int32) *FightEnemy {
+	for _, e := range fs.Enemies {
+		if e.ID == fighterID {
+			return e
+		}
+	}
+	return nil
+}
+
+// enemyAttrs 敌方单位的可查属性。敌方无独立属性表（设计 §3.3，敌方伤害固定值），
+// 唯一可用的是站位号 Order —— StartFight 的 slots 表 {13,8,18,12,14,7} 是**非顺序
+// 分布**，即设计者给敌方单位的排序键。把 Order 当 iSpeed 供 `sort by speed` 使用，
+// 否则全部 key=0 并列、按站位号升序兜底（fighttargets.go:525），风寒/星落的
+// 「敌方速度最高 4」会退化成「站位号最小 4」，与 desc 相反。
+func enemyAttrs(e *FightEnemy) map[string]uint64 {
+	return map[string]uint64{"iSpeed": uint64(e.Order)}
+}
+
 // Attr 实现 UnitStateSource：玩家查 PlayerState.Attrs（实时引用）；灵兽查实例
-// 五维/五行映射；法宝查 Props 映射；敌方暂无属性表（敌方伤害固定值，§3.3）。
+// 五维/五行映射；法宝查 Props 映射；敌方查 enemyAttrs（仅 iSpeed，见其注释）。
+// 状态属性层（风怒 iQiangfeng 增量等，设计块 G 第 3 点）统一在 baseAttr 之上叠加。
 func (fs *BattleState) Attr(fighterID int32, key string) (uint64, bool) {
+	v, ok := fs.baseAttr(fighterID, key)
+	if !ok {
+		return 0, false
+	}
+	return fs.applyStateAttr(fighterID, key, v), true
+}
+
+// baseAttr 单位自身属性源（不含状态层叠加）：玩家实时属性表 / 灵兽实例映射
+// （含 stat_mod 叠加）/ 法宝 Props / 敌方站位号。
+func (fs *BattleState) baseAttr(fighterID int32, key string) (uint64, bool) {
 	if s := fs.summonByID(fighterID); s != nil {
 		v, ok := summonAttrs(s)[key]
 		if ok {
@@ -258,11 +342,38 @@ func (fs *BattleState) Attr(fighterID int32, key string) (uint64, bool) {
 		v, ok := fabaoAttrs(f)[key]
 		return v, ok
 	}
+	if e := fs.enemyByID(fighterID); e != nil {
+		v, ok := enemyAttrs(e)[key]
+		return v, ok
+	}
 	if fs.PlayerAttrs == nil || fighterID != int32(fs.PlayerUID) {
 		return 0, false
 	}
 	v, ok := fs.PlayerAttrs[key]
 	return v, ok
+}
+
+// applyStateAttr 把状态携带的属性增量叠加到基础值（activeState.Attrs 同键累加，
+// 见 TurnCtx.StateAttrMods）：风怒用 value_formula 写 iQiangfeng，此前只挂在
+// 状态表上、公式 scope 取不到（设计块 G"属性生效点缺"）。增量可负（降攻类
+// debuff），钳 0 下限与 applyAttrMod 同口径。
+func (fs *BattleState) applyStateAttr(fighterID int32, key string, v uint64) uint64 {
+	if fs.Ctx == nil {
+		return v
+	}
+	mods := fs.Ctx.StateAttrMods(fighterID)
+	if len(mods) == 0 {
+		return v
+	}
+	d, ok := mods[key]
+	if !ok || d == 0 {
+		return v
+	}
+	nv := int64(v) + d
+	if nv < 0 {
+		nv = 0
+	}
+	return uint64(nv)
 }
 
 // HPInfo 实现 UnitStateSource：玩家在 PlayerHP/PlayerMax，灵兽在 SummonInstance，
@@ -310,9 +421,38 @@ func (fs *BattleState) MPInfo(fighterID int32) (int32, int32, bool) {
 }
 
 // Attrs 实现 UnitStateSource（T3.3 + §5.5）：玩家整套属性表（实时引用），
-// 灵兽/法宝按实例字段映射，公式求值 scope 需全量注入；敌方暂无属性表
-// （敌方伤害固定值，设计 §3.3）。
+// 灵兽/法宝按实例字段映射，公式求值 scope 需全量注入；敌方取 enemyAttrs
+// （仅 iSpeed=站位号，敌方无独立属性表，设计 §3.3）。
+// 状态属性层与 Attr 同口径叠加：有增量时返回**拷贝**（PlayerAttrs 是存档实时
+// 引用，绝不能把风怒的 iQiangfeng 增量写回存档——战斗结束会永久涨属性）。
 func (fs *BattleState) Attrs(fighterID int32) (map[string]uint64, bool) {
+	base, ok := fs.baseAttrs(fighterID)
+	if !ok {
+		return nil, false
+	}
+	if fs.Ctx == nil {
+		return base, true
+	}
+	mods := fs.Ctx.StateAttrMods(fighterID)
+	if len(mods) == 0 {
+		return base, true
+	}
+	out := make(map[string]uint64, len(base)+len(mods))
+	for k, v := range base {
+		out[k] = v
+	}
+	for k, d := range mods {
+		nv := int64(out[k]) + d
+		if nv < 0 {
+			nv = 0
+		}
+		out[k] = uint64(nv)
+	}
+	return out, true
+}
+
+// baseAttrs 单位自身属性表（不含状态层叠加）。
+func (fs *BattleState) baseAttrs(fighterID int32) (map[string]uint64, bool) {
 	if s := fs.summonByID(fighterID); s != nil {
 		attrs := summonAttrs(s)
 		for k := range attrs {
@@ -322,6 +462,9 @@ func (fs *BattleState) Attrs(fighterID int32) (map[string]uint64, bool) {
 	}
 	if f := fs.fabaoByID(fighterID); f != nil {
 		return fabaoAttrs(f), true
+	}
+	if e := fs.enemyByID(fighterID); e != nil {
+		return enemyAttrs(e), true
 	}
 	if fs.PlayerAttrs == nil || fighterID != int32(fs.PlayerUID) {
 		return nil, false
@@ -353,6 +496,104 @@ func (fs *BattleState) SkillList(fighterID int32) ([]uint32, bool) {
 	}
 	return fs.PlayerSkills, true
 }
+
+// castableSkillIDs 战斗 67 技能面板的唯一过滤管道（基线 castable_skill_list
+// 同口径，stub_login.py:7294）：
+//  1. 剔「不可放」：被动技（export 的 Passive 标记，is_passive 同源）+ 触发型
+//     技（CD==0 且无耗蓝公式——热血沸腾/火种这类服务端自动生效技，_trigger_skill
+//     同判据；desc 不以「被动」开头所以 Passive 抓不到）；
+//  2. 只留当前装备系：前 3 位 == departGroup[school][depart]（每门派三职业，
+//     三系技能完全不同；depart 0/未知回退 11，school 不认识时不做系过滤）；
+//  3. 每组只留最高级：组键 = 去末 2 位（客户端 sub(skill_id,1,-3) 同款）；
+//  4. 升序输出。
+//
+// 技能数据加载失败时退回原表（防御性：宁可面板多显示也不开天窗）。
+func castableSkillIDs(st *PlayerState) []uint32 {
+	raw := st.Skills
+	if len(raw) == 0 {
+		return nil
+	}
+	prefix := ""
+	if g, ok := departGroup[st.School]; ok {
+		dep := st.Depart
+		if dep == 0 {
+			dep = departDefault
+		}
+		prefix = g[dep]
+	}
+
+	data, err := LoadSkillData()
+	out := make([]uint32, 0, len(raw))
+	if err != nil {
+		// 数据缺失：只做系过滤，不做被动/触发剔除
+		for _, sid := range raw {
+			if prefix != "" && skillDepartPrefix(sid) != prefix {
+				continue
+			}
+			out = append(out, sid)
+		}
+		return out
+	}
+
+	blocked := func(sid uint32, info *SkillData) bool {
+		if info == nil {
+			return false
+		}
+		if info.Passive {
+			return true
+		}
+		need := strings.TrimSpace(info.Need)
+		return info.CD == 0 && (need == "" || need == "0")
+	}
+	// 每组最高级：last digit 大者胜（基线 _top_skills 组键 sid[:-2] 同款）
+	best := map[uint32]uint32{}
+	for _, sid := range raw {
+		if prefix != "" && skillDepartPrefix(sid) != prefix {
+			continue
+		}
+		if blocked(sid, data.ByID[skillIDString(sid)]) {
+			continue
+		}
+		base := sid / 10 // 去末 1 位（等级位）；7 位 id 组键即前 5 位系+技能序号
+		if cur, ok := best[base]; !ok || sid%10 > cur%10 {
+			best[base] = sid
+		}
+	}
+	for _, sid := range best {
+		out = append(out, sid)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
+}
+
+// skillDepartPrefix 技能 id 的系前缀（前 3 位，151=玉虚宫风火等）。
+func skillDepartPrefix(sid uint32) string {
+	s := strconv.FormatUint(uint64(sid), 10)
+	if len(s) < 3 {
+		return ""
+	}
+	return s[:3]
+}
+
+// skillIDString 供 LoadSkillData.ByID 查表的 7 位定宽 id（导出表键同款）。
+func skillIDString(sid uint32) string {
+	return fmt.Sprintf("%07d", sid)
+}
+
+// departGroup 门派 → 职业(depart) → 技能系 3 位前缀（基线 stub_login.py
+// DEPART_GROUP 同表）：镇国府 致命/执言/问强、河洛 定远/无忧/风乱、
+// 九黎 巫毒/圣巫/木正、西昆仑 重明/霜骨/雷翼、玉虚宫 风火/仁佑/天命、
+// 八景宫 逍遥/混仪/太上。切换走 pid=635（login.go）。
+var departGroup = map[int32]map[int32]string{
+	1: {11: "111", 12: "112", 13: "113"},
+	2: {11: "122", 12: "121", 13: "123"},
+	3: {11: "131", 12: "132", 13: "133"},
+	4: {11: "141", 12: "142", 13: "143"},
+	5: {11: "151", 12: "152", 13: "153"},
+	6: {11: "161", 12: "162", 13: "163"},
+}
+
+const departDefault = int32(11)
 
 // BuildFightMsg 把命令流转成 321 帧（GBK 默认；中文命令需 UTF-8）。
 func BuildFightMsg(cmds []fightbuilder.Cmd, utf8 bool) []byte {
@@ -413,6 +654,10 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 		PlayerMaxMP: int32(st.MPMax), PlayerMP: int32(st.MPMax),
 		BackScene: st.SceneID, BackX: st.PosX, BackY: st.PosY,
 		Zhado: zhanmo, CD: map[string]int32{},
+		PendingCharges: map[int32]*CastPlan{},
+		FinishDelay:    s.FinishDelay,
+		TickGapDelay:   s.TickGap,
+		DrawDoneWait:   s.DrawDoneWait,
 	}
 	// 敌方阵容
 	if zhanmo {
@@ -466,6 +711,10 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	fs.Ctx.SetSource(fs)
 	// M5：登记玩家被动技能组（触发钩子）与蓄势 rage 上限
 	registerPassivesAtStart(fs.Ctx, int32(st.UID), st.Skills, st.Attrs)
+	// 触发框架（#59/#设计块 G）：玩家技能表里的 trigger 声明登记——灵兽走
+	// registerSummonTriggers，玩家此前只登记被动组、cast 事件无人消费
+	// （风怒 141070「使用西风烈时获得风怒状态」的数据因此空转）。
+	registerPlayerTriggers(fs.Ctx, int32(st.UID), st.Skills)
 	sess.battle = fs
 
 	// 60 开战
@@ -559,8 +808,11 @@ func (s *Server) StartFight(sess *session, zhanmo bool) {
 	sendPanel70 := func(id int32, buttons string) {
 		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("70,%d,%s", id, buttons), false))
 	}
-	// 玩家：完整按钮面板
-	sendPanel67(int32(st.UID), st.Skills)
+	// 玩家：完整按钮面板；67 技能列表走 castableSkillIDs 过滤管道
+	//（剔被动/触发技 + 按当前装备系过滤 + 每组最高级——基线 castable_skill_list
+	// 同口径）。325 施法校验仍用全量 st.Skills（fs.PlayerSkills 实时引用），
+	// [67] 只过滤给客户端看的面板，存档不裁剪（基线同款两层口径）。
+	sendPanel67(int32(st.UID), castableSkillIDs(st))
 	sendPanel70(int32(st.UID), "attack,skill,defense,item,auto,escape,hold,summon,fabao,catch")
 	// 出战灵兽：67 技能取实例 Skills（数字 id 原样发，短 id 如 9601 也保留），
 	// 70 按钮更少（Python 同款）。法宝不发 67/70——它不是战斗单位，没有
@@ -609,6 +861,53 @@ func (s *Server) sendReadyFrames(sess *session, ops []int32) {
 // FinishFight 结束战斗（胜利/失败/逃跑三路径统一收场，设计 §3.4）：
 // 只发"战斗立即结束"(UTF-8)，不发 61（互斥，Python 踩坑：_really_end 二次执行崩客户端）；
 // 回满血蓝、回原场景；win=true 仅在敌方全灭时传入，斩妖计数只记胜利（设计 §3.2：逃跑不记）。
+// HandleDrawDone 处理 324 rpc_server_draw_done：客户端演绎队列执行到桶尾
+// normal_cmd_end 时发出（紧邻 prepare_next_turn 的回合 +1，fight.lua.dec:570-590）。
+// 这是"客户端已画完本回合、回合数 +1 即将/已经执行"的唯一精确信号——下一回合
+// 的 66/18/19/16/6 必须等它（或超时兜底）再发：18,N 由客户端协议层 parse 时
+// **立即**硬设 set_cur_turn（fight_protocol.lua.dec:776，不入演绎队列），若在
+// 队列 +1 之前到达，+1 后显示恒偏 +1（"第一回合直接跳到第三回合"根因；
+// 固定 sleep 只是近似，长动画回合仍跳——20:36 版本实测）。
+// 324 先到（客户端队列短于 TickGap）时记 DrawDoneTurn，settleTurn 挂起时见
+// 即推进；后到时直接推进。读循环 goroutine 调用（与 325 同路）。
+// HandleDrawDone 处理 324 rpc_server_draw_done：客户端演绎队列执行到桶尾
+// normal_cmd_end 时先发 324 再 prepare_next_turn(+1)，是下一回合 18/19/16
+// 的精确推进信号（见 settleTurn 的 324 门控）。实测客户端 payload 只有
+// [i32 324]（len=4，不带回合号），因此不能用回合号判先后，改用三种状态：
+//   - pending 挂起中：消费并推进（armedFor = 挂起回合号，beginNextTurn 内校验）；
+//   - 结算前先到：记 DrawDoneEarly，settleTurn 看到后内联推进；
+//   - 超时兜底后的迟到 324：IgnoreOneDrawDone 丢弃（否则下一回合结算会误判
+//     "客户端已演完"而连发 18 跳回合）。
+func (s *Server) HandleDrawDone(sess *session, payload []byte) {
+	if sess == nil || sess.actor == nil {
+		return
+	}
+	fs := sess.battle
+	if fs == nil || !fs.Active || fs.Finishing {
+		return
+	}
+	fs.TurnMu.Lock()
+	if fs.IgnoreOneDrawDone {
+		fs.IgnoreOneDrawDone = false
+		fs.TurnMu.Unlock()
+		log.Printf("fight: uid=%d 丢弃迟到 324（超时兜底后）", sess.actor.State.UID)
+		return
+	}
+	pending := fs.NextTurnPending
+	armedFor := fs.PendingFor
+	if pending {
+		fs.NextTurnPending = false // take-once：324 先到者推进，超时回调作废
+		fs.DrawDoneTurn = fs.Turn
+	} else {
+		fs.DrawDoneEarly = true // 先到：settleTurn 结算后立即消费
+	}
+	fs.TurnMu.Unlock()
+	if pending {
+		log.Printf("fight: uid=%d 收到 324，推进下一回合（挂起回合 %d）", sess.actor.State.UID, armedFor)
+		s.beginNextTurn(sess, fs, armedFor)
+	}
+}
+
 func (s *Server) FinishFight(sess *session, win bool) {
 	fs := sess.battle
 	if fs == nil || fs.Finishing {
@@ -616,6 +915,14 @@ func (s *Server) FinishFight(sess *session, win bool) {
 	}
 	fs.Finishing = true
 	fs.Active = false
+	// 取消挂起的下一回合 324 门控定时器（收场后 beginNextTurn 不允许再推进——
+	// 双保险：beginNextTurn 入口还查 Finishing）
+	fs.TurnMu.Lock()
+	if fs.NextTurnTimer != nil {
+		fs.NextTurnTimer.Stop()
+		fs.NextTurnTimer = nil
+	}
+	fs.TurnMu.Unlock()
 	// 体感修复（#70）：参战灵兽收场恢复——与玩家同口径回满血蓝，写回实例。
 	// 旧实现只回玩家：战死灵兽 HP=0/MaxHP>0 永残，再出战即 0 血。
 	// 必须在 PlayerState 置 nil 前处理（summonByID 走 PlayerState 实时引用）。
@@ -627,8 +934,8 @@ func (s *Server) FinishFight(sess *session, win bool) {
 	// 生命周期收口（M2）：收场后战斗不再持有 PlayerState 实时引用，
 	// 残留定时器/在途结算不会继续读写玩家实例状态（后续回血蓝走 st 本身）。
 	fs.PlayerState = nil
-	s.sendPacket(sess, buildFightMsgString("战斗立即结束", true))
-	// 回满血蓝 + 回场景
+	// 回满血蓝 + 回场景（服务端状态同步写；客户端可见的收场包延迟发——
+	// 测试断言战后状态依赖同步语义）
 	st := sess.actor.State
 	st.HPMax = uint32(fs.PlayerMax)
 	st.HP = uint32(fs.PlayerMax)
@@ -636,7 +943,17 @@ func (s *Server) FinishFight(sess *session, win bool) {
 	st.MP = uint32(fs.PlayerMaxMP)
 	st.SceneID, st.PosX, st.PosY = fs.BackScene, fs.BackX, fs.BackY
 	s.saveCoord(st, "fight_return")
+	// 收场演绎等待（2026-12-02 用户报告"最后一回合还没演绎动作直接退出战斗"）：
+	// 对齐基线 _finish_fight 时序（stub_login.py:2128-2147）——发「战斗立即结束」
+	// 前等死亡/倒地动画播完（默认 4s；_really_end 直接终止演绎队列，提前发
+	// 就是"看着像瞬移回城"）。基线顺序：sleep 4.0 → 立即结束 → sleep 1.5 → 回城。
+	delay := fs.FinishDelay
+	if delay <= 0 {
+		delay = fightFinishDelayDefault
+	}
 	go func() {
+		time.Sleep(delay)
+		s.sendPacket(sess, buildFightMsgString("战斗立即结束", true))
 		time.Sleep(1500 * time.Millisecond)
 		s.sendPacket(sess, BuildEnterScene(fs.BackScene, fs.BackX*16, fs.BackY*16))
 		s.pushSceneNPCs(sess, fs.BackScene)
@@ -646,5 +963,5 @@ func (s *Server) FinishFight(sess *session, win bool) {
 		st.ZhanmoKills++
 		log.Printf("fight: uid=%d 斩妖击杀 %d/%d", st.UID, st.ZhanmoKills, st.ZhanmoNeed)
 	}
-	log.Printf("fight: uid=%d 战斗结束回城 scene=%d", st.UID, fs.BackScene)
+	log.Printf("fight: uid=%d 战斗结束回城 scene=%d（收场演绎等待 %v）", st.UID, fs.BackScene, delay)
 }

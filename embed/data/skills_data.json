@@ -2107,7 +2107,8 @@
      "state": "逆境",
      "turns": 3
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1120402": {
    "name": "黑云压境",
@@ -2151,7 +2152,8 @@
      "state": "逆境",
      "turns": 3
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1120403": {
    "name": "黑云压境",
@@ -2195,7 +2197,8 @@
      "state": "逆境",
      "turns": 3
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1120404": {
    "name": "黑云压境",
@@ -2239,7 +2242,8 @@
      "state": "逆境",
      "turns": 3
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1120405": {
    "name": "黑云压境",
@@ -2283,7 +2287,8 @@
      "state": "逆境",
      "turns": 3
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1120501": {
    "name": "断喝",
@@ -2740,7 +2745,8 @@
       "target_mp_at_or_below": 50
      }
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1120802": {
    "name": "剑指亡魂",
@@ -2779,7 +2785,8 @@
       "target_mp_at_or_below": 50
      }
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1120803": {
    "name": "剑指亡魂",
@@ -2818,7 +2825,8 @@
       "target_mp_at_or_below": 50
      }
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1120804": {
    "name": "剑指亡魂",
@@ -2857,7 +2865,8 @@
       "target_mp_at_or_below": 50
      }
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1120901": {
    "name": "气势如虹",
@@ -4796,7 +4805,13 @@
    "formulas": [
     "#k(iQiangshui)+111"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+111"
+    }
+   ]
   },
   "1210102": {
    "name": "妙手回春",
@@ -4818,7 +4833,13 @@
    "formulas": [
     "#k(iQiangshui)+340"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+340"
+    }
+   ]
   },
   "1210103": {
    "name": "妙手回春",
@@ -4840,7 +4861,13 @@
    "formulas": [
     "#k(iQiangshui)+982"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+982"
+    }
+   ]
   },
   "1210104": {
    "name": "妙手回春",
@@ -4862,7 +4889,13 @@
    "formulas": [
     "#k(iQiangshui)+2182"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+2182"
+    }
+   ]
   },
   "1210105": {
    "name": "妙手回春",
@@ -4884,7 +4917,13 @@
    "formulas": [
     "#k(iQiangshui)+3273"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+3273"
+    }
+   ]
   },
   "1210201": {
    "name": "水镜",
@@ -4908,7 +4947,13 @@
    "formulas": [
     "(#k(iQiangshui)+111)/2"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "shuijing"
+    }
+   ]
   },
   "1210202": {
    "name": "水镜",
@@ -4932,7 +4977,13 @@
    "formulas": [
     "(#k(iQiangshui)+340)/2"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "shuijing"
+    }
+   ]
   },
   "1210203": {
    "name": "水镜",
@@ -4956,7 +5007,13 @@
    "formulas": [
     "(#k(iQiangshui)+982)/2"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "shuijing"
+    }
+   ]
   },
   "1210204": {
    "name": "水镜",
@@ -4980,7 +5037,13 @@
    "formulas": [
     "(#k(iQiangshui)+2182)/2"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "shuijing"
+    }
+   ]
   },
   "1210205": {
    "name": "水镜",
@@ -5004,7 +5067,13 @@
    "formulas": [
     "(#k(iQiangshui)+3273)/2"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "shuijing"
+    }
+   ]
   },
   "1210301": {
    "name": "烟雨还魂",
@@ -5028,7 +5097,17 @@
    "formulas": [
     "#k(iQiangshui)+111"
    ],
-   "_why": "关键词命中: revive；分类依据=keyword"
+   "_why": "关键词命中: revive；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+111"
+    },
+    {
+     "type": "revive",
+     "formula": "#k(iQiangshui)+111"
+    }
+   ]
   },
   "1210302": {
    "name": "烟雨还魂",
@@ -5052,7 +5131,17 @@
    "formulas": [
     "#k(iQiangshui)+340"
    ],
-   "_why": "关键词命中: revive；分类依据=keyword"
+   "_why": "关键词命中: revive；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+340"
+    },
+    {
+     "type": "revive",
+     "formula": "#k(iQiangshui)+340"
+    }
+   ]
   },
   "1210303": {
    "name": "烟雨还魂",
@@ -5076,7 +5165,17 @@
    "formulas": [
     "#k(iQiangshui)+982"
    ],
-   "_why": "关键词命中: revive；分类依据=keyword"
+   "_why": "关键词命中: revive；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+982"
+    },
+    {
+     "type": "revive",
+     "formula": "#k(iQiangshui)+982"
+    }
+   ]
   },
   "1210304": {
    "name": "烟雨还魂",
@@ -5100,7 +5199,17 @@
    "formulas": [
     "#k(iQiangshui)+2182"
    ],
-   "_why": "关键词命中: revive；分类依据=keyword"
+   "_why": "关键词命中: revive；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+2182"
+    },
+    {
+     "type": "revive",
+     "formula": "#k(iQiangshui)+2182"
+    }
+   ]
   },
   "1210305": {
    "name": "烟雨还魂",
@@ -5124,7 +5233,17 @@
    "formulas": [
     "#k(iQiangshui)+3273"
    ],
-   "_why": "关键词命中: revive；分类依据=keyword"
+   "_why": "关键词命中: revive；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+3273"
+    },
+    {
+     "type": "revive",
+     "formula": "#k(iQiangshui)+3273"
+    }
+   ]
   },
   "1210401": {
    "name": "溯源",
@@ -5148,7 +5267,13 @@
    "formulas": [
     "#k(iQiangshui)+111"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+111"
+    }
+   ]
   },
   "1210402": {
    "name": "溯源",
@@ -5172,7 +5297,13 @@
    "formulas": [
     "#k(iQiangshui)+340"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+340"
+    }
+   ]
   },
   "1210403": {
    "name": "溯源",
@@ -5196,7 +5327,13 @@
    "formulas": [
     "#k(iQiangshui)+982"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+982"
+    }
+   ]
   },
   "1210404": {
    "name": "溯源",
@@ -5220,7 +5357,13 @@
    "formulas": [
     "#k(iQiangshui)+2182"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+2182"
+    }
+   ]
   },
   "1210405": {
    "name": "溯源",
@@ -5244,7 +5387,13 @@
    "formulas": [
     "#k(iQiangshui)+3273"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+3273"
+    }
+   ]
   },
   "1210501": {
    "name": "泽被苍生",
@@ -5269,7 +5418,13 @@
     "(#k(iQiangshui)+340)/2",
     "(#k(iQiangshui)+340)/4"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "(#k(iQiangshui)+340)/2"
+    }
+   ]
   },
   "1210502": {
    "name": "泽被苍生",
@@ -5294,7 +5449,13 @@
     "(#k(iQiangshui)+982)/2",
     "(#k(iQiangshui)+982)/4"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "(#k(iQiangshui)+982)/2"
+    }
+   ]
   },
   "1210503": {
    "name": "泽被苍生",
@@ -5319,7 +5480,13 @@
     "(#k(iQiangshui)+2182)/2",
     "(#k(iQiangshui)+2182)/4"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "(#k(iQiangshui)+2182)/2"
+    }
+   ]
   },
   "1210504": {
    "name": "泽被苍生",
@@ -5344,7 +5511,13 @@
     "(#k(iQiangshui)+3273)/2",
     "(#k(iQiangshui)+3273)/4"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "(#k(iQiangshui)+3273)/2"
+    }
+   ]
   },
   "1210601": {
    "name": "清明",
@@ -5366,7 +5539,17 @@
    "formulas": [
     "#k(iQiangshui)+111"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "#k(iQiangshui)+111"
+    },
+    {
+     "type": "purge",
+     "count": -1
+    }
+   ]
   },
   "1210701": {
    "name": "泣血",
@@ -5388,7 +5571,14 @@
    "formulas": [
     "(#k(iQiangshui)+340)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangshui)+340)*0.3",
+     "element": "水"
+    }
+   ]
   },
   "1210702": {
    "name": "泣血",
@@ -5410,7 +5600,14 @@
    "formulas": [
     "(#k(iQiangshui)+982)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangshui)+982)*0.3",
+     "element": "水"
+    }
+   ]
   },
   "1210703": {
    "name": "泣血",
@@ -5432,7 +5629,14 @@
    "formulas": [
     "(#k(iQiangshui)+2182)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangshui)+2182)*0.3",
+     "element": "水"
+    }
+   ]
   },
   "1210704": {
    "name": "泣血",
@@ -5454,7 +5658,14 @@
    "formulas": [
     "(#k(iQiangshui)+3273)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangshui)+3273)*0.3",
+     "element": "水"
+    }
+   ]
   },
   "1210801": {
    "name": "通幽",
@@ -5476,7 +5687,13 @@
    "formulas": [
     "(#k(iQiangshui)+340)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "dispel",
+     "count": -1
+    }
+   ]
   },
   "1210802": {
    "name": "通幽",
@@ -5498,7 +5715,13 @@
    "formulas": [
     "(#k(iQiangshui)+982)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "dispel",
+     "count": -1
+    }
+   ]
   },
   "1210803": {
    "name": "通幽",
@@ -5520,7 +5743,13 @@
    "formulas": [
     "(#k(iQiangshui)+2182)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "dispel",
+     "count": -1
+    }
+   ]
   },
   "1210804": {
    "name": "通幽",
@@ -5542,7 +5771,13 @@
    "formulas": [
     "(#k(iQiangshui)+3273)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "dispel",
+     "count": -1
+    }
+   ]
   },
   "1210901": {
    "name": "天水",
@@ -5630,7 +5865,13 @@
    "formulas": [
     "(#k(iQiangshui)+340)*2"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "(#k(iQiangshui)+340)*2"
+    }
+   ]
   },
   "1211002": {
    "name": "如梦令",
@@ -5652,7 +5893,13 @@
    "formulas": [
     "(#k(iQiangshui)+982)*2"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "(#k(iQiangshui)+982)*2"
+    }
+   ]
   },
   "1211003": {
    "name": "如梦令",
@@ -5674,7 +5921,13 @@
    "formulas": [
     "(#k(iQiangshui)+2182)*2"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "(#k(iQiangshui)+2182)*2"
+    }
+   ]
   },
   "1211004": {
    "name": "如梦令",
@@ -5696,7 +5949,13 @@
    "formulas": [
     "(#k(iQiangshui)+3273)*2"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "heal",
+     "formula": "(#k(iQiangshui)+3273)*2"
+    }
+   ]
   },
   "1220101": {
    "name": "翔击",
@@ -5720,7 +5979,14 @@
    "formulas": [
     "(#k(iAttack)+111)*0.6"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+111)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220102": {
    "name": "翔击",
@@ -5744,7 +6010,14 @@
    "formulas": [
     "(#k(iAttack)+340)*0.6"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+340)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220103": {
    "name": "翔击",
@@ -5768,7 +6041,14 @@
    "formulas": [
     "(#k(iAttack)+982)*0.6"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+982)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220104": {
    "name": "翔击",
@@ -5792,7 +6072,14 @@
    "formulas": [
     "(#k(iAttack)+2182)*0.6"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+2182)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220105": {
    "name": "翔击",
@@ -5816,7 +6103,14 @@
    "formulas": [
     "(#k(iAttack)+3273)*0.6"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+3273)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220201": {
    "name": "奋翼",
@@ -5952,7 +6246,14 @@
     "(#k(iAttack)+111)*0.6",
     "(#k(iAttack)+111)*0.25"
    ],
-   "_why": "关键词命中: debuff,damage；分类依据=keyword"
+   "_why": "关键词命中: debuff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+111)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220302": {
    "name": "破阵",
@@ -5978,7 +6279,14 @@
     "(#k(iAttack)+340)*0.6",
     "(#k(iAttack)+340)*0.25"
    ],
-   "_why": "关键词命中: debuff,damage；分类依据=keyword"
+   "_why": "关键词命中: debuff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+340)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220303": {
    "name": "破阵",
@@ -6004,7 +6312,14 @@
     "(#k(iAttack)+982)*0.6",
     "(#k(iAttack)+982)*0.25"
    ],
-   "_why": "关键词命中: debuff,damage；分类依据=keyword"
+   "_why": "关键词命中: debuff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+982)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220304": {
    "name": "破阵",
@@ -6030,7 +6345,14 @@
     "(#k(iAttack)+2182)*0.6",
     "(#k(iAttack)+2182)*0.25"
    ],
-   "_why": "关键词命中: debuff,damage；分类依据=keyword"
+   "_why": "关键词命中: debuff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+2182)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220305": {
    "name": "破阵",
@@ -6056,7 +6378,14 @@
     "(#k(iAttack)+3273)*0.6",
     "(#k(iAttack)+3273)*0.25"
    ],
-   "_why": "关键词命中: debuff,damage；分类依据=keyword"
+   "_why": "关键词命中: debuff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+3273)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220401": {
    "name": "羽殇",
@@ -6080,7 +6409,15 @@
    "formulas": [
     "(#k(iAttack)+111)*0.8"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+111)*0.8",
+     "element": "物理"
+    }
+   ],
+   "xuli": 1
   },
   "1220402": {
    "name": "羽殇",
@@ -6104,7 +6441,15 @@
    "formulas": [
     "(#k(iAttack)+340)*0.8"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+340)*0.8",
+     "element": "物理"
+    }
+   ],
+   "xuli": 1
   },
   "1220403": {
    "name": "羽殇",
@@ -6128,7 +6473,15 @@
    "formulas": [
     "(#k(iAttack)+982)*0.8"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+982)*0.8",
+     "element": "物理"
+    }
+   ],
+   "xuli": 1
   },
   "1220404": {
    "name": "羽殇",
@@ -6152,7 +6505,15 @@
    "formulas": [
     "(#k(iAttack)+2182)*0.8"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+2182)*0.8",
+     "element": "物理"
+    }
+   ],
+   "xuli": 1
   },
   "1220405": {
    "name": "羽殇",
@@ -6176,7 +6537,15 @@
    "formulas": [
     "(#k(iAttack)+3273)*0.8"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+3273)*0.8",
+     "element": "物理"
+    }
+   ],
+   "xuli": 1
   },
   "1220501": {
    "name": "惊鸿",
@@ -6201,7 +6570,17 @@
    "formulas": [
     "#k(iAttack)+340"
    ],
-   "_why": "关键词命中: interrupt,damage；分类依据=keyword"
+   "_why": "关键词命中: interrupt,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "#k(iAttack)+340",
+     "element": "物理"
+    },
+    {
+     "type": "interrupt"
+    }
+   ]
   },
   "1220502": {
    "name": "惊鸿",
@@ -6226,7 +6605,17 @@
    "formulas": [
     "(#k(iAttack)+982)"
    ],
-   "_why": "关键词命中: interrupt,damage；分类依据=keyword"
+   "_why": "关键词命中: interrupt,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+982)",
+     "element": "物理"
+    },
+    {
+     "type": "interrupt"
+    }
+   ]
   },
   "1220503": {
    "name": "惊鸿",
@@ -6251,7 +6640,17 @@
    "formulas": [
     "(#k(iAttack)+2182)"
    ],
-   "_why": "关键词命中: interrupt,damage；分类依据=keyword"
+   "_why": "关键词命中: interrupt,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+2182)",
+     "element": "物理"
+    },
+    {
+     "type": "interrupt"
+    }
+   ]
   },
   "1220504": {
    "name": "惊鸿",
@@ -6276,7 +6675,17 @@
    "formulas": [
     "(#k(iAttack)+3273)"
    ],
-   "_why": "关键词命中: interrupt,damage；分类依据=keyword"
+   "_why": "关键词命中: interrupt,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+3273)",
+     "element": "物理"
+    },
+    {
+     "type": "interrupt"
+    }
+   ]
   },
   "1220601": {
    "name": "不共戴天",
@@ -6302,7 +6711,14 @@
     "(#k(iAttack)+340)*0.6",
     "(#k(iAttack)+340)*2.4"
    ],
-   "_why": "关键词命中: buff,damage；分类依据=keyword"
+   "_why": "关键词命中: buff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+340)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220602": {
    "name": "不共戴天",
@@ -6328,7 +6744,14 @@
     "(#k(iAttack)+982)*0.6",
     "(#k(iAttack)+982)*2.4"
    ],
-   "_why": "关键词命中: buff,damage；分类依据=keyword"
+   "_why": "关键词命中: buff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+982)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220603": {
    "name": "不共戴天",
@@ -6354,7 +6777,14 @@
     "(#k(iAttack)+2182)*0.6",
     "(#k(iAttack)+2182)*2.4"
    ],
-   "_why": "关键词命中: buff,damage；分类依据=keyword"
+   "_why": "关键词命中: buff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+2182)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220604": {
    "name": "不共戴天",
@@ -6380,7 +6810,14 @@
     "(#k(iAttack)+3273)*0.6",
     "(#k(iAttack)+3273)*2.4"
    ],
-   "_why": "关键词命中: buff,damage；分类依据=keyword"
+   "_why": "关键词命中: buff,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+3273)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220701": {
    "name": "血羽",
@@ -6405,7 +6842,14 @@
    "formulas": [
     "(#k(iAttack)+340)*0.6"
    ],
-   "_why": "关键词命中: drain,damage；分类依据=keyword"
+   "_why": "关键词命中: drain,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+340)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220702": {
    "name": "血羽",
@@ -6430,7 +6874,14 @@
    "formulas": [
     "(#k(iAttack)+982)*0.6"
    ],
-   "_why": "关键词命中: drain,damage；分类依据=keyword"
+   "_why": "关键词命中: drain,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+982)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220703": {
    "name": "血羽",
@@ -6455,7 +6906,14 @@
    "formulas": [
     "(#k(iAttack)+2182)*0.6"
    ],
-   "_why": "关键词命中: drain,damage；分类依据=keyword"
+   "_why": "关键词命中: drain,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+2182)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220704": {
    "name": "血羽",
@@ -6480,7 +6938,14 @@
    "formulas": [
     "(#k(iAttack)+3273)*0.6"
    ],
-   "_why": "关键词命中: drain,damage；分类依据=keyword"
+   "_why": "关键词命中: drain,damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+3273)*0.6",
+     "element": "物理"
+    }
+   ]
   },
   "1220801": {
    "name": "悬命",
@@ -6652,7 +7117,14 @@
    "formulas": [
     "(#k(iAttack)+111)"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+111)",
+     "element": "物理"
+    }
+   ]
   },
   "1221002": {
    "name": "御剑",
@@ -6676,7 +7148,14 @@
    "formulas": [
     "(#k(iAttack)+340)"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+340)",
+     "element": "物理"
+    }
+   ]
   },
   "1221003": {
    "name": "御剑",
@@ -6700,7 +7179,14 @@
    "formulas": [
     "(#k(iAttack)+982)"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+982)",
+     "element": "物理"
+    }
+   ]
   },
   "1221004": {
    "name": "御剑",
@@ -6724,7 +7210,14 @@
    "formulas": [
     "(#k(iAttack)+2182)"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+2182)",
+     "element": "物理"
+    }
+   ]
   },
   "1221005": {
    "name": "御剑",
@@ -6748,7 +7241,14 @@
    "formulas": [
     "(#k(iAttack)+3273)"
    ],
-   "_why": "关键词命中: damage；分类依据=keyword"
+   "_why": "关键词命中: damage；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iAttack)+3273)",
+     "element": "物理"
+    }
+   ]
   },
   "1230101": {
    "name": "乱神",
@@ -6770,7 +7270,13 @@
    "formulas": [
     "70+100-200/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "zhongxie"
+    }
+   ]
   },
   "1230102": {
    "name": "乱神",
@@ -6792,7 +7298,13 @@
    "formulas": [
     "70+100-680/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "zhongxie"
+    }
+   ]
   },
   "1230103": {
    "name": "乱神",
@@ -6814,7 +7326,13 @@
    "formulas": [
     "70+100-2000/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "zhongxie"
+    }
+   ]
   },
   "1230104": {
    "name": "乱神",
@@ -6836,7 +7354,13 @@
    "formulas": [
     "70+100-4000/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "zhongxie"
+    }
+   ]
   },
   "1230105": {
    "name": "乱神",
@@ -6858,7 +7382,13 @@
    "formulas": [
     "70+100-10000/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "zhongxie"
+    }
+   ]
   },
   "1230201": {
    "name": "风天星乱",
@@ -6880,7 +7410,14 @@
    "formulas": [
     "60+100-200/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "zhongxie"
+    }
+   ],
+   "xuli": 1
   },
   "1230202": {
    "name": "风天星乱",
@@ -6902,7 +7439,14 @@
    "formulas": [
     "60+100-680/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "zhongxie"
+    }
+   ],
+   "xuli": 1
   },
   "1230203": {
    "name": "风天星乱",
@@ -6924,7 +7468,14 @@
    "formulas": [
     "60+100-2000/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "zhongxie"
+    }
+   ],
+   "xuli": 1
   },
   "1230204": {
    "name": "风天星乱",
@@ -6946,7 +7497,14 @@
    "formulas": [
     "60+100-4000/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "zhongxie"
+    }
+   ],
+   "xuli": 1
   },
   "1230205": {
    "name": "风天星乱",
@@ -6968,7 +7526,14 @@
    "formulas": [
     "70+100-10000/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "zhongxie"
+    }
+   ],
+   "xuli": 1
   },
   "1230301": {
    "name": "无妄",
@@ -7100,7 +7665,14 @@
    "formulas": [
     "(#k(iQiangfeng)+111)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+111)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230402": {
    "name": "诛邪",
@@ -7122,7 +7694,14 @@
    "formulas": [
     "(#k(iQiangfeng)+340)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+340)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230403": {
    "name": "诛邪",
@@ -7144,7 +7723,14 @@
    "formulas": [
     "(#k(iQiangfeng)+982)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+982)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230404": {
    "name": "诛邪",
@@ -7166,7 +7752,14 @@
    "formulas": [
     "(#k(iQiangfeng)+2182)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+2182)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230405": {
    "name": "诛邪",
@@ -7188,7 +7781,14 @@
    "formulas": [
     "(#k(iQiangfeng)+3273)*0.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+3273)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230501": {
    "name": "风生",
@@ -7300,7 +7900,14 @@
    "formulas": [
     "(#k(iQiangfeng)+340)*0.3"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+340)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230602": {
    "name": "寸草不生",
@@ -7324,7 +7931,14 @@
    "formulas": [
     "(#k(iQiangfeng)+982)*0.3"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+982)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230603": {
    "name": "寸草不生",
@@ -7348,7 +7962,14 @@
    "formulas": [
     "(#k(iQiangfeng)+2182)*0.3"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+2182)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230604": {
    "name": "寸草不生",
@@ -7372,7 +7993,14 @@
    "formulas": [
     "(#k(iQiangfeng)+3273)*0.3"
    ],
-   "_why": "关键词命中: heal；分类依据=keyword"
+   "_why": "关键词命中: heal；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+3273)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230701": {
    "name": "迷惑",
@@ -7396,7 +8024,14 @@
    "formulas": [
     "(#k(iQiangfeng)+340)*0.3"
    ],
-   "_why": "关键词命中: dot；分类依据=keyword"
+   "_why": "关键词命中: dot；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+340)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230702": {
    "name": "迷惑",
@@ -7420,7 +8055,14 @@
    "formulas": [
     "(#k(iQiangfeng)+982)*0.3"
    ],
-   "_why": "关键词命中: dot；分类依据=keyword"
+   "_why": "关键词命中: dot；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+982)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230703": {
    "name": "迷惑",
@@ -7444,7 +8086,14 @@
    "formulas": [
     "(#k(iQiangfeng)+2182)*0.3"
    ],
-   "_why": "关键词命中: dot；分类依据=keyword"
+   "_why": "关键词命中: dot；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+2182)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230704": {
    "name": "迷惑",
@@ -7468,7 +8117,14 @@
    "formulas": [
     "(#k(iQiangfeng)+3273)*0.3"
    ],
-   "_why": "关键词命中: dot；分类依据=keyword"
+   "_why": "关键词命中: dot；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangfeng)+3273)*0.3",
+     "element": "风"
+    }
+   ]
   },
   "1230801": {
    "name": "风灵",
@@ -7628,7 +8284,14 @@
    "category": "special",
    "effects": [],
    "formulas": [],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "yinshen",
+     "turns": 3
+    }
+   ]
   },
   "1231002": {
    "name": "云归",
@@ -7648,7 +8311,14 @@
    "category": "special",
    "effects": [],
    "formulas": [],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "yinshen",
+     "turns": 3
+    }
+   ]
   },
   "1231003": {
    "name": "云归",
@@ -7668,7 +8338,14 @@
    "category": "special",
    "effects": [],
    "formulas": [],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "yinshen",
+     "turns": 3
+    }
+   ]
   },
   "1231101": {
    "name": "解梦",
@@ -7688,7 +8365,13 @@
    "category": "special",
    "effects": [],
    "formulas": [],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "purge",
+     "count": -1
+    }
+   ]
   },
   "1231201": {
    "name": "固脉",
@@ -7712,7 +8395,16 @@
    "formulas": [
     "(#k(iQiangfeng)+340)*0.5"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "gumai",
+     "turns": 5,
+     "attr": "iHpMax",
+     "value_formula": "(#k(iQiangfeng)+340)*0.5"
+    }
+   ]
   },
   "1231202": {
    "name": "固脉",
@@ -7736,7 +8428,16 @@
    "formulas": [
     "(#k(iQiangfeng)+982)*0.5"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "gumai",
+     "turns": 5,
+     "attr": "iHpMax",
+     "value_formula": "(#k(iQiangfeng)+982)*0.5"
+    }
+   ]
   },
   "1231203": {
    "name": "固脉",
@@ -7760,7 +8461,16 @@
    "formulas": [
     "(#k(iQiangfeng)+2182)*0.5"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "gumai",
+     "turns": 5,
+     "attr": "iHpMax",
+     "value_formula": "(#k(iQiangfeng)+2182)*0.5"
+    }
+   ]
   },
   "1231204": {
    "name": "固脉",
@@ -7784,7 +8494,16 @@
    "formulas": [
     "(#k(iQiangfeng)+3273)*0.5"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "gumai",
+     "turns": 5,
+     "attr": "iHpMax",
+     "value_formula": "(#k(iQiangfeng)+3273)*0.5"
+    }
+   ]
   },
   "1310101": {
    "name": "蝎子蛊",
@@ -9085,7 +9804,8 @@
      "amount": 999,
      "once": true
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1310802": {
    "name": "万虫蛊",
@@ -9137,7 +9857,8 @@
      "amount": 999,
      "once": true
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1310803": {
    "name": "万虫蛊",
@@ -9189,7 +9910,8 @@
      "amount": 999,
      "once": true
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1310804": {
    "name": "万虫蛊",
@@ -9241,7 +9963,8 @@
      "amount": 999,
      "once": true
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1310901": {
    "name": "传染",
@@ -13211,7 +13934,10 @@
    "_why": "分类依据=audit(skills.json effects)；DOT 状态名 风寒（批量补）",
    "target": {
     "side": "enemy",
-    "selector": "single"
+    "selector": "sort",
+    "by": "speed",
+    "order": "desc",
+    "count": 4
    },
    "kind": "hero",
    "category": "dot",
@@ -13248,7 +13974,10 @@
    "_why": "分类依据=audit(skills.json effects)；DOT 状态名 风寒（批量补）",
    "target": {
     "side": "enemy",
-    "selector": "single"
+    "selector": "sort",
+    "by": "speed",
+    "order": "desc",
+    "count": 4
    },
    "kind": "hero",
    "category": "dot",
@@ -13285,7 +14014,10 @@
    "_why": "分类依据=audit(skills.json effects)；DOT 状态名 风寒（批量补）",
    "target": {
     "side": "enemy",
-    "selector": "single"
+    "selector": "sort",
+    "by": "speed",
+    "order": "desc",
+    "count": 4
    },
    "kind": "hero",
    "category": "dot",
@@ -13322,7 +14054,10 @@
    "_why": "分类依据=audit(skills.json effects)；DOT 状态名 风寒（批量补）",
    "target": {
     "side": "enemy",
-    "selector": "single"
+    "selector": "sort",
+    "by": "speed",
+    "order": "desc",
+    "count": 4
    },
    "kind": "hero",
    "category": "dot",
@@ -13359,7 +14094,10 @@
    "_why": "分类依据=audit(skills.json effects)；DOT 状态名 风寒（批量补）",
    "target": {
     "side": "enemy",
-    "selector": "single"
+    "selector": "sort",
+    "by": "speed",
+    "order": "desc",
+    "count": 4
    },
    "kind": "hero",
    "category": "dot",
@@ -14359,14 +15097,43 @@
    "scope": "0",
    "passive": true,
    "aoe": 0,
-   "legacy": true,
+   "legacy": false,
    "kind": "hero",
    "category": "buff",
    "effects": [
     "buff"
    ],
    "formulas": [],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "params": {
+      "on": "cast",
+      "when_cast": [
+       "西风烈"
+      ],
+      "effects": [
+       {
+        "type": "buff",
+        "params": {
+         "state": "风怒",
+         "turns": 5,
+         "max_layers": 3,
+         "attr": "iQiangfeng",
+         "value_by_grade": [
+          500,
+          1000,
+          1500,
+          2000
+         ],
+         "stack_on_recast": true
+        }
+       }
+      ]
+     }
+    }
+   ]
   },
   "1410702": {
    "name": "风怒",
@@ -14381,14 +15148,43 @@
    "scope": "0",
    "passive": true,
    "aoe": 0,
-   "legacy": true,
+   "legacy": false,
    "kind": "hero",
    "category": "buff",
    "effects": [
     "buff"
    ],
    "formulas": [],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "params": {
+      "on": "cast",
+      "when_cast": [
+       "西风烈"
+      ],
+      "effects": [
+       {
+        "type": "buff",
+        "params": {
+         "state": "风怒",
+         "turns": 5,
+         "max_layers": 3,
+         "attr": "iQiangfeng",
+         "value_by_grade": [
+          500,
+          1000,
+          1500,
+          2000
+         ],
+         "stack_on_recast": true
+        }
+       }
+      ]
+     }
+    }
+   ]
   },
   "1410703": {
    "name": "风怒",
@@ -14403,14 +15199,43 @@
    "scope": "0",
    "passive": true,
    "aoe": 0,
-   "legacy": true,
+   "legacy": false,
    "kind": "hero",
    "category": "buff",
    "effects": [
     "buff"
    ],
    "formulas": [],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "params": {
+      "on": "cast",
+      "when_cast": [
+       "西风烈"
+      ],
+      "effects": [
+       {
+        "type": "buff",
+        "params": {
+         "state": "风怒",
+         "turns": 5,
+         "max_layers": 3,
+         "attr": "iQiangfeng",
+         "value_by_grade": [
+          500,
+          1000,
+          1500,
+          2000
+         ],
+         "stack_on_recast": true
+        }
+       }
+      ]
+     }
+    }
+   ]
   },
   "1410704": {
    "name": "风怒",
@@ -14425,14 +15250,43 @@
    "scope": "0",
    "passive": true,
    "aoe": 0,
-   "legacy": true,
+   "legacy": false,
    "kind": "hero",
    "category": "buff",
    "effects": [
     "buff"
    ],
    "formulas": [],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "params": {
+      "on": "cast",
+      "when_cast": [
+       "西风烈"
+      ],
+      "effects": [
+       {
+        "type": "buff",
+        "params": {
+         "state": "风怒",
+         "turns": 5,
+         "max_layers": 3,
+         "attr": "iQiangfeng",
+         "value_by_grade": [
+          500,
+          1000,
+          1500,
+          2000
+         ],
+         "stack_on_recast": true
+        }
+       }
+      ]
+     }
+    }
+   ]
   },
   "1410801": {
    "name": "挽歌",
@@ -15389,17 +16243,26 @@
     {
      "type": "buff",
      "state": "镜天",
-     "turns": 3,
+     "turns": 2,
      "heal_from_value": true,
-     "instant": true
+     "instant": true,
+     "traits": [
+      "untargetable"
+     ]
     },
     {
      "type": "heal",
-     "formula": 0
+     "formula": 0,
+     "traits": [
+      "untargetable"
+     ]
     },
     {
      "type": "restore_mp",
-     "formula": 0
+     "formula": 0,
+     "traits": [
+      "untargetable"
+     ]
     }
    ],
    "_why": "分类依据=audit(skills.json effects)"
@@ -15437,17 +16300,26 @@
     {
      "type": "buff",
      "state": "镜天",
-     "turns": 3,
+     "turns": 2,
      "heal_from_value": true,
-     "instant": true
+     "instant": true,
+     "traits": [
+      "untargetable"
+     ]
     },
     {
      "type": "heal",
-     "formula": 0
+     "formula": 0,
+     "traits": [
+      "untargetable"
+     ]
     },
     {
      "type": "restore_mp",
-     "formula": 0
+     "formula": 0,
+     "traits": [
+      "untargetable"
+     ]
     }
    ],
    "_why": "分类依据=audit(skills.json effects)"
@@ -15485,17 +16357,26 @@
     {
      "type": "buff",
      "state": "镜天",
-     "turns": 3,
+     "turns": 2,
      "heal_from_value": true,
-     "instant": true
+     "instant": true,
+     "traits": [
+      "untargetable"
+     ]
     },
     {
      "type": "heal",
-     "formula": 0
+     "formula": 0,
+     "traits": [
+      "untargetable"
+     ]
     },
     {
      "type": "restore_mp",
-     "formula": 0
+     "formula": 0,
+     "traits": [
+      "untargetable"
+     ]
     }
    ],
    "_why": "分类依据=audit(skills.json effects)"
@@ -15533,17 +16414,26 @@
     {
      "type": "buff",
      "state": "镜天",
-     "turns": 3,
+     "turns": 2,
      "heal_from_value": true,
-     "instant": true
+     "instant": true,
+     "traits": [
+      "untargetable"
+     ]
     },
     {
      "type": "heal",
-     "formula": 0
+     "formula": 0,
+     "traits": [
+      "untargetable"
+     ]
     },
     {
      "type": "restore_mp",
-     "formula": 0
+     "formula": 0,
+     "traits": [
+      "untargetable"
+     ]
     }
    ],
    "_why": "分类依据=audit(skills.json effects)"
@@ -15582,7 +16472,8 @@
      "state": "封印",
      "turns": 2
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1420802": {
    "name": "凌梦",
@@ -15618,7 +16509,8 @@
      "state": "封印",
      "turns": 2
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1420803": {
    "name": "凌梦",
@@ -15654,7 +16546,8 @@
      "state": "封印",
      "turns": 2
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1420804": {
    "name": "凌梦",
@@ -15690,11 +16583,12 @@
      "state": "封印",
      "turns": 2
     }
-   ]
+   ],
+   "xuli": 1
   },
   "1420901": {
    "name": "雪衣",
-   "desc": "使目标进入隐身状态",
+   "desc": "使己方一个单位进入隐身状态，处于隐身下的单位无法被攻击到",
    "formula": null,
    "formula2": null,
    "need": "mp:#f[#k(iGrade)*5*1.5]",
@@ -15706,9 +16600,9 @@
    "passive": false,
    "aoe": 0,
    "legacy": false,
-   "_why": "分类依据=audit(skills.json effects)；state 由 desc 状态名匹配填入（隐身）；控制状态名改为客户端存在的「封印」",
+   "_why": "分类依据=audit(skills.json effects)；state 由 desc 状态名匹配填入（隐身）；控制状态名改为客户端存在的「封印」；2026-12-02 校正：防御技 target.side enemy→ally（desc「使目标」即施法所选目标，原 enemy 侧实机曾把敌方 900002 弄隐身，录像 18-12-16 回合8）；desc 补「无法被攻击到」语义；effects_detail 补 traits untargetable（与 effect_defs 对齐）",
    "target": {
-    "side": "enemy",
+    "side": "ally",
     "selector": "single"
    },
    "kind": "hero",
@@ -15721,7 +16615,10 @@
     {
      "type": "buff",
      "state": "隐身",
-     "turns": 3
+     "turns": 2,
+     "traits": [
+      "untargetable"
+     ]
     }
    ]
   },
@@ -16815,7 +17712,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+340)*0.2"
+    "(#k(iAttack)+340)*0.2",
+    "(#k(iAttack)+340)/3"
    ],
    "effects_detail": [
     {
@@ -16864,7 +17762,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+982)*0.2"
+    "(#k(iAttack)+982)*0.2",
+    "(#k(iAttack)+982)/3"
    ],
    "effects_detail": [
     {
@@ -16913,7 +17812,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+2182)*0.2"
+    "(#k(iAttack)+2182)*0.2",
+    "(#k(iAttack)+2182)/3"
    ],
    "effects_detail": [
     {
@@ -16962,7 +17862,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+3273)*0.2"
+    "(#k(iAttack)+3273)*0.2",
+    "(#k(iAttack)+3273)/3"
    ],
    "effects_detail": [
     {
@@ -17012,7 +17913,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+340)*0.6"
+    "(#k(iAttack)+340)*0.6",
+    "(#k(iAttack)+340)/3"
    ],
    "effects_detail": [
     {
@@ -17056,7 +17958,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+982)*0.6"
+    "(#k(iAttack)+982)*0.6",
+    "(#k(iAttack)+982)/3"
    ],
    "effects_detail": [
     {
@@ -17100,7 +18003,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+2182)*0.6"
+    "(#k(iAttack)+2182)*0.6",
+    "(#k(iAttack)+2182)/3"
    ],
    "effects_detail": [
     {
@@ -17144,7 +18048,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+3273)*0.6"
+    "(#k(iAttack)+3273)*0.6",
+    "(#k(iAttack)+3273)/3"
    ],
    "effects_detail": [
     {
@@ -17188,7 +18093,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+340)*1.5"
+    "(#k(iAttack)+340)*1.5",
+    "(#k(iAttack)+340)/3"
    ],
    "effects_detail": [
     {
@@ -17208,7 +18114,8 @@
      "turns": 3
     }
    ],
-   "_why": "分类依据=audit(skills.json effects)"
+   "_why": "分类依据=audit(skills.json effects)",
+   "xuli": 1
   },
   "1430802": {
    "name": "后羿射日",
@@ -17236,7 +18143,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+982)*1.5"
+    "(#k(iAttack)+982)*1.5",
+    "(#k(iAttack)+982)/3"
    ],
    "effects_detail": [
     {
@@ -17256,7 +18164,8 @@
      "turns": 3
     }
    ],
-   "_why": "分类依据=audit(skills.json effects)"
+   "_why": "分类依据=audit(skills.json effects)",
+   "xuli": 1
   },
   "1430803": {
    "name": "后羿射日",
@@ -17284,7 +18193,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+2182)*1.5"
+    "(#k(iAttack)+2182)*1.5",
+    "(#k(iAttack)+2182)/3"
    ],
    "effects_detail": [
     {
@@ -17304,7 +18214,8 @@
      "turns": 3
     }
    ],
-   "_why": "分类依据=audit(skills.json effects)"
+   "_why": "分类依据=audit(skills.json effects)",
+   "xuli": 1
   },
   "1430804": {
    "name": "后羿射日",
@@ -17332,7 +18243,8 @@
     "dot"
    ],
    "formulas": [
-    "(#k(iAttack)+3273)*1.5"
+    "(#k(iAttack)+3273)*1.5",
+    "(#k(iAttack)+3273)/3"
    ],
    "effects_detail": [
     {
@@ -17352,7 +18264,8 @@
      "turns": 3
     }
    ],
-   "_why": "分类依据=audit(skills.json effects)"
+   "_why": "分类依据=audit(skills.json effects)",
+   "xuli": 1
   },
   "1430901": {
    "name": "凝血箭",
@@ -17379,7 +18292,10 @@
     "dot",
     "purge"
    ],
-   "formulas": [],
+   "formulas": [
+    "#k(iAttack)+340",
+    "(#k(iAttack)+340)/3"
+   ],
    "effects_detail": [
     {
      "type": "damage",
@@ -17427,7 +18343,10 @@
     "dot",
     "purge"
    ],
-   "formulas": [],
+   "formulas": [
+    "#k(iAttack)+982",
+    "(#k(iAttack)+982)/3"
+   ],
    "effects_detail": [
     {
      "type": "damage",
@@ -17475,7 +18394,10 @@
     "dot",
     "purge"
    ],
-   "formulas": [],
+   "formulas": [
+    "#k(iAttack)+2182",
+    "(#k(iAttack)+2182)/3"
+   ],
    "effects_detail": [
     {
      "type": "damage",
@@ -17523,7 +18445,10 @@
     "dot",
     "purge"
    ],
-   "formulas": [],
+   "formulas": [
+    "#k(iAttack)+3273",
+    "(#k(iAttack)+3273)/3"
+   ],
    "effects_detail": [
     {
      "type": "damage",
@@ -17566,7 +18491,14 @@
    "formulas": [
     "(#k(iQianghuo)+111)*0.6"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+111)*0.6",
+     "element": "火"
+    }
+   ]
   },
   "1510102": {
    "name": "火海无涯",
@@ -17588,7 +18520,14 @@
    "formulas": [
     "(#k(iQianghuo)+340)*0.6"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+340)*0.6",
+     "element": "火"
+    }
+   ]
   },
   "1510103": {
    "name": "火海无涯",
@@ -17610,7 +18549,14 @@
    "formulas": [
     "(#k(iQianghuo)+982)*0.6"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+982)*0.6",
+     "element": "火"
+    }
+   ]
   },
   "1510104": {
    "name": "火海无涯",
@@ -17632,7 +18578,14 @@
    "formulas": [
     "(#k(iQianghuo)+2182)*0.6"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+2182)*0.6",
+     "element": "火"
+    }
+   ]
   },
   "1510105": {
    "name": "火海无涯",
@@ -17654,7 +18607,14 @@
    "formulas": [
     "(#k(iQianghuo)+3273)*0.6"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+3273)*0.6",
+     "element": "火"
+    }
+   ]
   },
   "1510201": {
    "name": "火种",
@@ -17786,7 +18746,14 @@
    "formulas": [
     "(#k(iQianghuo)+111)*0.6"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+111)*0.6",
+     "element": "火"
+    }
+   ]
   },
   "1510302": {
    "name": "万里长焚",
@@ -17808,7 +18775,14 @@
    "formulas": [
     "(#k(iQianghuo)+340)*0.6"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+340)*0.6",
+     "element": "火"
+    }
+   ]
   },
   "1510303": {
    "name": "万里长焚",
@@ -17830,7 +18804,14 @@
    "formulas": [
     "(#k(iQianghuo)+982)*0.6"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+982)*0.6",
+     "element": "火"
+    }
+   ]
   },
   "1510304": {
    "name": "万里长焚",
@@ -17852,7 +18833,14 @@
    "formulas": [
     "(#k(iQianghuo)+2182)*0.6"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+2182)*0.6",
+     "element": "火"
+    }
+   ]
   },
   "1510305": {
    "name": "万里长焚",
@@ -17874,7 +18862,14 @@
    "formulas": [
     "(#k(iQianghuo)+3273)*0.6"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+3273)*0.6",
+     "element": "火"
+    }
+   ]
   },
   "1510401": {
    "name": "电光石火",
@@ -17898,7 +18893,19 @@
    "formulas": [
     "#k(iQianghuo)+111"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "#k(iQianghuo)+111",
+     "element": "火"
+    },
+    {
+     "type": "debuff",
+     "state": "huozhong",
+     "turns": 4
+    }
+   ]
   },
   "1510402": {
    "name": "电光石火",
@@ -17922,7 +18929,19 @@
    "formulas": [
     "#k(iQianghuo)+340"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "#k(iQianghuo)+340",
+     "element": "火"
+    },
+    {
+     "type": "debuff",
+     "state": "huozhong",
+     "turns": 4
+    }
+   ]
   },
   "1510403": {
    "name": "电光石火",
@@ -17946,7 +18965,19 @@
    "formulas": [
     "#k(iQianghuo)+982"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "#k(iQianghuo)+982",
+     "element": "火"
+    },
+    {
+     "type": "debuff",
+     "state": "huozhong",
+     "turns": 4
+    }
+   ]
   },
   "1510404": {
    "name": "电光石火",
@@ -17970,7 +19001,19 @@
    "formulas": [
     "#k(iQianghuo)+2182"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "#k(iQianghuo)+2182",
+     "element": "火"
+    },
+    {
+     "type": "debuff",
+     "state": "huozhong",
+     "turns": 4
+    }
+   ]
   },
   "1510405": {
    "name": "电光石火",
@@ -17994,7 +19037,19 @@
    "formulas": [
     "#k(iQianghuo)+3273"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "#k(iQianghuo)+3273",
+     "element": "火"
+    },
+    {
+     "type": "debuff",
+     "state": "huozhong",
+     "turns": 4
+    }
+   ]
   },
   "1510501": {
    "name": "瞬息风雷",
@@ -18096,7 +19151,13 @@
    "formulas": [
     "(#k(iQianghuo)+340)*0.5"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "restore_mp",
+     "formula": "(#k(iQianghuo)+340)*0.5"
+    }
+   ]
   },
   "1510602": {
    "name": "妙法莲华",
@@ -18118,7 +19179,13 @@
    "formulas": [
     "(#k(iQianghuo)+982)*0.5"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "restore_mp",
+     "formula": "(#k(iQianghuo)+982)*0.5"
+    }
+   ]
   },
   "1510603": {
    "name": "妙法莲华",
@@ -18140,7 +19207,13 @@
    "formulas": [
     "(#k(iQianghuo)+2182)*0.5"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "restore_mp",
+     "formula": "(#k(iQianghuo)+2182)*0.5"
+    }
+   ]
   },
   "1510604": {
    "name": "妙法莲华",
@@ -18162,7 +19235,13 @@
    "formulas": [
     "(#k(iQianghuo)+3273)*0.5"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "restore_mp",
+     "formula": "(#k(iQianghuo)+3273)*0.5"
+    }
+   ]
   },
   "1510701": {
    "name": "烽火",
@@ -18184,7 +19263,14 @@
    "formulas": [
     "#k(iQianghuo)+340"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "#k(iQianghuo)+340",
+     "element": "火"
+    }
+   ]
   },
   "1510702": {
    "name": "烽火",
@@ -18206,7 +19292,14 @@
    "formulas": [
     "#k(iQianghuo)+982"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "#k(iQianghuo)+982",
+     "element": "火"
+    }
+   ]
   },
   "1510703": {
    "name": "烽火",
@@ -18228,7 +19321,14 @@
    "formulas": [
     "#k(iQianghuo)+2182"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "#k(iQianghuo)+2182",
+     "element": "火"
+    }
+   ]
   },
   "1510704": {
    "name": "烽火",
@@ -18250,7 +19350,14 @@
    "formulas": [
     "#k(iQianghuo)+3273"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "#k(iQianghuo)+3273",
+     "element": "火"
+    }
+   ]
   },
   "1510801": {
    "name": "火葬",
@@ -18273,7 +19380,15 @@
     "(#k(iQianghuo)+340)*0.8",
     "(#k(iQianghuo)+340)*1.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+340)*0.8",
+     "element": "火"
+    }
+   ],
+   "xuli": 1
   },
   "1510802": {
    "name": "火葬",
@@ -18296,7 +19411,15 @@
     "(#k(iQianghuo)+982)*0.8",
     "(#k(iQianghuo)+982)*1.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+982)*0.8",
+     "element": "火"
+    }
+   ],
+   "xuli": 1
   },
   "1510803": {
    "name": "火葬",
@@ -18319,7 +19442,15 @@
     "(#k(iQianghuo)+2182)*0.8",
     "(#k(iQianghuo)+2182)*1.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+2182)*0.8",
+     "element": "火"
+    }
+   ],
+   "xuli": 1
   },
   "1510804": {
    "name": "火葬",
@@ -18342,7 +19473,15 @@
     "(#k(iQianghuo)+3273)*0.8",
     "(#k(iQianghuo)+3273)*1.3"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQianghuo)+3273)*0.8",
+     "element": "火"
+    }
+   ],
+   "xuli": 1
   },
   "1510901": {
    "name": "夜焰",
@@ -18692,7 +19831,14 @@
    "formulas": [
     "(#k(iQiangdi)+111)*0.1"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangdi)+111)*0.1",
+     "element": "地"
+    }
+   ]
   },
   "1520902": {
    "name": "神目",
@@ -18714,7 +19860,14 @@
    "formulas": [
     "(#k(iQiangdi)+340)*0.1"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangdi)+340)*0.1",
+     "element": "地"
+    }
+   ]
   },
   "1520903": {
    "name": "神目",
@@ -18736,7 +19889,14 @@
    "formulas": [
     "(#k(iQiangdi)+982)*0.1"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangdi)+982)*0.1",
+     "element": "地"
+    }
+   ]
   },
   "1520904": {
    "name": "神目",
@@ -18758,7 +19918,14 @@
    "formulas": [
     "(#k(iQiangdi)+2182)*0.1"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangdi)+2182)*0.1",
+     "element": "地"
+    }
+   ]
   },
   "1520905": {
    "name": "神目",
@@ -18780,7 +19947,14 @@
    "formulas": [
     "(#k(iQiangdi)+3273)*0.1"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "damage",
+     "formula": "(#k(iQiangdi)+3273)*0.1",
+     "element": "地"
+    }
+   ]
   },
   "1520201": {
    "name": "法天象地",
@@ -18824,7 +19998,14 @@
    "formulas": [
     "(#k(iQiangdi)+340)*2.5"
    ],
-   "_why": "关键词命中: shield；分类依据=keyword"
+   "_why": "关键词命中: shield；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "shield",
+     "state": "金光神盾",
+     "absorb_formula": "(#k(iQiangdi)+340)*2.5"
+    }
+   ]
   },
   "1520402": {
    "name": "金光神盾",
@@ -18848,7 +20029,14 @@
    "formulas": [
     "(#k(iQiangdi)+982)*2.5"
    ],
-   "_why": "关键词命中: shield；分类依据=keyword"
+   "_why": "关键词命中: shield；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "shield",
+     "state": "金光神盾",
+     "absorb_formula": "(#k(iQiangdi)+982)*2.5"
+    }
+   ]
   },
   "1520403": {
    "name": "金光神盾",
@@ -18872,7 +20060,14 @@
    "formulas": [
     "(#k(iQiangdi)+2182)*2.5"
    ],
-   "_why": "关键词命中: shield；分类依据=keyword"
+   "_why": "关键词命中: shield；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "shield",
+     "state": "金光神盾",
+     "absorb_formula": "(#k(iQiangdi)+2182)*2.5"
+    }
+   ]
   },
   "1520404": {
    "name": "金光神盾",
@@ -18896,7 +20091,14 @@
    "formulas": [
     "(#k(iQiangdi)+3273)*2.5"
    ],
-   "_why": "关键词命中: shield；分类依据=keyword"
+   "_why": "关键词命中: shield；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "shield",
+     "state": "金光神盾",
+     "absorb_formula": "(#k(iQiangdi)+3273)*2.5"
+    }
+   ]
   },
   "1520701": {
    "name": "天雷噬法",
@@ -19123,7 +20325,14 @@
    "formulas": [
     "80+100-200/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "shihun"
+    }
+   ],
+   "xuli": 1
   },
   "1530402": {
    "name": "听天由命",
@@ -19145,7 +20354,14 @@
    "formulas": [
     "80+100-680/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "shihun"
+    }
+   ],
+   "xuli": 1
   },
   "1530403": {
    "name": "听天由命",
@@ -19167,7 +20383,14 @@
    "formulas": [
     "80+100-2000/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "shihun"
+    }
+   ],
+   "xuli": 1
   },
   "1530404": {
    "name": "听天由命",
@@ -19189,7 +20412,14 @@
    "formulas": [
     "80+100-4000/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "shihun"
+    }
+   ],
+   "xuli": 1
   },
   "1530405": {
    "name": "听天由命",
@@ -19211,7 +20441,14 @@
    "formulas": [
     "80+100-10000/#k(iQiangfeng)*100-70+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
    ],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "shihun"
+    }
+   ],
+   "xuli": 1
   },
   "1530501": {
    "name": "神机莫测",
@@ -19697,7 +20934,14 @@
    "category": "special",
    "effects": [],
    "formulas": [],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "shihun",
+     "turns": 2
+    }
+   ]
   },
   "1531002": {
    "name": "否极泰来",
@@ -19717,7 +20961,14 @@
    "category": "special",
    "effects": [],
    "formulas": [],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "shihun",
+     "turns": 3
+    }
+   ]
   },
   "1531003": {
    "name": "否极泰来",
@@ -19737,7 +20988,14 @@
    "category": "special",
    "effects": [],
    "formulas": [],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "shihun",
+     "turns": 4
+    }
+   ]
   },
   "1531004": {
    "name": "否极泰来",
@@ -19757,7 +21015,14 @@
    "category": "special",
    "effects": [],
    "formulas": [],
-   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword"
+   "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "shihun",
+     "turns": 4
+    }
+   ]
   },
   "1531101": {
    "name": "忘忧如我",
@@ -19868,7 +21133,13 @@
     "control"
    ],
    "formulas": [],
-   "_why": "关键词命中: dispel,control；分类依据=keyword"
+   "_why": "关键词命中: dispel,control；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "debuff",
+     "state": "jianzhiwanghun"
+    }
+   ]
   },
   "1531301": {
    "name": "金仙阵",
@@ -19892,7 +21163,22 @@
    "formulas": [
     "(#k(iQiangfeng)+340)/3"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "jinxianzhen",
+     "turns": 5,
+     "attr": [
+      "iDefence",
+      "iKangdi",
+      "iKangshui",
+      "iKangfeng",
+      "iKanghuo"
+     ],
+     "value_formula": "(#k(iQiangfeng)+340)/3"
+    }
+   ]
   },
   "1531302": {
    "name": "金仙阵",
@@ -19916,7 +21202,22 @@
    "formulas": [
     "(#k(iQiangfeng)+982)/3"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "jinxianzhen",
+     "turns": 5,
+     "attr": [
+      "iDefence",
+      "iKangdi",
+      "iKangshui",
+      "iKangfeng",
+      "iKanghuo"
+     ],
+     "value_formula": "(#k(iQiangfeng)+982)/3"
+    }
+   ]
   },
   "1531303": {
    "name": "金仙阵",
@@ -19940,7 +21241,22 @@
    "formulas": [
     "(#k(iQiangfeng)+2182)/3"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "jinxianzhen",
+     "turns": 5,
+     "attr": [
+      "iDefence",
+      "iKangdi",
+      "iKangshui",
+      "iKangfeng",
+      "iKanghuo"
+     ],
+     "value_formula": "(#k(iQiangfeng)+2182)/3"
+    }
+   ]
   },
   "1531304": {
    "name": "金仙阵",
@@ -19964,7 +21280,22 @@
    "formulas": [
     "(#k(iQiangfeng)+3273)/3"
    ],
-   "_why": "关键词命中: buff；分类依据=keyword"
+   "_why": "关键词命中: buff；分类依据=keyword",
+   "effect_defs": [
+    {
+     "type": "buff",
+     "state": "jinxianzhen",
+     "turns": 5,
+     "attr": [
+      "iDefence",
+      "iKangdi",
+      "iKangshui",
+      "iKangfeng",
+      "iKanghuo"
+     ],
+     "value_formula": "(#k(iQiangfeng)+3273)/3"
+    }
+   ]
   },
   "1610401": {
    "name": "碎镜",
@@ -19999,7 +21330,8 @@
      "element": "水"
     }
    ],
-   "_why": "分类依据=audit(skills.json effects)"
+   "_why": "分类依据=audit(skills.json effects)",
+   "xuli": 1
   },
   "1610402": {
    "name": "碎镜",
@@ -20514,7 +21846,8 @@
      "element": "水"
     }
    ],
-   "_why": "分类依据=audit(skills.json effects)"
+   "_why": "分类依据=audit(skills.json effects)",
+   "xuli": 1
   },
   "1610502": {
    "name": "水击三千",
@@ -20552,7 +21885,8 @@
      "element": "水"
     }
    ],
-   "_why": "分类依据=audit(skills.json effects)"
+   "_why": "分类依据=audit(skills.json effects)",
+   "xuli": 1
   },
   "1610503": {
    "name": "水击三千",
@@ -20590,7 +21924,8 @@
      "element": "水"
     }
    ],
-   "_why": "分类依据=audit(skills.json effects)"
+   "_why": "分类依据=audit(skills.json effects)",
+   "xuli": 1
   },
   "1610504": {
    "name": "水击三千",
@@ -20628,7 +21963,8 @@
      "element": "水"
     }
    ],
-   "_why": "分类依据=audit(skills.json effects)"
+   "_why": "分类依据=audit(skills.json effects)",
+   "xuli": 1
   },
   "1610201": {
    "name": "蓄锐",
@@ -21024,7 +22360,7 @@
     {
      "type": "buff",
      "state": "隐身",
-     "turns": 2,
+     "turns": 3,
      "target": {
       "side": "self",
       "selector": "single"
@@ -21071,7 +22407,7 @@
     {
      "type": "buff",
      "state": "隐身",
-     "turns": 2,
+     "turns": 3,
      "target": {
       "side": "self",
       "selector": "single"
@@ -21118,7 +22454,7 @@
     {
      "type": "buff",
      "state": "隐身",
-     "turns": 2,
+     "turns": 3,
      "target": {
       "side": "self",
       "selector": "single"
@@ -21165,7 +22501,7 @@
     {
      "type": "buff",
      "state": "隐身",
-     "turns": 2,
+     "turns": 3,
      "target": {
       "side": "self",
       "selector": "single"
@@ -38273,7 +39609,8 @@
      "once": true
     }
    ],
-   "why_impl": "「消耗所有的骷髅，对敌方4个血量百分比最少的单位造成×0.6—×1.98，骷髅越高伤害越高」-> sort(hp_percent,asc,4)；伤害按骷髅数 0→1.0 倍、10→3.3 倍（0.6*3.3=1.98）；0 骷髅也能放（用户确认）；spend 只执行一次"
+   "why_impl": "「消耗所有的骷髅，对敌方4个血量百分比最少的单位造成×0.6—×1.98，骷髅越高伤害越高」-> sort(hp_percent,asc,4)；伤害按骷髅数 0→1.0 倍、10→3.3 倍（0.6*3.3=1.98）；0 骷髅也能放（用户确认）；spend 只执行一次",
+   "xuli": 1
   },
   "131090": {
    "name": "传染",
@@ -39526,7 +40863,8 @@
      "element": "水"
     }
    ],
-   "why_impl": "desc「单体法术攻击对目标造成#f[#k(iQiangshui)+3273]水伤害」-> 单体水伤，强水+3273；cd=0"
+   "why_impl": "desc「单体法术攻击对目标造成#f[#k(iQiangshui)+3273]水伤害」-> 单体水伤，强水+3273；cd=0",
+   "xuli": 1
   },
   "161090": {
    "name": "无为",
@@ -39660,7 +40998,8 @@
      "element": "水"
     }
    ],
-   "why_impl": "desc「对4个目标造成#f[(#k(iQiangshui)+3273)*0.6]水伤害，第一个目标为选定目标，其余3个为场上血最少的目标」-> 蓄力技(xuli=1，bridge send_results 的蓄力姿势组+释放组通用) + 4目标水伤 sort hp_percent asc (强水+3273)*0.6；cd=5"
+   "why_impl": "desc「对4个目标造成#f[(#k(iQiangshui)+3273)*0.6]水伤害，第一个目标为选定目标，其余3个为场上血最少的目标」-> 蓄力技(xuli=1，bridge send_results 的蓄力姿势组+释放组通用) + 4目标水伤 sort hp_percent asc (强水+3273)*0.6；cd=5",
+   "xuli": 1
   },
   "161060": {
    "name": "玄牝之门",
@@ -39808,7 +41147,7 @@
     {
      "type": "buff",
      "state": "隐身",
-     "turns": 2,
+     "turns": 3,
      "target": {
       "side": "self",
       "selector": "single"
@@ -40834,7 +42173,10 @@
    "_why": "分类依据=audit(skills.json effects)；DOT 状态名 风寒（批量补）",
    "target": {
     "side": "enemy",
-    "selector": "single"
+    "selector": "sort",
+    "by": "speed",
+    "order": "desc",
+    "count": 4
    },
    "kind": "hero",
    "category": "dot",
@@ -40849,7 +42191,7 @@
      "type": "dot",
      "formula": 0,
      "state": "风寒",
-     "turns": 3,
+     "turns": 4,
      "element": "风"
     }
    ],
@@ -40858,11 +42200,12 @@
      "type": "dot",
      "formula": 0,
      "state": "风寒",
-     "turns": 3,
+     "turns": 4,
+     "instant": true,
      "element": "风"
     }
    ],
-   "why_impl": "desc「对敌方速度最高的4个单位造成#f[(强风+3273)/3]持续风伤害」-> dot 风(强风+3273)/3 3回合，目标 sort by speed desc count4；cd=0"
+   "why_impl": "desc「对敌方速度最高的4个单位造成#f[(强风+3273)/3]持续风伤害」-> dot 风(强风+3273)/3 4回合（客户端权威表 info_skill_config.lua.dec:31995 bout_last=4；原 turns=3 是 _why 标「（批量补）」的回填占位，同文件逝血 refresh 风寒 turns=4 才是正确值），目标 sort by speed desc count4；cd=0。instant=true：所有 dot 均有直接伤害+持续伤害（《战斗流程发包顺序手册》类5「第一回合：伤害+挂毒」）"
   },
   "141020": {
    "name": "星落",
@@ -40900,7 +42243,7 @@
      "type": "dot",
      "formula": 0,
      "state": "星落",
-     "turns": 3,
+     "turns": 4,
      "element": "风"
     },
     {
@@ -40908,7 +42251,8 @@
      "ratio": 0.3,
      "target": {
       "side": "ally",
-      "selector": "single"
+      "selector": "single",
+      "count": 1
      }
     }
    ],
@@ -40917,7 +42261,8 @@
      "type": "dot",
      "formula": 0,
      "state": "星落",
-     "turns": 3,
+     "turns": 4,
+     "instant": true,
      "element": "风"
     },
     {
@@ -40927,11 +42272,12 @@
       "side": "ally",
       "selector": "sort",
       "by": "hp_percent",
-      "order": "asc"
+      "order": "asc",
+      "count": 1
      }
     }
    ],
-   "why_impl": "星落已实现：dot 星落 + heal ratio0.3 自动寻敌方血量最少（sort by hp_percent asc，desc「转化为己方血量最少单位的气血」；基线 stub_login.py:2668 XK_STATE_TURNS 星落=4）。"
+   "why_impl": "星落已实现：dot 星落 turns4（客户端权威表 info_skill_config.lua.dec:32105 bout_last=4；原 turns=3 是 _why 标「（批量补）」的回填占位，同文件逝血 refresh 星落 turns=4 才是正确值）+ instant（施放当回合先结算一次，否则 DealtTotal=0 使 heal 恒为 0）+ heal ratio0.3 自动寻己方血量最少（sort by hp_percent asc，desc「转化为己方血量最少单位的气血」）。"
   },
   "141030": {
    "name": "风魂",
@@ -40965,7 +42311,7 @@
      "type": "dot",
      "formula": 0,
      "state": "风魂",
-     "turns": 3,
+     "turns": 6,
      "element": "风"
     }
    ],
@@ -40974,12 +42320,13 @@
      "type": "dot",
      "formula": 0,
      "state": "风魂",
-     "turns": 3,
+     "turns": 6,
+     "instant": true,
      "element": "风",
      "spread_on_expire": true
     }
    ],
-   "why_impl": "风魂已实现：dot 风魂 turns3 + spread_on_expire 到期随机传染敌方一个单位（desc「此状态回合数为0时感染敌方场上随机一个单位」；基线 stub_login.py:3171 _xk_set 风魂口径）。"
+   "why_impl": "风魂已实现：dot 风魂 turns6（客户端权威表 info_skill_config.lua.dec:32215 bout_last=6；原 turns=3 是 _why 标「（批量补）」的回填占位，同文件挽歌内嵌风魂 turns=6 才是正确值）+ instant（施放当回合先结算一次，故总伤害 = 每跳×6 = 每跳×持续回合数，正合 desc「(#k(iQiangfeng)+3273)/3×持续回合数」）+ spread_on_expire 到期随机传染敌方一个单位（desc「此状态回合数为0时感染敌方场上随机一个单位」）。"
   },
   "141040": {
    "name": "逝血",
@@ -41092,13 +42439,13 @@
       "when": {
        "target_has_state": "星落"
       },
-      "multiply": 2,
+      "multiply": 1,
       "explode": {},
       "consume_state": "星落"
      }
     }
    ],
-   "why_impl": "西风烈已实现：bonus when target_has_state 星落 → multiply2 + explode 同额波及 + consume_state 星落（desc「有星落则爆炸对目标及周围造成相同伤害，爆炸后星落消失」；基线 explode 语义）。"
+   "why_impl": "西风烈已实现：bonus when target_has_state 星落 → explode 同额波及周围 + consume_state 星落（desc「有星落则爆炸对目标及周围造成相同伤害，爆炸后星落消失」）。multiply=1：「相同伤害」即中心与周围都是 1× 主伤害（applyExplode 只打周围，中心本体已吃主伤害，fighteffect.go:433-434），原 multiply=2 会让中心目标吃双倍，与客户端权威表 info_skill_config.lua.dec:32446 desc 冲突。explode 的触发只看 explode 字段是否存在（:405），不依赖 multiply>1。"
   },
   "141060": {
    "name": "殇阳祭",
@@ -41136,7 +42483,7 @@
       "when": {
        "target_has_state": "风寒"
       },
-      "multiply": 3
+      "multiply": 4
      }
     }
    ],
@@ -41150,11 +42497,11 @@
       "when": {
        "target_has_state": "风寒"
       },
-      "multiply": 3
+      "multiply": 4
      }
     }
    ],
-   "why_impl": "desc「#f[(强风+3273)/3]风伤，目标有风寒则额外#f[(强风+3273)]」-> damage 风 formula0，有风寒 bonus×3(=额外一段满额，(x/3)*3=x)；cd=0"
+   "why_impl": "desc「#f[(强风+3273)/3]风伤，目标有风寒则额外#f[(强风+3273)]」-> damage 风 formula0，有风寒 bonus×4：总 = 基础(x/3) + 额外(x) = x×4/3，而 formula0=x/3，故乘数 4（原 multiply=3 只等于额外那一段 (x/3)×3=x，漏掉基础那 1/3，与客户端权威表 info_skill_config.lua.dec:32534 desc 的「额外」语义冲突）；cd=0"
   },
   "141080": {
    "name": "挽歌",
@@ -41281,14 +42628,14 @@
     {
      "type": "control",
      "state": "封印",
-     "turns": 2
+     "turns": 4
     }
    ],
    "effect_defs": [
     {
      "type": "control",
      "state": "封印",
-     "turns": 2,
+     "turns": 4,
      "traits": [
       "untargetable"
      ],
@@ -41440,7 +42787,7 @@
      "type": "dot",
      "formula": 0,
      "state": "伤寒",
-     "turns": 3,
+     "turns": 6,
      "element": "水"
     }
    ],
@@ -41450,14 +42797,14 @@
      "type": "dot",
      "formula": 0,
      "state": "伤寒",
-     "turns": 3,
+     "turns": 6,
      "element": "水",
      "on_death": [
       {
        "type": "dot",
        "formula": 0,
        "state": "伤寒",
-       "turns": 3,
+       "turns": 6,
        "hit_chance": 50,
        "target": {
         "side": "enemy",
@@ -41510,7 +42857,7 @@
     {
      "type": "debuff",
      "state": "减速",
-     "turns": 3,
+     "turns": 4,
      "attr": "speed",
      "value": -300
     }
@@ -41524,7 +42871,7 @@
     {
      "type": "debuff",
      "state": "减速",
-     "turns": 3,
+     "turns": 4,
      "attr": "speed",
      "value": -300
     }
@@ -41605,7 +42952,7 @@
     {
      "type": "buff",
      "state": "镜天",
-     "turns": 3,
+     "turns": 2,
      "heal_from_value": true,
      "instant": true
     },
@@ -41623,7 +42970,7 @@
     {
      "type": "buff",
      "state": "镜天",
-     "turns": 3,
+     "turns": 2,
      "heal_from_value": true,
      "instant": true,
      "traits": [
@@ -41645,7 +42992,7 @@
      ]
     }
    ],
-   "why_impl": "镜天已实现：buff 镜天 turns3 heal_from_value（组级 Formulas[0]，无 formula 键时引擎取组级公式冻结 __base）+ traits untargetable + instant 首跳 + restore_mp（desc「受到的伤害转化为治疗」hot 口径）。"
+   "why_impl": "镜天已实现：buff 镜天 turns2 heal_from_value（组级 Formulas[0]）+ traits untargetable + instant 首跳 + restore_mp。2026-12-02 校正核对：desc 已标注「封印」——镜天封印（untargetable：无法被攻击、仍可行动、持续回复）与冰冻封印（冰封术/凌梦 control seal：cannot_act 无法行动、仍可被攻击）语义正交、互不复用；状态键保持「镜天」不并入「seal」，避免 AddState 同键合并（turns 覆盖/到期清除连坐，fightplan.go:446）；「镜天」无客户端info_fight_status 映射按基线口径跳 50 行（无图标、服务端照常生效）"
   },
   "142080": {
    "name": "凌梦",
@@ -41679,24 +43026,25 @@
     {
      "type": "control",
      "state": "封印",
-     "turns": 2
+     "turns": 4
     }
    ],
    "effect_defs": [
     {
      "type": "control",
      "state": "封印",
-     "turns": 2,
+     "turns": 4,
      "traits": [
       "untargetable"
      ]
     }
    ],
-   "why_impl": "desc「对敌方速度最快的4个单位施放5级冰封术」-> control 封印 sort by speed desc count4；「5级」=沿用冰封术(伤害/命中率公式待接)；cd=4"
+   "why_impl": "desc「对敌方速度最快的4个单位施放5级冰封术」-> control 封印 sort by speed desc count4；「5级」=沿用冰封术(伤害/命中率公式待接)；cd=4",
+   "xuli": 1
   },
   "142090": {
    "name": "雪衣",
-   "desc": "使目标进入隐身状态",
+   "desc": "使己方一个单位进入隐身状态，处于隐身下的单位无法被攻击到",
    "formula": null,
    "formula2": null,
    "need": "mp:#f[#k(iGrade)*5*1.5]",
@@ -41710,7 +43058,7 @@
    "legacy": false,
    "_why": "分类依据=audit(skills.json effects)；state 由 desc 状态名匹配填入（隐身）；控制状态名改为客户端存在的「封印」",
    "target": {
-    "side": "enemy",
+    "side": "ally",
     "selector": "single"
    },
    "kind": "hero",
@@ -41723,17 +43071,23 @@
     {
      "type": "buff",
      "state": "隐身",
-     "turns": 3
+     "turns": 2,
+     "traits": [
+      "untargetable"
+     ]
     }
    ],
    "effect_defs": [
     {
      "type": "buff",
      "state": "隐身",
-     "turns": 3
+     "turns": 2,
+     "traits": [
+      "untargetable"
+     ]
     }
    ],
-   "why_impl": "desc「使目标进入隐身状态」-> buff 隐身(untargetable, 受击/行动破)；cd=4"
+   "why_impl": "desc「使己方一个单位进入隐身状态」-> buff 隐身(untargetable，无法被选中攻击，可正常行动)；cd=4；2026-12-02 校正：target.side enemy→ally（防御技口径）+ effect_defs/effects_detail 补 traits untargetable——此前隐身只挂状态不置 FlagUntargetable，隐身单位仍可被敌方选中攻击，说明与生效逻辑不一致"
   },
   "143010": {
    "name": "百步穿杨",
@@ -41771,11 +43125,21 @@
      "element": "物理"
     },
     {
-     "type": "dot",
-     "formula": 1,
-     "state": "毒箭",
-     "turns": 3,
-     "hit_chance": 66
+     "type": "random_state",
+     "hit_chance": 66,
+     "states": [
+      {
+       "state": "火箭",
+       "kind": "buff",
+       "turns": 3
+      },
+      {
+       "state": "毒箭",
+       "kind": "dot",
+       "formula": 1,
+       "turns": 3
+      }
+     ]
     }
    ],
    "effect_defs": [
@@ -41785,11 +43149,21 @@
      "element": "物理"
     },
     {
-     "type": "dot",
-     "formula": 1,
-     "state": "毒箭",
-     "turns": 3,
-     "hit_chance": 66
+     "type": "random_state",
+     "hit_chance": 66,
+     "states": [
+      {
+       "state": "火箭",
+       "kind": "buff",
+       "turns": 3
+      },
+      {
+       "state": "毒箭",
+       "kind": "dot",
+       "formula": 1,
+       "turns": 3
+      }
+     ]
     }
    ],
    "why_impl": "desc「#f0物伤，66%几率射出火箭或毒箭使目标受到#f1持续伤害」-> damage 物理 formula0 + dot 毒箭 formula1(66%, 66%判定引擎按 hit_chance)；cd=0"
@@ -41812,8 +43186,7 @@
    "target": {
     "side": "enemy",
     "selector": "area",
-    "shape": "line",
-    "axis": "row"
+    "fanwei": "fanwei4"
    },
    "kind": "hero",
    "category": "damage",
@@ -41832,11 +43205,21 @@
      "element": "物理"
     },
     {
-     "type": "dot",
-     "formula": 1,
-     "state": "毒箭",
-     "turns": 3,
-     "hit_chance": 33
+     "type": "random_state",
+     "hit_chance": 33,
+     "states": [
+      {
+       "state": "火箭",
+       "kind": "buff",
+       "turns": 3
+      },
+      {
+       "state": "毒箭",
+       "kind": "dot",
+       "formula": 1,
+       "turns": 3
+      }
+     ]
     }
    ],
    "effect_defs": [
@@ -41846,11 +43229,21 @@
      "element": "物理"
     },
     {
-     "type": "dot",
-     "formula": 1,
-     "state": "毒箭",
-     "turns": 3,
-     "hit_chance": 33
+     "type": "random_state",
+     "hit_chance": 33,
+     "states": [
+      {
+       "state": "火箭",
+       "kind": "buff",
+       "turns": 3
+      },
+      {
+       "state": "毒箭",
+       "kind": "dot",
+       "formula": 1,
+       "turns": 3
+      }
+     ]
     }
    ],
    "why_impl": "desc「对单排单位#f0物伤(0.6)，33%几率射火箭/毒箭#f1持续伤害」-> damage formula0 + dot 毒箭 formula1(33%)，target area line axis row；「单排」line row 引擎支持；cd=3"
@@ -41892,11 +43285,21 @@
      "element": "物理"
     },
     {
-     "type": "dot",
-     "formula": 1,
-     "state": "毒箭",
-     "turns": 3,
-     "hit_chance": 33
+     "type": "random_state",
+     "hit_chance": 33,
+     "states": [
+      {
+       "state": "火箭",
+       "kind": "buff",
+       "turns": 3
+      },
+      {
+       "state": "毒箭",
+       "kind": "dot",
+       "formula": 1,
+       "turns": 3
+      }
+     ]
     }
    ],
    "effect_defs": [
@@ -41906,11 +43309,21 @@
      "element": "物理"
     },
     {
-     "type": "dot",
-     "formula": 1,
-     "state": "毒箭",
-     "turns": 3,
-     "hit_chance": 33
+     "type": "random_state",
+     "hit_chance": 33,
+     "states": [
+      {
+       "state": "火箭",
+       "kind": "buff",
+       "turns": 3
+      },
+      {
+       "state": "毒箭",
+       "kind": "dot",
+       "formula": 1,
+       "turns": 3
+      }
+     ]
     }
    ],
    "why_impl": "desc「对十字范围#f0物伤(0.6)，33%几率射火箭/毒箭#f1持续伤害」-> damage formula0 + dot 毒箭 formula1(33%)，target area cross；cd=3"
@@ -41965,9 +43378,12 @@
       "when": {
        "target_has_state": "火箭"
       },
-      "multiply": 1.6,
-      "explode_formula": "(#k(iAttack)+3273)*0.6",
-      "consume_state": "火箭"
+      "explode_formula": 1,
+      "consume_state": "火箭",
+      "explode": {
+       "include_center": true
+      },
+      "explode_element": "火"
      }
     }
    ],
@@ -42009,7 +43425,7 @@
     {
      "type": "buff",
      "state": "连弩",
-     "turns": 3,
+     "turns": 5,
      "target": {
       "side": "self",
       "selector": "single"
@@ -42026,7 +43442,7 @@
     {
      "type": "buff",
      "state": "连弩",
-     "turns": 3,
+     "turns": 5,
      "target": {
       "side": "self",
       "selector": "single"
@@ -42051,12 +43467,7 @@
    "legacy": false,
    "target": {
     "side": "enemy",
-    "selector": "single",
-    "repeat_all_from_state": {
-     "state": "连弩",
-     "min": 2,
-     "max": 4
-    }
+    "selector": "single"
    },
    "kind": "hero",
    "category": "damage",
@@ -42084,7 +43495,8 @@
      "formula": 1,
      "state": "毒箭",
      "turns": 3,
-     "max_layers": 5
+     "max_layers": 5,
+     "layers_from_last_repeat": true
     }
    ],
    "_why": "分类依据=audit(skills.json effects)",
@@ -42098,13 +43510,21 @@
        "target_has_state": "毒箭"
       },
       "multiply": 1
+     },
+     "repeat_from_state": {
+      "state": "连弩",
+      "min": 2,
+      "max": 4,
+      "consume": true
      }
     },
     {
      "type": "dot",
      "state": "毒箭",
      "turns": 3,
-     "max_layers": 5
+     "max_layers": 5,
+     "formula": 1,
+     "layers_from_last_repeat": true
     }
    ],
    "why_impl": "见血封喉已实现：连弩触发整条效果流重复 2~4 次 + 删连弩（repeat_all_from_state 组级口径；基线 stub_login.py:3716-3730 连击 N 次=N 段伤害+毒箭叠 N 层）。"
@@ -42142,14 +43562,30 @@
     {
      "type": "damage",
      "formula": 0,
-     "element": "物理"
+     "element": "物理",
+     "bonus": {
+      "explode": {
+       "include_center": true
+      },
+      "explode_formula": 0,
+      "explode_element": "火"
+     }
     },
     {
-     "type": "dot",
-     "formula": 1,
-     "state": "毒箭",
+     "type": "refresh",
+     "states": [
+      "毒箭"
+     ],
      "turns": 3,
-     "max_layers": 5
+     "layers_up": 1,
+     "max_layers": 5,
+     "target": {
+      "side": "enemy",
+      "selector": "all",
+      "cond_state": [
+       "毒箭"
+      ]
+     }
     }
    ],
    "_why": "分类依据=audit(skills.json effects)",
@@ -42162,16 +43598,29 @@
       "when": {
        "target_has_state": "火箭"
       },
-      "multiply": 1.6,
-      "consume_state": "火箭"
+      "consume_state": "火箭",
+      "explode": {
+       "include_center": true
+      },
+      "explode_formula": 0,
+      "explode_element": "火"
      }
     },
     {
-     "type": "dot",
-     "formula": 1,
-     "state": "毒箭",
+     "type": "refresh",
+     "states": [
+      "毒箭"
+     ],
      "turns": 3,
-     "max_layers": 5
+     "layers_up": 1,
+     "max_layers": 5,
+     "target": {
+      "side": "enemy",
+      "selector": "all",
+      "cond_state": [
+       "毒箭"
+      ]
+     }
     },
     {
      "type": "cd_up",
@@ -42236,7 +43685,7 @@
     },
     {
      "type": "damage",
-     "formula": "(#k(iAttack)+3273)/3",
+     "formula": 1,
      "element": "物理"
     },
     {
@@ -42246,17 +43695,18 @@
     },
     {
      "type": "damage",
-     "formula": "(#k(iAttack)+3273)/3",
+     "formula": 1,
      "element": "物理"
     },
     {
      "type": "dot",
-     "formula": "(#k(iAttack)+3273)/3",
+     "formula": 1,
      "state": "毒箭",
      "turns": 3
     }
    ],
-   "why_impl": "后羿射日已实现：三连箭分段（基线 stub_login.py:3790-3815）——第一箭主伤 formula0、第二箭 dot 伤害+挂火箭、第三箭 dot 伤害+挂毒箭（_dot=主伤/3 :3595），三段同一动作列表。"
+   "why_impl": "后羿射日已实现：三连箭分段（基线 stub_login.py:3790-3815）——第一箭主伤 formula0、第二箭 dot 伤害+挂火箭、第三箭 dot 伤害+挂毒箭（_dot=主伤/3 :3595），三段同一动作列表。",
+   "xuli": 1
   },
   "143090": {
    "name": "凝血箭",
@@ -42308,14 +43758,15 @@
    "effect_defs": [
     {
      "type": "damage",
-     "formula": "#k(iAttack)+3273",
+     "formula": 0,
      "element": "物理"
     },
     {
      "type": "dot",
-     "formula": "(#k(iAttack)+3273)/3",
+     "formula": 1,
      "state": "毒箭",
-     "turns": 3
+     "turns": 3,
+     "hit_chance": 66
     },
     {
      "type": "purge",
@@ -42913,7 +44364,8 @@
      "turns": 3
     }
    ],
-   "why_impl": "desc「吞噬范围内目标所有法力值…使目标处于逆境状态」-> 范围 around/4 逐目标 drain(all_mp) 吞全蓝 + debuff 逆境；蓄力技 charge=true；权威 AOE 逐目标吞蓝见 stub_login :5770-5788；逆境 client=nijing；cd=3"
+   "why_impl": "desc「吞噬范围内目标所有法力值…使目标处于逆境状态」-> 范围 around/4 逐目标 drain(all_mp) 吞全蓝 + debuff 逆境；蓄力技 charge=true；权威 AOE 逐目标吞蓝见 stub_login :5770-5788；逆境 client=nijing；cd=3",
+   "xuli": 1
   },
   "112050": {
    "name": "断喝",
@@ -43079,7 +44531,8 @@
      }
     }
    ],
-   "why_impl": "desc「使敌方所有法力不高于50%的目标有几率处于亡魂状态，无法行动」-> 敌方 all + control 亡魂（cannot_act），cond target_mp_at_or_below 50（含 50%，desc「不高于50%」）+ hit_chance 50（有几率）；蓄力技 charge=true；权威 50% 判定见 stub_login :5459-5469；client=jianzhiwanghun；cd=6"
+   "why_impl": "desc「使敌方所有法力不高于50%的目标有几率处于亡魂状态，无法行动」-> 敌方 all + control 亡魂（cannot_act），cond target_mp_at_or_below 50（含 50%，desc「不高于50%」）+ hit_chance 50（有几率）；蓄力技 charge=true；权威 50% 判定见 stub_login :5459-5469；client=jianzhiwanghun；cd=6",
+   "xuli": 1
   },
   "112090": {
    "name": "气势如虹",
@@ -43866,6 +45319,71 @@
    "_why": "未命中关键词，归入 special 待人工复核；分类依据=keyword",
    "effect_defs": [],
    "why_impl": "「最大40%几率反馈对方伤害30%给攻击者，强魂越高几率越高」被动；damage-in 钩子 attacker上下文反馈伤害"
+  },
+  "141070": {
+   "name": "风怒",
+   "desc": "被动技能，当你使用西风烈时，你会获得风怒状态强风增加500*叠加层数，持续5回合，此状态最多可叠加3层，每次使用西风烈都可增加此状态的叠加层数同时刷新持续回合数",
+   "formula": null,
+   "formula2": null,
+   "need": "0",
+   "cd": 0,
+   "grade": 100,
+   "req": 100,
+   "school": "西昆仑",
+   "scope": "0",
+   "passive": true,
+   "aoe": 0,
+   "legacy": false,
+   "target": {
+    "side": "self",
+    "selector": "single"
+   },
+   "kind": "hero",
+   "category": "buff",
+   "effects": [
+    "buff"
+   ],
+   "formulas": [],
+   "effects_detail": [
+    {
+     "type": "buff",
+     "state": "风怒",
+     "turns": 5,
+     "max_layers": 3,
+     "attr": "iQiangfeng",
+     "value_formula": "2000"
+    }
+   ],
+   "effect_defs": [
+    {
+     "type": "trigger",
+     "params": {
+      "on": "cast",
+      "when_cast": [
+       "西风烈"
+      ],
+      "effects": [
+       {
+        "type": "buff",
+        "params": {
+         "state": "风怒",
+         "turns": 5,
+         "max_layers": 3,
+         "attr": "iQiangfeng",
+         "value_by_grade": [
+          500,
+          1000,
+          1500,
+          2000
+         ],
+         "stack_on_recast": true
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "why_impl": "被动：施放西风烈(141050)后给施法者叠风怒（iQiangfeng +500/1000/1500/2000×层数，5回合，封顶3层，刷新回合）。数据按客户端权威表 info_skill_config.lua.dec:32606-32692。"
   }
  },
  "catalog": {

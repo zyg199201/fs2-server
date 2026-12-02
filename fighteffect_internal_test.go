@@ -592,3 +592,120 @@ func TestManifestHealPlusDispel(t *testing.T) {
 	renderSkillEffects(t, ctx, plan, "132060", map[string]uint64{"iAttack": testIAttack}, 100001, effects)
 	manifestAssertCovers(t, ctx, plan, effects)
 }
+
+// ---------- 块 E：西风烈爆炸 ----------
+
+// TestApplyExplodeHitsAround3x3 爆炸（块 E 验收）：主目标带星落、bonus.explode
+// 为**空声明**（真实数据 141050 就是 `"explode": {}`）时，仍对周围 3x3 内其他
+// 敌方各造成与主伤害相同的伤害，随后清除星落；中心本体不重复结算、范围外不受击。
+//
+// 旧实现两处根因：空声明经 parseTargetSpec 返回空 spec 覆盖默认 area 声明 →
+// 选择器退化 single 只返回中心、中心又被跳过 → 爆炸 0 目标（20:56 样本
+// 900004/900005 未受击）；伤害读 env.LastValue 而非最终主伤害。
+func TestApplyExplodeHitsAround3x3(t *testing.T) {
+	ctx := newEffectCtx(testIAttack)
+	src := ctx.src.(*stubUnitSource)
+	// 900001 在 order13=(2,2)；3x3 内另 5 格：900002(order8=(1,2))、
+	// 900003(18=(3,2))、900004(12=(2,1))、900005(14=(2,3))、900006(7=(1,1))。
+	// 范围外：900007(order3=(0,2))，行距中心 2 格。
+	for _, c := range []struct {
+		id    int32
+		order int32
+	}{
+		{900003, 18}, {900004, 12}, {900005, 14}, {900006, 7}, {900007, 3},
+	} {
+		ctx.RegisterAt(c.id, UnitEnemy, 2, c.order)
+		src.hps[c.id] = [2]int32{fightEnemyHP, fightEnemyHP}
+	}
+	ctx.AddState(900001, &activeState{Key: "星落", Turns: 4})
+
+	g := &ActionGroup{}
+	env := &EffectEnv{
+		Caster: 100001, SkillID: "1410502",
+		Scope:    map[string]uint64{"iAttack": testIAttack},
+		CmdForce: 2, CmdOrder: 13,
+		GroupSpec: &targetSpec{Side: "enemy", Selector: "single"},
+	}
+	e := &engine{ctx: ctx, g: g, env: env}
+	def := Effect{Type: "damage", Params: map[string]any{
+		"formula": "#k(iAttack)+282", // 307+282=589，与 20:56 样本主伤害同量级
+		"bonus": map[string]any{
+			"when":          map[string]any{"target_has_state": "星落"},
+			"multiply":      float64(1),
+			"explode":       map[string]any{}, // 真实数据 141050 的空声明形态
+			"consume_state": "星落",
+		},
+	}}
+	if err := e.applyDamage(def); err != nil {
+		t.Fatalf("applyDamage(西风烈): %v", err)
+	}
+	// 主伤害 589：中心 1 次 + 3x3 内其他 5 个敌方各 1 次；范围外 0 次。
+	hits := map[int32][]int32{}
+	for _, r := range g.Rows {
+		if r.Kind == "hp" {
+			hits[r.Target] = append(hits[r.Target], r.Value)
+		}
+	}
+	for _, id := range []int32{900001, 900002, 900003, 900004, 900005, 900006} {
+		v := hits[id]
+		if len(v) != 1 || v[0] != -589 {
+			t.Fatalf("目标 %d 应恰受 1 次 -589（主伤害或等额爆炸），实得 %v；全部=%v", id, v, hits)
+		}
+	}
+	if len(hits[900007]) != 0 {
+		t.Fatalf("3x3 范围外 900007 不应受爆炸，实得 %v", hits[900007])
+	}
+	if len(hits) != 6 {
+		t.Fatalf("爆炸应命中 6 个单位（中心+周围 5），实得 %v", hits)
+	}
+	// 爆炸后清除主目标星落（consume_state）
+	if ctx.HasState(900001, "星落") {
+		t.Fatal("爆炸后应清除主目标的星落状态（consume_state）")
+	}
+}
+
+// ---------- 块 C/D：星落 30% 转化治疗 ----------
+
+// TestApplyHealRatioSingleTarget 星落 30% 转化（数据 heal.target.count:1）：
+// ratio 分支金额 = round(DealtTotal×0.3)，且只治目标列表里的 1 个（血量最低），
+// 不再对全部己方单位各发一份全额（旧实现无 count → 玩家+法宝各 392 的根因）。
+func TestApplyHealRatioSingleTarget(t *testing.T) {
+	ctx := newEffectCtx(testIAttack)
+	src := ctx.src.(*stubUnitSource)
+	// 己方：玩家 100001 血量 10%（最低）；灵兽 100002 满血陪跑（旧实现也被治）。
+	src.hps[100001] = [2]int32{1280, 12800}
+	ctx.RegisterAt(100002, UnitSummon, 1, 7)
+	src.hps[100002] = [2]int32{100, 100}
+
+	g := &ActionGroup{}
+	env := &EffectEnv{
+		Caster: 100001, SkillID: "1410203",
+		Scope:    map[string]uint64{"iAttack": testIAttack},
+		CmdForce: 2, CmdOrder: 13,
+		GroupSpec:  &targetSpec{Side: "enemy", Selector: "single"},
+		DealtTotal: 1308, // 4 目标 × 327 即时伤害（20:38 样本口径）
+	}
+	e := &engine{ctx: ctx, g: g, env: env}
+	def := Effect{Type: "heal", Params: map[string]any{
+		"ratio": float64(0.3),
+		"target": map[string]any{
+			"side": "ally", "selector": "sort", "by": "hp_percent", "order": "asc", "count": float64(1),
+		},
+	}}
+	if err := e.applyHeal(def); err != nil {
+		t.Fatalf("applyHeal(星落 30%%): %v", err)
+	}
+	hpRows := []EffectRow{}
+	for _, r := range g.Rows {
+		if r.Kind == "hp" {
+			hpRows = append(hpRows, r)
+		}
+	}
+	// 1308×0.3 = 392.4 → round 392
+	if len(hpRows) != 1 || hpRows[0].Target != 100001 || hpRows[0].Value != 392 {
+		t.Fatalf("星落转化应只治血量最低的 100001 共 +392，实得 %v", hpRows)
+	}
+	if len(g.Percents) != 1 || g.Percents[0].Target != 100001 {
+		t.Fatalf("应只产出 1 条治疗血条行，实得 %v", g.Percents)
+	}
+}

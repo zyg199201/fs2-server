@@ -8,6 +8,7 @@ package fs2server
 // 现有 325 流程保持不动。
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"math"
@@ -15,6 +16,8 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
+	"sync"
 )
 
 // ActionHandler 一条战斗指令的适配器（设计 §4.2）。
@@ -80,10 +83,26 @@ func (attackHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	return []CastPlan{plan}, nil
 }
 
-// holdHandler 待机（hold/auto 共用）：玩家放弃本回合操作，不产出任何施法流。
+// holdHandler 客户端「蓄力」操作项（fight_protocol.lua.dec:50
+// `69,hold,蓄力,xuli,指令,,`）：该操作项自带的 skill 键固定是 xuli 而非具体
+// 技能 id，服务端据此无法确定要释放哪个蓄力技。真正的蓄力施放入口是
+// **skill 指令**（玩家点技能面板发 325，skill=具体技能 id），由 resolveSkill
+// 判定 xuli>0 后产出姿势组 + 回合末释放组（设计块 B 第 1 条）。
+// 本 handler 因此只表达「本回合不行动」，与 auto（自动/待机）语义区分开——
+// 旧实现复用同一 handler 把 hold 当待机，正是"hold 被当成待机"的缺口本身。
 type holdHandler struct{}
 
 func (holdHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
+	log.Printf("fight: %s 指令：蓄力操作项（skill=%q，无具体技能 id），本回合无 CastPlan",
+		cmd.Action, cmd.SkillID)
+	return nil, nil
+}
+
+// autoHandler 待机（auto）：玩家放弃本回合操作，不产出任何施法流。hold 已
+// 与它拆分（见 holdHandler）——「待机」语义只保留给 auto/defense。
+type autoHandler struct{}
+
+func (autoHandler) Resolve(ctx *TurnCtx, cmd FightCmd) ([]CastPlan, error) {
 	log.Printf("fight: %s 指令：待机，本回合无 CastPlan", cmd.Action)
 	return nil, nil
 }
@@ -233,6 +252,21 @@ func resolveUnitSkill(ctx *TurnCtx, cmd FightCmd, ut UnitType) ([]CastPlan, erro
 	return resolveSkill(ctx, cmd, kind)
 }
 
+// legacyStateDefs legacy 回退流的 desc 状态补齐：只对回退合成的技能生效
+// （审核 effect_defs 存在时不会走到这），desc 关键词 → 状态效果声明。目标
+// 不带 target 参数 → targetsOf 落回 env.GroupSpec/nil 默认点选单体，与
+// damage 同一目标。状态名取客户端权威表 info_fight_status 的键。
+func legacyStateDefs(info *SkillData) []EffectDef {
+	var defs []EffectDef
+	if strings.Contains(info.Desc, "必定产生一粒火种") {
+		defs = append(defs, EffectDef{Type: "debuff", Params: map[string]any{
+			"state": "huozhong", // 火种（fight_status 有映射 → 发 50 行）
+			"turns": 4,          // 火种 desc：「持续4回合」
+		}})
+	}
+	return defs
+}
+
 // resolveSkill 是 hero/summon/fabao 共用的公式流；wantKind="" 表示 hero（不校验
 // Kind，保持既有行为），非空则要求 skills_data.json 的 Kind 与之相等。
 func resolveSkill(ctx *TurnCtx, cmd FightCmd, wantKind string) ([]CastPlan, error) {
@@ -292,6 +326,11 @@ func resolveSkill(ctx *TurnCtx, cmd FightCmd, wantKind string) ([]CastPlan, erro
 			defs = []EffectDef{{Type: "damage", Params: map[string]any{
 				"formula": *info.Formula, "element": "魔法", "legacy_fallback": true,
 			}}}
+			// desc 状态补齐（真机修复回归：电光石火「必定产生一粒火种」挂
+			// 不上——15 系 legacy 技无审核 effect_defs，回退只合成 damage 单
+			// 条，desc 里明确声明的状态效果全部丢失。状态名以客户端权威表
+			// info_fight_status 为准：huozhong；持续回合以火种 desc「持续4回合」）
+			defs = append(defs, legacyStateDefs(info)...)
 		} else if info.Legacy {
 			ctx.SetFlag(cmd.OpID, FlagDefending)
 			return nil, nil
@@ -312,8 +351,10 @@ func resolveSkill(ctx *TurnCtx, cmd FightCmd, wantKind string) ([]CastPlan, erro
 		return nil, fmt.Errorf("fight: 技能 %s 公式索引解析失败: %w", cmd.SkillID, err)
 	}
 	// 单体目标严格校验（老口径保留：客户端不会发无效目标，发了就是异常；
-	// 群体/范围/排序选择器由解析器自兜底，不在此拦）
-	if spec := parseTargetSpec(info.Target); spec == nil || spec.Selector == "" || spec.Selector == "single" {
+	// 群体/范围/排序选择器由解析器自兜底，不在此拦）。spec 用 scopeTargetSpec
+	//（scope=fanweiN 兜底）——「对敌方范围目标」类技能无审核 target 时按
+	// area 走，不能落进单体严格校验把正常 AOE 点选拒掉。
+	if spec := scopeTargetSpec(info); spec == nil || spec.Selector == "" || spec.Selector == "single" {
 		if spec == nil || spec.Side != "self" {
 			tID, ok := ctx.FighterAt(cmd.Force, cmd.Order)
 			if !ok {
@@ -331,7 +372,7 @@ func resolveSkill(ctx *TurnCtx, cmd FightCmd, wantKind string) ([]CastPlan, erro
 	if !ok {
 		return nil, fmt.Errorf("fight: skill 施法者 %d 无属性表（公式求值需要）", cmd.OpID)
 	}
-	scope := make(map[string]uint64, len(attrs)+1)
+	scope := make(map[string]uint64, len(attrs)+3)
 	for k, v := range attrs {
 		scope[k] = v
 	}
@@ -340,6 +381,15 @@ func resolveSkill(ctx *TurnCtx, cmd FightCmd, wantKind string) ([]CastPlan, erro
 		grade = gradeFromID(cmd.SkillID)
 	}
 	scope["iGrade"] = grade
+	// 施法者/技能归属冻结进公式 scope（下划线前缀键不与技能公式变量冲突）：
+	// ① 蓄力释放计划在回合末才构造时仍能取到施法者与技能 id；
+	// ② dot 的冻结快照（applyDotState copyScope）由此携带归属，tickLingers
+	//    到期时按 heal 段 ratio 结算转化治疗（星落口径 A，设计块 D），并让
+	//    LingerTick.Owner 不必依赖效果引擎改动即可回填。
+	scope["__caster"] = uint64(cmd.OpID)
+	if sid != 0 {
+		scope["__skillid"] = sid
+	}
 
 	// 扣蓝：Need 公式（"mp:#f[...]"）求值；need="0" 或非 mp 前缀时 CostExpr
 	// 为空串即无消耗（Python skill_cost 同口径）
@@ -376,7 +426,7 @@ func resolveSkill(ctx *TurnCtx, cmd FightCmd, wantKind string) ([]CastPlan, erro
 		Scope:     scope,
 		CmdForce:  cmd.Force,
 		CmdOrder:  cmd.Order,
-		GroupSpec: parseTargetSpec(info.Target),
+		GroupSpec: scopeTargetSpec(info),
 	}
 	// 组级前置闸（六棱飞霜 142030：desc「使被封印的目标爆裂」——点选目标
 	// 未封印时整条效果流跳过：基线 stub_login.py:3434 无伤害包+照常进 CD
@@ -436,6 +486,18 @@ func resolveSkill(ctx *TurnCtx, cmd FightCmd, wantKind string) ([]CastPlan, erro
 
 	// CD 登记：命中后 42,uid,skill,cd 归回合引擎（T4.3，见 SetCD 注释）
 	ctx.SetCD(cmd.OpID, cmd.SkillID, int32(info.CD))
+
+	// 蓄力技（数据 xuli>0，设计块 B）：本回合所有人动作完成后才释放——
+	//   ① 姿势组【施放阶段立即发】：7,skill/1/50,self,xuli,999/2/8，无 13/12，
+	//      蓄力特效来自 xuli 状态本身；
+	//   ② 释放组【缓存到回合末】：13 + 效果行 + 51,self,xuli，由 settleTurn 在
+	//      敌方行动之后按蓄力单位速度降序释放（目标届时可能已阵亡，释放前剥行）。
+	// 效果流在施放阶段已跑完（登记状态/挂账），伤害/治疗行留在释放组里延后下发。
+	if skillIsChargeSkill(cmd.SkillID) {
+		pose := chargePosePlan(cmd)
+		release := chargeReleasePlan(cmd, *g)
+		return []CastPlan{pose, release}, nil
+	}
 
 	plan := CastPlan{
 		CasterID: cmd.OpID,
@@ -510,7 +572,7 @@ var actionHandlers = map[string]ActionHandler{
 	"defense": defenseHandler{},
 	"escape":  escapeHandler{},
 	"hold":    holdHandler{},
-	"auto":    holdHandler{},
+	"auto":    autoHandler{},
 	"item":    itemHandler{},
 	"summon":  summonHandler{},
 	"fabao":   skillHandler{},
@@ -625,4 +687,145 @@ func registerSummonPassives(ctx *TurnCtx, fid int32, skillRaw []string) {
 	}
 	sort.Strings(list)
 	ctx.SetPassives(fid, list)
+}
+
+// ---------- 蓄力（xuli）判定与数据读取（设计块 B） ----------
+//
+// skills_data.json 的 xuli 字段是客户端 info_skill_config 权威表的蓄力标记：
+// xuli 非 0 = 蓄力技能（本回合所有人动作完成后才释放，蓄力期间挂 xuli 状态
+// 特效）。该字段由数据侧追加在 by_id（逐级，49 条）与 by_group（组级，8 条）
+// 两处；Go 加载层的 SkillData 未保留它，这里用轻量结构解析一次并缓存——不新增
+// 结构体字段、不触碰 skills_data.go（文件所有权在数据侧）。
+
+var (
+	skillXuliOnce sync.Once
+	skillXuliByID map[string]int32 // 7 位技能 id → xuli
+	skillXuliByGr map[string]int32 // 6 位组 id → xuli
+)
+
+// loadSkillXuli 解析 embed/data/skills_data.json 的 xuli 字段（一次性）。
+// 读取/解析失败时退化为空表（蓄力机制关闭、回退改造前行为，不阻断施法）。
+func loadSkillXuli() {
+	raw, err := embedAll.ReadFile("embed/data/skills_data.json")
+	if err != nil {
+		log.Printf("fight: 蓄力字段 xuli 读取失败（按无蓄力处理）: %v", err)
+		return
+	}
+	type xuliEntry struct {
+		Xuli *int32 `json:"xuli"`
+	}
+	var doc struct {
+		ByID    map[string]xuliEntry `json:"by_id"`
+		ByGroup map[string]xuliEntry `json:"by_group"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		log.Printf("fight: 蓄力字段 xuli 解析失败（按无蓄力处理）: %v", err)
+		return
+	}
+	byID := make(map[string]int32, len(doc.ByID))
+	for k, v := range doc.ByID {
+		if v.Xuli != nil && *v.Xuli > 0 {
+			byID[k] = *v.Xuli
+		}
+	}
+	byGr := make(map[string]int32, len(doc.ByGroup))
+	for k, v := range doc.ByGroup {
+		if v.Xuli != nil && *v.Xuli > 0 {
+			byGr[k] = *v.Xuli
+		}
+	}
+	skillXuliByID, skillXuliByGr = byID, byGr
+}
+
+// skillXuliOf 技能 id 的蓄力标记（by_id 逐级优先，by_group 6 位组级兜底；
+// 无标记返回 0）。纯指令（hold/defense/skill/xuli/空）恒 0——对齐基线
+// _is_charge_skill_id 的"纯指令不是技能 id"口径。
+func skillXuliOf(skillID string) int32 {
+	switch skillID {
+	case "", "hold", "defense", "skill", "xuli":
+		return 0
+	}
+	skillXuliOnce.Do(loadSkillXuli)
+	if v, ok := skillXuliByID[skillID]; ok {
+		return v
+	}
+	if len(skillID) >= 6 {
+		if v, ok := skillXuliByGr[skillID[:6]]; ok {
+			return v
+		}
+	}
+	return 0
+}
+
+// skillIsChargeSkill 该技能是否蓄力技（xuli>0）。判定唯一入口：handler 产姿势/
+// 释放计划、settleTurn 排序与缓存分发都调它，避免两处口径漂移。
+func skillIsChargeSkill(skillID string) bool {
+	return skillXuliOf(skillID) > 0
+}
+
+// isChargeCmd 该条 325 指令是否蓄力技施放（settleTurn 排序用）：只有 skill
+// 指令带技能 id；其余指令（hold/attack/defense/…）恒非蓄力。
+func isChargeCmd(cmd FightCmd) bool {
+	return cmd.Action == "skill" && skillIsChargeSkill(cmd.SkillID)
+}
+
+// chargePoseBout 蓄力状态 bout：固定 999（客户端约定的「永久」）。客户端
+// cmd_bout_end(20) 会把 addon_bout != 999 的状态 -1、减到 0 自动 clear
+// （fighter.lua.dec:181-188）——本回合内任何一条 20 都会让 xuli 闪一下就没，
+// 999 让它只认释放组的 51,self,xuli（基线 _send_charge_pose 同款）。
+const chargePoseBout = int32(999)
+
+// chargeStateKey 蓄力状态键（fight_status 表内 addon_id "xuli" = 蓄力）。
+const chargeStateKey = "xuli"
+
+// chargePosePlan 蓄力姿势组：7,skill / 1 / 50,self,xuli,999 / 2 / 8（无 13、
+// 无 12）。姿势必须在本回合开始时（施放阶段）就发——压到回合末释放时再发的话
+// 特效一闪就没，玩家看到的是"蓄力没蓄成"（基线 _send_charge_pose 注释口径）。
+func chargePosePlan(cmd FightCmd) CastPlan {
+	bout := chargePoseBout
+	return CastPlan{
+		CasterID: cmd.OpID,
+		SkillID:  cmd.SkillID,
+		Force:    cmd.Force,
+		Order:    cmd.Order,
+		NoCast:   true,
+		Groups: []ActionGroup{{
+			Addons: []AddonRow{{Target: cmd.OpID, Key: chargeStateKey, Bout: &bout}},
+		}},
+	}
+}
+
+// chargeReleasePlan 蓄力释放计划：正常施法组（13 + 效果行）+ 组末
+// 51,self,xuli 清蓄力状态（设计块 B 第 2/5 点）。Target 的 Addons 在 composer
+// 里排在 2 之前、13/12 之后——与基线 b.clear_addon(s.uid,"xuli") 后 Build 同款：
+// 蓄力特效与状态文字在同一帧消失。
+func chargeReleasePlan(cmd FightCmd, g ActionGroup) CastPlan {
+	g.Addons = append(g.Addons, AddonRow{Target: cmd.OpID, Key: chargeStateKey, Clear: true})
+	return CastPlan{
+		CasterID: cmd.OpID,
+		SkillID:  cmd.SkillID,
+		Force:    cmd.Force,
+		Order:    cmd.Order,
+		Release:  true,
+		Groups:   []ActionGroup{g},
+	}
+}
+
+// registerPlayerTriggers 开战登记玩家技能表里的触发声明（设计块 G 第 2 点）。
+// 与 registerSummonTriggers 同口径，数据源是玩家 st.Skills（含被动技——风怒
+// 1410701-04 是 passive）；收集/去重（按 6 位组前缀取最高级，防同一 trigger
+// 被 4 个等级各登记一次 → 一次西风烈叠 4 层）收敛在
+// fighttrigger.collectPlayerTriggers（effect-target 写范围），本函数只做
+// LoadSkillData + AddTriggers。此前玩家路径只有 registerPassivesAtStart 的
+// 被动组登记，cast 事件无人消费。
+func registerPlayerTriggers(ctx *TurnCtx, fid int32, skills []uint32) {
+	if len(skills) == 0 {
+		return
+	}
+	data, err := LoadSkillData()
+	if err != nil {
+		log.Printf("fight: 玩家触发登记跳过（技能表加载失败）: %v", err)
+		return
+	}
+	ctx.AddTriggers(fid, collectPlayerTriggers(data, skills))
 }

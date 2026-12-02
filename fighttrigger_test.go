@@ -525,3 +525,103 @@ func TestTriggerDefsNotActiveCastable(t *testing.T) {
 		}
 	}
 }
+
+// TestCollectPlayerTriggersDedupByGroup 块 G：玩家技能表触发声明收集——
+// 7 位等级 id 按 6 位组前缀去重取最高级（1410701-04 只登记 1 条，Source=
+// 最高级 1410704），否则一次西风烈会把风怒叠 4 层。同时覆盖 141070 新数据的
+// {"type":"trigger","params":{...}} 包裹形态：parseTriggerDef 必须展开，否则
+// on 缺失、触发声明被静默丢弃（风怒永不触发）。
+func TestCollectPlayerTriggersDedupByGroup(t *testing.T) {
+	data, err := LoadSkillData()
+	if err != nil {
+		t.Fatalf("技能表加载失败: %v", err)
+	}
+	if data.GroupOf("1410704") == nil {
+		t.Skip("数据未包含 141070（风怒）组")
+	}
+	defs := collectPlayerTriggers(data, []uint32{1410701, 1410702, 1410703, 1410704, 1410103})
+	if len(defs) == 0 {
+		t.Fatal("玩家技能表含 141070 组应有触发声明，实得 0 条（包裹形态未展开？）")
+	}
+	n := 0
+	for _, d := range defs {
+		if d.On != "cast" {
+			continue
+		}
+		switch d.Source {
+		case "1410701", "1410702", "1410703":
+			t.Fatalf("同组多等级不应各登记一次（当前 Source=%s），应只取最高级 1410704", d.Source)
+		case "1410704":
+			n++
+			if len(d.WhenCast) != 1 || d.WhenCast[0] != "西风烈" {
+				t.Fatalf("141070 trigger 应限定 when_cast=西风烈，实得 %v", d.WhenCast)
+			}
+			if len(d.Effect) != 1 || d.Effect[0].Type != "buff" {
+				t.Fatalf("141070 trigger 体应为 1 条 buff，实得 %+v", d.Effect)
+			}
+			if st, _ := d.Effect[0].Params["state"].(string); st != "风怒" {
+				t.Fatalf("风怒 buff 的 state 解析失败（params 包裹未展开？）: %v", d.Effect[0].Params)
+			}
+			if v, ok := d.Effect[0].Params["value_by_grade"].([]any); !ok || len(v) != 4 {
+				t.Fatalf("风怒 value_by_grade 解析失败: %v", d.Effect[0].Params)
+			}
+		}
+	}
+	if n != 1 {
+		t.Fatalf("141070 组应只登记 1 条 cast 触发（同组取最高级去重），实得 %d", n)
+	}
+	// 无 trigger 声明的技能组不产条目；nil/空技能表安全返回空
+	if defs := collectPlayerTriggers(data, []uint32{1110103}); len(defs) != 0 {
+		t.Fatalf("1110103 无 trigger 声明，应返回空，实得 %d 条", len(defs))
+	}
+	if defs := collectPlayerTriggers(data, nil); len(defs) != 0 {
+		t.Fatalf("nil 技能表应返回空，实得 %d 条", len(defs))
+	}
+}
+
+// TestFireCastTriggerWindRage 块 G 端到端：collectPlayerTriggers 收集的 141070
+// 风怒声明在 cast 事件（when_cast=西风烈）下确实给施法者挂上「风怒」，属性增量
+// 按 value_by_grade 取技能等级值（1410702 → 1000），重复触发按 stack_on_recast
+// 叠层（2 层 → 2000，max_layers=3 封顶）。
+func TestFireCastTriggerWindRage(t *testing.T) {
+	data, err := LoadSkillData()
+	if err != nil {
+		t.Fatalf("技能表加载失败: %v", err)
+	}
+	if data.GroupOf("1410702") == nil {
+		t.Skip("数据未包含 141070（风怒）组")
+	}
+	ctx := newEffectCtx(testIAttack)
+	defs := collectPlayerTriggers(data, []uint32{1410702})
+	if len(defs) == 0 {
+		t.Fatal("1410702 应收集到 cast 触发声明")
+	}
+	ctx.AddTriggers(100001, defs)
+	g := &ActionGroup{}
+	e := &engine{ctx: ctx, g: g, env: &EffectEnv{
+		Caster: 100001, SkillID: "1410702", Scope: map[string]uint64{"iAttack": testIAttack},
+	}}
+	// 第一次西风烈：挂风怒，2 级单层 +1000
+	e.fireTriggers("cast", 100001, TriggerMeta{Skill: "1410502"}) // 1410502 技能名=西风烈
+	st := ctx.FindState(100001, "风怒")
+	if st == nil {
+		t.Fatal("cast 西风烈后应给施法者挂上「风怒」状态")
+	}
+	if got := st.Attrs["iQiangfeng"]; got != 1000 {
+		t.Fatalf("2 级风怒单层应 iQiangfeng+1000，实得 %d", got)
+	}
+	// 第二次西风烈：叠 2 层 → +2000，回合数刷新
+	e.fireTriggers("cast", 100001, TriggerMeta{Skill: "1410502"})
+	st = ctx.FindState(100001, "风怒")
+	if st == nil || st.Layers != 2 {
+		t.Fatalf("风怒应叠到 2 层，实得 %+v", st)
+	}
+	if got := st.Attrs["iQiangfeng"]; got != 2000 {
+		t.Fatalf("2 层风怒应 iQiangfeng+2000，实得 %d", got)
+	}
+	// 非西风烈技能（魂殇 3305）不满足 when_cast → 不叠层
+	e.fireTriggers("cast", 100001, TriggerMeta{Skill: "3305"})
+	if st = ctx.FindState(100001, "风怒"); st == nil || st.Layers != 2 {
+		t.Fatalf("非西风烈 cast 不应叠风怒，实得 %+v", st)
+	}
+}

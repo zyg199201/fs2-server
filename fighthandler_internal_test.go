@@ -892,3 +892,177 @@ func TestSummonPassivesRegistration(t *testing.T) {
 		t.Fatalf("被动组登记不齐：%v", list)
 	}
 }
+
+// TestResolveSkill_FanweiScopeAOE 真机修复回归（2026-12-02 录像 09:13：火海
+// 无涯只打 1 个目标）：1510103 无审核 target、scope=fanwei1——resolveSkill
+// 须经 scopeTargetSpec 兜底成 enemy/area/count5，十字中心+上下左右 5 个目标
+// 全部产出 4 伤害行；范围外的敌人不吃波及。
+func TestResolveSkill_FanweiScopeAOE(t *testing.T) {
+	ctx := NewTurnCtx()
+	// 玩家 order8（我方），敌 6 只：13=(2,2) 十字中心，8/12/14/18 为四臂，
+	// 7=(1,1) 在十字之外。
+	ctx.RegisterAt(100001, UnitHero, 1, 8)
+	for i, order := range []int32{13, 8, 12, 14, 18, 7} {
+		ctx.RegisterAt(int32(900001+i), UnitEnemy, 2, order)
+	}
+	ctx.SetSource(&stubUnitSource{
+		attrs: map[int32]map[string]uint64{
+			100001: {"iAttack": testIAttack, "iHpMax": 12800, "iMpMax": 2000},
+		},
+		hps: map[int32][2]int32{
+			100001: {12800, 12800},
+			900001: {5000, 5000}, 900002: {5000, 5000}, 900003: {5000, 5000},
+			900004: {5000, 5000}, 900005: {5000, 5000}, 900006: {5000, 5000},
+		},
+		mps:    map[int32][2]int32{100001: {1000, 2000}},
+		skills: map[int32][]uint32{100001: {1510103}},
+	})
+
+	plans, err := resolveSkill(ctx, FightCmd{OpID: 100001, Action: "skill",
+		SkillID: "1510103", Force: 2, Order: 13}, "")
+	if err != nil {
+		t.Fatalf("resolveSkill 失败: %v", err)
+	}
+	if len(plans) != 1 {
+		t.Fatalf("应 1 个 CastPlan，实得 %d", len(plans))
+	}
+	hits := map[int32]bool{}
+	for _, g := range plans[0].Groups {
+		for _, r := range g.Rows {
+			// 只数 hp 伤害行；5 行是自身扣蓝（Kind=mp），不算命中
+			if r.Value < 0 && r.Kind == "hp" {
+				hits[r.Target] = true
+			}
+		}
+	}
+	if len(hits) != 5 {
+		t.Fatalf("火海无涯 fanwei1 应命中 5 个目标（中心+十字四臂），实得 %d: %v", len(hits), hits)
+	}
+	for _, id := range []int32{900001, 900002, 900003, 900004, 900005} {
+		if !hits[id] {
+			t.Fatalf("十字臂内目标 %d 未被命中: %v", id, hits)
+		}
+	}
+	if hits[900006] {
+		t.Fatal("十字范围外 900006 不应被波及")
+	}
+}
+
+// TestResolveSkill_DianGuangShiHuo_Huozhong 真机修复回归（2026-12-02 录像
+// 09:46：电光石火 1510403 只出伤害行，火种状态全程没挂上）：desc「必定产生
+// 一粒火种」——15 系 legacy 技无审核 effect_defs，回退流此前只合成 damage
+// 单条，状态效果全部丢失。修复后必须：①点选目标产出伤害行；②同一目标产
+// 出 50 火种状态行（fight_status 有 huozhong 映射），持续 4 回合。
+func TestResolveSkill_DianGuangShiHuo_Huozhong(t *testing.T) {
+	ctx := NewTurnCtx()
+	ctx.RegisterAt(100001, UnitHero, 1, 8)
+	ctx.RegisterAt(900001, UnitEnemy, 2, 13)
+	ctx.SetSource(&stubUnitSource{
+		attrs: map[int32]map[string]uint64{
+			100001: {"iAttack": testIAttack, "iQianghuo": 200, "iHpMax": 12800, "iMpMax": 2000},
+		},
+		hps:    map[int32][2]int32{100001: {12800, 12800}, 900001: {5000, 5000}},
+		mps:    map[int32][2]int32{100001: {1000, 2000}},
+		skills: map[int32][]uint32{100001: {1510403}},
+	})
+
+	plans, err := resolveSkill(ctx, FightCmd{OpID: 100001, Action: "skill",
+		SkillID: "1510403", Force: 2, Order: 13}, "")
+	if err != nil {
+		t.Fatalf("resolveSkill 失败: %v", err)
+	}
+	if len(plans) != 1 {
+		t.Fatalf("应 1 个 CastPlan，实得 %d", len(plans))
+	}
+	g := plans[0].Groups[0]
+
+	// ① 点选目标伤害行（desc：火伤害 #k(iQianghuo)+982）
+	dmg := false
+	for _, r := range g.Rows {
+		if r.Target == 900001 && r.Value < 0 {
+			dmg = true
+		}
+	}
+	if !dmg {
+		t.Fatal("电光石火应产出点选目标伤害行")
+	}
+	// ② 火种状态行：50,900001,huozhong,4（AddonRow.Key 经 statusWireKey 校验）
+	found := false
+	for _, a := range g.Addons {
+		if a.Target == 900001 && a.Key == "huozhong" && !a.Clear &&
+			a.Bout != nil && *a.Bout == 4 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("电光石火必应挂 huozhong 状态（4 回合），实得 Addons=%+v", g.Addons)
+	}
+	// ③ 服务端状态表登记（后续回合自燃/到期清除的数据底座）
+	if st := ctx.FindState(900001, "huozhong"); st == nil || st.Turns != 4 {
+		t.Fatalf("huozhong 状态应登记且 Turns=4，实得 %+v", st)
+	}
+}
+
+// TestResolveSkill_Jinxianzhen_AreaAllyBuff 金仙阵端到端（2026-12-02 AUDIT
+// 批次回归）：1531301 己方范围(fanwei1) buff——scope 兜底生成 ally/area/count5，
+// 十字中心+四臂 5 个己方目标全部挂 jinxianzhen 状态（5 回合、五属性同值
+// (iQiangfeng+340)/3），范围外目标不吃，且产出 50 状态行。
+func TestResolveSkill_Jinxianzhen_AreaAllyBuff(t *testing.T) {
+	ctx := NewTurnCtx()
+	// 我方：玩家 order8（施法者，同时是中心13的十字臂），队友占满十字，7 号在范围外
+	ctx.RegisterAt(100001, UnitHero, 1, 8)
+	for i, order := range []int32{13, 12, 14, 18} {
+		ctx.RegisterAt(int32(100002+i), UnitHero, 1, order)
+	}
+	ctx.RegisterAt(100006, UnitHero, 1, 7)
+	ctx.SetSource(&stubUnitSource{
+		attrs: map[int32]map[string]uint64{
+			100001: {"iQiangfeng": 1000, "iHpMax": 12800, "iMpMax": 2000},
+		},
+		hps: map[int32][2]int32{
+			100001: {12800, 12800}, 100002: {9000, 9000}, 100003: {9000, 9000},
+			100004: {9000, 9000}, 100005: {9000, 9000}, 100006: {9000, 9000},
+		},
+		mps:    map[int32][2]int32{100001: {1000, 2000}},
+		skills: map[int32][]uint32{100001: {1531301}},
+	})
+
+	plans, err := resolveSkill(ctx, FightCmd{OpID: 100001, Action: "skill",
+		SkillID: "1531301", Force: 1, Order: 13}, "")
+	if err != nil {
+		t.Fatalf("resolveSkill 失败: %v", err)
+	}
+	if len(plans) != 1 || len(plans[0].Groups) != 1 {
+		t.Fatalf("应 1 组 CastPlan，实得 %+v", plans)
+	}
+	g := plans[0].Groups[0]
+
+	// ① 状态行：50,目标,jinxianzhen,5 逐目标产出
+	got := map[int32]bool{}
+	for _, a := range g.Addons {
+		if a.Key == "jinxianzhen" && !a.Clear && a.Bout != nil && *a.Bout == 5 {
+			got[a.Target] = true
+		}
+	}
+	for _, id := range []int32{100001, 100002, 100003, 100004, 100005} {
+		if !got[id] {
+			t.Fatalf("十字内己方 %d 未获 jinxianzhen 状态行: %v", id, got)
+		}
+	}
+	if got[100006] {
+		t.Fatal("范围外 100006 不应获得状态")
+	}
+	// ② 服务端登记：5 回合、五属性同值 (1000+340)/3
+	for _, id := range []int32{100001, 100002, 100005} {
+		st := ctx.FindState(id, "jinxianzhen")
+		if st == nil || st.Turns != 5 {
+			t.Fatalf("%d jinxianzhen 应登记且 Turns=5，实得 %+v", id, st)
+		}
+		for _, k := range []string{"iDefence", "iKangdi", "iKangshui", "iKangfeng", "iKanghuo"} {
+			v, ok := st.Attrs[k]
+			if !ok || v < 400 || v > 460 {
+				t.Fatalf("%d 状态 attr %s 应=(1000+340)/3≈446，实得 %d (ok=%v)", id, k, v, ok)
+			}
+		}
+	}
+}

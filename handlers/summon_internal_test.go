@@ -223,7 +223,9 @@ func TestSummonSetFight(t *testing.T) {
 	f.noMoreFrames(t)
 }
 
-// TestSummonPawnlist 覆盖 447：0 参 → 414 的 0 值纯 fid 帧。
+// TestSummonPawnlist 覆盖 447：0 参 → 413 容量帧（不回 414 打开面板——
+// 414 会 panel.open，寄存面板被 home_mgr.leave 等路径 get_panel 惰性创建时
+// init 发 447，回 414 就把面板凭空打开，体感"战斗开始时弹出灵兽寄存菜单"）。
 func TestSummonPawnlist(t *testing.T) {
 	f := newSummonFixture(t)
 	fid := f.fidOf("rpc_server_summon_pawnlist")
@@ -234,10 +236,14 @@ func TestSummonPawnlist(t *testing.T) {
 	if len(args) != 0 {
 		t.Fatalf("447 解出 %d 参，期望 0", len(args))
 	}
-	reply := f.frameArgs(t, 414, f.nextFrame(t, 414))
-	if len(reply) != 0 {
-		t.Fatalf("414 参数数=%d，期望 0", len(reply))
+	reply := f.frameArgs(t, 413, f.nextFrame(t, 413))
+	if len(reply) != 1 {
+		t.Fatalf("413 参数数=%d，期望 1（容量）", len(reply))
 	}
+	if got, ok := reply[0].(int32); !ok || got != 4 {
+		t.Fatalf("413 容量=%v，期望 4", reply[0])
+	}
+	// noMoreFrames 隐含断言：414（打开面板）不再出现
 	f.noMoreFrames(t)
 }
 

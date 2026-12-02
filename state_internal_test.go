@@ -260,3 +260,40 @@ func TestInstanceConstructorsInitializeMaps(t *testing.T) {
 	}
 	s.Neidans = append(s.Neidans, NeidanSlot{ID: 1})
 }
+
+// TestNormalizeFillsQiangAttrs 块 H：旧存档缺 iQiangfeng/iQiangdi/iQiangshui/
+// iQianghuo 键时 Normalize 按 982 兜底（公式侧缺键按 0，西昆仑 8 技能恒最低
+// 一档的根因）。只补缺失键：已有值（含合法 0）不改；Attrs 为 nil 的极老档
+// 不凭空造属性表（初始属性集由建号路径负责）。
+func TestNormalizeFillsQiangAttrs(t *testing.T) {
+	st := &PlayerState{Attrs: map[string]uint64{"iAttack": testIAttack}}
+	st.Normalize()
+	for _, k := range qiangAttrKeys {
+		if got := st.Attrs[k]; got != qiangAttrDefault {
+			t.Errorf("旧档缺键 %s 应兜底 %d，实得 %d", k, qiangAttrDefault, got)
+		}
+	}
+	if st.Attrs["iAttack"] != testIAttack {
+		t.Errorf("已有属性被 Normalize 改动: iAttack=%d", st.Attrs["iAttack"])
+	}
+
+	// 存档已有值（含 0）必须尊重，不得覆盖成兜底值。
+	st2 := &PlayerState{Attrs: map[string]uint64{"iQiangfeng": 0, "iQiangdi": 120}}
+	st2.Normalize()
+	if st2.Attrs["iQiangfeng"] != 0 {
+		t.Errorf("存档显式 0 被覆盖成 %d", st2.Attrs["iQiangfeng"])
+	}
+	if st2.Attrs["iQiangdi"] != 120 {
+		t.Errorf("存档已有 iQiangdi 被覆盖成 %d", st2.Attrs["iQiangdi"])
+	}
+	if st2.Attrs["iQiangshui"] != qiangAttrDefault || st2.Attrs["iQianghuo"] != qiangAttrDefault {
+		t.Errorf("其余缺失键未兜底: %v", st2.Attrs)
+	}
+
+	// Attrs nil 的极老档：不凭空造属性表。
+	st3 := &PlayerState{}
+	st3.Normalize()
+	if st3.Attrs != nil {
+		t.Errorf("Attrs 为 nil 的旧档不应被凭空造出属性表: %v", st3.Attrs)
+	}
+}

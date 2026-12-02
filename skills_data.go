@@ -144,6 +144,27 @@ func resolveFormulaNode(node map[string]any, formulas []string) error {
 					return err
 				}
 			}
+		case "bonus":
+			// bonus 内的 *_formula（如伏火 explode_formula）同样支持 per-level
+			// 数字索引：导出只保留索引，组级常量会污染低等级（143040 一级爆炸
+			// 曾按满级 3273 算成 2148，应 251）。
+			if m, ok := v.(map[string]any); ok {
+				if err := resolveFormulaNode(m, formulas); err != nil {
+					return err
+				}
+			}
+		case "states":
+			// random_state 候选状态数组（143010/020/030 火箭/毒箭二选一）：
+			// 候选里的 formula 数字索引按 per-level 解析。
+			if arr, ok := v.([]any); ok {
+				for _, x := range arr {
+					if m, ok := x.(map[string]any); ok {
+						if err := resolveFormulaNode(m, formulas); err != nil {
+							return err
+						}
+					}
+				}
+			}
 		}
 	}
 	return nil

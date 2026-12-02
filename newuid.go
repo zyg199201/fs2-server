@@ -56,6 +56,12 @@ func (s *Server) NewCharacter(ums string, icon int32, name string) (uint32, erro
 		Skills: sk,
 		Attrs: map[string]uint64{
 			"iAttack": 307, "iDefence": 183, "iSpeed": 10, "iMingzhong": 10,
+			// iQiangfeng（强风）：重明系 8 个技能公式全部引用 #k(iQiangfeng)
+			// （skills_data.json 141010-141080）。客户端权威表
+			// info_skill_config.lua.dec 里没有该属性的基础值与成长曲线，
+			// 基础值按本轮用户拍板口径取 982（与守卫测试 fixture 同源），
+			// 风怒 141070 的「强风增加 500/1000/1500/2000×层数」在此之上叠加。
+			"iQiangfeng": 982,
 		},
 	}
 	st.Normalize()

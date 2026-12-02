@@ -71,7 +71,7 @@ type SummonInstance struct {
 	// struct63 summon_t 34 字段
 	SummonID   uint32 // summid 实例 id
 	TypeID     uint32 // typeid 配置 id
-	Pos        int32  // 栏位下标
+	Pos        int32  // 栏位下标，从 1 起（基线 "pos": _k+1；客户端 insert_item(pos-1)）
 	LockInfo   uint32 // lockinfo
 	Name       string
 	Grade      uint32
@@ -187,10 +187,24 @@ func NewFazhenSlot(index int32) FazhenSlot {
 	return FazhenSlot{Index: index, Props: make(map[int32]int32)}
 }
 
+// qiangAttrDefault 强系属性（iQiangfeng/iQiangdi/iQiangshui/iQianghuo）缺键
+// 兜底默认值（块 H，2026-12-02 西昆仑实战保真修复）：
+// 实战账号 100004 的旧存档（players/100004.msgpack）没有 iQiangfeng 键，而
+// 公式求值侧缺键按 0 处理（skill_engine.resolveNumber），导致西昆仑 8 个技能
+// 伤害/治疗恒为最低一档（风寒 327、逝血 982、加倍治疗 1964），与 desc 的
+// #f[(#k(iQiangfeng)+3273)/3] 口径不符。客户端权威表没有这四条属性的成长
+// 曲线，用户拍板按代码内测试 fixture 口径 982 兜底；数值口径集中在此，后续
+// 调整只改这一处（不要散落到战斗代码）。
+const qiangAttrDefault uint64 = 982
+
+// qiangAttrKeys 需要兜底的强系属性键（四系强法）。
+var qiangAttrKeys = []string{"iQiangfeng", "iQiangdi", "iQiangshui", "iQianghuo"}
+
 // Normalize 修正旧档缺字段与运行期脏数据（对齐 Python 进图时的校正）：
 //   - scene/pos 零值兜底为 1001/(100,100)
 //   - 境界按等级校正（早期升级只加了等级，没同步境界）
 //   - 技能列表去空、去重
+//   - 强系属性键缺键兜底（iQiangfeng 等，默认 982，见 qiangAttrDefault）
 //   - 灵兽/法宝实例缺字段时按配置起步（旧档 Pets 只读迁移），灵兽 0/0 血蓝补齐初始档
 //   - 出战 id 指向不存在的实例时清零
 func (st *PlayerState) Normalize() {
@@ -219,6 +233,19 @@ func (st *PlayerState) Normalize() {
 	}
 	st.Skills = clean
 
+	// 强系属性键兜底（块 H）：只补**缺失**键，尊重存档已有值（0 也是玩家
+	// 真实数值，不能覆盖）。Attrs 为 nil 的极老档不在这里凭空造属性表——
+	// 初始属性集由建号路径（NewCharacter）负责，这里只修"有属性表但缺键"
+	// 的旧档。iQiangfeng=982 会使西昆仑 8 技能数值整体上移一档（327→654 等），
+	// 属预期口径变更，见设计文档块 H。
+	if st.Attrs != nil {
+		for _, key := range qiangAttrKeys {
+			if _, ok := st.Attrs[key]; !ok {
+				st.Attrs[key] = qiangAttrDefault
+			}
+		}
+	}
+
 	// 老档没有实例列表：Pets 是 parsePets 的只读兼容层，按其中的 typeid
 	// 生成灵兽实例（id 从 1 递增）；完全没有宠物时用建号赠送的默认灵兽。
 	newSummons := st.Summons == nil
@@ -228,11 +255,16 @@ func (st *PlayerState) Normalize() {
 			st.Summons = make([]SummonInstance, 0, len(st.Pets))
 			for i, pet := range st.Pets {
 				s := NewSummonInstance(uint32(i+1), petTypeID(pet))
-				s.Pos = int32(i)
+				// Pos 从 1 起（基线 stub_login.py:1749 "pos": _k+1）：客户端
+				// summon_main_panel.init 用 insert_item(pos-1) 插行，pos=0 会
+				// 变成 insert_item(-1) 把面板初始化打断——灵兽头像点不开的根因。
+				s.Pos = int32(i + 1)
 				st.Summons = append(st.Summons, s)
 			}
 		} else {
-			st.Summons = []SummonInstance{NewSummonInstance(1, defaultSummonTypeID)}
+			def := NewSummonInstance(1, defaultSummonTypeID)
+			def.Pos = 1
+			st.Summons = []SummonInstance{def}
 		}
 	}
 	if newFabaos {
@@ -249,6 +281,11 @@ func (st *PlayerState) Normalize() {
 		}
 		if s.MP == 0 && s.MaxMP == 0 {
 			s.MP, s.MaxMP = summonInitMP, summonInitMP
+		}
+		// 老档 Pos 可能存过 0 基值（0 基时代落盘）：统一钳回 1 基，
+		// 防止 summon_main_panel 的 insert_item(pos-1) 拿到 -1。
+		if s.Pos <= 0 {
+			s.Pos = int32(i + 1)
 		}
 	}
 	// 刚完成老档起步的实例给一个默认出战位；已有存档尊重玩家的取消出战。
