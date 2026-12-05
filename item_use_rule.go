@@ -1,0 +1,140 @@
+package fs2server
+
+import (
+	"encoding/json"
+	"io/fs"
+	"log"
+	"sync"
+)
+
+// item_use_rule.go —— 右键物品规则表（embed/data/item_use_rules.json）。
+//
+// 客户端对背包右键没有物品级分发（use_type 只有空串/目标），效果完全由服务端决定。
+// 本表把「哪个物品 → 哪个效果 → 什么参数」集中到数据里，Go 侧只做匹配与分发。
+//
+// 匹配顺序：
+//  1. cTypes 精确匹配；
+//  2. source=shoulong_item 时用 info_shoulong_item 反查（兽笼）。
+//
+// 加载时做参数校验，非法条目只打日志并跳过，不影响其他规则。
+
+// ItemUseRule 一条右键物品规则。
+type ItemUseRule struct {
+	ID          string   // 规则 id（日志用）
+	Effect      string   // shoulong / equip_box
+	DisplayName string   // 提示文案里的物品名（可空，空则用 cType）
+	Source      string   // shoulong_item 表示按兽笼表匹配
+	Confirm     bool     // 是否需要 428 二次确认
+	Quality     string   // equip_box：B=蓝 / P=紫
+	Tier        int      // equip_box：境界 1-5
+	Class       string   // equip_box：E=非套装 / T=套装
+	CTypes      []string // 显式匹配的物品类型
+}
+
+type itemUseRulesFile struct {
+	Version int               `json:"version"`
+	Rules   []itemUseRuleJSON `json:"rules"`
+}
+
+type itemUseRuleJSON struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"displayName"`
+	Match       struct {
+		CTypes []string `json:"cTypes"`
+		Source string   `json:"source"`
+	} `json:"match"`
+	Effect  string `json:"effect"`
+	Confirm bool   `json:"confirm"`
+	Params  struct {
+		Quality string `json:"quality"`
+		Tier    int    `json:"tier"`
+		Class   string `json:"class"`
+	} `json:"params"`
+}
+
+var (
+	itemUseRuleOnce     sync.Once
+	itemUseRuleByCType  map[string]ItemUseRule
+	itemUseShoulongRule *ItemUseRule
+)
+
+func loadItemUseRules() {
+	itemUseRuleByCType = map[string]ItemUseRule{}
+	itemUseShoulongRule = nil
+
+	raw, err := fs.ReadFile(embedAll, "embed/data/item_use_rules.json")
+	if err != nil {
+		log.Printf("item_use_rule: 读取规则表失败: %v", err)
+		return
+	}
+	var f itemUseRulesFile
+	if err := json.Unmarshal(raw, &f); err != nil {
+		log.Printf("item_use_rule: 解析规则表失败: %v", err)
+		return
+	}
+
+	for _, jr := range f.Rules {
+		r := ItemUseRule{
+			ID:          jr.ID,
+			Effect:      jr.Effect,
+			DisplayName: jr.DisplayName,
+			Source:      jr.Match.Source,
+			Confirm:     jr.Confirm,
+			Quality:     jr.Params.Quality,
+			Tier:        jr.Params.Tier,
+			Class:       jr.Params.Class,
+			CTypes:      jr.Match.CTypes,
+		}
+		if r.Effect != "shoulong" && r.Effect != "equip_box" {
+			log.Printf("item_use_rule: 规则 %s 的 effect=%q 未知，跳过", r.ID, r.Effect)
+			continue
+		}
+		if r.Effect == "equip_box" && !validEquipBoxParams(r) {
+			log.Printf("item_use_rule: 规则 %s 的 equip_box 参数非法（quality=%s tier=%d class=%s），跳过",
+				r.ID, r.Quality, r.Tier, r.Class)
+			continue
+		}
+
+		if r.Source == "shoulong_item" {
+			rule := r
+			itemUseShoulongRule = &rule
+		}
+		for _, ct := range r.CTypes {
+			if ct == "" {
+				continue
+			}
+			if _, dup := itemUseRuleByCType[ct]; dup {
+				log.Printf("item_use_rule: cType=%s 重复配置，规则 %s 跳过", ct, r.ID)
+				continue
+			}
+			itemUseRuleByCType[ct] = r
+		}
+	}
+}
+
+func validEquipBoxParams(r ItemUseRule) bool {
+	if r.Quality != "B" && r.Quality != "P" {
+		return false
+	}
+	if r.Tier < 1 || r.Tier > 5 {
+		return false
+	}
+	return r.Class == "E" || r.Class == "T"
+}
+
+// RuleForItem 返回物品类型对应的右键规则；未命中返回 ok=false。
+func RuleForItem(cType string) (ItemUseRule, bool) {
+	itemUseRuleOnce.Do(loadItemUseRules)
+	if cType == "" {
+		return ItemUseRule{}, false
+	}
+	if r, ok := itemUseRuleByCType[cType]; ok {
+		return r, true
+	}
+	if itemUseShoulongRule != nil {
+		if _, ok := ShoulongItem(cType); ok {
+			return *itemUseShoulongRule, true
+		}
+	}
+	return ItemUseRule{}, false
+}
