@@ -159,3 +159,60 @@ func TestEquipBoxSchoolFallback(t *testing.T) {
 		t.Fatalf("School=0 应回退全门派并开出一件，Items=%v", a.State.Items)
 	}
 }
+
+// TestOnItemUseEquipBox 覆盖 383 入口：命中规则后直接开盒，不走副本节点判定。
+func TestOnItemUseEquipBox(t *testing.T) {
+	a, cfg := newItemUseFixture(t, 1, map[string]uint32{"ZH00137": 1})
+	inst := a.State.ItemInst["ZH00137"]
+	flow := &ShajieFlow{Cfg: cfg}
+
+	flow.OnItemUse(a, int32(inst))
+
+	if a.State.Items["ZH00137"] != 0 {
+		t.Fatalf("383 开盒后宝盒应被扣光，实际 %d", a.State.Items["ZH00137"])
+	}
+	found := false
+	for ct, n := range a.State.Items {
+		if strings.HasPrefix(ct, "BE12") && n == 1 {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("383 未开出本门派装备，Items=%v", a.State.Items)
+	}
+}
+
+// TestUseShoulongRejectsBox 覆盖 466：装备宝盒误走确认回调时不能扣物、不能开宠。
+func TestUseShoulongRejectsBox(t *testing.T) {
+	a, cfg := newItemUseFixture(t, 1, map[string]uint32{"ZH00137": 1})
+	d := map[int]Handler{}
+	RegisterSummonHandlers(d, cfg)
+	fi := cfg.ByName("rpc_server_use_shoulong")
+	if fi == nil {
+		t.Fatal("rpc.cfg 缺 rpc_server_use_shoulong")
+	}
+	h := d[int(fi.ID)]
+	if h == nil {
+		t.Fatal("466 handler 未注册")
+	}
+	inst := a.State.ItemInst["ZH00137"]
+
+	h.Handle(a, []interface{}{int32(inst)})
+
+	select {
+	case m := <-a.In:
+		m.Apply(a.State, a)
+	default:
+		t.Fatal("466 未向 actor.In 投递状态消息")
+	}
+	if a.State.Items["ZH00137"] != 1 {
+		t.Fatalf("466 不应扣装备宝盒，实际 %d", a.State.Items["ZH00137"])
+	}
+	if len(a.State.Summons) != 0 {
+		t.Fatalf("466 不应开出宠物，实际 %d 只", len(a.State.Summons))
+	}
+	if !hasPID(drainPIDs(a), int(cfg.ByName(fnClientUseShoulong).ID)) {
+		t.Fatalf("466 拒绝时应回空提示")
+	}
+}

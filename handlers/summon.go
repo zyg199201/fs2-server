@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"log"
+	"math/rand"
 
 	"fs2server"
 	"fs2server/proto"
@@ -995,15 +996,14 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}, true
 	}}
 
-	// 466 use_shoulong [shoulong_id] → 428 = id + string（展示名）。
+	// 466 use_shoulong [item_id]：打开兽笼 → 随机获得一只同种族灵兽。
 	reg["rpc_server_use_shoulong"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
 		id, ok := summonArgID(args, 0)
 		if !ok {
 			return nil, false
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
-			s := summonOrPrimary(st, id)
-			hh.reply(a, fnClientUseShoulong, []interface{}{int32(id), s.Name})
+			openShoulong(st, a, hh, int32(id))
 		}, true
 	}}
 
@@ -1015,4 +1015,71 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}
 		dispatch[fi.ID] = h
 	}
+}
+
+// openShoulong 按兽笼种族随机开出一只灵兽（资质/境界/技能随配置），并扣掉一个兽笼。
+func openShoulong(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler, itemID int32) {
+	if st == nil || st.Items == nil {
+		return
+	}
+	cType := lookupItemType(st, itemID)
+	if rule, ok := fs2server.RuleForItem(cType); !ok || rule.Effect != "shoulong" {
+		// 非确认型 / 非兽笼（含异常或测试 id）：回空提示，保持旧行为不让客户端卡住。
+		hh.reply(a, fnClientUseShoulong, []interface{}{itemID, ""})
+		return
+	}
+	sc, ok := fs2server.ShoulongItem(cType)
+	if !ok {
+		hh.reply(a, fnClientUseShoulong, []interface{}{itemID, ""})
+		return
+	}
+	if st.Items[cType] == 0 {
+		return
+	}
+	ids := fs2server.SummonTypeIDsByRace(sc.Race)
+	if len(ids) == 0 {
+		log.Printf("summon: 开兽笼失败 uid=%d cType=%s race=%s 无可用灵兽配置", st.UID, cType, sc.Race)
+		return
+	}
+	typeID := ids[rand.Intn(len(ids))]
+	sum := fs2server.NewSummonInstance(nextSummonID(st), typeID)
+	// 资质随机 1..max(1,grow)，境界/品级随兽笼档位。
+	maxGrade := uint32(1)
+	if sc.Grow > 1 {
+		maxGrade = sc.Grow
+	}
+	sum.Grade = uint32(rand.Intn(int(maxGrade))) + 1
+	sum.Jingjie = maxGrade
+	sum.Rarity = maxGrade
+	// 成长档必须是客户端 GROW_TO_COLOR 的合法键（0 会让宠物栏初始化报错）。
+	sum.Grow = maxGrade
+	if sum.Grow <= 0 {
+		sum.Grow = 1
+	}
+	fs2server.ApplySummonGrowth(&sum)
+	sum.Pos = int32(len(st.Summons) + 1)
+	st.Summons = append(st.Summons, sum)
+
+	hh.reply(a, "rpc_client_summon_info", fs2server.BuildSummonInfoValues(&sum))
+	if st.FightSummonID == 0 {
+		st.FightSummonID = sum.SummonID
+		hh.reply(a, fnClientSetSummonFight, []interface{}{int32(sum.SummonID)})
+	}
+	if st.ItemInst == nil {
+		st.ItemInst = map[string]uint32{}
+	}
+	// 扣兽笼：还有剩 → 366 改数量；用完 → 367 删实例并清存档。
+	if st.Items[cType] <= 1 {
+		delete(st.Items, cType)
+		if inst := st.ItemInst[cType]; inst != 0 {
+			hh.reply(a, "rpc_client_item_del", []interface{}{int32(inst)})
+			delete(st.ItemInst, cType)
+		}
+	} else {
+		st.Items[cType]--
+		if inst := st.ItemInst[cType]; inst != 0 {
+			hh.reply(a, "rpc_client_item_amount", []interface{}{int32(inst), int32(st.Items[cType])})
+		}
+	}
+	log.Printf("summon: 开兽笼 uid=%d cType=%s race=%s typeid=%d grade=%d", st.UID, cType, sc.Race, typeID, sum.Grade)
 }
