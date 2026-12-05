@@ -160,6 +160,24 @@ func TestEquipBoxSchoolFallback(t *testing.T) {
 	}
 }
 
+// TestItemPosSeqNotReused 锁包裹位号只增不减：连续开盒时扣物不能让位号回退。
+func TestItemPosSeqNotReused(t *testing.T) {
+	a, cfg := newItemUseFixture(t, 1, map[string]uint32{"ZH00137": 1, "ZH00148": 1})
+	r1, _ := fs2server.RuleForItem("ZH00137")
+	r2, _ := fs2server.RuleForItem("ZH00148")
+
+	equipBoxEffect(a, cfg, r1, "ZH00137")
+	first := a.State.ItemPosSeq
+	equipBoxEffect(a, cfg, r2, "ZH00148")
+
+	if first == 0 {
+		t.Fatal("首次发装备后位号游标仍为 0")
+	}
+	if a.State.ItemPosSeq != first+1 {
+		t.Fatalf("位号游标应递增: first=%d now=%d", first, a.State.ItemPosSeq)
+	}
+}
+
 // TestOnItemUseEquipBox 覆盖 383 入口：命中规则后直接开盒，不走副本节点判定。
 func TestOnItemUseEquipBox(t *testing.T) {
 	a, cfg := newItemUseFixture(t, 1, map[string]uint32{"ZH00137": 1})

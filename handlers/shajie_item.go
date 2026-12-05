@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"log"
 
 	"fs2server"
 	"fs2server/proto"
@@ -54,8 +55,9 @@ func GrantShajieItem(a *fs2server.PlayerActor, cfg *proto.RpcConfig, cType strin
 	}
 	posInfo := map[string]interface{}{
 		"iBag": int32(1),
-		"iPos": int32(len(st.ItemInst)),
+		"iPos": nextItemPos(st),
 	}
+	log.Printf("item: uid=%d 365 add cType=%s inst=%d pos=%v", st.UID, cType, instID, posInfo["iPos"])
 	itemInfo := map[string]interface{}{
 		"iItemId":   int32(instID),
 		"cType":     cType,
@@ -108,4 +110,16 @@ func ReplayShajieItems(a *fs2server.PlayerActor, cfg *proto.RpcConfig) {
 			},
 		})
 	}
+	// 回放结束后，后续在线发放从回放数量之后继续分配位号，避免与已有栏位重叠。
+	st.ItemPosSeq = uint32(pos)
+}
+
+// nextItemPos 分配下一个客户端包裹位号（1 起，只增不减）。
+// 登录回放会把游标重置为当前物品数量；运行期扣物不回退，防止新物品覆盖旧栏位。
+func nextItemPos(st *fs2server.PlayerState) int32 {
+	if st.ItemPosSeq == 0 {
+		st.ItemPosSeq = uint32(len(st.Items))
+	}
+	st.ItemPosSeq++
+	return int32(st.ItemPosSeq)
 }
