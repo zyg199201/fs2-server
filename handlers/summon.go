@@ -58,6 +58,7 @@ const (
 	fnClientSummonTalent              = "rpc_client_summon_talent"
 	fnClientSummonVSuperLianyaoTalent = "rpc_client_summon_v_super_lianyao_talent"
 	fnClientSummonVTalent             = "rpc_client_summon_v_talent"
+	fnClientTrainSummon               = "rpc_client_train_summon"
 	fnClientUseShoulong               = "rpc_client_use_shoulong"
 )
 
@@ -270,6 +271,12 @@ func summonStructMap(s *fs2server.SummonInstance) map[string]interface{} {
 	if s == nil {
 		s = &fs2server.SummonInstance{}
 	}
+	// 成长档必须是客户端 GROW_TO_COLOR 的合法下标（1..4），越界会让
+	// 灵兽面板初始化报错打不开（与 summon_payload.go 同口径）。
+	grow := s.Grow
+	if grow < 1 || grow > fs2server.SummonGrowMax {
+		grow = 1
+	}
 	return map[string]interface{}{
 		"summid":      int32(s.SummonID),
 		"typeid":      int32(s.TypeID),
@@ -278,7 +285,7 @@ func summonStructMap(s *fs2server.SummonInstance) map[string]interface{} {
 		"name":        s.Name,
 		"grade":       int32(s.Grade),
 		"life":        int32(s.Life),
-		"grow":        int32(s.Grow),
+		"grow":        int32(grow),
 		"exp":         int32(s.Exp),
 		"hp":          int32(s.HP),
 		"maxhp":       int32(s.MaxHP),
@@ -456,6 +463,48 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 			}
 			st.FightSummonID = id
 			hh.reply(a, fnClientSetSummonFight, []interface{}{int32(id)})
+		}, true
+	}}
+
+	// 895 set_train_summon [summon_id, train_type] → 回 892 同步万兽鼎面板。
+	// 三类型仅在玩家境界≥4 显示（客户端 exp_choose）；不足时拒绝且不改档。
+	// train_type：1 获得经验 / 2 获得亲密 / 3 存储经验。
+	reg["rpc_server_set_train_summon"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
+		sid, ok := summonArgID(args, 0)
+		if !ok {
+			return nil, false
+		}
+		tid, ok := summonArgID(args, 1)
+		if !ok {
+			return nil, false
+		}
+		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
+			t := tid
+			if t < 1 || t > 3 {
+				t = 1
+			}
+			cur := st.TrainType
+			if cur < 1 || cur > 3 {
+				cur = 1
+			}
+			if st.JIngjie < 4 {
+				// 境界不足：不改档，回当前状态让面板复位。
+				hh.reply(a, fnClientTrainSummon, []interface{}{int32(st.TrainSummonID), int32(cur)})
+				return
+			}
+			if sid == 0 {
+				st.TrainSummonID = 0
+				st.TrainType = t
+				hh.reply(a, fnClientTrainSummon, []interface{}{int32(0), int32(t)})
+				return
+			}
+			if summonByID(st, sid) == nil {
+				hh.reply(a, fnClientTrainSummon, []interface{}{int32(st.TrainSummonID), int32(cur)})
+				return
+			}
+			st.TrainSummonID = sid
+			st.TrainType = t
+			hh.reply(a, fnClientTrainSummon, []interface{}{int32(sid), int32(t)})
 		}, true
 	}}
 
@@ -1043,18 +1092,10 @@ func openShoulong(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summon
 	}
 	typeID := ids[rand.Intn(len(ids))]
 	sum := fs2server.NewSummonInstance(nextSummonID(st), typeID)
-	// 资质随机 1..max(1,grow)，境界/品级随兽笼档位。
-	maxGrade := uint32(1)
-	if sc.Grow > 1 {
-		maxGrade = sc.Grow
-	}
-	sum.Grade = uint32(rand.Intn(int(maxGrade))) + 1
-	sum.Jingjie = maxGrade
-	sum.Rarity = maxGrade
-	// 成长档必须是客户端 GROW_TO_COLOR 的合法键（0 会让宠物栏初始化报错）。
-	sum.Grow = maxGrade
-	if sum.Grow <= 0 {
-		sum.Grow = 1
+	// 兽笼只决定品质档 Grow；等级从 1 起，资质随机、品级按 typeid 配置，
+	// 均由 NewSummonInstance/ApplySummonGrowth 负责（P1 修正旧口径覆盖）。
+	if sc.Grow >= 1 && sc.Grow <= fs2server.SummonGrowMax {
+		sum.Grow = sc.Grow
 	}
 	fs2server.ApplySummonGrowth(&sum)
 	sum.Pos = int32(len(st.Summons) + 1)

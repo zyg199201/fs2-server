@@ -255,30 +255,84 @@ func TestInstanceConstructorsInitializeMaps(t *testing.T) {
 	fa.Fazhen = append(fa.Fazhen, slot)
 
 	s := NewSummonInstance(7, 11011)
-	if s.SummonID != 7 || s.TypeID != 11011 || s.Level != 1 || s.Grade != 1 || s.Jingjie != 1 || s.Neidans == nil {
+	if s.SummonID != 7 || s.TypeID != 11011 || s.Grade != 1 || s.Jingjie != 1 || s.Neidans == nil {
 		t.Fatalf("NewSummonInstance 初始化不完整: %#v", s)
 	}
 	s.Neidans = append(s.Neidans, NeidanSlot{ID: 1})
 }
 
-// TestNormalizeFillsQiangAttrs 块 H：旧存档缺 iQiangfeng/iQiangdi/iQiangshui/
-// iQianghuo 键时 Normalize 按 982 兜底（公式侧缺键按 0，西昆仑 8 技能恒最低
-// 一档的根因）。只补缺失键：已有值（含合法 0）不改；Attrs 为 nil 的极老档
-// 不凭空造属性表（初始属性集由建号路径负责）。
-func TestNormalizeFillsQiangAttrs(t *testing.T) {
-	st := &PlayerState{Attrs: map[string]uint64{"iAttack": testIAttack}}
+// 历史脏数据修复（2026-12-06 uid=100003 实证）：灵兽 grow 越界（100）会让
+// 客户端 GROW_TO_COLOR 取到 nil、灵兽面板初始化报错打不开；重复/越界 pos
+// 会让列表错位。Normalize 必须把 grow 钳回 1、把 pos 重排为 1..N。
+func TestNormalizeFixesIllegalSummonGrowAndPos(t *testing.T) {
+	st := &PlayerState{
+		UID: 100003,
+		Summons: []SummonInstance{
+			{SummonID: 10000301, TypeID: 11011, Pos: 1, Grow: 100, Att: 140, Resid: 22001, Name: "刺灵"},
+			{SummonID: 10000302, TypeID: 11012, Pos: 1, Grow: 100, Att: 120, Resid: 22002, Name: "龙尾龟"},
+			{SummonID: 10000303, TypeID: 11013, Pos: 9, Grow: 1, Att: 110, Resid: 22003, Name: "彩蝶"},
+		},
+	}
 	st.Normalize()
-	for _, k := range qiangAttrKeys {
-		if got := st.Attrs[k]; got != qiangAttrDefault {
-			t.Errorf("旧档缺键 %s 应兜底 %d，实得 %d", k, qiangAttrDefault, got)
+	for i := range st.Summons {
+		if st.Summons[i].Grow != 1 {
+			t.Errorf("Summons[%d].Grow=%d want=1", i, st.Summons[i].Grow)
 		}
+		if got, want := st.Summons[i].Pos, int32(i+1); got != want {
+			t.Errorf("Summons[%d].Pos=%d want=%d", i, got, want)
+		}
+	}
+
+	// 合法数据（pos 唯一、grow 在 1..4）不能被改动。
+	ok := &PlayerState{
+		Summons: []SummonInstance{
+			{SummonID: 11, TypeID: 11011, Pos: 2, Grow: 4, Att: 1, Resid: 1, Name: "a"},
+			{SummonID: 12, TypeID: 11012, Pos: 1, Grow: 2, Att: 1, Resid: 1, Name: "b"},
+		},
+	}
+	ok.Normalize()
+	if ok.Summons[0].Pos != 2 || ok.Summons[0].Grow != 4 ||
+		ok.Summons[1].Pos != 1 || ok.Summons[1].Grow != 2 {
+		t.Errorf("合法灵兽 pos/grow 被改动: %#v", ok.Summons)
+	}
+}
+
+// S2C 406 下发兜底：即使存档里仍有越界 grow，上线值也必须是合法档位 1。
+func TestBuildSummonStructMapClampsGrow(t *testing.T) {
+	for _, tc := range []struct{ in, want uint32 }{
+		{0, 1}, {100, 1}, {5, 1}, {1, 1}, {4, 4},
+	} {
+		m := buildSummonStructMap(&SummonInstance{Grow: tc.in})
+		if got := m["grow"]; got != int32(tc.want) {
+			t.Errorf("Grow=%d 上线=%v want=%d", tc.in, got, tc.want)
+		}
+	}
+}
+
+// TestNormalizeFillsQiangAttrs 强系/法穿按等级档位归一化（2026-12-03）：
+// 缺键或旧口径 982 按角色等级重算；存档显式写入的其它值（含合法 0）不改；
+// iFashuChuantou/iFashuKangxing 缺键按档位补齐；Attrs 为 nil 的极老档不造表。
+func TestNormalizeFillsQiangAttrs(t *testing.T) {
+	st := &PlayerState{Level: 60, Attrs: map[string]uint64{"iAttack": testIAttack}}
+	st.Normalize()
+	tier := vxPropTierByLevel(60)
+	for _, k := range qiangAttrKeys {
+		if got := st.Attrs[k]; got != tier.qiang {
+			t.Errorf("60 级旧档缺键 %s 应兜底 %d，实得 %d", k, tier.qiang, got)
+		}
+	}
+	if got := st.Attrs["iFashuChuantou"]; got != tier.chuantou {
+		t.Errorf("iFashuChuantou 应补 %d，实得 %d", tier.chuantou, got)
+	}
+	if got := st.Attrs["iFashuKangxing"]; got != tier.kangxing {
+		t.Errorf("iFashuKangxing 应补 %d，实得 %d", tier.kangxing, got)
 	}
 	if st.Attrs["iAttack"] != testIAttack {
 		t.Errorf("已有属性被 Normalize 改动: iAttack=%d", st.Attrs["iAttack"])
 	}
 
-	// 存档已有值（含 0）必须尊重，不得覆盖成兜底值。
-	st2 := &PlayerState{Attrs: map[string]uint64{"iQiangfeng": 0, "iQiangdi": 120}}
+	// 存档已有非旧口径值（含 0）必须尊重，不得覆盖。
+	st2 := &PlayerState{Level: 60, Attrs: map[string]uint64{"iQiangfeng": 0, "iQiangdi": 120}}
 	st2.Normalize()
 	if st2.Attrs["iQiangfeng"] != 0 {
 		t.Errorf("存档显式 0 被覆盖成 %d", st2.Attrs["iQiangfeng"])
@@ -286,8 +340,15 @@ func TestNormalizeFillsQiangAttrs(t *testing.T) {
 	if st2.Attrs["iQiangdi"] != 120 {
 		t.Errorf("存档已有 iQiangdi 被覆盖成 %d", st2.Attrs["iQiangdi"])
 	}
-	if st2.Attrs["iQiangshui"] != qiangAttrDefault || st2.Attrs["iQianghuo"] != qiangAttrDefault {
-		t.Errorf("其余缺失键未兜底: %v", st2.Attrs)
+	if st2.Attrs["iQiangshui"] != tier.qiang || st2.Attrs["iQianghuo"] != tier.qiang {
+		t.Errorf("其余缺失键未按档位补齐: %v", st2.Attrs)
+	}
+
+	// 旧口径 982 必须按等级重算（用户拍板「已有 982 也一起改」）。
+	st982 := &PlayerState{Level: 60, Attrs: map[string]uint64{"iQiangfeng": qiangAttrDefault}}
+	st982.Normalize()
+	if got := st982.Attrs["iQiangfeng"]; got != tier.qiang {
+		t.Errorf("旧口径 982 应重算为 %d，实得 %d", tier.qiang, got)
 	}
 
 	// Attrs nil 的极老档：不凭空造属性表。

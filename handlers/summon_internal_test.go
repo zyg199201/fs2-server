@@ -441,9 +441,11 @@ var summonC2SNames = map[string]int{
 	"rpc_server_summon_wield_skill":          464,
 	"rpc_server_summon_yuanbao_active_skill": 465,
 	"rpc_server_use_shoulong":                466,
+	// 895 属 cmd/task 模块，但语义是灵兽万兽鼎，由本模块统一注册。
+	"rpc_server_set_train_summon": 895,
 }
 
-// TestRegisterSummonHandlers 检查 38 条 C2S 全挂上，S2C 出口不进 dispatch。
+// TestRegisterSummonHandlers 检查 39 条 C2S 全挂上，S2C 出口不进 dispatch。
 func TestRegisterSummonHandlers(t *testing.T) {
 	cfg := loadSummonCfg(t)
 	d := map[int]Handler{}
@@ -487,6 +489,8 @@ func summonSampleArgs(fid int) []interface{} {
 		return []interface{}{int32(1), []interface{}{"talent_x"}}
 	case 461:
 		return []interface{}{int32(1), int32(2)}
+	case 895:
+		return []interface{}{int32(1), int32(1)}
 	case 464:
 		return []interface{}{int32(1), int32(0), "skill_x", int32(0)}
 	case 465:
@@ -498,7 +502,7 @@ func summonSampleArgs(fid int) []interface{} {
 	}
 }
 
-// TestSummonAllHandlers 对 38 条逐条冒烟：注册 → Handle 不 panic → 有 S2C 或状态变更。
+// TestSummonAllHandlers 对 39 条逐条冒烟：注册 → Handle 不 panic → 有 S2C 或状态变更。
 func TestSummonAllHandlers(t *testing.T) {
 	for name, fid := range summonC2SNames {
 		t.Run(name, func(t *testing.T) {
@@ -563,6 +567,83 @@ func TestSummonEmptySummonsNoPanic(t *testing.T) {
 				t.Fatalf("只读回包不应创建实例：%d", len(f.st.Summons))
 			}
 		})
+	}
+}
+
+// TestSetTrainSummon 覆盖 895/892：正常设置、取消、境界不足、灵兽不存在。
+func TestSetTrainSummon(t *testing.T) {
+	// 正常设置：境界≥4。
+	f := newSummonFixture(t)
+	f.st.JIngjie = 4
+	f.call(t, 895, []interface{}{int32(2), int32(3)})
+	if f.st.TrainSummonID != 2 || f.st.TrainType != 3 {
+		t.Fatalf("设置失败: train=%d type=%d", f.st.TrainSummonID, f.st.TrainType)
+	}
+	args := f.frameArgs(t, 892, f.nextFrame(t, 892))
+	if len(args) != 2 {
+		t.Fatalf("892 参数数=%d want 2", len(args))
+	}
+	summonWantI32(t, args[0], 2, "892.summon_id")
+	summonWantI32(t, args[1], 3, "892.train_type")
+	f.noMoreFrames(t)
+
+	// 取消：summon_id=0，保留类型。
+	f.call(t, 895, []interface{}{int32(0), int32(2)})
+	if f.st.TrainSummonID != 0 || f.st.TrainType != 2 {
+		t.Fatalf("取消失败: train=%d type=%d", f.st.TrainSummonID, f.st.TrainType)
+	}
+	args = f.frameArgs(t, 892, f.nextFrame(t, 892))
+	summonWantI32(t, args[0], 0, "892.summon_id")
+	summonWantI32(t, args[1], 2, "892.train_type")
+	f.noMoreFrames(t)
+
+	// 灵兽不存在：不改档，回当前状态。
+	f.call(t, 895, []interface{}{int32(9999), int32(1)})
+	if f.st.TrainSummonID != 0 {
+		t.Fatalf("不存在的灵兽不应写入: %d", f.st.TrainSummonID)
+	}
+	f.frameArgs(t, 892, f.nextFrame(t, 892))
+	f.noMoreFrames(t)
+}
+
+func TestSetTrainSummonRejectsLowJingjie(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.JIngjie = 3
+	f.call(t, 895, []interface{}{int32(1), int32(2)})
+	if f.st.TrainSummonID != 0 || f.st.TrainType != 0 {
+		t.Fatalf("境界不足不应改档: train=%d type=%d", f.st.TrainSummonID, f.st.TrainType)
+	}
+	args := f.frameArgs(t, 892, f.nextFrame(t, 892))
+	summonWantI32(t, args[0], 0, "892.summon_id")
+	summonWantI32(t, args[1], 1, "892.train_type")
+	f.noMoreFrames(t)
+}
+
+// TestOpenShoulongKeepsGrow 锁 P1 修正：兽笼只决定品质档，等级从 1 起，
+// 资质在新模型下随机且品级来自 typeid 配置。
+func TestOpenShoulongKeepsGrow(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Summons = nil
+	f.st.FightSummonID = 0
+	f.st.Items["LS00025"] = 1 // grow=3 的兽笼
+	if f.st.ItemInst == nil {
+		f.st.ItemInst = map[string]uint32{}
+	}
+	f.st.ItemInst["LS00025"] = 9001
+	openShoulong(f.st, f.actor, summonHandler{Cfg: f.cfg}, 9001)
+	if len(f.st.Summons) != 1 {
+		t.Fatalf("应开出一只灵兽，实得 %d", len(f.st.Summons))
+	}
+	s := &f.st.Summons[0]
+	if s.Grow != 3 || s.Grade != 1 || s.Jingjie != 1 {
+		t.Fatalf("兽笼档位/等级错误: grow=%d grade=%d jingjie=%d", s.Grow, s.Grade, s.Jingjie)
+	}
+	cfg := fs2server.SummonProp(s.TypeID)
+	if s.Rarity != cfg.Rarity {
+		t.Fatalf("品级应来自配置 %d，实得 %d", cfg.Rarity, s.Rarity)
+	}
+	if s.ZzHP < 1 || s.ZzHP > cfg.Grow.HP {
+		t.Fatalf("ZzHP=%d 越界 [1,%d]", s.ZzHP, cfg.Grow.HP)
 	}
 }
 

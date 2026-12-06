@@ -2,6 +2,8 @@
   "version": 1,
   "rules": [
     { "id": "shoulong", "match": { "source": "shoulong_item" }, "effect": "shoulong", "confirm": true },
+    { "id": "summon_exp_gourd", "displayName": "灵兽经验灵葫", "match": { "cTypes": ["RW01130"] }, "effect": "summon_exp_gourd", "confirm": false },
+    { "id": "summon_qinmi_gourd", "displayName": "灵兽亲密灵葫", "match": { "cTypes": ["RW01169"] }, "effect": "summon_qinmi_gourd", "confirm": false },
     { "id": "equip_box_ZH00136", "displayName": "缘生精良装备宝盒", "match": { "cTypes": ["ZH00136"] }, "effect": "equip_box", "confirm": false, "params": { "quality": "B", "tier": 1, "class": "E" } },
     { "id": "equip_box_ZH00137", "displayName": "旋照精良装备宝盒", "match": { "cTypes": ["ZH00137"] }, "effect": "equip_box", "confirm": false, "params": { "quality": "B", "tier": 2, "class": "E" } },
     { "id": "equip_box_ZH00148", "displayName": "旋照珍稀装备宝盒", "match": { "cTypes": ["ZH00148"] }, "effect": "equip_box", "confirm": false, "params": { "quality": "P", "tier": 2, "class": "E" } },

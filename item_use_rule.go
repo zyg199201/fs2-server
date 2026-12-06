@@ -21,7 +21,7 @@ import (
 // ItemUseRule 一条右键物品规则。
 type ItemUseRule struct {
 	ID          string   // 规则 id（日志用）
-	Effect      string   // shoulong / equip_box
+	Effect      string   // shoulong / equip_box / summon_exp_gourd / summon_qinmi_gourd
 	DisplayName string   // 提示文案里的物品名（可空，空则用 cType）
 	Source      string   // shoulong_item 表示按兽笼表匹配
 	Confirm     bool     // 是否需要 428 二次确认
@@ -85,13 +85,22 @@ func loadItemUseRules() {
 			Class:       jr.Params.Class,
 			CTypes:      jr.Match.CTypes,
 		}
-		if r.Effect != "shoulong" && r.Effect != "equip_box" {
+		switch r.Effect {
+		case "shoulong":
+		case "equip_box":
+			if !validEquipBoxParams(r) {
+				log.Printf("item_use_rule: 规则 %s 的 equip_box 参数非法（quality=%s tier=%d class=%s），跳过",
+					r.ID, r.Quality, r.Tier, r.Class)
+				continue
+			}
+		case "summon_exp_gourd", "summon_qinmi_gourd":
+			// 灵葫效果无需参数；误带参数说明配置串行，跳过以免行为不明。
+			if r.Quality != "" || r.Tier != 0 || r.Class != "" {
+				log.Printf("item_use_rule: 规则 %s 的 %s 不允许带参数，跳过", r.ID, r.Effect)
+				continue
+			}
+		default:
 			log.Printf("item_use_rule: 规则 %s 的 effect=%q 未知，跳过", r.ID, r.Effect)
-			continue
-		}
-		if r.Effect == "equip_box" && !validEquipBoxParams(r) {
-			log.Printf("item_use_rule: 规则 %s 的 equip_box 参数非法（quality=%s tier=%d class=%s），跳过",
-				r.ID, r.Quality, r.Tier, r.Class)
 			continue
 		}
 

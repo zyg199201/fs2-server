@@ -3,6 +3,7 @@ package fs2server
 import (
 	"log"
 	"os"
+	"time"
 )
 
 // quest.go —— 斩妖任务链（Python stub_login.py:8663-8711 / 1592-1700 移植）。
@@ -65,33 +66,159 @@ func (s *Server) HandleFinishMission(sess *session, payload []byte) {
 		exp = zhanmoExp
 	}
 	GrantExp(sess, exp)
+	// 经验可能已转移到灵兽（万兽鼎），与任务状态一起立即落盘，
+	// 不再只依赖下线保存；Cfg 缺失的测试环境跳过。
+	if s.Cfg != nil && s.Cfg.PlayersDir != "" {
+		if err := SavePlayer(s.Cfg.PlayersDir, st.UID, st); err != nil {
+			log.Printf("quest: uid=%d 交任务落盘失败: %v", st.UID, err)
+		}
+	}
+}
+
+// ExpNextForLevel 返回从 level 升到 level+1 所需经验。
+// 用户拍板：平方成长，系数 100 —— 100 + level² × 100
+// （60 级 360100，90 级 810100），不再是固定 3700。
+func ExpNextForLevel(level uint32) uint32 {
+	if level == 0 {
+		level = 1
+	}
+	return 100 + level*level*100
+}
+
+const (
+	// MaxLevel 设计等级上限：等级与属性都硬封顶在 150 级。
+	MaxLevel uint32 = 150
+	// 属性成长以 0 为基础：每级默认 +5。
+	levelAttrGainDefault uint64 = 5
+	// 攻击与四系强法每级 +20。
+	levelAttrGainHigh uint64 = 20
+	// 气血/法力上限：200×等级、100×等级。
+	levelHPMaxGain uint32 = 200
+	levelMPMaxGain uint32 = 100
+)
+
+// levelCritAttrKeys 暴击相关键：不参与等级成长，只由 EnsureCombatBaseCrit
+// 落基础值（iWuliBaojiji/iFashuBaoji=79，其余=0）。
+var levelCritAttrKeys = map[string]bool{
+	"iWuliBaojiji":  true,
+	"iFashuBaoji":   true,
+	"iWuliBaoji":    true,
+	"iWuliBaojidu":  true,
+	"iFashuBaojidu": true,
+}
+
+// levelHighGainAttrs 每级 +20 的属性键：攻击与四系强法；其余战斗属性每级 +5。
+var levelHighGainAttrs = map[string]bool{
+	"iAttack":    true,
+	"iQiangdi":   true,
+	"iQiangshui": true,
+	"iQiangfeng": true,
+	"iQianghuo":  true,
+}
+
+// clampLevel 把等级压到设计上限 MaxLevel。
+func clampLevel(level uint32) uint32 {
+	if level > MaxLevel {
+		return MaxLevel
+	}
+	return level
+}
+
+// LevelAttrValue 返回基础为 0 时某属性在指定等级的累计值（等级封顶 150）。
+func LevelAttrValue(key string, level uint32) uint64 {
+	level = clampLevel(level)
+	if levelHighGainAttrs[key] {
+		return uint64(level) * levelAttrGainHigh
+	}
+	return uint64(level) * levelAttrGainDefault
+}
+
+// levelGrowAttrKeys 参与等级成长的全部战斗属性键（与建号/补算共用）。
+// 不含暴击键：暴击等级/程度不随等级成长。
+var levelGrowAttrKeys = []string{
+	"iAttack", "iDefence", "iSpeed", "iMingzhong",
+	"iQiangdi", "iQiangshui", "iQiangfeng", "iQianghuo",
+	"iKangdi", "iKangshui", "iKangfeng", "iKanghuo",
+	"iFashuChuantou", "iFashuKangxing",
+}
+
+// LevelAttrs 返回基础为 0 时指定等级的全套战斗属性。
+func LevelAttrs(level uint32) map[string]uint64 {
+	attrs := make(map[string]uint64, len(levelGrowAttrKeys))
+	for _, key := range levelGrowAttrKeys {
+		attrs[key] = LevelAttrValue(key, level)
+	}
+	return attrs
+}
+
+// LevelHPMax / LevelMPMax 返回基础为 0 时指定等级的气血/法力上限（等级封顶 150）。
+func LevelHPMax(level uint32) uint32 { return clampLevel(level) * levelHPMaxGain }
+func LevelMPMax(level uint32) uint32 { return clampLevel(level) * levelMPMaxGain }
+
+// growLevelAttrs 每升一级：攻击/强系 +20，其余战斗属性 +5；
+// 气血上限 +200、法力上限 +100，并回满。
+func growLevelAttrs(st *PlayerState) {
+	if st == nil {
+		return
+	}
+	if st.Attrs == nil {
+		st.Attrs = map[string]uint64{}
+	}
+	for k, v := range st.Attrs {
+		if levelCritAttrKeys[k] {
+			continue // 暴击等级/程度不随等级成长
+		}
+		if levelHighGainAttrs[k] {
+			st.Attrs[k] = v + levelAttrGainHigh
+		} else {
+			st.Attrs[k] = v + levelAttrGainDefault
+		}
+	}
+	st.HPMax += levelHPMaxGain
+	st.HP = st.HPMax
+	st.MPMax += levelMPMaxGain
+	st.MP = st.MPMax
 }
 
 // GrantExp 给玩家加经验，满 exp_next 则升级（可能连升多级）。
+// 每级门槛由 ExpNextForLevel 按新等级重算；每升一级属性同步成长。
 func GrantExp(sess *session, exp uint32) {
 	if sess == nil || sess.actor == nil || sess.actor.State == nil || exp == 0 {
 		return
 	}
 	st := sess.actor.State
+	// 万兽鼎开启时历练经验 100% 转移给灵兽/亲密/灵葫（用户拍板 A），
+	// 玩家本笔经验为 0；灵兽失效或类型非法时自动回退。
+	if r := SummonTrainRoute(st, exp); r.Routed {
+		notifySummonExp(sess, st, r)
+		return
+	}
+	// 门槛以等级为权威：旧档或测试里残留的固定 exp_next 先按当前等级校正。
+	st.ExpNext = ExpNextForLevel(st.Level)
 	st.Exp += exp
 	levels := 0
-	for st.ExpNext > 0 && st.Exp >= st.ExpNext {
+	for st.Level < MaxLevel && st.Exp >= st.ExpNext {
 		st.Exp -= st.ExpNext
 		st.Level++
 		levels++
-		// exp_next 保持配置值（Python grant_exp 也是固定 exp_next，
-		// 真正的下一级门槛由客户端本地配置表决定，服务端只负责扣经验升级）
+		st.ExpNext = ExpNextForLevel(st.Level)
+		growLevelAttrs(st)
+	}
+	if st.Level >= MaxLevel {
+		// 150 级硬封顶：经验清零，门槛固定为 150 级值，不再升级。
+		st.Exp = 0
+		st.ExpNext = ExpNextForLevel(MaxLevel)
 	}
 	if levels > 0 {
 		st.Normalize() // 境界校正
 		// 刷新面板：290 + 495
 		s := sess.s
 		if s != nil {
-			s.sendPacket(sess, BuildPlayerDetail(int32(st.UID), st.Icon, int32(st.Level),
+			s.sendPacket(sess, BuildPlayerDetail(int32(st.UID), st.Icon, PlayerDetailVersion, int32(st.Level),
 				st.Name, st.Title, st.Faction, st.School, int32(st.JIngjie)))
 			s.sendPacket(sess, BuildIAttribute(CharAttributes(st)))
 		}
-		log.Printf("quest: uid=%d 升 %d 级 -> Lv%d", st.UID, levels, st.Level)
+		log.Printf("quest: uid=%d 升 %d 级 -> Lv%d（下级经验 %d）", st.UID, levels, st.Level, st.ExpNext)
 	}
 }
 
@@ -103,7 +230,7 @@ func (s *Server) spawnZhanmoMonster(sess *session) {
 	st := sess.actor.State
 	id := int32(299999) // 斩妖怪专用实体 id，避开普通 NPC 与玩家
 	n := NPC{Scene: st.SceneID, X: st.PosX + 2, Y: st.PosY, Icon: 21001, Type: "zhanmo", Name: "斩妖怪", Title: ""}
-	s.sendPacket(sess, BuildPlayerDetail(id, n.Icon, 1, n.Name, n.Title, "", 1, 1))
+	s.sendPacket(sess, BuildPlayerDetail(id, n.Icon, PlayerDetailVersion, 1, n.Name, n.Title, "", 1, 1))
 	s.sendPacket(sess, BuildAddNPC(id, n.Icon, n.Name, n.X, n.Y, n.Title))
 	s.sendPacket(sess, BuildPlayerInfoFull(id, 0, n.Title, n.Name, 0))
 	s.sendPacket(sess, BuildNameTitleColor(id, npcNameColorDefault))
@@ -124,6 +251,169 @@ func BuildGotoPositionReturn(uid, scene, x, y int32) []byte {
 		p = append(p, i32LE(v)...)
 	}
 	return p
+}
+
+// BuildPlayerLock 构造 291 rpc_client_player_lock（cmd/user，单 int32 实参）：
+// 1=锁定本机角色（禁止自由移动，由服务端驱动），0=解锁（暂离/离队后自由行动）。
+// 客户端处理（game/net/protocol.lua.dec:264-283）：lock==1 → player.stand() +
+// server_lock()，lock!=1 → server_unlock()。
+func BuildPlayerLock(lock int32) []byte {
+	p := u32LE(291)
+	return append(p, i32LE(lock)...)
+}
+
+// sendPlayerLock 给 uid 下发 291（根包内部使用，HandleMove 落点后发）。
+// lock 只接受 0/1；超范围静默忽略（避免脏值被当解锁/锁定乱发）。
+func (s *Server) sendPlayerLock(uid uint32, lock int32) {
+	if s == nil || lock > 1 {
+		return
+	}
+	sess := s.lookupSession(uid)
+	if sess == nil {
+		log.Printf("team: 291 下发失败 uid=%d lock=%d sess=nil", uid, lock)
+		return
+	}
+	s.sendPacket(sess, BuildPlayerLock(lock))
+	log.Printf("team: 291 下发 uid=%d lock=%d len=%d", uid, lock, len(BuildPlayerLock(lock)))
+}
+
+// 跟随驱动的节奏参数（格坐标单位，0-999）。
+//
+// 真机教训：原来 150ms 无条件重发 494，客户端每次收到都重算寻路路径，
+// 队员实际速度掉到 1~2 格/秒，越追越远（队长 13 格/秒）。所以改成两段式：
+//   - 队长**还在跑**：低频 900ms 只发 494 指方向，不打断寻路；
+//   - 队长**已停下**：400ms 一次校正，距离超过 followWarpCells 时额外补一条
+//     自 30 把角色直接摆到队长格上，保证停稳后坐标一致。
+const (
+	followIdleAfter = 400 * time.Millisecond // 这么久没有新落点 = 队长已停下
+	followMoveGap   = 900 * time.Millisecond // 移动中两次下发的间隔
+	followStopGap   = 400 * time.Millisecond // 停下后两次校正的间隔
+	followNearCells = 2                      // 距离 <= 2 格视为已到位，不再打扰
+	followWarpCells = 12                     // 已停下且距离 > 12 格时补自 30 直接落位
+)
+
+// followDue 判断"队长→队员"这一对是否可以再次下发（节流）。gap 为本次要求的
+// 最小间隔；可下发时顺手刷新时刻表。所有 map 懒初始化，零值可用。
+func (s *Server) followDue(leader, follower uint32, now time.Time, gap time.Duration) bool {
+	s.followMu.Lock()
+	defer s.followMu.Unlock()
+	if s.followLast == nil {
+		s.followLast = map[followKey]time.Time{}
+	}
+	k := followKey{leader: leader, follower: follower}
+	if t, ok := s.followLast[k]; ok && now.Sub(t) < gap {
+		return false
+	}
+	s.followLast[k] = now
+	return true
+}
+
+// driveFollowers 在队长移动落点后调用：只记录"队长还在动"的时刻，并尝试做一次
+// 低频驱动。真正"停下后把队员拉到位"由 TickFollow（400ms 周期）负责——落点之后
+// 就不会再有调用了，只靠这里的话队长一停，队员永远停在最后一次下发的位置上，
+// 这就是真机"两个界面坐标不一致"的直接原因。
+func (s *Server) driveFollowers(leader *PlayerState) {
+	if s == nil || leader == nil || s.Teams == nil {
+		return
+	}
+	s.followMu.Lock()
+	if s.followMoveAt == nil {
+		s.followMoveAt = map[uint32]time.Time{}
+	}
+	s.followMoveAt[leader.UID] = time.Now()
+	s.followMu.Unlock()
+	s.followDrive(leader.UID, true)
+}
+
+// TickFollow 由 main 起的 400ms 定时器调用：遍历所有队伍，把队员校正到队长位置。
+// 队长停下后仍会持续校正，直到距离 <= followNearCells 或跨场景为止。
+func (s *Server) TickFollow() {
+	if s == nil || s.Teams == nil {
+		return
+	}
+	for _, pair := range s.Teams.AllFollowPairs() {
+		s.followDrive(pair.Leader, false)
+	}
+}
+
+// followDrive 对齐一支队伍的跟随位置。leaderMoving 为 true 表示刚收到落点（移动中），
+// 为 false 表示周期检查（可能队长已停）。跨场景、无会话、无 State 一律跳过。
+func (s *Server) followDrive(leaderUID uint32, leaderMoving bool) {
+	if s.Teams == nil {
+		return
+	}
+	lSess := s.lookupSession(leaderUID)
+	if lSess == nil || lSess.actor == nil || lSess.actor.State == nil {
+		return
+	}
+	lst := lSess.actor.State
+
+	s.followMu.Lock()
+	moveAt := s.followMoveAt[leaderUID]
+	s.followMu.Unlock()
+	now := time.Now()
+	moving := leaderMoving || (!moveAt.IsZero() && now.Sub(moveAt) < followIdleAfter)
+
+	followers := s.Teams.FollowersOf(leaderUID)
+	for _, uid := range followers {
+		sess := s.lookupSession(uid)
+		if sess == nil || sess.actor == nil || sess.actor.State == nil {
+			continue
+		}
+		fst := sess.actor.State
+		if fst.SceneID != lst.SceneID {
+			continue
+		}
+		dist := absCell(fst.PosX - lst.PosX)
+		if d := absCell(fst.PosY - lst.PosY); d > dist {
+			dist = d
+		}
+		if dist <= followNearCells {
+			continue
+		}
+		// 移动中放宽节奏（不打断寻路）；停下后加密并允许补自 30。
+		gap := followMoveGap
+		warp := false
+		if !moving {
+			gap = followStopGap
+			warp = dist > followWarpCells
+		}
+		if !s.followDue(leaderUID, uid, now, gap) {
+			continue
+		}
+		s.sendPacket(sess, BuildGotoPositionReturn(int32(lst.UID), lst.SceneID, lst.PosX, lst.PosY))
+		if warp {
+			// 距离太远时寻路要跑很久，且会被下一次落点重置；直接给本人一条他自己
+			// uid 的 30，把角色摆到队长当前格（服务端权威位置）。
+			s.sendPacket(sess, buildSceneMovePacket(uid, packPos(fst.PosX, fst.PosY), packPos(lst.PosX, lst.PosY)))
+		}
+		log.Printf("team: follow uid=%d dist=%d moving=%v warp=%v (%d,%d)->(%d,%d)",
+			uid, dist, moving, warp, fst.PosX, fst.PosY, lst.PosX, lst.PosY)
+	}
+}
+
+// absCell 取格坐标差的绝对值。
+func absCell(v int32) int32 {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+// posPersistDue 判断某玩家坐标上报是否到达落盘时间窗（interval 内只落一次）。
+// 只用于 498 客户端上报；战斗回城/NPC 传送等关键点仍直接 saveCoord。
+func (s *Server) posPersistDue(uid uint32, interval time.Duration) bool {
+	s.posPersistMu.Lock()
+	defer s.posPersistMu.Unlock()
+	if s.posPersistAt == nil {
+		s.posPersistAt = make(map[uint32]time.Time)
+	}
+	now := time.Now()
+	if t, ok := s.posPersistAt[uid]; ok && now.Sub(t) < interval {
+		return false
+	}
+	s.posPersistAt[uid] = now
+	return true
 }
 
 // saveCoord 在服务端权威点（战斗回城、NPC 传送）落盘坐标。
@@ -188,13 +478,15 @@ func envI32(key string, def int32) int32 {
 }
 
 // applyMovePath 从 37 包推算这一秒的位移。
-// 关键（真机抓包 181 包证实）：path 恒为 11 个方向字节、timestamp 恒 0，
-// 相邻包无规律重叠 —— 它是「客户端当前寻路方向序列」，不是「已走过的增量」。
-// 直接把 11 个方向全累加 = 假设每秒走 11 格，必然漂到边界。
-// 正确做法：对 11 个方向求净位移，再按 step（每秒实际格数，默认 2）缩放。
-// step 校准（2026-12-01 真机）：走 25 格时 4 个 37 包 net 累计 -18，
-// 默认 step=7（重登录回到下线附近即可，不追求逐格精确），可用 FS2_MOVE_STEP 覆盖。
-func applyMovePath(st *PlayerState, payload []byte) (sx, sy int32, ok bool) {
+// 37 包没有绝对坐标：msg_player_move_path_s 只有 path（方向序列）+ timestamp
+// （客户端恒填 0，见 rpc.cfg）。path 是「当前寻路方向序列」，不是已走增量。
+// 旧实现按固定步长 7 格/包估算，实际走速或发包间隔一变就漂移十几格——真机
+// 表现为客户端站在传送阵上、服务端却认为在 10 格外（2026-12-05 传送阵无法触发）。
+//
+// 新实现按相邻 37 包的时间差积分：位移 = 速度(格/秒) × dt，方向取包内净方向。
+// 速度可用 FS2_MOVE_SPEED 覆盖（单位 0.01 格/秒，默认 600 = 6 格/秒，来自
+// 「走 25 格共 4 包」的真机实测反推）。
+func applyMovePath(payload []byte, dt time.Duration) (sx, sy int32, ok bool) {
 	if len(payload) < 12 {
 		return 0, 0, false
 	}
@@ -214,27 +506,53 @@ func applyMovePath(st *PlayerState, payload []byte) (sx, sy int32, ok bool) {
 	if dx == 0 && dy == 0 {
 		return 0, 0, false
 	}
-	step := envI32("FS2_MOVE_STEP", 7)
-	if step < 1 {
-		step = 1
+	// 时间积分：无基准（重登/进场景后首包）按 1 秒计；挂机卡顿后封顶 2 秒，
+	// 避免一次大 dt 把角色瞬移出十几格。
+	ms := dt.Milliseconds()
+	if ms <= 0 {
+		ms = 1000
 	}
-	// 按比例缩放：净方向 dx/n 是每步均值，乘 step 得这一秒的格数。
-	sx = dx * step / int32(n)
-	sy = dy * step / int32(n)
-	// 缩放后为 0 但净方向非 0：至少走 1 格，保留方向。
-	if sx == 0 && sy == 0 {
-		if dx > 0 {
-			sx = 1
-		} else if dx < 0 {
-			sx = -1
-		}
-		if dy > 0 {
-			sy = 1
-		} else if dy < 0 {
-			sy = -1
-		}
+	if ms > 2000 {
+		ms = 2000
+	}
+	speed := envI32("FS2_MOVE_SPEED", 600) // 0.01 格/秒
+	if speed < 100 {
+		speed = 100
+	}
+	length := speed * int32(ms) / 100000 // 格
+	if length < 1 {
+		length = 1
+	}
+	if length > int32(n) {
+		length = int32(n) // 一包最多覆盖 n 步路径
+	}
+	// 净方向归一化：主轴吃满 length，副轴按比例，斜向不额外多走。
+	if ax, ay := absI32(dx), absI32(dy); ax >= ay {
+		sx = signI32(dx) * length
+		sy = signI32(dy) * (length * ay / ax)
+	} else {
+		sy = signI32(dy) * length
+		sx = signI32(dx) * (length * ax / ay)
 	}
 	return sx, sy, true
+}
+
+// absI32 / signI32 是 37 位移归一化的最小辅助。
+func absI32(v int32) int32 {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+func signI32(v int32) int32 {
+	if v < 0 {
+		return -1
+	}
+	if v > 0 {
+		return 1
+	}
+	return 0
 }
 
 // HandleMove 处理 37/498。
@@ -250,9 +568,21 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 	}
 	st := sess.actor.State
 
+	// 注意：291 lock=1 只禁止玩家**手动点击地面**（客户端 is_following() 拦输入），
+	// 不拦服务端位置上报。被 494 驱动的跟随队员，客户端 goto_dest 仍会正常发 37；
+	// 服务端必须接收并落库/广播，否则队长屏幕上队员原地不动、30 不同步、341 蓝点也不动。
+	// 因此这里**不**按队伍状态拦截移动包：跟随位置同样走 37 上报，服务端需权威坐标。
 	if !reply {
 		oldX, oldY := st.PosX, st.PosY
-		sx, sy, ok := applyMovePath(st, payload)
+		// 时间积分基准：相邻 37 包的到达间隔（见 applyMovePath）。停止/转向包也
+		// 更新时间基准，否则停下后重新起步的第一包会按大 dt 一次跳很远。
+		now := time.Now()
+		var dt time.Duration
+		if !sess.lastMoveAt.IsZero() {
+			dt = now.Sub(sess.lastMoveAt)
+		}
+		sess.lastMoveAt = now
+		sx, sy, ok := applyMovePath(payload, dt)
 		if ok {
 			st.PosX += sx
 			st.PosY += sy
@@ -274,20 +604,140 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 					st.UID, oldX, oldY, st.PosX, st.PosY, st.PosX-oldX, st.PosY-oldY, sx, sy)
 			}
 			s.saveCoord(st, "move_path")
+			s.sceneOnMove(st)
+			if s.ShajieStageMove != nil {
+				s.ShajieStageMove(st.UID, st.SceneID, st.PosX, st.PosY)
+			}
+			// 队伍成员快照同点回写（S0-5）：341 位置广播/队伍面板读的是 TeamMember
+			if s.Teams != nil {
+				s.Teams.UpdateMemberPos(st.UID, st.SceneID, st.PosX, st.PosY)
+			}
+			// 移动落点后主动推 341：只改快照不发包，队友客户端的小地图蓝点不会动。
+			if s.TeamPosPush != nil {
+				s.TeamPosPush(st.UID)
+			}
+			// 队长落点后驱动未暂离队员跟随（发 494，客户端自动寻路）。
+			s.driveFollowers(st)
 		}
 		return
 	}
 
-	// pid=498：点地面，客户端上报绝对坐标 [i32 x][i32 y]。
-	x := readI32(payload, 4)
-	y := readI32(payload, 8)
-	if x < 0 || x >= 1000 || y < 0 || y >= 1000 {
+	// pid=498：rpc_server_goto_position，客户端**只发一个 int32**。
+	//
+	// 【历史 bug（A19）】此前误按 [i32 x][i32 y] 两个 int32 读，第二个越界得 0，
+	// 于是 st.PosY 被写成 0 —— 玩家坐标被写坏。本玩法的坐标判定（就近匹配 + 容差）
+	// 直接依赖坐标，不修则判定必然误判。
+	//
+	// 【实参的真实语义】客户端两类调用点：
+	//   - game/scene/transport.lua:205/226/260 → point.index，是**跨场景传送表的
+	//     1-based 索引**（ipairs，见 scene_transport.go）；
+	//   - game/panel/team/return_team_panel.lua:68/77 与 game/other/addition_func.lua:1879
+	//     → **玩家 uid**（跟随队长 / 跟随玩家）。
+	//
+	// 【分派顺序】先客户端定时坐标上报（魔术区间 10 亿级，见 ⓪ 分支），
+	// 再玩家 uid（uid 数量级远大于传送表的 56，天然不撞车），再传送表索引；
+	// 都不中则保守回退 —— 回 494 带自己当前坐标，客户端原地不动。
+	// 除 ⓪ 上报分支外，其余分支都不把该值直写 st.PosX/st.PosY。
+	if len(payload) < 8 {
 		s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), st.SceneID, st.PosX, st.PosY))
 		return
 	}
-	st.PosX, st.PosY = x, y
-	s.saveCoord(st, "goto_498")
-	s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), st.SceneID, x, y))
+	target := readI32(payload, 4)
+
+	// 诊断探针（临时）：客户端在 enter_fight / 战斗定时器里上报 2000000001/2，
+	// 用来确认战斗期间 498 通道是否可用。确认后删除本段。
+	if target == 2000000001 || target == 2000000002 {
+		has := sess.battle != nil
+		active, finishing := false, false
+		if has {
+			active, finishing = sess.battle.Active, sess.battle.Finishing
+		}
+		log.Printf("PROBE498 uid=%d target=%d battle=%v active=%v finishing=%v", st.UID, target, has, active, finishing)
+		return
+	}
+
+	// ⓪-a 客户端战斗全灭确认：客户端检测到敌方全部死亡后主动上报固定值
+	// 2,000,000,000（见 scene/scene.lua），请求立即收场。服务端再校验一次
+	// 全灭，防止误报；收场等待中收到则直接结束等待，尚未收场则用短延迟收场。
+	if target == 2000000000 {
+		if fs := sess.battle; fs != nil {
+			if fs.Finishing {
+				fs.finishConfirmOnce.Do(func() {
+					if fs.FinishConfirm != nil {
+						close(fs.FinishConfirm)
+					}
+					log.Printf("fight: uid=%d 客户端确认全灭，提前结束收场等待", st.UID)
+				})
+			} else if fs.Active && fs.aliveMustKillEnemies() == 0 {
+				fs.FinishDelay = 1500 * time.Millisecond
+				log.Printf("fight: uid=%d 客户端确认全灭，立即收场", st.UID)
+				s.FinishFight(sess, true)
+			}
+		}
+		return
+	}
+
+	// ⓪ 客户端定时坐标上报：10 亿 + x*10000 + y（见客户端 scene/scene.lua）。
+	// 37 移动包不带绝对坐标，服务端按方向/时间积分必然漂移；客户端在副本场景
+	// 2202 每 0.5 秒主动上报一次真实格坐标，用于把推算值校正回权威值。
+	// 该区间远高于玩家 uid（10 万级）与传送表索引（<100），不会冲突。
+	// 不回 494：否则客户端每秒触发一次 rpc_client_goto_position 寻路动画。
+	if target >= 1000000000 {
+		v := int64(target) - 1000000000
+		x, y := int32(v/10000), int32(v%10000)
+		if x >= 0 && y >= 0 && x < 10000 && y < 10000 && (x != st.PosX || y != st.PosY) {
+			oldX, oldY := st.PosX, st.PosY
+			st.PosX, st.PosY = x, y
+			// 只在开启移动调试或校正幅度较大（>3 格，说明推算已漂移）时打印，避免刷屏。
+			if dump || absI32(x-oldX) > 3 || absI32(y-oldY) > 3 {
+				log.Printf("POS_REPORT uid=%d (%d,%d) -> (%d,%d)", st.UID, oldX, oldY, x, y)
+			}
+			// 坐标上报可达数包/秒，落盘按 2 秒节流，避免逐包写玩家 JSON。
+			if s.posPersistDue(st.UID, 2*time.Second) {
+				s.saveCoord(st, "pos_report")
+			}
+			s.sceneOnMove(st)
+			if s.ShajieStageMove != nil {
+				s.ShajieStageMove(st.UID, st.SceneID, st.PosX, st.PosY)
+			}
+			if s.Teams != nil {
+				s.Teams.UpdateMemberPos(st.UID, st.SceneID, st.PosX, st.PosY)
+			}
+		}
+		return
+	}
+
+	// ① 跟随语义：目标是某个在线玩家 → 回 494 带对方的场景与坐标。
+	if target >= 0 {
+		if other, ok := s.Players[uint32(target)]; ok && other != nil {
+			s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), other.SceneID, other.PosX, other.PosY))
+			return
+		}
+	}
+
+	// ② 跨场景传送语义：目标是传送表的 1-based 索引 → 回 494 带 dest 坐标。
+	if e, ok := s.SceneTransport.ByIndex(target); ok {
+		s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), e.DestScene, e.DestX, e.DestY))
+		return
+	}
+
+	// ③ 不可识别：保守回退，回自己当前坐标（客户端原地不动）。
+	s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), st.SceneID, st.PosX, st.PosY))
+}
+
+// sceneOnMove 把玩家最新格坐标同步进场景并广播给同场景其他人（S0-8）。
+// HandleMove 是"移动落点"的权威点（37 路径推算 / 498 点地面）；此前只改
+// st.PosX/PosY 落盘，从不通知 Scene，导致别人看不到你移动。
+// 场景不存在（未登录/未 JoinScene）时静默忽略。
+func (s *Server) sceneOnMove(st *PlayerState) {
+	if s == nil || st == nil || s.World == nil {
+		return
+	}
+	sc := s.World.SceneOf(st.UID)
+	if sc == nil {
+		return
+	}
+	sc.OnMove(st.UID, float32(st.PosX), float32(st.PosY))
 }
 
 // itoaI32 简单 int32 -> 十进制字符串（避免 strconv 导入冲突）。

@@ -24,6 +24,13 @@ func buildSummonStructMap(s *SummonInstance) map[string]interface{} {
 	if s == nil {
 		s = &SummonInstance{}
 	}
+	// 成长档必须是客户端 GROW_TO_COLOR 的合法下标（1..4），否则取到 nil，
+	// 灵兽面板初始化时 set_text_color 报错导致面板打不开（2026-12-06
+	// uid=100003 的 grow=100 实证）。越界统一兜底为 1。
+	grow := s.Grow
+	if grow < 1 || grow > SummonGrowMax {
+		grow = 1
+	}
 	return map[string]interface{}{
 		"summid":      int32(s.SummonID),
 		"typeid":      int32(s.TypeID),
@@ -32,7 +39,7 @@ func buildSummonStructMap(s *SummonInstance) map[string]interface{} {
 		"name":        s.Name,
 		"grade":       int32(s.Grade),
 		"life":        int32(s.Life),
-		"grow":        int32(s.Grow),
+		"grow":        int32(grow),
 		"exp":         int32(s.Exp),
 		"hp":          int32(s.HP),
 		"maxhp":       int32(s.MaxHP),
