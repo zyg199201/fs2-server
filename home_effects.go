@@ -140,6 +140,21 @@ func (st *PlayerState) HomeLingqiPerDay() int64 {
 	return sum
 }
 
+// HomeDianhuaLingqiBonus 点化灵气加成：已学的点化科技（S104/S105/S106/S108）累加。
+// 口径同 HomeLingqiPerDay（§12：访问者科技，非被访者）。
+func (st *PlayerState) HomeDianhuaLingqiBonus() int64 {
+	if homeEffects == nil {
+		return 0
+	}
+	var sum int64
+	for id, v := range homeEffects.DianhuaLingqi {
+		if st.HomeLearned(id) {
+			sum += v
+		}
+	}
+	return sum
+}
+
 // HomeServantCapBonus 妖仆上限增量（取已学最高档）。
 func (st *PlayerState) HomeServantCapBonus() int32 {
 	if homeEffects == nil {

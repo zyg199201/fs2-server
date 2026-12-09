@@ -307,3 +307,117 @@ func TestHomeJiasuPrice(t *testing.T) {
 		t.Fatalf("应回 1163，实际=%v", pids)
 	}
 }
+
+// ---- §12 他人家园访问与点化 ----
+
+// newVisitFixture 搭一个带 LoadHomeForVisit/SaveVisitedHome hook 的测试台。
+func newVisitFixture(t *testing.T, host *fs2server.PlayerState) (*homeFixture, *int, *fs2server.PlayerState) {
+	t.Helper()
+	cfg := loadNeidanCfg(t)
+	visitor := &fs2server.PlayerState{UID: 97001, Name: "访问者", Level: 60}
+	visitor.NormalizeHome()
+	a := &fs2server.PlayerActor{
+		UID: visitor.UID, State: visitor,
+		In: make(chan fs2server.Msg, 16), Out: make(chan []byte, 256),
+	}
+	d := map[int]Handler{}
+	saved := 0
+	savedState := host
+	RegisterHomeHandlers(d, cfg, HomeHooks{
+		LoadHomeForVisit: func(targetUID uint32) *fs2server.PlayerState {
+			if targetUID == host.UID {
+				return host
+			}
+			return nil
+		},
+		SaveVisitedHome: func(targetUID uint32, st *fs2server.PlayerState) {
+			saved++
+			savedState = st
+		},
+	})
+	return &homeFixture{cfg: cfg, st: visitor, actor: a, dispatch: d}, &saved, savedState
+}
+
+func TestHomeVisitOtherSetsVisitingUID(t *testing.T) {
+	host := &fs2server.PlayerState{UID: 97002, Name: "房主", Level: 60}
+	host.NormalizeHome()
+	host.Home.Name = "房主的家园"
+	f, _, _ := newVisitFixture(t, host)
+
+	pids := f.invoke(t, "rpc_server_visit_home", []interface{}{int32(host.UID)})
+	if f.actor.VisitingUID != host.UID {
+		t.Fatalf("VisitingUID=%d want %d", f.actor.VisitingUID, host.UID)
+	}
+	// 无 EnterHomeScene hook 时直接推布局：应含 1153（家园建筑列表）。
+	if countBagPID(pids, 1153) != 1 {
+		t.Fatalf("访问他人应下发目标家园布局 1153，实际=%v", pids)
+	}
+	// 回访自家后清零（没有 C2S leave，客户端切场景，服务端靠下次 visit 重置）。
+	f.invoke(t, "rpc_server_visit_home", []interface{}{int32(f.st.UID)})
+	if f.actor.VisitingUID != 0 {
+		t.Fatalf("回访自家后 VisitingUID=%d want 0", f.actor.VisitingUID)
+	}
+}
+
+func TestHomeVisitOtherNotFound(t *testing.T) {
+	f, _, _ := newVisitFixture(t, &fs2server.PlayerState{UID: 97002})
+	// 目标 uid 不匹配 hook → 拒绝，VisitingUID 保持 0。
+	f.invoke(t, "rpc_server_visit_home", []interface{}{int32(99999)})
+	if f.actor.VisitingUID != 0 {
+		t.Fatalf("不存在的家园不应进入访问态: %d", f.actor.VisitingUID)
+	}
+}
+
+func TestHomeDianhuaOptGrantsVisitor(t *testing.T) {
+	if err := fs2server.LoadHomeConfig(); err != nil {
+		t.Fatal(err)
+	}
+	host := &fs2server.PlayerState{UID: 97002, Name: "房主", Level: 60}
+	host.NormalizeHome()
+	host.Home.Buildings = append(host.Home.Buildings, fs2server.HomeBuilding{
+		ID: 99001, Type: "L011", State: 0, ZoneID: 1,
+	})
+	hostBefore := host.Home.Lingqi
+	f, saved, _ := newVisitFixture(t, host)
+	f.st.Home.Learned = []string{"S104"} // 加成 +1
+	visitorBefore := f.st.Home.Lingqi
+
+	// 先进入他人家园。
+	f.invoke(t, "rpc_server_visit_home", []interface{}{int32(host.UID)})
+	// 点化灵物。
+	pids := f.invoke(t, "rpc_server_home_dlg_dianhua_opt", []interface{}{int32(99001)})
+	// 访问者灵气 +6（基础 5 + 科技 1）。
+	if f.st.Home.Lingqi != visitorBefore+6 {
+		t.Fatalf("访问者灵气=%d want %d", f.st.Home.Lingqi, visitorBefore+6)
+	}
+	if host.Home.Lingqi != hostBefore {
+		t.Fatalf("被访者灵气被改: %d want %d", host.Home.Lingqi, hostBefore)
+	}
+	if host.Home.DianhuaCount[99001] != 1 {
+		t.Fatalf("点化次数=%d want 1", host.Home.DianhuaCount[99001])
+	}
+	if *saved != 1 {
+		t.Fatalf("SaveVisitedHome 调用次数=%d want 1", *saved)
+	}
+	// 1166 灵气刷新 + 1169 点化面板。
+	if countBagPID(pids, 1166) != 1 || countBagPID(pids, 1169) != 1 {
+		t.Fatalf("点化后应回 1166+1169，实际=%v", pids)
+	}
+}
+
+func TestHomeDianhuaOptRejectInOwnHome(t *testing.T) {
+	host := &fs2server.PlayerState{UID: 97002, Name: "房主", Level: 60}
+	host.NormalizeHome()
+	host.Home.Buildings = append(host.Home.Buildings, fs2server.HomeBuilding{ID: 99001, Type: "L011", State: 0})
+	f, saved, _ := newVisitFixture(t, host)
+	before := f.st.Home.Lingqi
+
+	// 未进入他人家园（VisitingUID=0）直接点化 → 拒绝。
+	f.invoke(t, "rpc_server_home_dlg_dianhua_opt", []interface{}{int32(99001)})
+	if f.st.Home.Lingqi != before {
+		t.Fatalf("自家点化不应加灵气: %d want %d", f.st.Home.Lingqi, before)
+	}
+	if host.Home.DianhuaCount[99001] != 0 || *saved != 0 {
+		t.Fatal("自家点化不应改动被访者家园")
+	}
+}

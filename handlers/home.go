@@ -41,6 +41,10 @@ const (
 
 	fnServerHomeSummonXiulian     = "rpc_server_home_dlg_summon_xiulian_opt"
 	fnServerHomeStopSummonXiulian = "rpc_server_home_dlg_stop_summon_xiulian_opt"
+
+	// 他人家园灵物点化（§12）。
+	fnServerHomeDianhua = "rpc_server_home_dlg_dianhua_opt"
+	fnClientPopDianhua  = "rpc_client_home_pop_dianhua_dlg"
 )
 
 const (
@@ -74,6 +78,12 @@ const (
 type HomeHooks struct {
 	// EnterHomeScene 把玩家切到家园场景，场景重建完成后执行 after（推送家园数据）。
 	EnterHomeScene func(a *fs2server.PlayerActor, sceneID, x, y int32, after func())
+
+	// LoadHomeForVisit 读取目标玩家的家园快照（§12 他人访问）。
+	// 在线走 World.ByUID，离线走 LoadPlayer；找不到返回 nil。
+	LoadHomeForVisit func(targetUID uint32) *fs2server.PlayerState
+	// SaveVisitedHome 点化后写回被访者家园（在线更新其 State，离线写存档）。
+	SaveVisitedHome func(targetUID uint32, st *fs2server.PlayerState)
 }
 
 type homeHandler struct {
@@ -132,6 +142,14 @@ func RegisterHomeHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, hooks 
 	} else {
 		log.Printf("home: rpc.cfg 缺 %s", fnServerVisitHome)
 	}
+	// 点化（1188）：需要 hook 读写被访者家园，单独注册。
+	if fi := cfg.ByName(fnServerHomeDianhua); fi != nil {
+		dispatch[fi.ID] = homeHandler{cfg: cfg, fn: func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+			homeDianhuaOpt(a, args, cfg, hook)
+		}}
+	} else {
+		log.Printf("home: rpc.cfg 缺 %s", fnServerHomeDianhua)
+	}
 }
 
 // ---- S2C 打包辅助 ----
@@ -177,7 +195,10 @@ func homePushCore(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.
 }
 
 // homePushEnter 进入家园的完整下发序列。
-func homePushEnter(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState) {
+//
+// visitMode（§12 他人家园）：true 时只推目标家园的布局/建筑/研究/科技，
+// 核心数据（等级/灵气/妖仆）仍推访问者自己，避免覆盖客户端本地存档。
+func homePushEnter(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState, visitMode bool) {
 	rules := fs2server.HomeRule()
 	if rules == nil {
 		return
@@ -196,6 +217,11 @@ func homePushEnter(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server
 	}
 	homeSend(a, cfg, fnClientHomeResearchs, []interface{}{homeResearchRows(st, now)})
 	homeSend(a, cfg, fnClientHomeScienceInfo, []interface{}{homeLearnedList(st)})
+	// 访问态不推目标的核心数据，只推访问者自己的（防覆盖本地存档）。
+	if visitMode {
+		homePushCore(a, cfg, a.State)
+		return
+	}
 	homePushCore(a, cfg, st)
 	// 打开建造选择菜单（客户端 1182 → set_edit_mode + 建筑选择面板）。
 	// 客户端没有任何按钮能主动打开该面板，只能由服务端在进入家园时下发。
@@ -216,11 +242,29 @@ func homeLayoutMap(b *fs2server.HomeBuilding) map[string]interface{} {
 func homeVisit(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig, hooks HomeHooks) {
 	st := a.State
 	target, _ := argInt32(args, 0)
-	if target != 0 && uint32(target) != st.UID {
-		SendSystemTip(a, cfg, "对方家园暂未开放")
-		return
-	}
 	st.SettleHome(time.Now().Unix())
+
+	// §12：访问他人家园。目标状态由 hook 提供（在线 World / 离线存档）。
+	visitState := st
+	visitMode := false
+	if target != 0 && uint32(target) != st.UID {
+		if hooks.LoadHomeForVisit == nil {
+			SendSystemTip(a, cfg, "对方家园暂未开放")
+			return
+		}
+		host := hooks.LoadHomeForVisit(uint32(target))
+		if host == nil {
+			SendSystemTip(a, cfg, "对方家园暂未开放")
+			return
+		}
+		host.SettleHome(time.Now().Unix())
+		a.VisitingUID = uint32(target)
+		visitState = host
+		visitMode = true
+	} else {
+		a.VisitingUID = 0
+	}
+
 	// 家园是独立场景 5025：必须先切换场景并重建，再下发 1153 家园布局，
 	// 否则客户端只会在当前地图上叠加家园地块（表现为“点回家没反应”）。
 	if hooks.EnterHomeScene != nil {
@@ -229,15 +273,60 @@ func homeVisit(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfi
 			return
 		}
 		hooks.EnterHomeScene(a, rules.ZoneConfigID, rules.HomeSpawnX, rules.HomeSpawnY, func() {
-			homePushEnter(a, cfg, st)
+			homePushEnter(a, cfg, visitState, visitMode)
 		})
 		return
 	}
-	homePushEnter(a, cfg, st)
+	homePushEnter(a, cfg, visitState, visitMode)
 }
 
 func homeLeave(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
 	log.Printf("home: uid=%d 离开家园", a.UID)
+	a.VisitingUID = 0
+}
+
+// homeDianhuaOpt 处理 1188：点化他人家园的灵物地块（§12）。
+// 奖励归访问者，点化次数记在被访者；被访者灵气不变。
+func homeDianhuaOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig, hooks HomeHooks) {
+	st := a.State
+	if a.VisitingUID == 0 || a.VisitingUID == st.UID {
+		SendSystemTip(a, cfg, "请在好友家园中点化灵物")
+		return
+	}
+	if hooks.LoadHomeForVisit == nil || hooks.SaveVisitedHome == nil {
+		SendSystemTip(a, cfg, "对方家园暂未开放")
+		return
+	}
+	buildingID, _ := argInt32(args, 0)
+	host := hooks.LoadHomeForVisit(a.VisitingUID)
+	if host == nil {
+		SendSystemTip(a, cfg, "对方家园暂未开放")
+		return
+	}
+	granted, errMsg := fs2server.Dianhua(st, host, uint32(buildingID))
+	if errMsg != "" {
+		SendSystemTip(a, cfg, errMsg)
+		return
+	}
+	// 被访者家园写回（在线更新其 State / 离线写存档），由 main.go 注入的 hook 决定。
+	hooks.SaveVisitedHome(a.VisitingUID, host)
+	// 访问者灵气刷新（1166）。
+	rules := fs2server.HomeRule()
+	if rules != nil {
+		homeSend(a, cfg, fnClientHomeLingqiInfo, []interface{}{
+			int32(st.Home.Lingqi), int32(st.Home.LingqiMax),
+			int32(rules.LingqiRecoverDay + st.HomeLingqiPerDay()),
+		})
+	}
+	// 刷新点化次数面板（1169）：第 4 参是建筑逻辑类型（客户端据此取图标）。
+	buildingType := ""
+	if b := host.HomeBuildingByID(uint32(buildingID)); b != nil {
+		buildingType = b.Type
+	}
+	homeSend(a, cfg, fnClientPopDianhua, []interface{}{
+		int32(buildingID), int32(host.Home.DianhuaCount[uint32(buildingID)]), buildingType,
+	})
+	SendSystemTip(a, cfg, fmt.Sprintf("点化成功，获得 %d 点灵气", granted))
 }
 
 func homeClickBuilding(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {

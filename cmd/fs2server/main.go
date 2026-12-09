@@ -609,6 +609,28 @@ func main() {
 			// actor 正常消费，场景重建完成后再执行 after 推送家园数据。
 			go srv.ReenterSceneForWithAfter(a.UID, sceneID, x, y, after)
 		},
+		// §12 他人家园访问：在线目标取快照（不碰其 actor 的 State），离线从存档加载。
+		LoadHomeForVisit: func(targetUID uint32) *fs2server.PlayerState {
+			if host := world.ByUID(targetUID); host != nil && host.State != nil {
+				return fs2server.HomeVisitSnapshot(host.State)
+			}
+			st, err := fs2server.LoadPlayer(cfg.PlayersDir, targetUID)
+			if err != nil {
+				return nil
+			}
+			st.NormalizeHome()
+			return st
+		},
+		// 点化写回：在线目标投递消息到其 actor 串行覆盖计数+存档；离线直接存快照。
+		SaveVisitedHome: func(targetUID uint32, st *fs2server.PlayerState) {
+			if host := world.ByUID(targetUID); host != nil {
+				host.Send(fs2server.HomeDianhuaApplyMsg{
+					DianhuaCount: st.Home.DianhuaCount, DianhuaDay: st.Home.DianhuaDay, Dir: cfg.PlayersDir,
+				})
+				return
+			}
+			_ = fs2server.SavePlayer(cfg.PlayersDir, targetUID, st)
+		},
 	})
 	// 运行时单物品发放（玄关等玩法奖励入包）：复用杀劫的 365/366 下发口径。
 	srv.ItemGrant = func(a *fs2server.PlayerActor, cType string, amount uint32) error {

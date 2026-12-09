@@ -117,3 +117,39 @@ func TestHomeServantCapEffect(t *testing.T) {
 		t.Fatalf("妖仆上限显示=%d want %d", cap, HomeRule().ServantCap+12)
 	}
 }
+
+// ---- 点化灵气加成（§12）—— 红测先行 ----
+
+func TestHomeDianhuaLingqiBonus(t *testing.T) {
+	if err := LoadHomeConfig(); err != nil {
+		t.Fatal(err)
+	}
+	st := newHomeTestState()
+	if got := st.HomeDianhuaLingqiBonus(); got != 0 {
+		t.Fatalf("无科技加成=%d want 0", got)
+	}
+	st.Home.Learned = []string{"S104"}
+	if got := st.HomeDianhuaLingqiBonus(); got != 1 {
+		t.Fatalf("S104 加成=%d want 1", got)
+	}
+	// 累加口径同 HomeLingqiPerDay：S104+S105+S106+S108 = 1+2+3+4 = 10。
+	st.Home.Learned = []string{"S104", "S105", "S106", "S108"}
+	if got := st.HomeDianhuaLingqiBonus(); got != 10 {
+		t.Fatalf("多科技累加=%d want 10", got)
+	}
+	// 未学的高档科技不计入。
+	st.Home.Learned = []string{"S107"}
+	if got := st.HomeDianhuaLingqiBonus(); got != 0 {
+		t.Fatalf("非点化科技加成=%d want 0", got)
+	}
+}
+
+func TestHomeDianhuaBaseLingqiConfig(t *testing.T) {
+	if err := LoadHomeConfig(); err != nil {
+		t.Fatal(err)
+	}
+	r := HomeRule()
+	if r == nil || r.DianhuaBaseLingqi != 5 {
+		t.Fatalf("点化基础灵气=%v want 5", r)
+	}
+}

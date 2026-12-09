@@ -46,6 +46,8 @@ type HomeRules struct {
 	GradeExpBase      int64  `json:"grade_exp_base"`
 	GatherJadeItem    string `json:"gather_jade_item"`
 	GatherJadePerPlot int32  `json:"gather_jade_per_plot"`
+	DianhuaBaseLingqi int64  `json:"dianhua_base_lingqi"` // 他人家园点化灵物的基础灵气奖励
+	DianhuaDailyLimit int32  `json:"dianhua_daily_limit"` // 每个灵物每日最多被点化次数
 	ScanIntervalSec   int64  `json:"scan_interval_sec"`
 	ClientTickPerSec  int64  `json:"client_tick_per_sec"`
 	AccelDailyLimit   int32  `json:"accel_daily_limit"`

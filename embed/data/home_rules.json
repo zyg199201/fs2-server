@@ -16,6 +16,8 @@
   "grade_exp_base": 100,
   "gather_jade_item": "ZH00135",
   "gather_jade_per_plot": 1,
+  "dianhua_base_lingqi": 5,
+  "dianhua_daily_limit": 10,
   "scan_interval_sec": 300,
   "client_tick_per_sec": 1,
   "accel_daily_limit": 3

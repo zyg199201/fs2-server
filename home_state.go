@@ -70,6 +70,11 @@ type HomeData struct {
 	Learned     []string
 	NextBuildID uint32
 	Events      []string
+	// DianhuaCount 灵物地块当日被他人点化的次数（建筑 id → 当日次数），
+	// 每日上限见 home_rules.dianhua_daily_limit。DianhuaDay 是最近点化日期（北京时间），
+	// 跨天惰性清零。msgpack 按字段名编码，老档缺字段读出来是 nil，NormalizeHome 惰性建表。
+	DianhuaCount map[uint32]int32
+	DianhuaDay   string
 }
 
 // HomeChange 一次结算产生的变化（供扫描器按类型推送）。
@@ -127,6 +132,14 @@ func (st *PlayerState) NormalizeHome() {
 		}
 		h.LingqiDay = today
 		h.TodayGather = 0
+	}
+	// §12 点化次数按日计：跨天清零（Dianhua 内亦有惰性兜底，双保险）。
+	if h.DianhuaCount == nil {
+		h.DianhuaCount = map[uint32]int32{}
+	}
+	if h.DianhuaDay != today {
+		h.DianhuaCount = map[uint32]int32{}
+		h.DianhuaDay = today
 	}
 	if h.NextBuildID == 0 {
 		h.NextBuildID = 1

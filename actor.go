@@ -36,6 +36,10 @@ type PlayerActor struct {
 	// 供 SaveMsg 在调用方未指定 Dir 时回退使用（零值可用）。
 	PlayersDir string
 
+	// VisitingUID 是当前正在访问的目标玩家 uid（§12 他人家园）；0 表示在自家。
+	// 只在 actor goroutine 内读写，无需加锁。
+	VisitingUID uint32
+
 	// FriendApplyPushed 记录**本次会话**已经给客户端弹过 527 的申请（按申请者 uid）。
 	// 在线收到的申请会立即弹一次；玩家首次打开好友面板拉 560(-1) 时还会
 	// 补推离线申请单，若不去重，登录后刚收到的申请会重复弹框。
