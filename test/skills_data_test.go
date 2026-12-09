@@ -13,19 +13,33 @@ func TestSkillsDataLoad(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadSkillData: %v", err)
 	}
-	// 全量技能表：714 角色 + 224 宠物 + 80 法宝 + 36 套装 + 37 杂项 = 1091
-	if len(data.ByID) != 1091 {
-		t.Fatalf("by_id 共 %d 条，期望 1091", len(data.ByID))
+	// 全量技能表：714 角色 + 224 宠物 + 80 法宝 + 36 套装 + 37 杂项 = 1091。
+	// 九黎巫毒系保真修复只补 by_group 两条（131060 掠骨 / 131110 重劫——by_id
+	// 各级原本存在，缺的是组级审核声明，导致骷髅无来源、重劫被动不被登记）。
+	// 2026-12-04 宠物精怪系 per-level：29 组补齐 1~4 级 by_id 共 112 条
+	// （用户要求按技能等级结算）→ 期望 1091 → 1203，宠物 224 → 336。
+	// 同日偏差待办全量修：按客户端 info_skill_config_tmp.lua.dec 各级权威
+	// desc 再补齐 532 条灵兽 1~4 级（公式随级替换）→ 期望 1203 → 1735，
+	// 宠物 336 → 868。
+	if len(data.ByID) != 1735 {
+		t.Fatalf("by_id 共 %d 条，期望 1735", len(data.ByID))
 	}
-	if len(data.ByGroup) != 112 {
-		t.Fatalf("by_group 共 %d 条，期望 112", len(data.ByGroup))
+	// 圣巫 132 保真修复新增 by_group 132080（化魄组级审核声明，by_id 各级
+	// 原本存在）→ 期望 114 → 115。
+	// 九黎 133 木正系保真修复新增 by_group 133010/133020/133090（三个被动组
+	// 组级卫生条目；by_id passive 已可登记，补组级只为守卫友好）→ 期望 115 → 118。
+	// 八景宫 161/162/163 保真修复新增 by_group 161010 清净 / 161020 蓄锐 /
+	// 161030 冲盈 / 162100 玄通术（4 个被动组级条目，by_id 各级原本存在但无
+	// 组级 effect_defs → 被动机制空转）→ 期望 118 → 122。
+	if len(data.ByGroup) != 122 {
+		t.Fatalf("by_group 共 %d 条，期望 122", len(data.ByGroup))
 	}
 	// 分类字段可用：kind 与 category 随表带入（宠物/法宝分类整理解导出）
 	kinds := map[string]int{}
 	for _, s := range data.ByID {
 		kinds[s.Kind]++
 	}
-	if kinds["hero"] != 714 || kinds["pet"] != 224 || kinds["fabao"] != 80 {
+	if kinds["hero"] != 714 || kinds["pet"] != 868 || kinds["fabao"] != 80 {
 		t.Fatalf("kind 分布不符: %v", kinds)
 	}
 }

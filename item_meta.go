@@ -1,0 +1,186 @@
+package fs2server
+
+// item_meta.go —— 物品元数据索引（名称、叠加上限、可丢弃性等）。
+//
+// 数据源为客户端 info_*_item.lua.dec（普通/其它/任务/旧装备/新装备/宝石）。
+// 背包栏位模型需要叠加上限与 cannotdrop 才能做发放合并、拆分和丢弃校验；
+// 这些字段客户端各表都有，服务端不另做一份 JSON，直接解析同一份 Lua 数据，
+// 避免两边口径漂移。启动时强校验：任一表读取失败直接退出。
+
+import (
+	"fmt"
+	"io/fs"
+	"log"
+	"regexp"
+	"sort"
+	"sync"
+)
+
+// 物品大类，仅用于背包内部区分存储与默认叠加上限。
+const (
+	ItemKindNormal   uint8 = 0 // 普通可叠加物品
+	ItemKindGem      uint8 = 1 // 宝石/矿石实例
+	ItemKindEquip    uint8 = 2 // 新版装备实例
+	ItemKindOldEquip uint8 = 3 // 旧版装备（GE/BE/PE/OE/BT/PT）
+	ItemKindTask     uint8 = 4 // 任务物品
+)
+
+// ItemMeta 一件物品的静态配置。
+type ItemMeta struct {
+	CType       string
+	Name        string
+	Desc        string // 物品描述，382/378 的 tips 来源
+	MaxAmount   uint32 // 单堆叠加上限
+	CannotDrop  bool   // cannotdrop=1：不可丢弃/出售
+	IsImportant bool   // is_important=1
+	Grow        int32  // 品质档
+	Icon        int32  // 客户端图标 id（宝盒识别等 UI 用途）
+	Kind        uint8
+}
+
+var (
+	itemMetaOnce   sync.Once
+	itemMetaByType map[string]ItemMeta
+	itemMetaErr    error
+
+	// 物品块：键为 2~3 位字母 + 4~5 位数字（CL01017 / RW01001 / GEA1101 / BS01010）。
+	itemMetaBlockRe = regexp.MustCompile(`(?s)\n\t([A-Z]{2,3}\d{4,5})\s*=\s*\{(.*?)\n\t\},`)
+	itemMetaNameRe  = regexp.MustCompile(`name\s*=\s*TEXT\("(.*?)"\)`)
+	itemMetaDescRe  = regexp.MustCompile(`desc\s*=\s*TEXT\("(.*?)"\)`)
+	// 字段名含大写字母（iMaxAmount / is_important），不能用 equip2_config 的小写正则。
+	itemMetaFieldRe = regexp.MustCompile(`(?m)^\s*([A-Za-z][A-Za-z0-9_]*)\s*=\s*(.+?)\s*,?\s*$`)
+)
+
+type itemMetaSource struct {
+	path string
+	kind uint8
+}
+
+var itemMetaSources = []itemMetaSource{
+	{"embed/info/info_normal_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_other_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_task_item.lua.dec", ItemKindTask},
+	{"embed/info/info_equip_item.lua.dec", ItemKindOldEquip},
+	{"embed/info/info_newequip_item.lua.dec", ItemKindEquip},
+	{"embed/info/info_gem_item.lua.dec", ItemKindGem},
+}
+
+func loadItemMeta() {
+	itemMetaByType = map[string]ItemMeta{}
+
+	defaultMax := uint32(999)
+	if rules := BagRule(); rules != nil {
+		defaultMax = rules.DefaultStackMax
+	}
+
+	for _, src := range itemMetaSources {
+		raw, err := fs.ReadFile(embedAll, src.path)
+		if err != nil {
+			itemMetaErr = fmt.Errorf("读 %s: %w", src.path, err)
+			return
+		}
+		for _, m := range itemMetaBlockRe.FindAllStringSubmatch(string(raw), -1) {
+			key := m[1]
+			body := m[2]
+			meta := ItemMeta{CType: key, Kind: src.kind}
+			if nm := itemMetaNameRe.FindStringSubmatch(body); nm != nil {
+				meta.Name = nm[1]
+			}
+			if dm := itemMetaDescRe.FindStringSubmatch(body); dm != nil {
+				meta.Desc = dm[1]
+			}
+			var maxAmount uint32
+			for _, f := range itemMetaFieldRe.FindAllStringSubmatch(body, -1) {
+				switch f[1] {
+				case "iMaxAmount":
+					if v := parseSmallInt(f[2]); v > 0 {
+						maxAmount = uint32(v)
+					}
+				case "cannotdrop":
+					meta.CannotDrop = parseSmallInt(f[2]) != 0
+				case "is_important":
+					meta.IsImportant = parseSmallInt(f[2]) != 0
+				case "grow":
+					meta.Grow = parseSmallInt(f[2])
+				case "icon":
+					meta.Icon = parseSmallInt(f[2])
+				}
+			}
+			if maxAmount == 0 {
+				// 装备/宝石按实例占格，叠加上限固定 1；其余回落到规则表默认值。
+				if src.kind == ItemKindEquip || src.kind == ItemKindOldEquip || src.kind == ItemKindGem {
+					maxAmount = 1
+				} else {
+					maxAmount = defaultMax
+				}
+			}
+			meta.MaxAmount = maxAmount
+			itemMetaByType[key] = meta
+		}
+	}
+}
+
+// MustLoadItemMeta 启动强校验：任一物品表读取失败直接退出。
+func MustLoadItemMeta() {
+	itemMetaOnce.Do(loadItemMeta)
+	if itemMetaErr != nil {
+		log.Fatalf("item_meta: 加载失败: %v", itemMetaErr)
+	}
+	if len(itemMetaByType) == 0 {
+		log.Fatalf("item_meta: 物品表为空")
+	}
+}
+
+// ItemMetaOf 查询物品元数据；未知 cType 返回 ok=false。
+func ItemMetaOf(cType string) (ItemMeta, bool) {
+	itemMetaOnce.Do(loadItemMeta)
+	if itemMetaErr != nil {
+		return ItemMeta{}, false
+	}
+	meta, ok := itemMetaByType[cType]
+	return meta, ok
+}
+
+// ItemMaxStack 返回单堆叠加上限；未知物品回落规则表默认值。
+func ItemMaxStack(cType string) uint32 {
+	meta, ok := ItemMetaOf(cType)
+	if ok && meta.MaxAmount > 0 {
+		return meta.MaxAmount
+	}
+	if rules := BagRule(); rules != nil && rules.DefaultStackMax > 0 {
+		return rules.DefaultStackMax
+	}
+	return 999
+}
+
+// ItemCannotDrop 判断物品是否禁止丢弃/出售。
+func ItemCannotDrop(cType string) bool {
+	meta, ok := ItemMetaOf(cType)
+	return ok && meta.CannotDrop
+}
+
+// ItemMetaIcon 返回物品图标 id；未知物品返回 0。
+func ItemMetaIcon(cType string) int32 {
+	itemMetaOnce.Do(loadItemMeta)
+	if m, ok := itemMetaByType[cType]; ok {
+		return m.Icon
+	}
+	return 0
+}
+
+// equipBoxIconID 是「装备宝盒」的客户端图标 id（info_other_item 里 ZH0059x 等共用）。
+// 用它识别宝盒族，便于做规则覆盖度校验（漏一条规则玩家就点不动）。
+const equipBoxIconID int32 = 62374
+
+// EquipBoxCTypes 返回所有装备宝盒类物品的 cType（升序）。
+func EquipBoxCTypes() []string {
+	itemMetaOnce.Do(loadItemMeta)
+	out := make([]string, 0, 16)
+	for cType, m := range itemMetaByType {
+		if m.Icon == equipBoxIconID {
+			out = append(out, cType)
+		}
+	}
+	sort.Strings(out)
+	return out
+}

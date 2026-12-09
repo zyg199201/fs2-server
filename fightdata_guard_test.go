@@ -1,9 +1,48 @@
 package fs2server
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
+
+// TestSkillHitBaselineRecalibrated 数据守卫（2026-12-06 等级成长平衡）：
+// 20/40/60/90/120 五档命中公式的抗性基准改为 300/600/800/1250/1500，
+// desc 中的目标抗性与法术抗性等级同步（100/200/300/450/600）。
+func TestSkillHitBaselineRecalibrated(t *testing.T) {
+	data, err := LoadSkillData()
+	if err != nil {
+		t.Fatalf("技能表加载失败: %v", err)
+	}
+	cases := []struct {
+		id, baseline, descFrag string
+	}{
+		{"1120301", "300", "抗风300，法术抗性等级100"},
+		{"1120302", "600", "抗风600，法术抗性等级200"},
+		{"1120303", "800", "抗风800，法术抗性等级300"},
+		{"1120304", "1250", "抗风1250，法术抗性等级450"},
+		{"1120305", "1500", "抗风1500，法术抗性等级600"},
+	}
+	for _, tc := range cases {
+		info := data.ByID[tc.id]
+		if info == nil {
+			t.Fatalf("by_id 缺 %s", tc.id)
+		}
+		want := tc.baseline + "/#k(iQiangfeng)"
+		if info.Formula == nil || !strings.Contains(*info.Formula, want) {
+			t.Fatalf("%s formula=%v 应含 %q", tc.id, info.Formula, want)
+		}
+		if len(info.Formulas) == 0 || !strings.Contains(info.Formulas[0], want) {
+			t.Fatalf("%s formulas=%v 应含 %q", tc.id, info.Formulas, want)
+		}
+		if !strings.Contains(info.Desc, tc.descFrag) {
+			t.Fatalf("%s desc 应含 %q，实得: %s", tc.id, tc.descFrag, info.Desc)
+		}
+		if !strings.Contains(info.Desc, want) {
+			t.Fatalf("%s desc 公式应同步为 %q", tc.id, want)
+		}
+	}
+}
 
 // TestFabaoPerLevelFormulas 数据守卫（#66/#67）：kind=fabao 且有 effect_defs 的
 // 条目，defs 中引用的公式表达式必须属于该条目自身的 Formulas per-level 权威表
@@ -245,20 +284,22 @@ func TestFenghanTargetTop4Speed(t *testing.T) {
 // 注意 TestFenghanTargetTop4Speed 走测试 stub，不覆盖生产路径，故本测试直接用
 // *BattleState 作 source。
 func TestFenghanSpeedSelectorRegression(t *testing.T) {
-	fs := &BattleState{
-		Active: true, Turn: 1, PlayerUID: 100001,
-		PlayerHP: 12800, PlayerMax: 12800, PlayerMP: 6400, PlayerMaxMP: 6400,
-		PlayerAttrs:  map[string]uint64{"iQiangfeng": 982, "iHpMax": 12800, "iMpMax": 6400},
-		PlayerSkills: []uint32{1410103},
-		// 与 StartFight 的 slots 表逐一对应（fightflow.go:521-529）
-		Enemies: []*FightEnemy{
-			{ID: 900001, Name: "刀客", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 13},
-			{ID: 900002, Name: "剑客", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 8},
-			{ID: 900003, Name: "道士", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 18},
-			{ID: 900004, Name: "和尚", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 12},
-			{ID: 900005, Name: "妖狐", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 14},
-			{ID: 900006, Name: "山贼", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 7},
-		},
+	fs := newSoloBattleStateForTest(100001)
+	hero := soloPlayerForTest(fs)
+	hero.HP, hero.MaxHP, hero.MP, hero.MaxMP = 12800, 12800, 6400, 6400
+	hero.St = &PlayerState{
+		UID:    100001,
+		Attrs:  map[string]uint64{"iQiangfeng": 982, "iHpMax": 12800, "iMpMax": 6400},
+		Skills: []uint32{1410103},
+	}
+	fs.Active, fs.Turn = true, 1
+	fs.Enemies = []*FightEnemy{
+		{ID: 900001, Name: "刀客", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 13},
+		{ID: 900002, Name: "剑客", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 8},
+		{ID: 900003, Name: "道士", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 18},
+		{ID: 900004, Name: "和尚", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 12},
+		{ID: 900005, Name: "妖狐", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 14},
+		{ID: 900006, Name: "山贼", HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500, Order: 7},
 	}
 	want := map[int32]uint64{900001: 13, 900002: 8, 900003: 18, 900004: 12, 900005: 14, 900006: 7}
 	for id, w := range want {

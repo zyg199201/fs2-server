@@ -40,6 +40,11 @@ type SkillData struct {
 	// fs2_emu_dev/data/skills.json 的 effects 数组，公式索引已解析为表达式字符串。
 	// by_id 条目无此字段（经 ByGroup[id[:6]] 查组级声明，防两份数据漂移）。
 	EffectDefs []EffectDef `json:"effect_defs"`
+	// Hook 特化 death 钩子的数据声明（重生 495 / 同仇敌忾 375/385）：
+	// 这些技能的"替补真实上场/复活尸体"是战斗机制（协议发包 + PlayerState
+	// 改动），无法用普通 effect_defs 表达；但几率数值、递减幅度、衰减资源
+	// 键与复活效果声明全部由数据提供，Go 侧不含技能 id 数值分支。
+	Hook map[string]any `json:"hook"`
 }
 
 // EffectDef 一条结构化效果声明（M5 效果引擎的数据驱动入口）。

@@ -1,0 +1,1008 @@
+{
+ "meta": {
+  "source": "_offline/exported/data/info/mission/sj_wmfc.lua.dec + docs/superpowers/specs/2026-12-05-午门法场副本流程-design.md",
+  "note": "任务链阶段流程配置。quest/kind 取客户端权威任务链；实体坐标、数量、图标与交互方式为设计方案 §9 A1 审批后的自定值（客户端无权威源）；say 为客户端 const_string_table 原文（sj_wmfc*）。disguise/undisguise 为乔装变身（§5.3，rebuild 控制是否走 del_char+add_player 换 icon 重建，真机验证前默认 false）；zone 为监斩区（§9 A4）；patrols 为巡逻刍狗与修狗工匠（§5.4 + §9 A2/A3，客户端无怪物 AI）。",
+  "count": 1
+ },
+ "copies": [
+  {
+   "name": "午门法场",
+   "source": "data/info/mission/sj_wmfc.lua.dec",
+   "nodes": [
+    {
+     "quest": "sj_wmfcM001",
+     "kind": "interact_all",
+     "entities": [
+      {
+       "key": "xianren_1",
+       "name": "被俘线人",
+       "title": "密林小道",
+       "icon": 31040,
+       "x": 40,
+       "y": 150,
+       "action": "fight",
+       "enemy": "刍狗",
+       "menu": "解救",
+       "auto_fight_radius": 3,
+       "say": "哦，天哪！我竟然还没死！这些没完没了的狗差点就让我先殿下一步走了。"
+      },
+      {
+       "key": "xianren_2",
+       "name": "被俘线人",
+       "title": "密林小道",
+       "icon": 31040,
+       "x": 52,
+       "y": 142,
+       "action": "fight",
+       "enemy": "刍狗",
+       "menu": "解救",
+       "auto_fight_radius": 3,
+       "say": "剩下的就交给你们了，我得回家换衣服了。"
+      },
+      {
+       "key": "xianren_3",
+       "name": "被俘线人",
+       "title": "密林小道",
+       "icon": 31040,
+       "x": 64,
+       "y": 150,
+       "action": "fight",
+       "enemy": "工匠",
+       "menu": "解救",
+       "auto_fight_radius": 3,
+       "say": "抓紧时间，就看你们的了。"
+      }
+     ],
+     "patrols": [
+      {
+       "key": "chugou_1",
+       "name": "刍狗",
+       "title": "密林小道",
+       "icon": 25004,
+       "enemy": "刍狗",
+       "say": "汪——汪——",
+       "vision": 5,
+       "speed": 2,
+       "path": [
+        {
+         "x": 46,
+         "y": 146
+        },
+        {
+         "x": 46,
+         "y": 160
+        }
+       ],
+       "repairer": {
+        "key": "gongjiang_1",
+        "name": "工匠",
+        "title": "密林小道",
+        "icon": 32030,
+        "x": 48,
+        "y": 152,
+        "say": "要不是得修理这些脆皮的刍狗，我早就对你们这些可疑的人动手了！",
+        "repair_sec": 60
+       }
+      },
+      {
+       "key": "chugou_2",
+       "name": "刍狗",
+       "title": "密林小道",
+       "icon": 25004,
+       "enemy": "刍狗",
+       "say": "汪——汪——",
+       "vision": 5,
+       "speed": 2,
+       "path": [
+        {
+         "x": 58,
+         "y": 146
+        },
+        {
+         "x": 58,
+         "y": 160
+        }
+       ],
+       "repairer": {
+        "key": "gongjiang_2",
+        "name": "工匠",
+        "title": "密林小道",
+        "icon": 32030,
+        "x": 62,
+        "y": 156,
+        "say": "要不是得修理这些脆皮的刍狗，我早就对你们这些可疑的人动手了！",
+        "repair_sec": 60
+       }
+      },
+      {
+       "key": "chugou_3",
+       "name": "刍狗",
+       "title": "密林小道",
+       "icon": 25004,
+       "enemy": "刍狗",
+       "say": "汪——汪——",
+       "vision": 5,
+       "speed": 2,
+       "path": [
+        {
+         "x": 34,
+         "y": 150
+        },
+        {
+         "x": 34,
+         "y": 136
+        }
+       ],
+       "repairer": {
+        "key": "gongjiang_3",
+        "name": "工匠",
+        "title": "密林小道",
+        "icon": 32030,
+        "x": 32,
+        "y": 140,
+        "say": "要不是得修理这些脆皮的刍狗，我早就对你们这些可疑的人动手了！",
+        "repair_sec": 60
+       }
+      },
+      {
+       "key": "chugou_4",
+       "name": "刍狗",
+       "title": "密林小道",
+       "icon": 25004,
+       "enemy": "刍狗",
+       "say": "汪——汪——",
+       "vision": 5,
+       "speed": 2,
+       "path": [
+        {
+         "x": 70,
+         "y": 150
+        },
+        {
+         "x": 70,
+         "y": 136
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM002",
+     "kind": "auto"
+    },
+    {
+     "quest": "sj_wmfcM003",
+     "kind": "interact_all",
+     "defend_win_turns": 2,
+     "entities": [
+      {
+       "key": "shoucheng_1",
+       "name": "守城官兵",
+       "title": "城门",
+       "icon": 32009,
+       "x": 186,
+       "y": 71,
+       "action": "fight",
+       "enemy": "守城官兵",
+       "menu": "上城门",
+       "say": "纣王的行为连我们这些士卒也看不下去了。纵然如此,我们却也无能为力。只愿上苍恩泽于家乡的百姓,不受战火的洗礼。诸位不宜在此久留,请速速离开！"
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM004",
+     "kind": "reach",
+     "area": {
+      "name": "城楼",
+      "x": 190,
+      "y": 150,
+      "radius": 8
+     }
+    },
+    {
+     "quest": "sj_wmfcM005",
+     "kind": "boss",
+     "entities": [
+      {
+       "key": "baiyan_1",
+       "name": "白眼娘",
+       "icon": 32031,
+       "x": 125,
+       "y": 156,
+       "action": "fight",
+       "enemy": "白眼娘",
+       "menu": "挑战"
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM006",
+     "kind": "interact_all",
+     "guard_timeout_sec": 30,
+     "guard_fight": "sj_wmfc_guard",
+     "disguise": {
+      "icon": 32031,
+      "say": "虽然乔装成他的模样是委屈了各位，但只要能安全地赶走法场的官兵，也是值得的。",
+      "rebuild": true
+     },
+     "zone": {
+      "name": "监斩区",
+      "x": 98,
+      "y": 82,
+      "radius": 16
+     },
+     "entities": [ 
+      {
+       "key": "baiyan_1",
+       "name": "白眼娘",
+       "title": "城楼",
+       "icon": 32031,
+       "x": 125,
+       "y": 156,
+       "action": "talk",
+       "menu": "乔装",
+       "apply_disguise": true
+      },
+      {
+       "key": "xingchang_1",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 86,
+       "y": 70,
+       "action": "drive",
+       "say": "快跑！白眼娘又来叽歪啦！"
+      },
+      {
+       "key": "xingchang_2",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 92,
+       "y": 70,
+       "action": "drive",
+       "say": "快跑啊！！那个城楼子上的死变态又下来欺负人啦！！！"
+      },
+      {
+       "key": "xingchang_3",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 98,
+       "y": 70,
+       "action": "drive",
+       "say": "官爷饶命，饶了我这个瞎老婆子吧……"
+      },
+      {
+       "key": "xingchang_4",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 104,
+       "y": 70,
+       "action": "drive",
+       "say": "白眼娘回来了！大家快跑啊！"
+      },
+      {
+       "key": "xingchang_5",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 110,
+       "y": 70,
+       "action": "drive",
+       "say": "快跑！白眼娘又来叽歪啦！"
+      },
+      {
+       "key": "xingchang_6",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 86,
+       "y": 76,
+       "action": "drive",
+       "say": "快跑啊！！那个城楼子上的死变态又下来欺负人啦！！！"
+      },
+      {
+       "key": "xingchang_7",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 92,
+       "y": 76,
+       "action": "drive",
+       "say": "官爷饶命，饶了我这个瞎老婆子吧……"
+      },
+      {
+       "key": "xingchang_8",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 98,
+       "y": 76,
+       "action": "drive",
+       "say": "白眼娘回来了！大家快跑啊！"
+      },
+      {
+       "key": "xingchang_9",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 104,
+       "y": 76,
+       "action": "drive",
+       "say": "快跑！白眼娘又来叽歪啦！"
+      },
+      {
+       "key": "xingchang_10",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 110,
+       "y": 76,
+       "action": "drive",
+       "say": "快跑啊！！那个城楼子上的死变态又下来欺负人啦！！！"
+      },
+      {
+       "key": "xingchang_11",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 86,
+       "y": 82,
+       "action": "drive",
+       "say": "官爷饶命，饶了我这个瞎老婆子吧……"
+      },
+      {
+       "key": "xingchang_12",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 92,
+       "y": 82,
+       "action": "drive",
+       "say": "白眼娘回来了！大家快跑啊！"
+      },
+      {
+       "key": "xingchang_13",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 98,
+       "y": 82,
+       "action": "drive",
+       "say": "快跑！白眼娘又来叽歪啦！"
+      },
+      {
+       "key": "xingchang_14",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 104,
+       "y": 82,
+       "action": "drive",
+       "say": "快跑啊！！那个城楼子上的死变态又下来欺负人啦！！！"
+      },
+      {
+       "key": "xingchang_15",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 110,
+       "y": 82,
+       "action": "drive",
+       "say": "官爷饶命，饶了我这个瞎老婆子吧……"
+      },
+      {
+       "key": "xingchang_16",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 86,
+       "y": 88,
+       "action": "drive",
+       "say": "白眼娘回来了！大家快跑啊！"
+      },
+      {
+       "key": "xingchang_17",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 92,
+       "y": 88,
+       "action": "drive",
+       "say": "快跑！白眼娘又来叽歪啦！"
+      },
+      {
+       "key": "xingchang_18",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 98,
+       "y": 88,
+       "action": "drive",
+       "say": "快跑啊！！那个城楼子上的死变态又下来欺负人啦！！！"
+      },
+      {
+       "key": "xingchang_19",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 104,
+       "y": 88,
+       "action": "drive",
+       "say": "官爷饶命，饶了我这个瞎老婆子吧……"
+      },
+      {
+       "key": "xingchang_20",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 110,
+       "y": 88,
+       "action": "drive",
+       "say": "白眼娘回来了！大家快跑啊！"
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM007",
+     "kind": "reach",
+     "area": {
+      "name": "刑台",
+      "x": 98,
+      "y": 82,
+      "radius": 12
+     }
+    },
+    {
+     "quest": "sj_wmfcM008",
+     "kind": "boss",
+     "entities": [
+      {
+       "key": "jianzhanguan_1",
+       "name": "监斩官",
+       "icon": 32062,
+       "x": 98,
+       "y": 82,
+       "action": "fight",
+       "enemy": "监斩官",
+       "menu": "挑战"
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM009",
+     "kind": "auto",
+     "undisguise": true
+    }
+   ],
+   "portals": [
+    {
+     "name": "登上城门",
+     "from": {
+      "x": 200,
+      "y": 72,
+      "radius": 10
+     },
+     "to": {
+      "x": 190,
+      "y": 150
+     },
+     "unlock_after": "sj_wmfcM003"
+    },
+    {
+     "name": "走下城门",
+     "from": {
+      "x": 190,
+      "y": 150,
+      "radius": 4
+     },
+     "to": {
+      "x": 200,
+      "y": 84
+     },
+     "unlock_after": "sj_wmfcM003",
+     "stay_sec": 2
+    }
+   ],
+   "fights": [
+    {
+     "quest": "sj_wmfcM003",
+     "units": [
+      {
+       "name": "守城官兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 13,
+       "hp_by_difficulty": {
+        "普通": 3000,
+        "困难": 6000,
+        "神话": 9000
+       }
+      },
+      {
+       "name": "守城官兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 3000,
+        "困难": 6000,
+        "神话": 9000
+       }
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM005",
+     "units": [
+      {
+       "name": "白眼娘",
+       "shape": 32031,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "surrender": true,
+       "invincible": true,
+       "hp_by_difficulty": {
+        "普通": 15000,
+        "困难": 30000,
+        "神话": 45000
+       }
+      },
+      {
+       "name": "大宝",
+       "shape": 24002,
+       "role": "enemy",
+       "order": 8,
+       "hp_ratio_of_boss": 0.4,
+       "split_boom_ratio": 0.1,
+       "split": [
+        {
+         "name": "小宝",
+         "shape": 24002,
+         "hp": 3000,
+         "order": 6,
+         "skill": "",
+         "split_boom_ratio": 0.1,
+         "split": [
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1000,
+           "order": 12,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1000,
+           "order": 14,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          }
+         ]
+        },
+        {
+         "name": "小宝",
+         "shape": 24002,
+         "hp": 3000,
+         "order": 18,
+         "skill": "",
+         "split_boom_ratio": 0.1,
+         "split": [
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1000,
+           "order": 7,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1000,
+           "order": 11,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM008",
+     "units": [
+      {
+       "name": "监斩官",
+       "shape": 32062,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "surrender": true,
+       "hp_by_difficulty": {
+        "普通": 20000,
+        "困难": 40000,
+        "神话": 60000
+       }
+      },
+      {
+       "name": "刽子手",
+       "shape": 24001,
+       "role": "enemy",
+       "order": 8,
+       "hp_ratio_of_boss": 0.5,
+       "transform": {
+        "res_id": 24005,
+        "hp_ratio": 0.5
+       }
+      },
+      {
+       "name": "殿下",
+       "shape": 32011,
+       "role": "protected",
+       "order": 18,
+       "hp": 5000
+      },
+      {
+       "name": "殿下",
+       "shape": 32011,
+       "role": "protected",
+       "order": 12,
+       "hp": 5000
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfc_guard",
+     "units": [
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 7, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 8, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 11, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 12, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 13, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 14, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 17, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 18, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 19, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 20, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 21, "hp": 2200, "skill": ""
+      },
+      {
+       "name": "守卫", "shape": 32009, "role": "enemy", "order": 22, "hp": 2200, "skill": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "东海",
+   "source": "sj_dh.lua.dec",
+   "strict_order": true,
+   "nodes": [
+    {
+     "quest": "sj_dhM001",
+     "enter_say": "哪吒：帮我在沙堆附近挖三颗珍珠。兽牙已经放进你的背包和快捷栏，选中后右键使用。",
+     "kind": "item_use",
+     "item_use": {
+      "count": 1,
+      "tools": [
+       {
+        "item": "RW01041",
+        "name": "兽牙",
+        "tolerance": 14,
+        "on_use": "pearl",
+        "targets": [
+         { "key": "pearl_big", "name": "大珍珠", "icon": 32047, "x": 50, "y": 28, "grade": "big" }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_dhM0011",
+     "enter_say": "哪吒：这颗珍珠有点小，再找找旁边那颗。",
+     "kind": "item_use",
+     "item_use": {
+      "count": 1,
+      "tools": [
+       {
+        "item": "RW01041",
+        "name": "兽牙",
+        "tolerance": 14,
+        "on_use": "pearl",
+        "targets": [
+         { "key": "pearl_small_1", "name": "珍珠", "icon": 32047, "x": 104, "y": 30, "grade": "small" }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_dhM00111",
+     "enter_say": "哪吒：就差最后一颗了，继续在沙堆附近找。",
+     "kind": "item_use",
+     "speed_check": { "from_pearl": true, "window_sec": 45 },
+     "item_use": {
+      "count": 1,
+      "tools": [
+       {
+        "item": "RW01041",
+        "name": "兽牙",
+        "tolerance": 14,
+        "on_use": "pearl",
+        "targets": [
+         { "key": "pearl_small_2", "name": "珍珠", "icon": 32047, "x": 62, "y": 96, "grade": "small" }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_dhM0012",
+     "enter_say": "哪吒：珍珠找齐了，去大蚌壳那边看看，先收拾守壳的蚌精。",
+     "kind": "interact_all",
+     "entities": [
+      { "key": "big_shell", "name": "大蚌壳", "icon": 32047, "x": 70, "y": 55, "action": "talk", "menu": "查看", "say": "大蚌壳紧闭着，先收拾守壳的蚌精。" },
+      { "key": "guard_clam_1", "name": "守壳蚌精", "icon": 32047, "x": 66, "y": 50, "action": "fight", "enemy": "守壳蚌精", "menu": "挑战" },
+      { "key": "guard_clam_2", "name": "守壳蚌精", "icon": 32047, "x": 74, "y": 60, "action": "fight", "enemy": "守壳蚌精", "menu": "挑战" }
+     ]
+    },
+    {
+     "quest": "sj_dhM002",
+     "enter_say": "哪吒：巡海夜叉李艮来捣乱了，就在东北边，去会会他。",
+     "kind": "boss",
+     "entities": [
+      { "key": "boss_ligen", "name": "李艮", "icon": 32045, "x": 169, "y": 52, "action": "fight", "enemy": "李艮", "menu": "挑战" }
+     ]
+    },
+    {
+     "quest": "sj_dhM0022",
+     "enter_say": "哪吒：站到沙堆左下角的沙土漩涡（30,35）处会自动潜入沙土，用遁袭驱赶蚌精。",
+     "kind": "reach",
+     "area": { "name": "沙土漩涡", "x": 30, "y": 35, "radius": 3 },
+     "set_states": ["underground"],
+     "grant_on_complete": [
+      { "item": "RW01043", "name": "遁袭", "amount": 1 }
+     ]
+    },
+    {
+     "quest": "sj_dhM0021",
+     "enter_say": "哪吒：在土里用小刃掐断四株嫩芽，小心掘土龟会把你拱出地面。",
+     "kind": "item_use",
+     "item_use": {
+      "entry": { "key": "conch_left", "name": "沙土", "x": 30, "y": 35, "radius": 3, "auto": true, "state": "underground", "say": "你潜入了沙土里。" },
+      "tools": [
+       {
+        "item": "RW01042",
+        "name": "小刃",
+        "tolerance": 14,
+        "requires": "underground",
+        "on_use": "bud",
+        "targets": [
+         { "key": "bud_1", "name": "嫩芽", "icon": 22006, "x": 42, "y": 12 },
+         { "key": "bud_2", "name": "嫩芽", "icon": 22006, "x": 100, "y": 12 },
+         { "key": "bud_3", "name": "嫩芽", "icon": 22006, "x": 42, "y": 40 },
+         { "key": "bud_4", "name": "嫩芽", "icon": 22006, "x": 100, "y": 40 }
+        ]
+       },
+       {
+        "item": "RW01043",
+        "name": "遁袭",
+        "tolerance": 14,
+        "requires": "underground",
+        "on_use": "drive",
+        "optional": true,
+        "no_grant": true,
+        "targets": [
+         { "key": "clam_1", "name": "蚌精", "icon": 32047, "x": 60, "y": 26 },
+         { "key": "clam_2", "name": "蚌精", "icon": 32047, "x": 88, "y": 26 },
+         { "key": "clam_3", "name": "蚌精", "icon": 32047, "x": 116, "y": 10 },
+         { "key": "clam_4", "name": "蚌精", "icon": 32047, "x": 150, "y": 12 }
+        ]
+       }
+      ],
+      "hazards": [
+       { "key": "turtle_1", "name": "掘土龟", "x": 60, "y": 50, "radius": 8, "clear_state": "underground", "say": "你被掘土龟拉出了沙土！" },
+       { "key": "turtle_2", "name": "掘土龟", "x": 100, "y": 50, "radius": 8, "clear_state": "underground", "say": "你被掘土龟拉出了沙土！" }
+      ],
+      "repairers": [
+       { "key": "repair_1", "name": "蚌精", "x": 60, "y": 26, "interval_sec": 10, "target_tool": "RW01042", "disabled_by": "clam_1", "say": "一只蚌精钻出来，修复了一株嫩芽！" },
+       { "key": "repair_2", "name": "蚌精", "x": 88, "y": 26, "interval_sec": 10, "target_tool": "RW01042", "disabled_by": "clam_2", "say": "一只蚌精钻出来，修复了一株嫩芽！" },
+       { "key": "repair_3", "name": "蚌精", "x": 116, "y": 10, "interval_sec": 10, "target_tool": "RW01042", "disabled_by": "clam_3", "say": "一只蚌精钻出来，修复了一株嫩芽！" },
+       { "key": "repair_4", "name": "蚌精", "x": 150, "y": 12, "interval_sec": 10, "target_tool": "RW01042", "disabled_by": "clam_4", "say": "一只蚌精钻出来，修复了一株嫩芽！" }
+      ]
+     }
+    },
+    {
+     "quest": "sj_dhM0023",
+     "enter_say": "哪吒：海藻蔫了，你从沙土里回到了地面。",
+     "kind": "auto",
+     "clear_states": ["underground"]
+    },
+    {
+     "quest": "sj_dhM006",
+     "enter_say": "哪吒：章鱼头领在西北边，击败它会掉避水珠。",
+     "kind": "boss",
+     "entities": [
+      { "key": "boss_zhangyu", "name": "章鱼头领", "icon": 32046, "x": 28, "y": 76, "action": "fight", "enemy": "章鱼头领", "menu": "挑战" }
+     ]
+    },
+    {
+     "quest": "sj_dhM003",
+     "enter_say": "哪吒：往北边礁石走，那里能找到龙女侍卫的踪迹。",
+     "kind": "reach",
+     "area": { "name": "北边礁石", "x": 150, "y": 130, "radius": 12 }
+    },
+    {
+     "quest": "sj_dhM004",
+     "enter_say": "哪吒：用避水珠罩住三个幻化点，别让她们完全现形；三个都罩住后会获得冰晶。",
+     "kind": "item_use",
+     "item_use": {
+      "count": 3,
+      "tools": [
+       {
+        "item": "RW01044",
+        "name": "避水珠",
+        "tolerance": 16,
+        "no_grant": true,
+        "targets": [
+         { "key": "hide_1", "name": "幻化点", "icon": 31059, "x": 110, "y": 60 },
+         { "key": "hide_2", "name": "幻化点", "icon": 31059, "x": 142, "y": 60 },
+         { "key": "hide_3", "name": "幻化点", "icon": 31059, "x": 110, "y": 92 }
+        ]
+       }
+      ],
+      "countdown": {
+       "sec": 90,
+       "hostile": { "key": "guard_hostile", "name": "龙女侍卫", "icon": 31044 },
+       "fight": "sj_dhM004_guard",
+       "say": "雨水冲刷之下，龙女侍卫幻化成功了！"
+      },
+      "reward_entity": {
+       "key": "guard_reward",
+       "name": "龙女侍卫",
+       "icon": 31044,
+       "x": 110,
+       "y": 60,
+       "say": "龙女侍卫消散，留下了冰晶。",
+       "grants": [ { "item": "RW01045", "name": "冰晶", "amount": 1 } ]
+      }
+     }
+    },
+    {
+     "quest": "sj_dhM0041",
+     "enter_say": "哪吒：口水怪挡路了，先打第一波。",
+     "kind": "interact_all",
+     "entities": [
+      { "key": "mouth_1", "name": "口水怪", "icon": 32052, "x": 120, "y": 70, "action": "fight", "enemy": "口水怪", "menu": "挑战" }
+     ]
+    },
+    {
+     "quest": "sj_dhM0042",
+     "enter_say": "哪吒：还有一波口水怪，继续。",
+     "kind": "interact_all",
+     "entities": [
+      { "key": "mouth_2", "name": "口水怪", "icon": 32052, "x": 130, "y": 80, "action": "fight", "enemy": "口水怪", "menu": "挑战" }
+     ]
+    },
+    {
+     "quest": "sj_dhM007",
+     "enter_say": "哪吒：敖丙就在南边，带上冰晶再去挑战。",
+     "kind": "boss",
+     "entities": [
+      { "key": "boss_aobing", "name": "敖丙", "icon": 32064, "x": 168, "y": 115, "action": "fight", "enemy": "敖丙", "menu": "挑战" }
+     ],
+     "require_items": [ { "item": "RW01045", "name": "冰晶", "amount": 1 } ],
+     "consume_items": [ { "item": "RW01045", "name": "冰晶", "amount": 1 } ]
+    }
+   ],
+   "fights": [
+    {
+     "quest": "sj_dhM0012",
+     "units": [
+      { "name": "守壳蚌精", "shape": 32047, "role": "enemy", "order": 13, "hp": 4000 }
+     ]
+    },
+    {
+     "quest": "sj_dhM002",
+     "win_mode": "boss",
+     "units": [
+      { "name": "李艮", "shape": 32045, "role": "enemy", "boss": true, "order": 13,
+        "hp_by_difficulty": { "普通": 20000, "困难": 40000, "神话": 60000 } },
+      { "name": "海之魂", "shape": 32051, "role": "enemy", "order": 8, "hp_ratio_of_boss": 0.3 },
+      { "name": "海之魄", "shape": 23006, "role": "enemy", "order": 18, "hp_ratio_of_boss": 0.3 }
+     ]
+    },
+    {
+     "quest": "sj_dhM004_guard",
+     "units": [
+      { "name": "龙女侍卫", "shape": 31044, "role": "enemy", "order": 13, "hp": 5000 }
+     ]
+    },
+    {
+     "quest": "sj_dhM0041",
+     "units": [
+      { "name": "口水怪", "shape": 32052, "role": "enemy", "order": 13, "hp": 8000 }
+     ]
+    },
+    {
+     "quest": "sj_dhM0042",
+     "units": [
+      { "name": "口水怪", "shape": 32052, "role": "enemy", "order": 13, "hp": 8000 }
+     ]
+    },
+    {
+     "quest": "sj_dhM006",
+     "win_mode": "boss",
+     "drops": [ { "item": "RW01044", "name": "避水珠", "amount": 1 } ],
+     "units": [
+      { "name": "章鱼头领", "shape": 32046, "role": "enemy", "boss": true, "order": 13,
+        "hp_by_difficulty": { "普通": 20000, "困难": 40000, "神话": 60000 } },
+      { "name": "墨灵", "shape": 23003, "role": "enemy", "order": 8, "hp_ratio_of_boss": 0.2 },
+      { "name": "血书生", "shape": 24004, "role": "enemy", "order": 18, "hp_ratio_of_boss": 0.2 }
+     ]
+    },
+    {
+     "quest": "sj_dhM007",
+     "win_mode": "boss",
+     "units": [
+      { "name": "敖丙", "shape": 32064, "role": "enemy", "boss": true, "order": 13,
+        "hp_by_difficulty": { "普通": 30000, "困难": 60000, "神话": 90000 } },
+      { "name": "赤琉金甲", "shape": 32056, "role": "enemy", "order": 8, "difficulties": ["神话"], "hp": 20000,
+        "aura": { "stat": "def", "value": 0.5 } },
+      { "name": "水灵珠", "shape": 21002, "role": "enemy", "order": 18, "difficulties": ["神话"], "hp": 20000,
+        "aura": { "stat": "heal", "value": 2000 } },
+      { "name": "龙脊盾", "shape": 25006, "role": "enemy", "order": 12, "difficulties": ["神话"], "hp": 20000,
+        "aura": { "stat": "atk", "value": 0.3 } },
+      { "name": "金锤", "shape": 32050, "role": "enemy", "order": 8, "difficulties": ["困难"], "hp": 20000,
+        "aura": { "stat": "atk", "value": 0.3 } },
+      { "name": "水灵", "shape": 23004, "role": "enemy", "order": 18, "difficulties": ["困难"], "hp": 20000,
+        "aura": { "stat": "heal", "value": 1500 } },
+      { "name": "风灵", "shape": 23008, "role": "enemy", "order": 12, "difficulties": ["困难"], "hp": 20000,
+        "aura": { "stat": "speed", "value": 0.3 } },
+      { "name": "金甲", "shape": 32054, "role": "enemy", "order": 7, "difficulties": ["困难"], "hp": 20000,
+        "aura": { "stat": "def", "value": 0.5 } },
+      { "name": "护身器魂", "shape": 23002, "role": "enemy", "order": 8, "difficulties": ["普通"], "hp": 12000,
+        "aura": { "stat": "def", "value": 0.3 } },
+      { "name": "聚灵器魂", "shape": 25009, "role": "enemy", "order": 18, "difficulties": ["普通"], "hp": 12000,
+        "aura": { "stat": "atk", "value": 0.2 } },
+      { "name": "龙尾龟", "shape": 21007, "role": "enemy", "order": 14, "hp_ratio_of_boss": 0.2 },
+      { "name": "龙尾龟", "shape": 21007, "role": "enemy", "order": 7, "difficulties": ["神话", "普通"], "hp_ratio_of_boss": 0.2 }
+     ],
+     "phases": [
+      { "hp_ratio": 0.7, "transform": { "res_id": 32013, "hp_ratio": 0.7 } },
+      { "hp_ratio": 0.4, "transform": { "res_id": 32013, "hp_ratio": 0.4 },
+        "ally": { "name": "哪吒", "shape": 32032, "damage": 3000 } }
+     ]
+    }
+   ]
+  }
+ ]
+}

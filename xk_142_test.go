@@ -108,7 +108,7 @@ func Test142ControlTurns(t *testing.T) {
 // Test142IceSealHitFormula 守卫冰封术 142010 的封印命中率：
 //   - 数据：control 段带 hit_chance_formula（引用 iKangshui/iQiangshui/iFashuChuantou/iGrade）；
 //   - per-level 抗水常数：by_id[1420101..05].formulas[0] 的抗水基准逐级递增
-//     （200/680/2000/4000/10000，对应 desc 的「对 120 级目标抗水…」示例）；
+//     （300/600/800/1250/1500，2026-12-06 重标定后对应 desc 的档位示例）；
 //   - 行为：同一目标下 1 级与 5 级的命中率求值不同（iGrade 进公式）。
 func Test142IceSealHitFormula(t *testing.T) {
 	data, err := LoadSkillData()
@@ -134,11 +134,11 @@ func Test142IceSealHitFormula(t *testing.T) {
 	}
 	// per-level 抗水常数（desc 示例：70+100-抗水/iQiangshui*100-70+...）。
 	for _, tc := range []struct{ sid, base string }{
-		{"1420101", "200"},
-		{"1420102", "680"},
-		{"1420103", "2000"},
-		{"1420104", "4000"},
-		{"1420105", "10000"},
+		{"1420101", "300"},
+		{"1420102", "600"},
+		{"1420103", "800"},
+		{"1420104", "1250"},
+		{"1420105", "1500"},
 	} {
 		info := data.ByID[tc.sid]
 		if info == nil || len(info.Formulas) == 0 {
@@ -570,6 +570,10 @@ func Test142MirrorHeal(t *testing.T) {
 		}
 	}
 	// 每回合末 tick 一次：气血 /2、法力 /4 各回一条。
+	// 玩家血量降为非满血：满血 HOT 不再产回血行（用户口径 2026-12-03）。
+	// 法力同样降为非满：满蓝时有效回蓝为 0，按新口径不再产回蓝行。
+	soloPlayerForTest(fs).HP = 5000
+	soloPlayerForTest(fs).MP = 1000
 	const wantHeal = int64(2182 / 2) // (iQiangshui 0 + 2182)/2 = 1091
 	const wantMP = int64(546)        // round((0+2182)/4) = 546
 	tickPlan := srv.tickLingers(sess, tables)

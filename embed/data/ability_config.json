@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "meta": {
+    "note": "实力值权重。原版公式已失传（Python 基线写死 fightpoint=0，客户端无公式表，攻略无样本），此处为自定口径：属性加权求和。三套分开是因为人物与灵兽量级不同（实测 60 级：人物攻击 1200/速度 300，灵兽攻击 1837/速度 3101）。改完重启生效。"
+  },
+  "hero": {
+    "level_base": 40,
+    "weights": {
+      "iAttack": 1.0,
+      "iDefence": 1.0,
+      "iSpeed": 2.0,
+      "iHpMax": 0.2,
+      "iMpMax": 0.1,
+      "iQiangdi": 0.5,
+      "iQiangshui": 0.5,
+      "iQiangfeng": 0.5,
+      "iQianghuo": 0.5,
+      "iKangdi": 0.5,
+      "iKangshui": 0.5,
+      "iKangfeng": 0.5,
+      "iKanghuo": 0.5,
+      "iMingzhong": 1.0,
+      "iDuoshan": 1.0,
+      "iWuliBaojiji": 3.0,
+      "iFashuBaoji": 3.0,
+      "iWuliPofang": 3.0,
+      "iWuliMianyi": 3.0,
+      "iFashuChuantou": 3.0,
+      "iFashuKangxing": 3.0
+    }
+  },
+  "summon": {
+    "level_base": 30,
+    "weights": {
+      "iAttack": 1.0,
+      "iDefence": 1.0,
+      "iSpeed": 0.3,
+      "iHpMax": 0.5,
+      "iMpMax": 0.2,
+      "iQiangdi": 0.5,
+      "iQiangshui": 0.5,
+      "iQiangfeng": 0.5,
+      "iQianghuo": 0.5,
+      "iKangdi": 0.5,
+      "iKangshui": 0.5,
+      "iKangfeng": 0.5,
+      "iKanghuo": 0.5,
+      "iWuliBaojiji": 2.0,
+      "iFashuBaoji": 2.0,
+      "iWuliPofang": 2.0,
+      "iWuliMianyi": 2.0,
+      "iFashuChuantou": 2.0,
+      "iFashuKangxing": 2.0
+    }
+  },
+  "fabao": {
+    "jingjie_base": 500,
+    "weights": {
+      "iAttack": 1.0,
+      "iDefence": 1.0,
+      "iSpeed": 1.0,
+      "iQiangdi": 0.5,
+      "iQiangshui": 0.5,
+      "iQiangfeng": 0.5,
+      "iQianghuo": 0.5,
+      "iKangdi": 0.5,
+      "iKangshui": 0.5,
+      "iKangfeng": 0.5,
+      "iKanghuo": 0.5
+    }
+  }
+}

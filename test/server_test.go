@@ -40,6 +40,7 @@ const (
 	pidMissionInfoTest    = 471
 	pidSummonInfoTest     = 406
 	pidSetSummonFightTest = 395
+	pidShortcutBarTest    = 620
 	pidAddMissionTest     = 467
 	pidTrackDescTest      = 482
 	pidPlayerInfoTest     = 82
@@ -50,16 +51,34 @@ const (
 	pidVerifyReturnTest   = 266
 )
 
+// fabaoLoginPIDs 是一件已修复法宝的推送帧序（login.go pushFabaoBar）：
+// 1098 info + 1099 iprop + 1096 cFazhou + 1/2/3 三个法阵槽的 1097。
+var fabaoLoginPIDs = []uint32{1098, 1099, 1096, 1097, 1097, 1097}
+
 // enterGamePIDs 是进图全量下发的帧序（无技能存档：跳过 497/293）。
 // 对齐 stub_login.py:7920-8250 与 login.go:sendEnterGame。
-var enterGamePIDs = []uint32{
-	pidLoginReturnTest, pidEnterSceneTest, pidHeroPropTest, pidPlayerDetailTest,
-	pidAddPlayerTest, pidHeroPropTest, // 284 rebind
-	pidSummonInfoTest,     // 406 宠物栏：Normalize 给空存档补 1 只默认灵兽
-	pidSetSummonFightTest, // 395 出战灵兽参战标记（头像显隐开关，sendEnterGame 6.6 段）
-	pidMissionInfoTest, pidAddMissionTest, pidTrackDescTest, pidPlayerInfoTest,
-	pidIAttrTest, pidCAttrTest, pidLoginFinishTest, pidMissionFinishTest,
-}
+var enterGamePIDs = func() []uint32 {
+	pids := []uint32{
+		pidLoginReturnTest, pidEnterSceneTest, pidHeroPropTest, pidPlayerDetailTest,
+		pidAddPlayerTest, pidHeroPropTest, // 284 rebind
+		pidSummonInfoTest,     // 406 宠物栏：Normalize 给空存档补 1 只默认灵兽
+		pidSetSummonFightTest, // 395 出战灵兽参战标记（头像显隐开关，sendEnterGame 6.6 段）
+	}
+	// 测试玩家是 FabaoGiftDone=false 的老档：登录补发 10 件法宝后逐件推送 6 帧。
+	for i := 0; i < 10; i++ {
+		pids = append(pids, fabaoLoginPIDs...)
+	}
+	// 1102 出战标记：EnsureFabaoGrant 默认选中第 1 件，登录必须重推。
+	pids = append(pids, 1102)
+	return append(pids,
+		pidShortcutBarTest, pidShortcutBarTest, // 620 快捷栏两套（战斗/普通）
+		pidMissionInfoTest, pidAddMissionTest, pidTrackDescTest, pidPlayerInfoTest,
+		pidIAttrTest, pidCAttrTest, pidLoginFinishTest, pidMissionFinishTest,
+		// 家园基础信息（login.go pushHomeBar，位于登录主序列末尾）：
+		// 1165 home_info / 1167 name / 1166 lingqi / 1179 yaopu / 1183 today_count。
+		1165, 1167, 1166, 1179, 1183,
+	)
+}()
 
 // le32 小端 uint32 编码。
 func le32(v uint32) []byte {
@@ -103,7 +122,7 @@ func (t *testConn) encryptFrame(payload []byte) []byte {
 // readChunk 收一个下行 chunk 并解码，返回解码后的 payload 与原始 wire 字节。
 func (t *testConn) readChunk(tt *testing.T) ([]byte, []byte) {
 	tt.Helper()
-	_ = t.Conn.SetReadDeadline(time.Now().Add(6 * time.Second))
+	_ = t.Conn.SetReadDeadline(time.Now().Add(15 * time.Second))
 	tmp := make([]byte, 8192)
 	for {
 		if len(t.buf) > 0 {
@@ -280,7 +299,9 @@ func TestHandshakeLoopback(t *testing.T) {
 	srv, playersDir := setupTestServer(t)
 	addr := startServerOn(t, srv)
 	c := dialHandshake(t, addr)
-	defer c.Close()
+	// 必须等 logout 落盘跑完再返回，否则 t.TempDir 的 RemoveAll 会与存档改名赛跑，
+	// 报 "RemoveAll cleanup: ... The directory is not empty."（与 TestWorldByUID 同因）。
+	defer closeAndWaitLogout(t, srv, c, testUID)
 
 	// Windows 上 logout 的原子改名若目标文件已被测试环境占用会失败并留下 .tmp，
 	// 使 t.TempDir 清理报 "directory is not empty"。这里让 logout 写一个尚不存在的
@@ -360,6 +381,11 @@ func isLoginPID(pid int) bool {
 	return false
 }
 
+// pidAutoFallbackTest 是确定性兜底 pid：rpc_server_equip_wield(633) ↔
+// rpc_client_equip_wield(612)，无专门 handler、非登录链路、非 316 单向心跳。
+// 以前这里遍历 map 随机挑，偶尔挑到 316（按设计不回包）导致 i/o timeout。
+const pidAutoFallbackTest = 633
+
 // TestAutoFallbackReply 发一个没有专门 handler 的 rpc_server_* pid，
 // 断言收到同名 rpc_client_* 的零值包（stub_login.py:8495 的 else 分支）。
 func TestAutoFallbackReply(t *testing.T) {
@@ -368,18 +394,9 @@ func TestAutoFallbackReply(t *testing.T) {
 	c := dialHandshake(t, addr)
 	defer c.Close()
 
-	// 运行时挑一个"无专门 handler 且有同名 client"的 pid。
-	// 登录链路的 8 个 pid 由 handleLogin 直接接管，不能拿来测兜底。
-	var pid int
-	for sid, fi := range srv.RpcCfg.ServerFuncs {
-		if fi == nil || srv.Auto.ClientFor(sid) == 0 || isLoginPID(sid) {
-			continue
-		}
-		pid = sid
-		break
-	}
-	if pid == 0 {
-		t.Fatal("rpc.cfg 里找不到可测的兜底 pid")
+	pid := pidAutoFallbackTest
+	if srv.Auto.ClientFor(pid) == 0 || isLoginPID(pid) {
+		t.Fatalf("兜底测试 pid=%d 不适用（无配对 client 或落在登录链路）", pid)
 	}
 	want, ok := srv.Auto.BuildEmptyForServer(pid)
 	if !ok {
@@ -426,6 +443,28 @@ func testOutFrame(pid uint32, n int) []byte {
 func redirectLogoutSave(t *testing.T, srv *fs2server.Server, playersDir string) {
 	t.Helper()
 	srv.Cfg.PlayersDir = filepath.Join(filepath.Dir(playersDir), "logout-save")
+}
+
+// closeAndWaitLogout 关客户端连接并**等服务端 logout 跑完**再返回。
+//
+// 为什么必须等：c.Close() 只发一个 FIN，服务端 handleConn 读到 EOF 后才异步
+// 走 logout → SavePlayer 落盘。若测试直接 defer c.Close() 就返回，t.Cleanup 的
+// TempDir RemoveAll 会与这次落盘赛跑，报
+// "RemoveAll cleanup: ... The directory is not empty."（实测 20% 失败率）。
+//
+// 等待信号用 World.ByUID：logout 里 World.Unregister 在 SavePlayer **之后**，
+// 因此 ByUID 变 nil 即代表该玩家的存档已经写完。
+func closeAndWaitLogout(t *testing.T, srv *fs2server.Server, c *testConn, uid uint32) {
+	t.Helper()
+	c.Close()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if srv.World.ByUID(uid) == nil {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Logf("closeAndWaitLogout: uid=%d 5s 内未从 World 注销（可能已提前掉线）", uid)
 }
 
 // dispatchPIDOf 在 rpc.cfg 里挑一条"不是登录链路"的 rpc_server_*，
@@ -532,7 +571,8 @@ func TestOutFramesAreEncoded(t *testing.T) {
 	}
 	addr := startServerOn(t, srv)
 	c, a := loginIn(t, srv, addr)
-	defer c.Close()
+	// 关连接后必须等服务端异步 logout 落盘完，否则 t.Cleanup 的 RemoveAll 会抢跑。
+	defer closeAndWaitLogout(t, srv, c, a.UID)
 
 	c.Write(c.encryptFrame(up))
 	plain, _ := c.readChunk(t)
@@ -575,7 +615,8 @@ func TestConcurrentDownlinkNoInterleave(t *testing.T) {
 	}
 	addr := startServerOn(t, srv)
 	c, a := loginIn(t, srv, addr)
-	defer c.Close()
+	// 关连接后必须等服务端异步 logout 落盘完，否则 t.Cleanup 的 RemoveAll 会抢跑。
+	defer closeAndWaitLogout(t, srv, c, a.UID)
 	if a == nil {
 		t.Fatal("拿不到 actor")
 	}

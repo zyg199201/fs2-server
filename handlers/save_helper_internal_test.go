@@ -22,8 +22,8 @@ func TestSaveAfterPersistsViaActor(t *testing.T) {
 	go a.Run()
 	t.Cleanup(func() {
 		a.Close()
-		for range a.Out { // 等 Run 退出，避免测试结束后 goroutine 还在写盘
-		}
+		// P1-2 之后 Out 永不 close，`for range a.Out` 会永久阻塞；改等 Run 退出。
+		a.Wait()
 	})
 
 	SaveAfter(a)

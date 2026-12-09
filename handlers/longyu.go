@@ -68,11 +68,8 @@ func (h longyuHandler) enqueue(a *fs2server.PlayerActor, fn longyuMutate) {
 	if a == nil || a.In == nil || a.State == nil || fn == nil {
 		return
 	}
-	select {
-	case a.In <- longyuApplyMsg{h: h, fn: fn}:
-	default:
-		// In 满时丢弃本次操作（与其他养成 handler 一致，不阻塞网络线程）。
-	}
+	// 走 Send：actor 关闭（玩家下线）时返回 false 而不是向已关闭 channel 发送 panic。
+	a.Send(longyuApplyMsg{h: h, fn: fn})
 }
 
 // reply 按 S2C 函数名取 fid 后走公共 Send（PackCall + Out 非阻塞）。

@@ -38,6 +38,15 @@ var (
 // 头顶显示冰封图标 + 剩余回合角标，到期 51 清除。键独立、行可见，两全。
 var wireOverrides = map[string]string{
 	"镜天": "seal",
+	// 圣巫 132090：服务端状态键保持"无敌"（emitDamage 的免伤闸按此键判定），
+	// wire 行映射到圣巫专属图标 shengwu_wudi（1320901）。全仓 "state":"无敌"
+	// 仅 3 处（skills_data.json:12012/40445/40478）均属 132090，不误伤。
+	"无敌": "shengwu_wudi",
+	// 八景宫 161070 熄灭：服务端状态键保持「太上法身」（emitDamage 的转法力闸
+	// 按此键判定），wire 行映射到客户端状态表已有的 ximie（熄灭）条目——
+	// 该状态在 info_fight_status 里的权威名就是「熄灭」，直接查「太上法身」
+	// 无条目会被整条跳过（玩家看不到变身图标）。按 §10.12 纪律：只换 wire，不动 state 键。
+	"太上法身": "ximie",
 }
 
 // LoadStatusNames 从 embed 加载状态名映射（幂等；首次 statusWireKey 调用也会

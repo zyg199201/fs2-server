@@ -23,6 +23,7 @@ type summonGrowth struct {
 type summonPropCfg struct {
 	Name    string
 	Race    string
+	Type    string // 进攻类型（攻/法/守…），与 race 一起定位同族同型造型
 	Resid   uint32
 	Jingjie uint32
 	Rarity  uint32       // 1 常见 / 2 稀有 / 3 珍品 / 4 连城（神兽=10 属 P4）
@@ -40,6 +41,7 @@ var (
 	summonBlockRe    = regexp.MustCompile(`(?s)\[(\d+)\]\s*=\s*\{(.*?)\n\t\},`)
 	summonNameRe     = regexp.MustCompile(`name\s*=\s*TEXT\("(.*?)"\)`)
 	summonRaceRe     = regexp.MustCompile(`race\s*=\s*TEXT\("(.*?)"\)`)
+	summonTypeRe     = regexp.MustCompile(`type\s*=\s*TEXT\("(.*?)"\)`)
 	summonRarityRe   = regexp.MustCompile(`rarity\s*=\s*TEXT\("(.*?)"\)`)
 )
 
@@ -86,6 +88,9 @@ func loadSummonProps() {
 		if rm := summonRaceRe.FindStringSubmatch(body); rm != nil {
 			c.Race = rm[1]
 		}
+		if tm := summonTypeRe.FindStringSubmatch(body); tm != nil {
+			c.Type = tm[1]
+		}
 		if rm := summonRarityRe.FindStringSubmatch(body); rm != nil {
 			c.Rarity = summonRarityText[rm[1]]
 		}
@@ -104,6 +109,29 @@ func SummonProp(typeID uint32) summonPropCfg {
 
 // SummonResid 配置 typeid 对应的客户端形象资源 id（未知返回 0）。
 func SummonResid(typeID uint32) uint32 { return SummonProp(typeID).Resid }
+
+// NextSummonShape 返回同种族同类型下一档稀有度的灵兽 typeid（重生进化用）。
+// 已是最高档（连城）或配置里找不到对应造型时返回 false。
+func NextSummonShape(typeID uint32) (uint32, bool) {
+	summonPropOnce.Do(loadSummonProps)
+	cur, ok := summonPropCfgMap[typeID]
+	if !ok || cur.Rarity == 0 || cur.Rarity >= 4 {
+		return 0, false
+	}
+	target := cur.Rarity + 1
+	var found uint32
+	for id, c := range summonPropCfgMap {
+		if c.Race == cur.Race && c.Type == cur.Type && c.Rarity == target {
+			if found == 0 || id < found {
+				found = id
+			}
+		}
+	}
+	if found == 0 {
+		return 0, false
+	}
+	return found, true
+}
 
 // SummonTypeIDsByRace 取某一种族可用的全部灵兽配置 typeid（升序）。
 // race 为空或「通用」时返回全部，用于兽笼随机开宠。

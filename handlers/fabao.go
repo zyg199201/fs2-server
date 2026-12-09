@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"log"
+	"math/rand"
 	"sort"
 
 	"fs2server"
@@ -40,8 +41,8 @@ import (
 //	196 fazhen_info_t      = {iFazhen:int32, KeyValuePair:194数组}，1097 的 arg 2 是标量(-2)。
 //
 // 属性 key 取客户端 data/fabao_prop_rule.lua.dec 的 map_id2name 下标（1-based）：
-// 1=iAttack，46=iJingjie，50=cFazhou（法阵名），51=iPos。祭炼数值为占位默认值，
-// 待真机调数值；兑换单价同理。
+// 1=iAttack；iJingjie/iFightPoint/cFazhou/iPos 由 fs2server.FabaoPropNameToID
+// 反查（实测 42/45/46/47），不写死下标。
 
 const (
 	fnClientFabaoCProp      = "rpc_client_fabao_cprop"
@@ -50,19 +51,8 @@ const (
 	fnClientFabaoIProp      = "rpc_client_fabao_iprop"
 	fnClientFabaoSetFight   = "rpc_client_fabao_setfight"
 
-	propKeyAttack     int32 = 1
-	propKeyAgile      int32 = 7
-	propKeyFazhouName int32 = 50
-
-	// 兑换 1 组祭炼材料扣的 Cash = 单价 × 境界。待真机调数值。
-	fabaoExchangeCashPerGroup uint64 = 1000
-	// 兑换所得材料的记账 key。客户端面板按 QC{jingjie}201 读装备材料，
-	// 服务端 Items 目前按字符串 key 记账，这里先用一个自解释键，待真机核对物品 id。
-	fabaoMaterialItemKey = "fabao_jilian_material"
-	// 每次祭炼消耗的材料组数。基线 stub_login.py 无祭炼模块（0 命中），
-	// 消耗口径为发明最小闭环（#72 材料链路修复：旧实现 1105 只产出材料、
-	// 1108 祭炼不读不扣——材料链路断+祭炼零成本白嫖）；待真机调数值。
-	fabaoJilianCostPerCast uint32 = 1
+	propKeyAttack int32 = 1
+	propKeyAgile  int32 = 7
 )
 
 // fabaoMutate 在 actor goroutine 内执行：读 st、改 st、经 hh 发 S2C。
@@ -89,11 +79,8 @@ func (h fabaoHandler) enqueue(a *fs2server.PlayerActor, fn fabaoMutate) {
 	if a == nil || a.In == nil || a.State == nil || fn == nil {
 		return
 	}
-	select {
-	case a.In <- fabaoApplyMsg{h: h, fn: fn}:
-	default:
-		// In 满时丢弃本次操作（与其他养成 handler 一致，不阻塞网络线程）。
-	}
+	// 走 Send：actor 关闭（玩家下线）时返回 false 而不是向已关闭 channel 发送 panic。
+	a.Send(fabaoApplyMsg{h: h, fn: fn})
 }
 
 // reply 按 S2C 函数名取 fid 后走公共 Send（PackCall + Out 非阻塞）。
@@ -226,45 +213,10 @@ func fazhenSlot(f *fs2server.FabaoInstance, idx int32) *fs2server.FazhenSlot {
 
 // ---- S2C 组包 ----
 
-// fabaoInfoValues / fabaoSetfightValues 只有 1 个上线参数：见文件头 ctx 口径。
-func fabaoInfoValues(id uint32) []interface{}     { return []interface{}{int32(id)} }
+// 1098/1102 只有 1 个上线参数：见文件头 ctx 口径。
+// 1098/1099/1096/1097 的完整组包在 fs2server 根包（fabao_props.go），
+// 登录推送与 handlers 共用。
 func fabaoSetfightValues(id uint32) []interface{} { return []interface{}{int32(id)} }
-
-// packStruct 的 toSlice 只认 []interface{}，不认 []map[string]interface{}，
-// 所以数组元素统一装进 []interface{}（元素本身仍是 map）。
-func sortedIPropPairs(props map[int32]int32) []interface{} {
-	pairs := make([]interface{}, 0, len(props))
-	for k, v := range props {
-		pairs = append(pairs, map[string]interface{}{"iKey": k, "iValue": v})
-	}
-	sort.Slice(pairs, func(i, j int) bool {
-		ki := pairs[i].(map[string]interface{})["iKey"].(int32)
-		kj := pairs[j].(map[string]interface{})["iKey"].(int32)
-		return ki < kj
-	})
-	return pairs
-}
-
-func fabaoIPropValues(f *fs2server.FabaoInstance) []interface{} {
-	return []interface{}{int32(f.FabaoID), sortedIPropPairs(f.Props)}
-}
-
-func fabaoCPropValues(id uint32, key int32, value string) []interface{} {
-	return []interface{}{
-		int32(id),
-		[]interface{}{map[string]interface{}{"iKey": key, "cValue": value}},
-	}
-}
-
-func fabaoFazhenValues(id uint32, slot *fs2server.FazhenSlot) []interface{} {
-	return []interface{}{
-		int32(id),
-		map[string]interface{}{
-			"iFazhen":      slot.Index,
-			"KeyValuePair": sortedIPropPairs(slot.Props),
-		},
-	}
-}
 
 // sendInit 对每只法宝发 info + iprop，再对每个法阵槽发 fazhen_info。
 // 老档没有法阵槽时补发一个 iFazhen=1 的空槽（只用于回包，不改 state），
@@ -275,43 +227,28 @@ func (h fabaoHandler) sendInit(a *fs2server.PlayerActor, st *fs2server.PlayerSta
 	}
 	for i := range st.FabaoList {
 		f := &st.FabaoList[i]
-		h.reply(a, fnClientFabaoInfo, fabaoInfoValues(f.FabaoID))
-		h.reply(a, fnClientFabaoIProp, fabaoIPropValues(f))
+		h.reply(a, fnClientFabaoInfo, fs2server.BuildFabaoInfoValues(f.FabaoID))
+		h.reply(a, fnClientFabaoIProp, fs2server.BuildFabaoIPropValues(f))
 		slots := f.Fazhen
 		if len(slots) == 0 {
 			slots = []fs2server.FazhenSlot{{Index: 1, Props: map[int32]int32{}}}
 		}
 		for j := range slots {
-			h.reply(a, fnClientFabaoFazhenInfo, fabaoFazhenValues(f.FabaoID, &slots[j]))
+			h.reply(a, fnClientFabaoFazhenInfo, fs2server.BuildFabaoFazhenValues(f.FabaoID, &slots[j]))
 		}
 	}
 }
 
 // ---- 8 条 C2S handler ----
 
-// FabaoExchangeMaterial 处理 rpc_server_fabao_exchange_material(1105)。
-// args = [jingjie, 1, count]；第 2 参是客户端面板写死的兑换类型，服务端不解释。
 type FabaoExchangeMaterial struct{ fabaoHandler }
 
+// FabaoExchangeMaterial 处理 rpc_server_fabao_exchange_material(1105)。
+// 2026-12-08 用户口径：兑换界面已删除，1105 同步停用（静默忽略，兼容旧客户端重复调用）。
+// 祭炼材料改由沙界副本与承塔杀妖掉落（见 fs2server.FazhenActivityLoot）。
 func (h FabaoExchangeMaterial) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	jingjie, ok1 := argInt32(args, 0)
-	_, ok2 := argInt32(args, 1)
-	count, ok3 := argInt32(args, 2)
-	if !ok1 || !ok2 || !ok3 || jingjie <= 0 || count <= 0 {
-		return
-	}
-	h.enqueue(a, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh fabaoHandler) {
-		cost := uint64(count) * uint64(jingjie) * fabaoExchangeCashPerGroup
-		if st.Cash >= cost {
-			st.Cash -= cost
-			if st.Items == nil {
-				st.Items = map[string]uint32{}
-			}
-			st.Items[fabaoMaterialItemKey] += uint32(count)
-		}
-		// 余额不足也回一次 info：客户端面板需要一次应答才能回到可操作状态。
-		hh.reply(a, fnClientFabaoInfo, fabaoInfoValues(primaryFabaoID(st)))
-	})
+	_ = a
+	_ = args
 }
 
 // FabaoInit 处理 rpc_server_fabao_init(1106)，0 个有效参数（ctx 不上线）。
@@ -343,7 +280,7 @@ func (h FabaoJilian) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	id, okID := fabaoArgID(args, 0)
 	idx, okIdx := argInt32(args, 1)
 	level, okLevel := argInt32(args, 2)
-	if !okID || !okIdx || !okLevel || idx <= 0 || level <= 0 {
+	if !okID || !okIdx || !okLevel || idx <= 0 || level <= 0 || level > 3 {
 		return
 	}
 	locks := fabaoLockSet(args, 3)
@@ -352,31 +289,144 @@ func (h FabaoJilian) Handle(a *fs2server.PlayerActor, args []interface{}) {
 		if f == nil {
 			return
 		}
-		// 材料消耗（#72 材料链路闭环）：1105 兑换的材料是祭炼的唯一消耗源，
-		// 余额不足拒绝且不写属性（对齐 #71 内丹余额拒绝模式），回当前
-		// fazhen 快照让面板恢复可操作。
-		if st.Items[fabaoMaterialItemKey] < fabaoJilianCostPerCast {
-			if slot := fazhenSlot(f, idx); slot != nil {
-				hh.reply(a, fnClientFabaoFazhenInfo, fabaoFazhenValues(id, slot))
-			} else {
-				hh.reply(a, fnClientFabaoInfo, fabaoInfoValues(primaryFabaoID(st)))
-			}
+		// 家园前置：必须先建成法宝祭炼阵（B061-B064）才能祭炼。
+		if !st.HomeHasBuiltFabaoJilian() {
+			SendSystemTip(a, hh.Cfg, "请先建造法宝祭炼阵")
+			replyFabaoFazhenCurrent(a, hh, st, f, id, idx)
 			return
 		}
-		st.Items[fabaoMaterialItemKey] -= fabaoJilianCostPerCast
-		slot := ensureFazhenSlot(f, idx)
-		// 祭炼属性占位数值，待真机调数值；lock_list 中的 key 保留旧值。
-		for _, kv := range []struct{ key, value int32 }{
-			{propKeyAttack, 10 + level},
-			{propKeyAgile, 5 + level},
-		} {
-			if locks[kv.key] {
+		cfg, ok := fs2server.FazhenConfigAt(idx)
+		if !ok {
+			replyFabaoFazhenCurrent(a, hh, st, f, id, idx)
+			return
+		}
+		// 消耗取自 fazhen_config（1 基下标与客户端数组一致）：
+		// 1/2/3 级分别用 stuff1/2/3 与 cost；3 级锁定改用 stuff3_1/3_2 与 lock_cash。
+		stuff, cash := cfg.Stuff1, cfg.Cost
+		switch level {
+		case 2:
+			stuff = cfg.Stuff2
+		case 3:
+			switch len(locks) {
+			case 1:
+				stuff, cash = cfg.Stuff3_1, cfg.LockCash1
+			case 2:
+				stuff, cash = cfg.Stuff3_2, cfg.LockCash2
+			default:
+				stuff = cfg.Stuff3
+			}
+		}
+		if st.Items == nil {
+			st.Items = map[string]uint32{}
+		}
+		// 任一材料/金钱不足：不写属性、不扣资源，回当前快照让面板恢复可操作。
+		for _, it := range stuff {
+			if it.Count > 0 && st.Items[it.Item] < it.Count {
+				replyFabaoFazhenCurrent(a, hh, st, f, id, idx)
+				return
+			}
+		}
+		if cash > 0 && st.Cash < uint64(cash) {
+			replyFabaoFazhenCurrent(a, hh, st, f, id, idx)
+			return
+		}
+
+		// 走 ConsumeItem 同步客户端 item_mgr（366/367），否则祭炼后材料数量不刷新。
+		types := make([]string, 0, len(stuff))
+		for _, it := range stuff {
+			if it.Count == 0 {
 				continue
 			}
-			slot.Props[kv.key] = kv.value
+			if err := ConsumeItem(a, hh.Cfg, it.Item, it.Count); err != nil {
+				log.Printf("fabao: uid=%d 祭炼扣 %s 失败: %v", st.UID, it.Item, err)
+				replyFabaoFazhenCurrent(a, hh, st, f, id, idx)
+				return
+			}
+			types = append(types, it.Item)
 		}
-		hh.reply(a, fnClientFabaoFazhenInfo, fabaoFazhenValues(id, slot))
+		if cash > 0 {
+			st.Cash -= uint64(cash)
+		}
+
+		slot := ensureFazhenSlot(f, idx)
+		rollFazhenProps(slot, fs2server.FazhenPropRange(cfg.Jingjie), int(level), locks)
+		hh.reply(a, fnClientFabaoFazhenInfo, fs2server.BuildFabaoFazhenValues(id, slot))
+		if len(types) > 0 {
+			sendMaterialCount(a, hh.Cfg, st, types)
+		}
 	})
+}
+
+// replyFabaoFazhenCurrent 回当前法阵快照；槽不存在时回 1098 让面板恢复。
+func replyFabaoFazhenCurrent(a *fs2server.PlayerActor, hh fabaoHandler, st *fs2server.PlayerState,
+	f *fs2server.FabaoInstance, id uint32, idx int32) {
+	if slot := fazhenSlot(f, idx); slot != nil {
+		hh.reply(a, fnClientFabaoFazhenInfo, fs2server.BuildFabaoFazhenValues(id, slot))
+		return
+	}
+	hh.reply(a, fnClientFabaoInfo, fs2server.BuildFabaoInfoValues(primaryFabaoID(st)))
+}
+
+// rollFazhenProps 重新生成法阵属性：锁定位置保留旧值，其余随机抽
+// level..level+2 项（最多填满 5 个位置），值取 fazhen_prop_range 基准。
+//
+// lock_list 的语义是**属性位置**（0 基，对应客户端 5 个属性格的 KeyValuePair 下标），
+// 不是属性 key：客户端 fabao_jilian_panel.lua.dec:183-187 先 lock_index-1 再上线。
+func rollFazhenProps(slot *fs2server.FazhenSlot, ranges map[string]int32, level int, lockPos map[int32]bool) {
+	if slot == nil || len(ranges) == 0 {
+		return
+	}
+	// 当前属性按 key 升序排列（与 1097 下发顺序一致），锁定位置按此顺序取 key。
+	ordered := make([]int32, 0, len(slot.Props))
+	for k := range slot.Props {
+		ordered = append(ordered, k)
+	}
+	sort.Slice(ordered, func(i, j int) bool { return ordered[i] < ordered[j] })
+
+	keep := make(map[int32]int32, len(lockPos))
+	for pos := range lockPos {
+		if pos >= 0 && int(pos) < len(ordered) {
+			key := ordered[pos]
+			keep[key] = slot.Props[key]
+		}
+	}
+
+	keys := make([]int32, 0, len(ranges))
+	values := make(map[int32]int32, len(ranges))
+	for name, v := range ranges {
+		key := fs2server.FabaoPropNameToID(name)
+		if key <= 0 {
+			continue
+		}
+		if _, locked := keep[key]; locked {
+			continue
+		}
+		keys = append(keys, key)
+		values[key] = v
+	}
+	if len(keys) == 0 {
+		return
+	}
+	rand.Shuffle(len(keys), func(i, j int) { keys[i], keys[j] = keys[j], keys[i] })
+
+	n := level + rand.Intn(3) // level .. level+2
+	if maxNew := 5 - len(keep); n > maxNew {
+		n = maxNew
+	}
+	if n > len(keys) {
+		n = len(keys)
+	}
+	if n < 0 {
+		n = 0
+	}
+	out := make(map[int32]int32, len(keep)+n)
+	for k, v := range keep {
+		out[k] = v
+	}
+	for _, key := range keys[:n] {
+		out[key] = values[key]
+	}
+	slot.Props = out
 }
 
 // FabaoJilianConfirm 处理 rpc_server_fabao_jilian_confirm(1109)。
@@ -395,7 +445,7 @@ func (h FabaoJilianConfirm) Handle(a *fs2server.PlayerActor, args []interface{})
 			return
 		}
 		slot := ensureFazhenSlot(f, idx)
-		hh.reply(a, fnClientFabaoFazhenInfo, fabaoFazhenValues(id, slot))
+		hh.reply(a, fnClientFabaoFazhenInfo, fs2server.BuildFabaoFazhenValues(id, slot))
 	})
 }
 
@@ -414,8 +464,11 @@ func (h FabaoSetChant) Handle(a *fs2server.PlayerActor, args []interface{}) {
 			return
 		}
 		f.Name = name
-		// cFazhou 的 map_id2name 下标是 50，客户端 cprop handler 会写回法阵名。
-		hh.reply(a, fnClientFabaoCProp, fabaoCPropValues(id, propKeyFazhouName, name))
+		// cFazhou 的 map_id2name 下标由 fabao_prop_rule 反查（实测 46），
+		// 客户端 cprop handler 会写回法阵名。
+		if key := fs2server.FabaoPropNameToID("cFazhou"); key > 0 {
+			hh.reply(a, fnClientFabaoCProp, fs2server.BuildFabaoCPropValues(id, key, name))
+		}
 	})
 }
 
@@ -451,8 +504,8 @@ func (h FabaoSwap) Handle(a *fs2server.PlayerActor, args []interface{}) {
 			return
 		}
 		st.FabaoList[i].Pos, st.FabaoList[j].Pos = st.FabaoList[j].Pos, st.FabaoList[i].Pos
-		hh.reply(a, fnClientFabaoInfo, fabaoInfoValues(id1))
-		hh.reply(a, fnClientFabaoInfo, fabaoInfoValues(id2))
+		hh.reply(a, fnClientFabaoInfo, fs2server.BuildFabaoInfoValues(id1))
+		hh.reply(a, fnClientFabaoInfo, fs2server.BuildFabaoInfoValues(id2))
 	})
 }
 

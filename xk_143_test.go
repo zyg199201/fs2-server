@@ -458,8 +458,8 @@ func Test143HoushiCharge(t *testing.T) {
 		if releaseIdx < 0 && fv.has13 && fv.segs[releaseClearSeg] {
 			releaseIdx = i
 		}
-		if twentyIdx < 0 && fv.has20 {
-			twentyIdx = i
+		if fv.has20 {
+			twentyIdx = i // 取最后一个 20（释放所在第 2 回合的收尾）
 		}
 	}
 	if poseIdx < 0 {

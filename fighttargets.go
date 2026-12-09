@@ -33,19 +33,27 @@ import (
 
 // targetSpec 目标选择声明（skills.json 组级 target / 效果级 target 的 Go 形态）。
 type targetSpec struct {
-	Side            string   // enemy / ally / self（空=跟随组级）
-	Selector        string   // single / all / area / sort（空=single）
-	Shape           string   // around / cross / rect / line
-	Axis            string   // line 的轴向：row（水平）/ col（竖直）
-	W, H            int      // rect 尺寸
-	Count           int      // area/sort 最大目标数（0=不限）
-	By              string   // sort 排序键：hp_percent / speed
-	Order           string   // sort 排序方向：asc / desc
-	IncludeSelected bool     // sort 时点选目标优先占 1 席（敌方 sort 由 parseTargetSpec 强制 true，块 A 全门派）
-	AllowSealed     bool     // 不过滤 untargetable（六棱飞霜爆裂）
-	IncludeDead     bool     // 只选尸体（revive 类）
-	CondStates      []string // 只选带任一状态的单位（挽歌：中风寒/星落/风魂的）
-	Fanwei          string   // scope=fanweiN：直接引用客户端 range_type 偏移表
+	Side            string // enemy / ally / self（空=跟随组级）
+	Selector        string // single / all / area / sort（空=single）
+	Shape           string // around / cross / rect / line
+	Axis            string // line 的轴向：row（水平）/ col（竖直）
+	W, H            int    // rect 尺寸
+	Count           int    // area/sort 最大目标数（0=不限）
+	CountByGrade    []int  // area/sort 最大目标数随技能等级（睥睨天下 2/3/4/5）
+	By              string // sort 排序键：hp_percent / speed
+	Order           string // sort 排序方向：asc / desc
+	IncludeSelected bool   // sort 时点选目标优先占 1 席（敌方 sort 由 parseTargetSpec 强制 true，块 A 全门派）
+	// IncludeSelectedSet 数据是否**显式**声明了 include_selected：显式 false
+	// 用于「其余 N 个」语义（神兽 920 地涌金莲「其余3个为血最少的目标」——
+	// 点选目标已由前一段命中，排序段必须排除它），不再被块 A 归一化覆盖。
+	IncludeSelectedSet bool
+	AllowSealed        bool     // 不过滤 untargetable（六棱飞霜爆裂）
+	IncludeDead        bool     // 只选尸体（revive 类）
+	CondStates         []string // 只选带任一状态的单位（挽歌：中风寒/星落/风魂的）
+	ExcludeStates      []string // 排除带任一状态的单位（报恩：对毁劫状态目标无效）
+	CondRaces          []string // 只选指定灵兽种族（森罗/高级召梦「魂类灵兽」）
+	CondUnitType       string   // 只选指定单位类型（summon=灵兽；残景/逝魂/缚魂/召梦）
+	Fanwei             string   // scope=fanweiN：直接引用客户端 range_type 偏移表
 
 	// count_resource（回魂咒 132100）：数量由施法者资源决定——消耗几个灵魂
 	// 复活几个，没资源时至少 min 个（基线 engine._resolve_target 同口径）。
@@ -62,9 +70,17 @@ type targetSpec struct {
 	// Random（睥睨天下 113030）：范围内随机取 count 个，中心保留。
 	Random bool
 
+	// CountMin/CountMax（玉虚 153040 听天由命）：selector=random 时目标数量
+	// 在 [min,max] 内均匀随机（未声明时回退 Count）。
+	CountMin int
+	CountMax int
+
 	// ExcludeCenter（六棱飞霜 142030）：area 结果剔除中心——desc「除了选中
 	// 爆裂的目标，受到伤害的单位有几率被封印」，封印只落波及者。
 	ExcludeCenter bool
+	// ExcludeCaster（圣巫 132090 CD 联动）：选本方单位时排除施法者——
+	// desc「使本方其余人圣巫技能进入冷却」，施法者自身由 resolveSkill 常规登记。
+	ExcludeCaster bool
 }
 
 // parseTargetSpec 从 JSON 声明解析（无声明返回 nil——调用侧回退组级或点选）。
@@ -111,8 +127,17 @@ func parseTargetSpec(m map[string]any) *targetSpec {
 	if v, ok := m["count"].(float64); ok {
 		s.Count = int(v)
 	}
+	// count_by_grade（睥睨天下 113030：客户端 desc 随机 2/3/4/5 个目标）。
+	if arr, ok := m["count_by_grade"].([]any); ok && len(arr) > 0 {
+		for _, x := range arr {
+			if f, ok2 := x.(float64); ok2 {
+				s.CountByGrade = append(s.CountByGrade, int(f))
+			}
+		}
+	}
 	if v, ok := m["include_selected"].(bool); ok {
 		s.IncludeSelected = v
+		s.IncludeSelectedSet = true
 	}
 	if v, ok := m["allow_sealed"].(bool); ok {
 		s.AllowSealed = v
@@ -123,8 +148,17 @@ func parseTargetSpec(m map[string]any) *targetSpec {
 	if v, ok := m["random"].(bool); ok {
 		s.Random = v
 	}
+	if v, ok := m["count_min"].(float64); ok {
+		s.CountMin = int(v)
+	}
+	if v, ok := m["count_max"].(float64); ok {
+		s.CountMax = int(v)
+	}
 	if v, ok := m["exclude_center"].(bool); ok {
 		s.ExcludeCenter = v
+	}
+	if v, ok := m["exclude_caster"].(bool); ok {
+		s.ExcludeCaster = v
 	}
 	if raw, ok := m["cond_state"].([]any); ok {
 		for _, x := range raw {
@@ -132,6 +166,23 @@ func parseTargetSpec(m map[string]any) *targetSpec {
 				s.CondStates = append(s.CondStates, str)
 			}
 		}
+	}
+	if raw, ok := m["exclude_state"].([]any); ok {
+		for _, x := range raw {
+			if str, ok := x.(string); ok {
+				s.ExcludeStates = append(s.ExcludeStates, str)
+			}
+		}
+	}
+	if raw, ok := m["cond_race"].([]any); ok {
+		for _, x := range raw {
+			if str, ok := x.(string); ok {
+				s.CondRaces = append(s.CondRaces, str)
+			}
+		}
+	}
+	if str, ok := m["cond_unit_type"].(string); ok {
+		s.CondUnitType = str
 	}
 	if cr, ok := m["count_resource"].(map[string]any); ok {
 		s.CountResourceSet = true
@@ -152,10 +203,27 @@ func parseTargetSpec(m map[string]any) *targetSpec {
 	// 131080 / 161050）的首目标完全由排序键碰运气决定，点选慢速怪时首目标
 	// 错位（动画/受击顺序与客户端预期不符）。area 已以点选为中心、all 全选，
 	// 无需归一化。side 缺省在 resolveTargets 内等价 enemy，故空 side 同样适用。
-	if (s.Side == "enemy" || s.Side == "") && s.Selector == "sort" && s.Count > 0 && !s.IncludeDead {
+	if (s.Side == "enemy" || s.Side == "") && s.Selector == "sort" && s.Count > 0 && !s.IncludeDead && !s.IncludeSelectedSet {
 		s.IncludeSelected = true
 	}
 	return s
+}
+
+// flipTargetSpec 敌方施法视角翻转（设计 §4.1）：enemy<->ally，self/触发寻址
+// （attacker/master）与 Fixed/FixedSet 保持不变。返回副本，不污染数据源或
+// 组级共享指针。
+func flipTargetSpec(spec *targetSpec) *targetSpec {
+	if spec == nil {
+		return nil
+	}
+	c := *spec
+	switch c.Side {
+	case "enemy":
+		c.Side = "ally"
+	case "ally":
+		c.Side = "enemy"
+	}
+	return &c
 }
 
 // fightPosColCount 每行 5 列（基线 FIGHT_POS_COL_COUNT，get_pixel_pos_by_logic_pos 同款）。
@@ -315,11 +383,24 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 		hp, _, ok := ctx.HPInfoOf(id)
 		return ok && hp > 0
 	}
+	// 保护单位（杀劫副本「殿下」）：只有按格子结算的范围技（area）能波及，
+	// 单体 / 全体 / 随机 / 排序一律不可选中（设计方案 §9 A6；用户 2026-12-05
+	// 拍板「玩家 AOE 可波及」）。
+	allowProtected := selector == "area"
 	eligible := func(id int32) bool {
 		if spec.IncludeDead {
 			return !alive(id) // 只选尸体
 		}
 		if !alive(id) {
+			return false
+		}
+		if !allowProtected {
+			if ut, ok := ctx.UnitOf(id); ok && ut == UnitProtected {
+				return false
+			}
+		}
+		// CD 联动（132090）：本方其余人——施法者自身由常规 CD 登记覆盖。
+		if spec.ExcludeCaster && id == caster {
 			return false
 		}
 		// untargetable 过滤只对**敌方侧**生效（封印/隐身不可被攻击选中）。
@@ -329,6 +410,47 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 		// 目标封印单位属合法操作，过滤会导致说明与生效脱节。
 		if spec.Side == "enemy" && !spec.AllowSealed && ctx.HasFlag(id, FlagUntargetable) {
 			return false
+		}
+		// 单位类型限定（残景/逝魂/缚魂/召梦/灵魂隔断：目标必须是灵兽）。
+		if spec.CondUnitType != "" {
+			ut, ok := ctx.UnitOf(id)
+			if !ok {
+				return false
+			}
+			switch spec.CondUnitType {
+			case "summon":
+				if ut != UnitSummon {
+					return false
+				}
+			case "hero":
+				if ut != UnitHero {
+					return false
+				}
+			case "enemy":
+				if ut != UnitEnemy {
+					return false
+				}
+			}
+		}
+		// 排除状态（报恩「对毁劫状态的目标无效」）。
+		for _, k := range spec.ExcludeStates {
+			if ctx.HasState(id, k) {
+				return false
+			}
+		}
+		// 灵兽种族限定（森罗/高级召梦「魂类灵兽」）：SummonProp.Race。
+		if len(spec.CondRaces) > 0 {
+			r := unitRaceOf(ctx, id)
+			hit := false
+			for _, want := range spec.CondRaces {
+				if r == want {
+					hit = true
+					break
+				}
+			}
+			if !hit {
+				return false
+			}
 		}
 		if len(spec.CondStates) > 0 {
 			for _, k := range spec.CondStates {
@@ -392,33 +514,47 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 		return out
 
 	case "area":
-		out := []int32{}
-		center, ok := ctx.FighterAt(cmdForce, cmdOrder)
-		if !ok || !eligible(center) {
-			// 点空地/中心已死：取最近的合格单位当中心（基线 _aoe_pick 口径）；
-			// 没有任何合格单位则空手而归
-			center = nearestEligible(ctx, membersOf(side), cmdForce, cmdOrder)
-			if center == 0 {
+		// 中心 = **客户端点选坐标**（不是"最近的活单位"）。
+		// 用户口径 2026-12-03：固定形状 AOE（十字/3×3/3×5/直线）在点选
+		// **已死亡单位或空白格**时，必须按该坐标释放并判定范围内活敌；
+		// 旧实现用 nearestEligible 把中心挪到最近活单位 → 命中集合整体错位
+		// （真机十字斩点死怪命中错误）。
+		centerID, hasCenter := ctx.FighterAt(cmdForce, cmdOrder)
+		baseOrder := cmdOrder
+		if hasCenter {
+			baseOrder = ctx.positions[centerID].order
+		}
+		if baseOrder <= 0 {
+			// 无点选位（触发/脚本路径）：兜底最近合格单位作中心。
+			near := nearestEligible(ctx, membersOf(side), cmdForce, cmdOrder)
+			if near == 0 {
 				return nil
 			}
+			baseOrder = ctx.positions[near].order
+			centerID, hasCenter = near, true
 		}
-		out = append(out, center)
+		cr, cc := fightRowCol(baseOrder)
+		out := []int32{}
+		// 中心格有合格单位时排首（点选目标优先，客户端受击顺序）。
+		if hasCenter && eligible(centerID) {
+			out = append(out, centerID)
+		}
 		if spec.Count > 0 && len(out) >= spec.Count {
 			return out
 		}
 		// 范围内其余候选：按 (曼哈顿距离, order) 升序补足
-		cr, cc := fightRowCol(ctx.positions[center].order)
 		type cand struct {
 			dist, order, id int32
 		}
+		offs := aoeOffsets(spec)
 		cands := []cand{}
 		for _, id := range membersOf(side) {
-			if id == center {
+			if hasCenter && id == centerID {
 				continue
 			}
 			r, c := fightRowCol(ctx.positions[id].order)
 			dr, dc := r-cr, c-cc
-			if aoeOffsets(spec)[[2]int{dr, dc}] {
+			if offs[[2]int{dr, dc}] {
 				cands = append(cands, cand{dist: int32(abs(dr) + abs(dc)), order: ctx.positions[id].order, id: id})
 			}
 		}
@@ -442,17 +578,28 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 			})
 			out = out[:spec.Count]
 		}
-		if spec.ExcludeCenter && len(out) > 0 && out[0] == center {
+		if spec.ExcludeCenter && hasCenter && len(out) > 0 && out[0] == centerID {
 			out = out[1:]
 		}
 		return out
 
 	case "random":
 		// 纯随机选取（触发框架 #64：失心/遗言/魔将/血咒/天威/追杀等「随机
-		// 1 个敌方」口径）——洗牌取 count（缺省 1）。
+		// 1 个敌方」口径）——洗牌取 count（缺省 1）。count_min/count_max 声明时
+		// 数量在区间内均匀随机（玉虚 153040「随机 2~10 个目标」）。
 		members := membersOf(side)
 		rand.Shuffle(len(members), func(i, j int) { members[i], members[j] = members[j], members[i] })
 		n := spec.Count
+		if spec.CountMax > 0 {
+			lo, hi := spec.CountMin, spec.CountMax
+			if lo < 1 {
+				lo = 1
+			}
+			if hi < lo {
+				hi = lo
+			}
+			n = lo + rand.Intn(hi-lo+1)
+		}
 		if n <= 0 {
 			n = 1
 		}
@@ -463,6 +610,50 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 
 	case "sort":
 		members := membersOf(side)
+		// 形状约束（露华引 132050：desc「为己方3*3范围内的4个血量最低的单位」）：
+		// sort 缺省取全阵营排序；声明 shape/fanwei 时先圈定范围——中心 = 点选位
+		// 合格单位，否则 nearestEligible 兜底（与 area 分支同口径），候选收敛为
+		// 中心 + aoeOffsets(spec) 覆盖格内的成员，再走下方排序/占席。无 shape
+		// 的 sort 技能（水明决 132010 / 传染 131080 / 风寒 141010 等）不受影响。
+		if spec.Shape != "" || spec.Fanwei != "" {
+			// 与 area 分支同口径（用户口径 2026-12-03）：中心用**点选坐标**，
+			// 点选已死亡/空白格时按该坐标圈范围，不把中心挪到最近活单位。
+			centerID, hasCenter := ctx.FighterAt(cmdForce, cmdOrder)
+			baseOrder := cmdOrder
+			if hasCenter {
+				baseOrder = ctx.positions[centerID].order
+			}
+			if baseOrder <= 0 {
+				near := nearestEligible(ctx, members, cmdForce, cmdOrder)
+				if near == 0 {
+					return nil
+				}
+				baseOrder = ctx.positions[near].order
+				centerID, hasCenter = near, true
+			}
+			offs := aoeOffsets(spec)
+			cr, cc := fightRowCol(baseOrder)
+			inRange := map[int32]bool{}
+			if hasCenter && eligible(centerID) {
+				inRange[centerID] = true
+			}
+			for _, id := range members {
+				if hasCenter && id == centerID {
+					continue
+				}
+				r, c := fightRowCol(ctx.positions[id].order)
+				if offs[[2]int{r - cr, c - cc}] {
+					inRange[id] = true
+				}
+			}
+			filtered := make([]int32, 0, len(inRange))
+			for _, id := range members {
+				if inRange[id] {
+					filtered = append(filtered, id)
+				}
+			}
+			members = filtered
+		}
 		// 点选目标优先占席（块 A 硬规则；水明决 132010 的 include_selected 是
 		// 同一口径的显式声明）。只认"点选位确有本阵营合格单位"的情形——玩家
 		// 误点己方单位时不能把己方单位塞进敌方目标列表（旧实现无条件插入）。
@@ -510,7 +701,15 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 						key = int64(v)
 					}
 				default:
-					key = int64(p.order)
+					// 通用属性键排序（魔将 1975「攻击最高的单位」= by=iAttack）：
+					// 数据声明任意属性键即可，不写技能分支；空 by 保持站位顺序。
+					if spec.By != "" {
+						if v, ok := ctx.AttrOf(id, spec.By); ok {
+							key = int64(v)
+						}
+					} else {
+						key = int64(p.order)
+					}
 				}
 				kvs = append(kvs, kv{id: id, key: key, ord: p.order})
 			}
@@ -570,6 +769,22 @@ func nearestEligible(ctx *TurnCtx, cands []int32, force, order int32) int32 {
 		}
 	}
 	return best
+}
+
+// unitRaceOf 单位灵兽种族（summon 实例 TypeID → info_summon_prop.race；
+// 英雄/怪返回空串）。种族名与客户端一致：仙灵/精怪/魔/魂/异物。
+func unitRaceOf(ctx *TurnCtx, id int32) string {
+	if ctx == nil || ctx.src == nil {
+		return ""
+	}
+	bs, ok := ctx.src.(*BattleState)
+	if !ok {
+		return ""
+	}
+	if s := bs.summonByID(id); s != nil {
+		return SummonProp(s.TypeID).Race
+	}
+	return ""
 }
 
 func abs(n int) int {

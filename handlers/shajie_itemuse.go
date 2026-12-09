@@ -31,6 +31,9 @@ func (f *ShajieFlow) OnItemUse(a *fs2server.PlayerActor, itemID int32) {
 	st := a.State
 	cType := lookupItemType(st, itemID)
 	if cType == "" {
+		// 反查失败不再完全静默：这是「右键没反应」类报告的唯一服务端可见信号，
+		// 留一行日志（低频事件），便于下次直接定位是哪只实例 id 对不上。
+		log.Printf("item_use: uid=%d 383 反查失败 inst=%d（背包/宝石/装备实例均无）", st.UID, itemID)
 		return
 	}
 	// 右键规则（兽笼 / 装备宝盒等）：确认型先弹 428，非确认型直接执行。
@@ -53,7 +56,7 @@ func (f *ShajieFlow) OnItemUse(a *fs2server.PlayerActor, itemID int32) {
 			}
 			return
 		}
-		runItemUseEffect(a, f.Cfg, rule, cType)
+		runItemUseEffect(a, f.Cfg, rule, cType, int32(itemID))
 		return
 	}
 	node, copyName, ok := f.currentNode(a.UID)
@@ -74,14 +77,16 @@ func (f *ShajieFlow) OnItemUse(a *fs2server.PlayerActor, itemID int32) {
 		return
 	}
 
-	// 换节点时清零按人计数。
-	if st.ShajieItemQuest != node.Quest {
-		st.ShajieItemQuest = node.Quest
-		st.ShajieItemDone = nil
-		st.ShajieItemCount = 0
+	// 队伍局共享：对齐节点切换、并入队友进度。
+	f.syncItemUseTeamState(a.UID, node)
+
+	// 使用前置状态（小刃/遁袭必须在土里）。入土状态仍按人。
+	if tool.Requires != "" && !shajieStateOn(st, tool.Requires) {
+		f.sayItemUse(a, copyName, node, "先从海螺潜入沙土里再使用"+tool.Name+"。")
+		return
 	}
 
-	// 就近匹配：在**未完成**的作用点里找最近的那个。
+	// 就近匹配：在**全队未完成**的作用点里找离自己最近的那个。
 	target, dist, found := f.nearestPendingTarget(st, node, tool)
 	if !found {
 		f.sayItemUse(a, copyName, node, "这里的"+tool.Name+"已经没有可作用的目标了。")
@@ -92,24 +97,27 @@ func (f *ShajieFlow) OnItemUse(a *fs2server.PlayerActor, itemID int32) {
 		return
 	}
 
-	// 命中：置位该作用点（按人）。
-	f.markTargetDone(st, target.Key)
-	st.ShajieItemCount++
-	if target.Grade == fs2server.ShajieTargetBig {
-		st.ShajieItemBig = true
+	// 命中：作用点同步给全队（状态 + 实体隐藏）。
+	// 按工具组语义记账（数据驱动：pearl / bud / drive）。未显式配置 on_use 但
+	// 作用点带 grade 时按珍珠处理（兼容旧数据）。
+	onUse := tool.OnUse
+	if onUse == "" && target.Grade != "" {
+		onUse = "pearl"
 	}
+	f.applyItemUseDoneTeam(a.UID, node, copyName, target, onUse)
 
-	// 达成次数达标 → 节点完成。
-	need := node.ItemUse.Count
-	if need <= 0 {
-		need = int32(len(tool.Targets))
-	}
-	if st.ShajieItemCount >= need {
+	// 达成全部必需作用点 → 全队完成或自动领奖（M004 龙女侍卫）。
+	if f.itemUseTeamToolsComplete(a.UID, node) {
+		if node.ItemUse.RewardEntity != nil {
+			// 原版口径（info_task_item RW01044）：避水珠用完就获得冰晶，
+			// 不再要求额外点一次龙女侍卫。集满即自动发奖并完成节点。
+			f.claimItemUseReward(a, node, copyName)
+			return
+		}
 		f.completeItemUseNode(a, node, copyName)
 		return
 	}
-	f.sayItemUse(a, copyName, node, tool.Name+"生效了（"+itoa(st.ShajieItemCount)+"/"+itoa(need)+"）。")
-	f.SaveState(a.UID)
+	f.itemUseSayTeam(a.UID, node, copyName, tool.Name+"生效了。")
 }
 
 // nearestPendingTarget 找最近的未完成作用点，返回它与切比雪夫距离。
@@ -147,36 +155,94 @@ func (f *ShajieFlow) markTargetDone(st *fs2server.PlayerState, key string) {
 	st.ShajieItemDone = append(st.ShajieItemDone, key)
 }
 
-// completeItemUseNode 完成 item_use 节点：发完成奖励 + 刷完成实体 + 推进任务链。
+// completeItemUseNode 完成 item_use 节点：发完成奖励 + 刷完成实体 + 全队推进任务链。
 func (f *ShajieFlow) completeItemUseNode(a *fs2server.PlayerActor, node fs2server.ShajieFlowNode, copyName string) {
+	if f == nil || a == nil || node.ItemUse == nil {
+		return
+	}
 	iu := node.ItemUse
+	members := f.itemUseTeamMembersOn(a.UID, node.Quest)
+	scene := f.stageSceneOf(copyName)
 
-	// 完成发放（**只在完成时发一次**，不是每次达成都发 —— 否则 M004 会发 3 颗冰晶）。
-	for _, g := range iu.CompleteGrants {
-		if f.GrantItem != nil {
-			f.GrantItem(a, g.Item, uint32(g.Amount))
+	for _, m := range members {
+		ma := f.actorOf(m)
+		if ma == nil || ma.State == nil {
+			continue
+		}
+		// 完成发放（**只在完成时发一次**，全队每人各一份）。
+		for _, g := range iu.CompleteGrants {
+			if f.GrantItem != nil && g.Item != "" && g.Amount > 0 {
+				f.GrantItem(ma, g.Item, uint32(g.Amount))
+			}
+		}
+		// 完成刷实体（如 M004 的龙女侍卫）：按人派生 id。
+		if len(iu.CompleteSpawn) > 0 && f.PushEntities != nil && scene != 0 {
+			ents := make([]fs2server.ShajieStageEntity, 0, len(iu.CompleteSpawn))
+			for i, e := range iu.CompleteSpawn {
+				ents = append(ents, fs2server.ShajieStageEntity{
+					ID:     fs2server.ShajiePerPlayerEntityID(scene, f.stageSlotOf(m), 100+i),
+					Name:   e.Name,
+					Title:  e.Title,
+					Icon:   e.Icon,
+					X:      e.X,
+					Y:      e.Y,
+					Action: fs2server.ShajieEntityTalk,
+					Say:    e.Say,
+				})
+			}
+			f.PushEntities(m, scene, ents)
 		}
 	}
-	// 完成刷实体（如 M004 的龙女侍卫）：按人派生 id。
-	if len(iu.CompleteSpawn) > 0 && f.PushEntities != nil {
-		ents := make([]fs2server.ShajieStageEntity, 0, len(iu.CompleteSpawn))
-		for i, e := range iu.CompleteSpawn {
-			ents = append(ents, fs2server.ShajieStageEntity{
-				ID:     fs2server.ShajiePerPlayerEntityID(f.stageSceneOf(copyName), f.stageSlotOf(a.UID), 100+i),
-				Name:   e.Name,
-				Title:  e.Title,
-				Icon:   e.Icon,
-				X:      e.X,
-				Y:      e.Y,
-				Action: fs2server.ShajieEntityTalk,
-				Say:    e.Say,
-			})
-		}
-		f.PushEntities(a.UID, f.stageSceneOf(copyName), ents)
-	}
 
+	// item_use 也走全队推进：任一队员完成，所有队员任务栏同步完成。
 	f.completeNode(a.UID, node)
-	f.SaveState(a.UID)
+	for _, m := range members {
+		f.SaveState(m)
+	}
+}
+
+// claimItemUseReward 发放 item_use 节点的领奖实体奖励并完成节点（全队共享）。
+//
+// 两条入口共用：
+//   - 集满最后一个作用点时自动调用（原版避水珠口径，用户预期）；
+//   - 重登/重进场景后工具已全部达成时，点龙女侍卫领取（兜底）。
+//
+// 同一节点只发一次（ShajieRewardQuest 记账）；奖励发给仍在节点的每个队员。
+func (f *ShajieFlow) claimItemUseReward(a *fs2server.PlayerActor, node fs2server.ShajieFlowNode, copyName string) bool {
+	if f == nil || a == nil || a.State == nil || node.ItemUse == nil {
+		return false
+	}
+	e := node.ItemUse.RewardEntity
+	if e == nil {
+		return false
+	}
+	members := f.itemUseTeamMembersOn(a.UID, node.Quest)
+	claimed := false
+	for _, m := range members {
+		ma := f.actorOf(m)
+		if ma == nil || ma.State == nil {
+			continue
+		}
+		st := ma.State
+		if st.ShajieRewardQuest != node.Quest {
+			for _, g := range e.Grants {
+				if f.GrantItem != nil && g.Item != "" && g.Amount > 0 {
+					f.GrantItem(ma, g.Item, uint32(g.Amount))
+				}
+			}
+			st.ShajieRewardQuest = node.Quest
+			claimed = true
+		}
+		if e.Say != "" && f.Say != nil {
+			// 用玩家自己当说话人：领奖实体随后会被节点推进撤掉，避免话术跟着消失。
+			f.Say(m, int32(m), e.Say, 3)
+		}
+	}
+	if !claimed {
+		return false
+	}
+	f.completeItemUseNode(a, node, copyName)
+	return true
 }
 
 // sayItemUse 在副本内给一句权威话术。
@@ -184,10 +250,10 @@ func (f *ShajieFlow) sayItemUse(a *fs2server.PlayerActor, copyName string, node 
 	if f.Say == nil || a == nil || a.State == nil {
 		return
 	}
-	// 用入口实体（若已生成）的 id 当说话人；没有入口实体就不说（避免报错）。
+	// 用入口实体（若已生成）的 id 当说话人；坐标自动入口没有实体，退回玩家自己。
 	npcID := f.itemUseEntryEntityID(a.UID, node)
 	if npcID == 0 {
-		return
+		npcID = int32(a.UID)
 	}
 	f.Say(a.UID, npcID, msg, 3)
 }
@@ -197,7 +263,7 @@ func (f *ShajieFlow) sayItemUse(a *fs2server.PlayerActor, copyName string, node 
 // 实体 id 是**按人派生**的（ShajiePerPlayerEntityID(scene, slot, subIndex)），
 // 所以必须用与生成时相同的口径重算，不能用固定值。
 func (f *ShajieFlow) itemUseEntryEntityID(uid uint32, node fs2server.ShajieFlowNode) int32 {
-	if node.ItemUse == nil || node.ItemUse.Entry == nil {
+	if node.ItemUse == nil || node.ItemUse.Entry == nil || node.ItemUse.Entry.Auto {
 		return 0
 	}
 	scene := f.stageSceneOf(f.questCopyName(uid))
@@ -219,10 +285,21 @@ func (f *ShajieFlow) questCopyName(uid uint32) string {
 }
 
 // lookupItemType 反查道具实例 id → 道具类型串。
+//
+// **必须走 bagCurrentRef 全量反查**（普通堆/宝石/新装备实例三层），不能用
+// st.ItemInst —— 它是 cType→单个 InstID 的兼容映射（recomputeItemTotals 只记
+// slot 最小的堆），同 cType 占多格时（iMaxAmount=1 每盒一堆）其余格的实例 id
+// 反查必然失败。383 主链路对反查失败是静默 return，玩家感知就是「右键没反应，
+// 开了别的格子之后这个才开得动」（2026-12-08 用户实测：两个装备宝盒只有一格
+// 能右键，ID 100008）。旧宝盒 608、兽笼 466 确认链路同病。
 func lookupItemType(st *fs2server.PlayerState, instID int32) string {
 	if st == nil || instID <= 0 {
 		return ""
 	}
+	if _, ref, found := bagCurrentRef(st, uint32(instID)); found {
+		return ref.CType
+	}
+	// 兜底：ItemInst 兼容映射（覆盖未入背包栏位索引的边缘情况，如老档直写）。
 	for cType, id := range st.ItemInst {
 		if int32(id) == instID {
 			return cType

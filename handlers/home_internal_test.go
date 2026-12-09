@@ -1,0 +1,309 @@
+package handlers
+
+// handlers/home_internal_test.go —— 家园协议入口与回包。
+
+import (
+	"encoding/binary"
+	"testing"
+	"time"
+
+	"fs2server"
+	"fs2server/proto"
+)
+
+type homeFixture struct {
+	cfg      *proto.RpcConfig
+	st       *fs2server.PlayerState
+	actor    *fs2server.PlayerActor
+	dispatch map[int]Handler
+}
+
+func newHomeFixture(t *testing.T) *homeFixture {
+	t.Helper()
+	cfg := loadNeidanCfg(t)
+	st := &fs2server.PlayerState{UID: 96001, Name: "家园协议测试", Level: 60}
+	st.NormalizeHome()
+	a := &fs2server.PlayerActor{
+		UID:   st.UID,
+		State: st,
+		In:    make(chan fs2server.Msg, 16),
+		Out:   make(chan []byte, 256),
+	}
+	d := map[int]Handler{}
+	RegisterHomeHandlers(d, cfg)
+	return &homeFixture{cfg: cfg, st: st, actor: a, dispatch: d}
+}
+
+func (f *homeFixture) fid(t *testing.T, fn string) int {
+	t.Helper()
+	fi := f.cfg.ByName(fn)
+	if fi == nil {
+		t.Fatalf("rpc.cfg 缺 %s", fn)
+	}
+	return fi.ID
+}
+
+func (f *homeFixture) invoke(t *testing.T, fn string, args []interface{}) []uint32 {
+	t.Helper()
+	id := f.fid(t, fn)
+	h := f.dispatch[id]
+	if h == nil {
+		t.Fatalf("dispatch 缺 %s(%d)", fn, id)
+	}
+	h.Handle(f.actor, args)
+	return drainBagPIDs(f.actor)
+}
+
+// TestHomeVisitSwitchesScene 进入家园必须先切到 5025 场景，再下发 1153 布局。
+func TestHomeVisitSwitchesScene(t *testing.T) {
+	cfg := loadNeidanCfg(t)
+	st := &fs2server.PlayerState{UID: 96002, Name: "家园切场景", Level: 60}
+	st.NormalizeHome()
+	a := &fs2server.PlayerActor{UID: st.UID, State: st, In: make(chan fs2server.Msg, 16), Out: make(chan []byte, 256)}
+	d := map[int]Handler{}
+	var gotScene, gotX, gotY int32
+	var pending func()
+	RegisterHomeHandlers(d, cfg, HomeHooks{
+		EnterHomeScene: func(_ *fs2server.PlayerActor, sceneID, x, y int32, after func()) {
+			gotScene, gotX, gotY, pending = sceneID, x, y, after
+		},
+	})
+	fi := cfg.ByName("rpc_server_visit_home")
+	if fi == nil || d[fi.ID] == nil {
+		t.Fatal("visit_home 未注册")
+	}
+	d[fi.ID].Handle(a, []interface{}{int32(st.UID)})
+	if gotScene != 5025 || gotX <= 0 || gotY <= 0 {
+		t.Fatalf("未切换到家园场景: scene=%d x=%d y=%d", gotScene, gotX, gotY)
+	}
+	if pids := drainBagPIDs(a); len(pids) != 0 {
+		t.Fatalf("场景切换完成前不应下发家园布局，实际=%v", pids)
+	}
+	if pending == nil {
+		t.Fatal("缺少场景重建完成回调")
+	}
+	pending()
+	if pids := drainBagPIDs(a); countBagPID(pids, 1153) != 1 {
+		t.Fatalf("场景重建后应下发 1153，实际=%v", pids)
+	}
+}
+
+// TestHomeAccel495Key 495 里的元宝 key 必须与客户端属性表一致（iYuanBao=51），
+// 否则客户端 map_id2name[key] 为 nil，余额不刷新。
+func TestHomeAccel495Key(t *testing.T) {
+	f := newHomeFixture(t)
+	f.st.Yuanbao = 10000
+	now := time.Now().Unix()
+	id, _, errMsg := f.st.HomePlace("B011", 1, 0, 0, 0, now)
+	if errMsg != "" {
+		t.Fatalf("放置 B011 失败: %s", errMsg)
+	}
+	wantID, ok := fs2server.PropNameToID("iYuanBao")
+	if !ok || wantID != 51 {
+		t.Fatalf("属性表 iYuanBao=%d ok=%v want 51", wantID, ok)
+	}
+
+	h := f.dispatch[f.fid(t, "rpc_server_home_dlg_jiasu_opt")]
+	h.Handle(f.actor, []interface{}{int32(id), "B011"})
+
+	found := false
+	for len(f.actor.Out) > 0 {
+		raw := <-f.actor.Out
+		if len(raw) < 16 || binary.LittleEndian.Uint32(raw) != 495 {
+			continue
+		}
+		if binary.LittleEndian.Uint32(raw[4:]) < 1 {
+			continue
+		}
+		key := int32(binary.LittleEndian.Uint32(raw[8:]))
+		val := int32(binary.LittleEndian.Uint32(raw[12:]))
+		if key != wantID {
+			t.Fatalf("495 元宝 key=%d want %d", key, wantID)
+		}
+		if val != int32(f.st.Yuanbao) {
+			t.Fatalf("495 元宝值=%d want %d", val, f.st.Yuanbao)
+		}
+		found = true
+	}
+	if !found {
+		t.Fatal("加速后未下发 495")
+	}
+}
+
+// TestHomeAccel 元宝加速：按公式计价、扣元宝、立即完成、每个项目每日 3 次上限。
+func TestHomeAccel(t *testing.T) {
+	f := newHomeFixture(t)
+	f.st.Yuanbao = 10000
+	now := time.Now().Unix()
+	id, _, errMsg := f.st.HomePlace("B011", 1, 0, 0, 0, now)
+	if errMsg != "" {
+		t.Fatalf("放置 B011 失败: %s", errMsg)
+	}
+	task := f.st.HomeTaskOf(id, fs2server.HomeTaskBuild)
+	if task == nil {
+		t.Fatal("缺少建造任务")
+	}
+	if price := f.st.HomeAccelPrice(task, now); price != 720 {
+		t.Fatalf("加速价格=%d want 720", price)
+	}
+
+	before := f.st.Yuanbao
+	pids := f.invoke(t, "rpc_server_home_dlg_jiasu_opt", []interface{}{int32(id), "B011"})
+	if countBagPID(pids, 495) == 0 {
+		t.Fatalf("加速后应下发 495 元宝属性，实际=%v", pids)
+	}
+	if f.st.Yuanbao != before-720 {
+		t.Fatalf("元宝=%d want %d", f.st.Yuanbao, before-720)
+	}
+	if b := f.st.HomeBuildingByID(id); b == nil || b.State != 0 {
+		t.Fatal("加速后建筑应完成")
+	}
+
+	// 加速次数按项目（任务）独立计数：同一项目每日 3 次，用满后拒绝。
+	id2, _, _ := f.st.HomePlace("B011", 2, 0, 0, 0, now)
+	task2 := f.st.HomeTaskOf(id2, fs2server.HomeTaskBuild)
+	if task2 == nil {
+		t.Fatal("缺少第二个建造任务")
+	}
+	for i := int32(3); i > 0; i-- {
+		if left := f.st.HomeTaskAccelRemaining(task2); left != i {
+			t.Fatalf("剩余加速次数=%d want %d", left, i)
+		}
+		f.st.HomeAddAccelUse(task2)
+	}
+	if left := f.st.HomeTaskAccelRemaining(task2); left != 0 {
+		t.Fatalf("用满后剩余=%d want 0", left)
+	}
+	yb := f.st.Yuanbao
+	f.invoke(t, "rpc_server_home_dlg_jiasu_opt", []interface{}{int32(id2), "B011"})
+	if f.st.Yuanbao != yb {
+		t.Fatalf("达到上限后不应扣元宝: %d -> %d", yb, f.st.Yuanbao)
+	}
+}
+
+// TestHomeVisitReplaysBuildings 重进家园必须逐座补发 1180 重建场景模型。
+func TestHomeVisitReplaysBuildings(t *testing.T) {
+	f := newHomeFixture(t)
+	now := time.Now().Unix()
+	id, _, errMsg := f.st.HomePlace("B011", 1, 30, 40, 0, now)
+	if errMsg != "" {
+		t.Fatalf("放置 B011 失败: %s", errMsg)
+	}
+	for i := range f.st.Home.Tasks {
+		if f.st.Home.Tasks[i].Kind == fs2server.HomeTaskBuild {
+			f.st.Home.Tasks[i].FinishAt = now - 1
+		}
+	}
+	f.st.SettleHome(now)
+	drainBagPIDs(f.actor) // 丢掉放置阶段的回包
+
+	pids := f.invoke(t, "rpc_server_visit_home", []interface{}{int32(f.st.UID)})
+	if countBagPID(pids, 1180) < 1 {
+		t.Fatalf("重进家园应补发 1180 重建建筑，实际=%v", pids)
+	}
+	if id == 0 {
+		t.Fatal("建筑 id 异常")
+	}
+}
+
+// TestHomeVisitHome 进入家园：下发进入/建筑/研究/科技/基础信息。
+func TestHomeVisitHome(t *testing.T) {
+	f := newHomeFixture(t)
+	pids := f.invoke(t, "rpc_server_visit_home", []interface{}{int32(f.st.UID)})
+	for _, want := range []uint32{1153, 1154, 1176, 1177, 1165, 1167, 1166, 1179, 1183} {
+		if countBagPID(pids, want) == 0 {
+			t.Fatalf("visit_home 缺少 %d，实际=%v", want, pids)
+		}
+	}
+
+	// 他人家园本轮不开放：只提示，不回进入序列。
+	pids = f.invoke(t, "rpc_server_visit_home", []interface{}{int32(99999)})
+	if countBagPID(pids, 1153) != 0 {
+		t.Fatalf("访问他人家园不应下发 1153，实际=%v", pids)
+	}
+}
+
+// TestHomeTryLayBuilding 放置建筑成功回 1180。
+func TestHomeTryLayBuilding(t *testing.T) {
+	f := newHomeFixture(t)
+	layout := map[string]interface{}{
+		"type": "B011", "zoneid": int32(1), "pixel_x": int32(120), "pixel_y": int32(220), "dir": int32(0),
+	}
+	pids := f.invoke(t, "rpc_server_try_lay_building", []interface{}{layout})
+	if countBagPID(pids, 1180) != 1 {
+		t.Fatalf("放置后应回 1180，实际=%v", pids)
+	}
+	if len(f.st.Home.Buildings) != 1 || f.st.Home.Buildings[0].Type != "B011" {
+		t.Fatalf("建筑未写入: %+v", f.st.Home.Buildings)
+	}
+	if f.st.Home.Lingqi != 90 {
+		t.Fatalf("灵气=%d want 90", f.st.Home.Lingqi)
+	}
+}
+
+// TestHomeResearchFlow 点击研究院回 1173，开始研究回 1176。
+func TestHomeResearchFlow(t *testing.T) {
+	f := newHomeFixture(t)
+	now := time.Now().Unix()
+	id, _, errMsg := f.st.HomePlace("B011", 1, 0, 0, 0, now)
+	if errMsg != "" {
+		t.Fatalf("放置 B011 失败: %s", errMsg)
+	}
+	// 强制建造完成。
+	for i := range f.st.Home.Tasks {
+		if f.st.Home.Tasks[i].Kind == fs2server.HomeTaskBuild {
+			f.st.Home.Tasks[i].FinishAt = now - 1
+		}
+	}
+	f.st.SettleHome(now)
+
+	pids := f.invoke(t, "rpc_server_click_building", []interface{}{int32(id)})
+	if countBagPID(pids, 1173) != 1 {
+		t.Fatalf("点击研究院应回 1173，实际=%v", pids)
+	}
+
+	pids = f.invoke(t, "rpc_server_home_dlg_reseach_opt", []interface{}{int32(id), "S001"})
+	if countBagPID(pids, 1176) != 1 {
+		t.Fatalf("开始研究应回 1176，实际=%v", pids)
+	}
+	if f.st.Home.Lingqi != 80 {
+		t.Fatalf("研究后灵气=%d want 80", f.st.Home.Lingqi)
+	}
+}
+
+// TestHomeGatherOne 采集成熟灵材：发放物品并刷新灵气。
+func TestHomeGatherOne(t *testing.T) {
+	f := newHomeFixture(t)
+	f.st.Home.Learned = append(f.st.Home.Learned, "S301")
+	now := time.Now().Unix()
+	id, _, errMsg := f.st.HomePlace("L011", 2, 0, 0, 0, now)
+	if errMsg != "" {
+		t.Fatalf("放置 L011 失败: %s", errMsg)
+	}
+	for i := range f.st.Home.Tasks {
+		if f.st.Home.Tasks[i].Kind == fs2server.HomeTaskPlant {
+			f.st.Home.Tasks[i].FinishAt = now - 1
+		}
+	}
+	f.st.SettleHome(now)
+
+	pids := f.invoke(t, "rpc_server_home_dlg_gain_opt", []interface{}{int32(id)})
+	if countBagPID(pids, 365) == 0 {
+		t.Fatalf("采集应下发 365 物品，实际=%v", pids)
+	}
+	if countBagPID(pids, 1166) == 0 {
+		t.Fatalf("采集后应刷新 1166 灵气，实际=%v", pids)
+	}
+	if got := f.st.Items["ZH00103"]; got != 84 {
+		t.Fatalf("收获物品数量=%d want 84", got)
+	}
+}
+
+// TestHomeJiasuPrice 加速价格占位回 1163。
+func TestHomeJiasuPrice(t *testing.T) {
+	f := newHomeFixture(t)
+	pids := f.invoke(t, "rpc_server_home_dlg_get_jiasu_price", []interface{}{int32(1), "S001"})
+	if countBagPID(pids, 1163) != 1 {
+		t.Fatalf("应回 1163，实际=%v", pids)
+	}
+}

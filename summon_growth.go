@@ -41,6 +41,19 @@ func ApplySummonGrowth(s *SummonInstance) {
 		s.Life = summonInitLife
 	}
 
+	// 血量处理：**保留当前 HP/MP 比例**，不无条件回满。
+	//
+	// 用户决策（2026-12-07）：炼妖/升级不应回满血。
+	// 旧实现 `s.HP, s.MP = s.MaxHP, s.MaxMP` 等于每次重算都满血，
+	// 让"炼妖"变成免费治疗，也不符合灵兽受伤后持续掉血的预期。
+	//
+	// 三种情形：
+	//   1) 首次构造（oldMaxHP==0）→ 满血（新抓的灵兽应该是满的）
+	//   2) 原本就满血 → 保持满血
+	//   3) 其余 → 按原比例缩放，并保证不超过新上限
+	oldMaxHP, oldMaxMP := s.MaxHP, s.MaxMP
+	oldHP, oldMP := s.HP, s.MP
+
 	s.MaxHP = v(s.IniHP, s.ZzHP)
 	s.MaxMP = v(s.IniMP, s.ZzMP)
 	if s.MaxHP == 0 {
@@ -49,7 +62,29 @@ func ApplySummonGrowth(s *SummonInstance) {
 	if s.MaxMP == 0 {
 		s.MaxMP = summonInitMP
 	}
-	s.HP, s.MP = s.MaxHP, s.MaxMP
+	switch {
+	case oldMaxHP == 0:
+		s.HP = s.MaxHP
+	case oldHP >= oldMaxHP:
+		s.HP = s.MaxHP
+	default:
+		s.HP = uint32(uint64(oldHP) * uint64(s.MaxHP) / uint64(oldMaxHP))
+	}
+	switch {
+	case oldMaxMP == 0:
+		s.MP = s.MaxMP
+	case oldMP >= oldMaxMP:
+		s.MP = s.MaxMP
+	default:
+		s.MP = uint32(uint64(oldMP) * uint64(s.MaxMP) / uint64(oldMaxMP))
+	}
+	// 兜底：缩比例后的舍入不会超过上限，但防御性再钳一次。
+	if s.HP > s.MaxHP {
+		s.HP = s.MaxHP
+	}
+	if s.MP > s.MaxMP {
+		s.MP = s.MaxMP
+	}
 	s.Att = v(s.IniAtt, s.ZzAtt)
 	s.Spe = v(s.IniSpe, s.ZzSpe)
 	s.Def = v(s.IniFangyu, s.ZzFangyu)
@@ -59,7 +94,25 @@ func ApplySummonGrowth(s *SummonInstance) {
 	s.KangDi, s.KangShui, s.KangHuo, s.KangFeng = k, k, k, k
 
 	s.OldTypeID = s.TypeID
-	s.Skills, s.SkillLib, s.TalentSkills = SummonSkillSet(s.TypeID, s.Jingjie)
+
+	// 涅槃进度必须是合法区间：满档或已满级时清零，避免旧档脏数据卡在进度条上。
+	if need := SummonNiepanNeed(s.Grow); need <= 0 || int32(s.Usefeather) >= need {
+		s.Usefeather = 0
+	}
+
+	// 技能只在**首次构造**（SkillLib 为空）时按 typeid+境界生成。
+	//
+	// 早先这里无条件覆盖三张技能表，后果很严重：
+	//   - 融合学到的新技能（SkillLib 增长）会在下一次升级/炼妖时被抹掉；
+	//   - 玩家已装备的 Skills 同样被重置；
+	//   - 专精栏 TalentSkills 也一起丢。
+	// 而 ApplySummonGrowth 会在经验升级、炼妖、融合、涅槃、登录 Normalize
+	// 等所有路径上被调用，等于"学到什么都留不住"。
+	//
+	// 现在只补空缺：已有技能一律保留，只在 SkillLib 为空时生成初始套装。
+	if len(s.SkillLib) == 0 {
+		s.Skills, s.SkillLib, s.TalentSkills = SummonSkillSet(s.TypeID, s.Jingjie)
+	}
 }
 
 // ---- 经验分流（万兽鼎） ----
@@ -224,7 +277,7 @@ func notifySummonExp(sess *session, st *PlayerState, r SummonExpResult) {
 		sess.s.sendPacket(sess, pak.Bytes())
 	}
 	if r.LevelUp {
-		send("rpc_client_summon_info", BuildSummonInfoValues(s))
+		send("rpc_client_summon_info", BuildSummonInfoValuesWith(st, s))
 	} else if r.ExpChanged {
 		// 类型 2/3 不改灵兽经验，不发 403（客户端无需刷新经验条）。
 		send("rpc_client_summon_exp", []interface{}{int32(s.SummonID), int32(s.Exp)})
@@ -234,4 +287,61 @@ func notifySummonExp(sess *session, st *PlayerState, r SummonExpResult) {
 			int32(s.SummonID), []interface{}{int32(s.Qinmi)},
 		})
 	}
+}
+
+// SummonNiepanTalents 涅槃加成：14 项资质（7 个 Ini* + 7 个 Zz*）各 +10，
+// 随后按新资质重算属性（HP/MP 按比例保留，见 ApplySummonGrowth）。
+//
+// 用户定义（2026-12-07）：「涅槃可以增加所有资质上限 10 点」。
+// 涅槃本体走 442 summon_jinhua(id, 1)，同时把品质档 Grow +1。
+func SummonNiepanTalents(s *SummonInstance) {
+	if s == nil {
+		return
+	}
+	const step uint32 = 10
+	s.IniHP += step
+	s.IniMP += step
+	s.IniAtt += step
+	s.IniFangyu += step
+	s.IniSpe += step
+	s.IniQiangfa += step
+	s.IniKangfa += step
+	s.ZzHP += step
+	s.ZzMP += step
+	s.ZzAtt += step
+	s.ZzFangyu += step
+	s.ZzSpe += step
+	s.ZzQiangfa += step
+	s.ZzKangfa += step
+	ApplySummonGrowth(s)
+}
+
+// SummonNiepanNeed 返回当前品质档涅槃所需材料总数（与客户端 refine_panel 同口径）。
+// 客户端 panel/summon/summon_refine_panel_2.lua.dec:105-133 按 iGrow 分三档：
+// 1/2 → 50，3 → 100，4（已满）→ 0。
+func SummonNiepanNeed(grow uint32) int32 {
+	switch grow {
+	case 1, 2:
+		return 50
+	case 3:
+		return 100
+	default:
+		return 0
+	}
+}
+
+// SummonNiepanUsed 返回面板进度条分子（已投入材料数）。
+// 每次涅槃 +10，累计到 SummonNiepanNeed 后品质提升并清零。
+func SummonNiepanUsed(s *SummonInstance) int32 {
+	if s == nil {
+		return 0
+	}
+	need := SummonNiepanNeed(s.Grow)
+	if need <= 0 {
+		return 0
+	}
+	if int32(s.Usefeather) > need {
+		return need
+	}
+	return int32(s.Usefeather)
 }

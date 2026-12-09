@@ -1,8 +1,10 @@
 package handlers
 
 import (
+	"fmt"
 	"log"
 	"math/rand"
+	"strings"
 
 	"fs2server"
 	"fs2server/proto"
@@ -23,8 +25,10 @@ import (
 //	461 summon_swap [id1, id2]（实例 id，不是栏位）→ 交换 Pos，回 406。
 //	443 summon_lianyao [id] → 改 Grade/属性，回 406。
 //	406 rpc_client_summon_info：struct63 summon_t（34 字段）+ struct66 + int32 effect_list，
-//	    共 3 个上线值。客户端会给 SkillLib 每项追加 "1"，所以 Go 必须发**不带等级后缀**
-//	    的原始技能 id（见 summonSkillMap）。
+//	    共 3 个上线值。struct66 三个数组形态**有分工**（客户端 net/summon.lua:116
+//	    只对 SkillLib 拼 "1"，对 Skills/TalentSkills 不拼）：
+//	      SkillLib 发 **base**（"618"）、Skills/TalentSkills 发**完整 id**（"6183"）。
+//	    把三者统一成同一形态必错一边（2026-12-08 踩过，见 summon_skill.go 头注释）。
 //	423 rpc_client_summon_skills：summon_id:int32 + struct66，共 2 个上线值。
 //
 // S2C 参数个数全部由 rpc.cfg 的 arg_count-1 推导，见各 reply 处注释。
@@ -64,13 +68,38 @@ const (
 
 // 以下数值均为确定性占位，避免破坏存档/经济；客户端配置取证后单独调。
 const (
-	summonQinmiGain     uint32 = 10  // 亲密兑换一次增加的亲密值（待真机调）
-	summonLianyaoGrade  uint32 = 1   // 炼妖一次提升的境界（待真机调）
-	summonLianyaoAttr   uint32 = 1   // 炼妖一次提升的攻/速/防（待真机调）
-	summonMythicRarity  uint32 = 4   // 神话品级占位（待真机调）
-	summonEggBatchCount int32  = 1   // 蛋批量面板的占位数量（待真机调）
-	summonRongheExpGain uint32 = 100 // 融合一次给主宠的经验（待真机调）
+	summonQinmiGain    uint32 = 10 // 亲密兑换一次增加的亲密值（待真机调）
+	summonLianyaoGrade uint32 = 1  // 炼妖一次提升的境界（待真机调）
+
+	// summonActiveSkillCost 是「元宝领悟技能」的价格。
+	// 客户端 panel/summon/summon_skill_panel_3.lua.dec:505 写死 88，
+	// 服务端按同一数值扣款（客户端只做余量预检，真正的扣减在这里）。
+	summonActiveSkillCost uint64 = 88
+	summonMythicRarity    uint32 = 4   // 神话品级占位（待真机调）
+	summonEggBatchCount   int32  = 1   // 蛋批量面板的占位数量（待真机调）
+	summonRongheExpGain   uint32 = 100 // 融合一次给主宠的经验（待真机调）
 )
+
+// 灵兽涅槃/重生材料：主物品 + 客户端快速购买面板的替代物品。
+const (
+	summonItemFeather        = "ZH00008" // 凤凰之羽
+	summonItemFeatherAlt     = "ZH00063"
+	summonItemFireFeather    = "ZH00009" // 火凤之羽
+	summonItemFireFeatherAlt = "ZH00064"
+	summonItemFireBlood      = "ZH00318" // 炎凤之血
+	summonItemFireBloodAlt   = "ZH00504"
+)
+
+// consumeSummonItem 先扣主物品，不足再扣替代物品；任一成功即返回 true。
+func consumeSummonItem(a *fs2server.PlayerActor, cfg *proto.RpcConfig, primary, alt string, amount uint32) bool {
+	if err := ConsumeItem(a, cfg, primary, amount); err == nil {
+		return true
+	}
+	if alt != "" {
+		return ConsumeItem(a, cfg, alt, amount) == nil
+	}
+	return false
+}
 
 // summonMutate 在 actor goroutine 内执行：读 st、改 st、经 hh 发 S2C。
 // 状态写入一律走 actor In，handler 只投递，不跨 goroutine 直改 State。
@@ -96,11 +125,8 @@ func (h summonHandler) enqueue(a *fs2server.PlayerActor, fn summonMutate) {
 	if a == nil || a.In == nil || a.State == nil || fn == nil {
 		return
 	}
-	select {
-	case a.In <- summonApplyMsg{h: h, fn: fn}:
-	default:
-		// In 满时丢弃本次操作（与其他养成 handler 一致，不阻塞网络线程）。
-	}
+	// 走 Send：actor 关闭（玩家下线）时返回 false 而不是向已关闭 channel 发送 panic。
+	a.Send(summonApplyMsg{h: h, fn: fn})
 }
 
 // reply 按 S2C 函数名取 fid 后走公共 Send（PackCall + Out 非阻塞）。
@@ -251,7 +277,9 @@ func stringsToIfaces(in []string) []interface{} {
 }
 
 // summonSkillMap 打包 struct66 summon_skill_t。
-// SkillLib 发的是服务端原始技能 id，**不追加客户端显示的等级后缀 "1"**。
+// 三个数组一律是**完整 id**（含等级位）——客户端拿到值后会再砍一位反查境界表，
+// 发 base 形态会让技能孔位全部停在模板默认的"未开启"（设计文档 §2.1/§2.2）。
+// 旧存档的 base 形态由 fs2server.migrateSummonSkillVer 在 Normalize 里一次性转正。
 func summonSkillMap(s *fs2server.SummonInstance) map[string]interface{} {
 	if s == nil {
 		return map[string]interface{}{
@@ -265,89 +293,71 @@ func summonSkillMap(s *fs2server.SummonInstance) map[string]interface{} {
 	}
 }
 
-// summonStructMap 按 rpc.cfg:282-316 的 summon_t（struct63）34 字段顺序逐个供值。
-// 打包顺序由 cfg.Structs 的字段顺序保证；这里用 map 按字段名取值，缺字段会落零值。
-func summonStructMap(s *fs2server.SummonInstance) map[string]interface{} {
-	if s == nil {
-		s = &fs2server.SummonInstance{}
-	}
-	// 成长档必须是客户端 GROW_TO_COLOR 的合法下标（1..4），越界会让
-	// 灵兽面板初始化报错打不开（与 summon_payload.go 同口径）。
-	grow := s.Grow
-	if grow < 1 || grow > fs2server.SummonGrowMax {
-		grow = 1
-	}
-	return map[string]interface{}{
-		"summid":      int32(s.SummonID),
-		"typeid":      int32(s.TypeID),
-		"pos":         s.Pos,
-		"lockinfo":    int32(s.LockInfo),
-		"name":        s.Name,
-		"grade":       int32(s.Grade),
-		"life":        int32(s.Life),
-		"grow":        int32(grow),
-		"exp":         int32(s.Exp),
-		"hp":          int32(s.HP),
-		"maxhp":       int32(s.MaxHP),
-		"mp":          int32(s.MP),
-		"maxmp":       int32(s.MaxMP),
-		"att":         int32(s.Att),
-		"spe":         int32(s.Spe),
-		"def":         int32(s.Def),
-		"qiangdi":     int32(s.QiangDi),
-		"qiangshui":   int32(s.QiangShui),
-		"qianghuo":    int32(s.QiangHuo),
-		"qiangfeng":   int32(s.QiangFeng),
-		"kangdi":      int32(s.KangDi),
-		"kangshui":    int32(s.KangShui),
-		"kanghuo":     int32(s.KangHuo),
-		"kangfeng":    int32(s.KangFeng),
-		"tattooId":    int32(s.TattooID),
-		"tattooTO":    int32(s.TattooTO),
-		"jingjie":     int32(s.Jingjie),
-		"fightpoint":  int32(s.FightPoint),
-		"phy_baoji":   int32(s.PhyBaoji),
-		"magic_baoji": int32(s.MagicBaoji),
-		"resid":       int32(s.Resid),
-		"qinmi":       int32(s.Qinmi),
-		"old_type_id": int32(s.OldTypeID),
-		"rarity":      int32(s.Rarity),
-	}
+// summonStructMap 是 406 summon_t 的**转发层**：实现权威在 fs2server.BuildSummonStructMap
+// （本包不能反向实现——登录补发 406 走的是 fs2server 包那条，两份各写就会出现
+// 「激活后有效、重登就没了」）。
+func summonStructMap(st *fs2server.PlayerState, s *fs2server.SummonInstance) map[string]interface{} {
+	return fs2server.BuildSummonStructMapWith(st, s)
 }
 
 // summonInfoValues 是 S2C 406 的 3 个上线值：summon_t + summon_skill_t + effect_list。
 // effect_list 没有服务端配置表，先发空数组（客户端按空列表处理）。
-func summonInfoValues(s *fs2server.SummonInstance) []interface{} {
-	return []interface{}{summonStructMap(s), summonSkillMap(s), []interface{}{}}
+func summonInfoValues(st *fs2server.PlayerState, s *fs2server.SummonInstance) []interface{} {
+	return []interface{}{summonStructMap(st, s), summonSkillMap(s), []interface{}{}}
 }
 
-// summonElementMap 打包 struct64 summon_element_t（6 个 int32）。
-// 暴击率由 BaojiRate 从存档暴击等级换算（fightcrit.go，设计 §6.5）——
-// 旧实现把等级当率直传（402 桩常数 5 口径），已修正；其余成长系数
-// 没有配置表，固定 0（待真机调）。
-func summonElementMap(s *fs2server.SummonInstance) map[string]interface{} {
-	if s == nil {
-		s = &fs2server.SummonInstance{}
+// summonElementMap 打包 struct64 summon_element_t（6 个 int32），随 402 下发。
+//
+// 这 6 个字段**全部无基础值**（存档 SummonInstance 里根本没有对应字段），
+// 所以标准为「0 基 + 已激活技能的 stat_mod 增量」，与战斗侧同源。
+//
+// 两个暴击程度（`phy_baoji_rate` / `magic_baoji_rate`）旧实现填的是
+// `BaojiRate(PhyBaoji)`——那是**暴击率**，而客户端 tooltip 把它当**暴伤加成**
+// （`value/10+100`，0 → 100%）。填反了（用户 2026-12-08 拍板 + 客户端原文双证）。
+// 战斗侧本来就是 0 基（fightflow.go:497-498 的 `iWuliBaojidu: 0`），本次只是
+// 让面板下发值与之对齐，**不触碰 BaojiRate / 战斗暴伤公式**。
+func summonElementMap(st *fs2server.PlayerState, s *fs2server.SummonInstance) map[string]interface{} {
+	var mods map[string]int64
+	if s != nil {
+		mods = fs2server.SummonPanelAttrs(s)
+		if bonus := fs2server.NeidanBonus(st, s.SummonID, mods); len(bonus) > 0 {
+			merged := make(map[string]int64, len(mods)+len(bonus))
+			for k, v := range mods {
+				merged[k] = v
+			}
+			for k, v := range bonus {
+				merged[k] += v
+			}
+			mods = merged
+		}
 	}
 	return map[string]interface{}{
-		"phy_baoji_rate":   int32(fs2server.BaojiRate(uint64(s.PhyBaoji))),
-		"pofang":           int32(0),
-		"phy_anti":         int32(0),
-		"magic_baoji_rate": int32(fs2server.BaojiRate(uint64(s.MagicBaoji))),
-		"magic_chuantou":   int32(0),
-		"magic_kangxing":   int32(0),
+		"phy_baoji_rate":   fs2server.SummonPanelDelta(mods, "iWuliBaojidu"),
+		"pofang":           fs2server.SummonPanelDelta(mods, "iWuliPofang"),
+		"phy_anti":         fs2server.SummonPanelDelta(mods, "iWuliMianyi"),
+		"magic_baoji_rate": fs2server.SummonPanelDelta(mods, "iFashuBaojidu"),
+		"magic_chuantou":   fs2server.SummonPanelDelta(mods, "iFashuChuantou"),
+		"magic_kangxing":   fs2server.SummonPanelDelta(mods, "iFashuKangxing"),
 	}
 }
 
 // summonTalentMap 打包 struct65 summon_talent_t（15 个 int32）。
-// 服务端只记了等级/境界，天赋明细没有权威表，统一发 0（待真机调）。
+//
+// 这些是灵兽面板上的「资质」（zz_*）与「慧根」（ini_*）以及炼妖次数。
+// 早先这里全部硬编码 0，导致真机面板上两项恒显示 0（2026-12-07 用户报告）。
+// 实例字段本就齐全（state.go 的 SummonInstance 有全套 Ini*/Zz*），直接下发即可。
 func summonTalentMap(s *fs2server.SummonInstance) map[string]interface{} {
+	if s == nil {
+		s = &fs2server.SummonInstance{}
+	}
 	return map[string]interface{}{
-		"zz_hp": int32(0), "zz_mp": int32(0), "zz_att": int32(0),
-		"zz_fangyu": int32(0), "zz_spe": int32(0), "zz_qiangfa": int32(0),
-		"zz_kangfa": int32(0), "ini_hp": int32(0), "ini_mp": int32(0),
-		"ini_att": int32(0), "ini_fangyu": int32(0), "ini_spe": int32(0),
-		"ini_qiangfa": int32(0), "ini_kangfa": int32(0), "lianyao": int32(0),
+		"zz_hp": int32(s.ZzHP), "zz_mp": int32(s.ZzMP), "zz_att": int32(s.ZzAtt),
+		"zz_fangyu": int32(s.ZzFangyu), "zz_spe": int32(s.ZzSpe),
+		"zz_qiangfa": int32(s.ZzQiangfa), "zz_kangfa": int32(s.ZzKangfa),
+		"ini_hp": int32(s.IniHP), "ini_mp": int32(s.IniMP), "ini_att": int32(s.IniAtt),
+		"ini_fangyu": int32(s.IniFangyu), "ini_spe": int32(s.IniSpe),
+		"ini_qiangfa": int32(s.IniQiangfa), "ini_kangfa": int32(s.IniKangfa),
+		"lianyao": int32(s.Lianyao),
 	}
 }
 
@@ -380,8 +390,8 @@ func summonInfoTypeMap(s *fs2server.SummonInstance) map[string]interface{} {
 // otherSummonInfoValues 是 S2C 394 的 9 个上线值（arg_count=10）。
 func otherSummonInfoValues(st *fs2server.PlayerState, otherUID uint32, s *fs2server.SummonInstance) []interface{} {
 	return []interface{}{
-		summonStructMap(s),
-		summonElementMap(s),
+		summonStructMap(st, s),
+		summonElementMap(st, s),
 		summonTalentMap(s),
 		summonSkillMap(s),
 		int32(otherUID),
@@ -410,7 +420,7 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 			return nil, false
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
-			hh.reply(a, fnClientSummonInfo, summonInfoValues(summonOrPrimary(st, id)))
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, summonOrPrimary(st, id)))
 		}, true
 	}}
 
@@ -554,10 +564,17 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
 			if s := summonByID(st, id); s != nil {
-				s.Resid = resid
+				if s.Resid != resid {
+					// 客户端重生降级路径固定消耗 1 根凤凰之羽。
+					if !consumeSummonItem(a, hh.Cfg, summonItemFeather, summonItemFeatherAlt, 1) {
+						sendTeamTip(a, hh.Cfg, "凤凰之羽不足，无法重生。")
+						return
+					}
+					s.Resid = resid
+				}
 			}
 			// id 不存在也回一份快照，避免客户端面板停在等待应答。
-			hh.reply(a, fnClientSummonInfo, summonInfoValues(summonOrPrimary(st, id)))
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, summonOrPrimary(st, id)))
 		}, true
 	}}
 
@@ -598,7 +615,7 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 				s = &st.Summons[len(st.Summons)-1]
 				s.Pos = int32(len(st.Summons)) // 1 基栏位（appended：len 即新栏位）
 			}
-			hh.reply(a, fnClientSummonInfo, summonInfoValues(s))
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
 		}, true
 	}}
 
@@ -623,7 +640,7 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
 			s := summonOrPrimary(st, id)
-			hh.reply(a, fnClientSummonElement, []interface{}{int32(id), summonElementMap(s)})
+			hh.reply(a, fnClientSummonElement, []interface{}{int32(id), summonElementMap(st, s)})
 		}, true
 	}}
 
@@ -645,21 +662,96 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}, true
 	}}
 
-	// 442 summon_jinhua [summon_id, 占位] → 旧 typeid 留痕，回 408 jinhua。
+	// 442 summon_jinhua [summon_id, kind] → 回 408 jinhua。
+	// kind=1 涅槃（品质 +1 + 资质 +10），kind=2 重生进化（仅留痕）。
 	reg["rpc_server_summon_jinhua"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
 		id, ok1 := summonArgID(args, 0)
-		if !ok1 {
-			return nil, false
-		}
-		if _, ok := summonArgID(args, 1); !ok {
+		kind, ok2 := argInt32(args, 1)
+		if !ok1 || !ok2 {
 			return nil, false
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
-			if s := summonByID(st, id); s != nil {
-				s.OldTypeID = s.TypeID
-				// 新 typeid 需要客户端配置决定，这里不变（待真机调）。
+			// 约定：id 查不到也要回包（TestSummonMissingIDStillReplies），
+			// 用 summonOrPrimary 兜底，绝不静默无响应。
+			s := summonOrPrimary(st, id)
+			if s == nil {
+				hh.reply(a, fnClientSummonJinhua, []interface{}{int32(id)})
+				return
+			}
+			// kind 语义（客户端 summon_refine_panel_2.lua.dec:217 传 1，
+			// summon_rebirth_panel_2.lua.dec:188 传 2）：
+			//   1 = 涅槃：品质档 1→2→3→4，同时所有资质上限各 +10；
+			//   2 = 重生进化：只留痕（外形变更待后续）。
+			// 旧实现对两者不做区分、且完全不动 Grow，所以涅槃永远没效果。
+			if kind == 1 {
+				need := fs2server.SummonNiepanNeed(s.Grow)
+				if need <= 0 {
+					sendTeamTip(a, hh.Cfg, "灵兽品质已达上限")
+					return
+				}
+				// 涅槃材料按当前品质：普通→凤凰之羽、精良→火凤之羽、珍品→炎凤之血，各 10 个。
+				item, alt := summonItemFeather, summonItemFeatherAlt
+				switch s.Grow {
+				case 2:
+					item, alt = summonItemFireFeather, summonItemFireFeatherAlt
+				case 3:
+					item, alt = summonItemFireBlood, summonItemFireBloodAlt
+				}
+				if !consumeSummonItem(a, hh.Cfg, item, alt, 10) {
+					sendTeamTip(a, hh.Cfg, "涅槃材料不足。")
+					return
+				}
+				// 每次涅槃 +10 进度，累计到 need 才提升品质并清零。
+				s.Usefeather += 10
+				if int32(s.Usefeather) >= need {
+					s.Usefeather = 0
+					s.OldTypeID = s.TypeID
+					s.Grow++
+					fs2server.SummonNiepanTalents(s)
+					log.Printf("summon: uid=%d 涅槃 id=%d grow=%d", st.UID, id, s.Grow)
+				} else {
+					log.Printf("summon: uid=%d 涅槃进度 id=%d %d/%d", st.UID, id, s.Usefeather, need)
+				}
+			} else if summonByID(st, id) != nil {
+				// 重生进化：同种族同类型升到下一档造型，按新 typeid 重算属性与形象。
+				next, ok := fs2server.NextSummonShape(s.TypeID)
+				if !ok {
+					sendTeamTip(a, hh.Cfg, "该灵兽没有可进化的造型")
+					return
+				}
+				// 进化材料：稀有 50/珍品 100 凤凰之羽，连城 100 火凤之羽。
+				item, alt := summonItemFeather, summonItemFeatherAlt
+				amount := uint32(50)
+				switch fs2server.SummonProp(next).Rarity {
+				case 3:
+					amount = 100
+				case 4:
+					item, alt, amount = summonItemFireFeather, summonItemFireFeatherAlt, 100
+				}
+				if !consumeSummonItem(a, hh.Cfg, item, alt, amount) {
+					sendTeamTip(a, hh.Cfg, "重生材料不足。")
+					return
+				}
+				oldType := s.TypeID
+				s.TypeID = next
+				fs2server.ApplySummonGrowth(s)
+				// ApplySummonGrowth 内部会把 OldTypeID 设为当前 TypeID，这里覆盖回旧造型。
+				s.OldTypeID = oldType
+				log.Printf("summon: uid=%d 重生进化 id=%d %d→%d resid=%d", st.UID, id, oldType, next, s.Resid)
 			}
 			hh.reply(a, fnClientSummonJinhua, []interface{}{int32(id)})
+			// 只有真正改过数据（id 命中）才补 406 刷新面板；
+			// 缺失 id 的兜底路径只回 408，否则会多一帧破坏既有契约测试。
+			if summonByID(st, id) != nil {
+				hh.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
+				if kind == 1 {
+					// 411 刷新涅槃进度条（use_feather_count）与下一次预览。
+					hh.reply(a, fnClientSummonNiepanSectionInfo, []interface{}{
+						int32(id), fs2server.SummonNiepanUsed(s),
+						summonNiepanMap(s), summonNiepanMapPreview(s),
+					})
+				}
+			}
 		}, true
 	}}
 
@@ -671,13 +763,16 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
 			if s := summonByID(st, id); s != nil {
-				// 炼妖数值为确定性占位，待真机调。
+				// 提级后必须按资质重算派生属性（Att/Spe/Def/MaxHP…）。
+				// 旧实现只 Grade+=1 再 Att/Spe/Def 各 +1，既不随资质成长，
+				// 那 +1 还会被下一次任何 ApplySummonGrowth 覆盖（假修复）。
 				s.Grade += summonLianyaoGrade
-				s.Att += summonLianyaoAttr
-				s.Spe += summonLianyaoAttr
-				s.Def += summonLianyaoAttr
+				s.Lianyao++
+				fs2server.ApplySummonGrowth(s)
+				// 活动面板「灵兽炼妖」每次炼妖计 1 次（handler 返回 true 后落盘）。
+				fs2server.AddActivityDaily(st, fs2server.ActivitySummonLianyao, 1)
 			}
-			hh.reply(a, fnClientSummonInfo, summonInfoValues(summonOrPrimary(st, id)))
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, summonOrPrimary(st, id)))
 		}, true
 	}}
 
@@ -706,8 +801,14 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
 			s := summonOrPrimary(st, id)
+			// cur 是当前 7 项属性；next 是「涅槃一次之后」的属性快照
+			//（品质 +1 且 14 项资质各 +10），客户端用两者对比画进度/预览。
+			// 旧实现 cur 与 next 塞同一份数据，差值为 0 → 面板显示"可涅槃 0"。
+			cur := summonNiepanMap(s)
+			next := summonNiepanMapPreview(s)
+			used := fs2server.SummonNiepanUsed(s)
 			hh.reply(a, fnClientSummonNiepanSectionInfo, []interface{}{
-				int32(id), int32(0), summonNiepanMap(s), summonNiepanMap(s),
+				int32(id), used, cur, next,
 			})
 		}, true
 	}}
@@ -719,9 +820,23 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 			return nil, false
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
+			s := summonByID(st, id)
+			if s == nil {
+				return
+			}
+			// 存入仓库：Pos 置 0（0 = 仓库态，见 state.go 的 Pos 语义）。
+			// 客户端靠回包分流：415 pawndel 把它从携带列表删掉，
+			// 416 pawninfo 再把它放进仓库列表（character.set_storage_summon_prop）。
+			if st.FightSummonID == s.SummonID {
+				st.FightSummonID = 0
+				hh.reply(a, fnClientSetSummonFight, []interface{}{int32(0)})
+			}
+			s.Pos = 0
+			hh.reply(a, fnClientSummonPawndel, []interface{}{int32(id)})
 			hh.reply(a, fnClientSummonPawninfo, []interface{}{
-				summonStructMap(summonOrPrimary(st, id)),
+				summonStructMap(st, s), summonSkillMap(s),
 			})
+			log.Printf("summon: uid=%d 存入仓库 id=%d", st.UID, id)
 		}, true
 	}}
 
@@ -761,7 +876,10 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		if !ok {
 			return nil, false
 		}
-		_ = args[1]
+		// 449 正常带 (summon_id, wuxing[])，截断包不能直接下标 args[1]。
+		if len(args) < 2 {
+			return nil, false
+		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
 			s := summonOrPrimary(st, id)
 			hh.reply(a, fnClientSummonQinmiInfo, []interface{}{
@@ -777,7 +895,15 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 			return nil, false
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
-			hh.reply(a, fnClientSummonInfo, summonInfoValues(summonOrPrimary(st, id)))
+			s := summonByID(st, id)
+			if s == nil {
+				return
+			}
+			// 从仓库取回：分配一个空闲携带栏位，再回 406 让客户端放进携带列表。
+			s.Pos = nextFreeSummonPos(st, s.SummonID)
+			hh.reply(a, fnClientSummonPawndel, []interface{}{int32(id)})
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
+			log.Printf("summon: uid=%d 从仓库取回 id=%d pos=%d", st.UID, id, s.Pos)
 		}, true
 	}}
 
@@ -824,15 +950,36 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 			if s == nil {
 				return
 			}
+			// 融合前先算出「副宠有、主宠没有」的技能（主宠可领悟的集合）。
+			// 必须在删除副宠之前取，删完就查不到了。
+			var learnable []string
+			if m := summonByID(st, materialID); m != nil && materialID != mainID {
+				learnable = summonFuseLearnable(s, m)
+			}
 			if i := summonIndexOf(st, materialID); i >= 0 && materialID != mainID {
 				st.Summons = append(st.Summons[:i], st.Summons[i+1:]...)
 				s = summonByID(st, mainID) // 删除可能移动了切片下标
 			}
-			if s != nil {
-				s.Exp += summonRongheExpGain // 待真机调
-				s.Grade += summonLianyaoGrade
+			if s == nil {
+				hh.reply(a, fnClientSummonRongheRes, []interface{}{[]interface{}{}})
+				return
 			}
+			s.Exp += summonRongheExpGain // 待真机调
+			s.Grade += summonLianyaoGrade
+			s.Lianyao++
+			// 技能融合：从可领悟集合里**随机合并 0~3 个**（用户决策 2026-12-07）。
+			// 原版由客户端展示「副宠有、主宠没有」的全部技能，服务端落库时再随机取。
+			// 这一步是 SkillLib 唯一的增长途径 —— 不做的话所有技能永远 lock=true，
+			// 右键「花元宝领悟」与「激活」按钮都会因为"未学会"而不可用。
+			merged := summonFusePickSkills(learnable, 3)
+			if len(merged) > 0 {
+				s.SkillLib = append(s.SkillLib, merged...)
+			}
+			fs2server.ApplySummonGrowth(s)
+			log.Printf("summon: uid=%d 融合 main=%d material=%d 可领悟=%d 实合并=%v",
+				st.UID, mainID, materialID, len(learnable), merged)
 			hh.reply(a, fnClientSummonRongheRes, []interface{}{[]interface{}{}})
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
 		}, true
 	}}
 
@@ -925,9 +1072,11 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 						s.TalentSkills = append(s.TalentSkills, name)
 					}
 				}
-				s.Grade += summonLianyaoGrade // 待真机调
+				s.Grade += summonLianyaoGrade
+				s.Lianyao++
+				fs2server.ApplySummonGrowth(s)
 			}
-			hh.reply(a, fnClientSummonInfo, summonInfoValues(summonOrPrimary(st, id)))
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, summonOrPrimary(st, id)))
 		}, true
 	}}
 
@@ -962,8 +1111,8 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 			}
 			// 两端都要刷新，客户端按实例缓存整张 summon_t；
 			// 缺失的实例回空快照，避免面板停在等待应答。
-			hh.reply(a, fnClientSummonInfo, summonInfoValues(summonOrPrimary(st, id1)))
-			hh.reply(a, fnClientSummonInfo, summonInfoValues(summonOrPrimary(st, id2)))
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, summonOrPrimary(st, id1)))
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, summonOrPrimary(st, id2)))
 		}, true
 	}}
 
@@ -994,54 +1143,151 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}, true
 	}}
 
-	// 464 summon_wield_skill [summon_id, slot, skill_name, 占位] → 写 Skills[slot]，回 423。
+	// 464 summon_wield_skill [summon_id, action, skill_name, slot] → 回 423。
+	//
+	// 这是**灵兽技能面板**的协议，与人物技能/装备栏无关：协议名里的 wield 指
+	// 「把技能装进灵兽的已激活栏（Skills，最多 5 格）」，UI 上就是「激活」与
+	// 「取消激活」两个动作。封神2（is_fengshen2）实际加载的是
+	// panel2/summon/summon_skill_panel_tmp.lua，四个调用点：
+	//   :459  激活按钮     → (id, 1, base_id, 0)
+	//   :550  取消激活     → (id, 0, base_id, 0)   ← 2026-12-08 用户报的正是这条
+	//   :1149 变更面板取消 → (id, 0, base_id, 0)
+	//   :1225 拖拽到指定栏 → (id, 1, base_id, idx)
+	// 花 88 元宝领悟走的是另一条协议 465 yuanbao_active_skill（:520）。
+	//
+	// action: 0=取消激活，1=激活（装备进栏）；slot: 0=自动选空位，>0=指定栏位。
+	// 旧实现把第 2 个参数当栏位，导致拖拽永远只写 Skills[1]、
+	// 取消激活反而把技能装到 Skills[0]。
+	//
+	// 三个分支（装备/取消激活/拖拽）客户端传的都是 **base_id**（面板自己
+	// 砍位得到的），而 Skills/SkillLib 存的是完整 id：所有匹配必须走
+	// skillBaseMatch 归一（indexOfSkillBase / clearSkillSlotsByBase），
+	// 任何一处用精确相等就会静默失效（2026-12-08「无法取消激活」即此）。
 	reg["rpc_server_summon_wield_skill"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
 		id, ok1 := summonArgID(args, 0)
-		slot, ok2 := argInt32(args, 1)
+		action, ok2 := argInt32(args, 1)
 		name, ok3 := summonArgString(args, 2)
-		if !ok1 || !ok2 || !ok3 || slot < 0 {
-			return nil, false
-		}
-		if _, ok := summonArgID(args, 3); !ok {
+		slot, ok4 := argInt32(args, 3)
+		if !ok1 || !ok2 || !ok3 || !ok4 || slot < 0 {
 			return nil, false
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
-			if s := summonByID(st, id); s != nil {
-				for len(s.Skills) <= int(slot) {
-					s.Skills = append(s.Skills, "")
-				}
-				s.Skills[slot] = name // 原始技能 id，不发等级后缀
+			s := summonByID(st, id)
+			if s == nil {
+				hh.reply(a, fnClientSummonSkills, []interface{}{
+					int32(id), summonSkillMap(summonOrPrimary(st, id)),
+				})
+				return
 			}
-			hh.reply(a, fnClientSummonSkills, []interface{}{
-				int32(id), summonSkillMap(summonOrPrimary(st, id)),
-			})
+			if action == 0 {
+				// 取消激活：清空该技能占用的栏位。
+				//
+				// 客户端 unactive_skill（summon_skill_panel.lua:550）发的是
+				// skill_info.base_id（如 "618"），而 Skills 存的是技能库里的**完整 id**
+				// （如 "6183"）——旧实现 `v == name` 精确相等永远匹配不上，取消激活
+				// 静默失败：日志照打「取消成功」，客户端重刷面板技能还在
+				// （2026-12-08 用户报告「无法取消激活技能」）。
+				// 与上面的装备路径同口径：按 base 归一匹配。
+				cleared := clearSkillSlotsByBase(s.Skills, name)
+				s.Skills = trimTrailingEmptySkills(s.Skills)
+				if cleared == 0 {
+					log.Printf("summon: uid=%d 取消激活未命中任何栏位 base=%s id=%d skills=%v",
+						st.UID, name, id, s.Skills)
+				} else {
+					log.Printf("summon: uid=%d 取消激活技能 base=%s id=%d 清空栏位=%d", st.UID, name, id, cleared)
+				}
+				hh.reply(a, fnClientSummonSkills, []interface{}{int32(id), summonSkillMap(s)})
+				if cleared > 0 {
+					// 同上：状态真的变了才补 406，让属性区与实力值当场刷新。
+					hh.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
+				}
+				return
+			}
+			// 装备（"激活"按钮，免费）必须校验**已融合学会**：
+			// 客户端 summon_skill_panel_3.lua.dec:441-451 在发 464 前已挡掉
+			// lock==true 的技能，服务端不能无条件信任客户端 ——
+			// 旧实现直接写 Skills[slot]，等于免费装备任意技能。
+			libIdx := indexOfSkillBase(s.SkillLib, name)
+			if libIdx < 0 {
+				log.Printf("summon: uid=%d 装备技能被拒（未学会 %s）id=%d", st.UID, name, id)
+				sendTeamTip(a, hh.Cfg, "您的灵兽还未融合学会该技能")
+				hh.reply(a, fnClientSummonSkills, []interface{}{int32(id), summonSkillMap(s)})
+				return
+			}
+			// 先归一到库内的 base（SkillLib 存 base），再按灵兽境界取完整 id：
+			// tSkillList 不拼 "1"，客户端直接 string.sub(id,1,-2) 砍位反查，
+			// 写入 base 会被砍成"61"（张冠李戴）或""（查不到）。
+			// 取档失败时同样回退写库内原值，不阻断装备。
+			full, ok := fs2server.SummonSkillFullIDAt(s.SkillLib[libIdx], summonJingjieOf(s))
+			if !ok {
+				log.Printf("summon: uid=%d 装备取档失败 base=%s 境界=%d，回退写库内原值 id=%d",
+					st.UID, s.SkillLib[libIdx], summonJingjieOf(s), id)
+				full = s.SkillLib[libIdx]
+			}
+			name = full
+			// 孔位基准换算（**别再直接拿 slot 当下标**）：
+			//
+			// 客户端 summon_skill_panel.lua:1013 `skill_wnd.idx = i`，i 走 1..10，
+			// 拖拽时把这个 1-based 孔位号原样发上来（:1225 `... , 1, base_id, idx`）；
+			// 而 Skills 是 Go 切片，下发后 Lua 侧同样 1-based，于是
+			//
+			//	孔位 i  ↔  Go s.Skills[i-1]
+			//
+			// 旧实现 `target := int(slot)` 整体错一格：拖到孔位 1（缘生）会写进
+			// Skills[1]，客户端就画在孔位 2 上 —— 2026-12-08 用户报告
+			// 「拖到缘生孔，技能却落到别的境界孔位」。
+			// 同一处基准错位也污染了上面的重复装备判定，改为比较换算后的下标。
+			target := slotIndexFromClient(slot)
+			if exist := indexOfSkillBase(s.Skills, name); exist >= 0 && (target < 0 || exist != target) {
+				sendTeamTip(a, hh.Cfg, "该技能已经装备在其他栏位")
+				hh.reply(a, fnClientSummonSkills, []interface{}{int32(id), summonSkillMap(s)})
+				return
+			}
+			if target < 0 {
+				// 未指定栏位（替换按钮 :459、465 元宝激活）：找第一个空位，没有就追加。
+				for i, v := range s.Skills {
+					if v == "" {
+						target = i
+						break
+					}
+				}
+				if target < 0 {
+					target = len(s.Skills)
+				}
+			}
+			for len(s.Skills) <= target {
+				s.Skills = append(s.Skills, "")
+			}
+			// name 已在上方归一为技能库里的实际值（完整 id，含等级档），
+			// 与 465 激活写入、卸下匹配同一口径。
+			s.Skills[target] = name
+			// 裁掉尾部空栏位：反复拖拽/取消会留下成串空串，Skills 越积越长；
+			// 尾部空串对客户端无信息量（skill_list[i] 为空即渲染「未开启」）。
+			s.Skills = trimTrailingEmptySkills(s.Skills)
+			log.Printf("summon: uid=%d 装备技能 %s slot=%d→下标%d id=%d", st.UID, name, slot, target, id)
+			hh.reply(a, fnClientSummonSkills, []interface{}{int32(id), summonSkillMap(s)})
+			// 装备成功同样要刷属性区/实力（否则拖上技能后数值不动）。
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
 		}, true
 	}}
 
 	// 465 summon_yuanbao_active_skill [summon_id, skill_name] → 加技能库，回 423。
 	// 元宝消耗单价没有配置依据，先不扣元宝（待真机调）。
+	// 465 summon_yuanbao_active_skill [summon_id, base_id, 0] → 423 summon_skills。
+	//
+	// 原版权威规则（panel/summon/summon_skill_panel_3.lua.dec:489-536）：
+	//   - 技能 lock==true = 灵兽**还没融合学会**，客户端直接拦下不让点；
+	//   - lock==false（已在 SkillLib）= 可以花 88 元宝「领悟」；
+	//   - 已激活再点 = 取消激活（不返还元宝）。
+	// 旧实现把传入的名字直接 append 进 SkillLib，等于花 0 元宝凭空学会任意技能。
 	reg["rpc_server_summon_yuanbao_active_skill"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
 		id, ok1 := summonArgID(args, 0)
-		name, ok2 := summonArgString(args, 1)
-		if !ok1 || !ok2 {
+		baseID, ok2 := summonArgString(args, 1)
+		if !ok1 || !ok2 || baseID == "" {
 			return nil, false
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
-			if s := summonByID(st, id); s != nil {
-				found := false
-				for _, old := range s.SkillLib {
-					if old == name {
-						found = true
-						break
-					}
-				}
-				if !found {
-					s.SkillLib = append(s.SkillLib, name)
-				}
-			}
-			hh.reply(a, fnClientSummonSkills, []interface{}{
-				int32(id), summonSkillMap(summonOrPrimary(st, id)),
-			})
+			hh.handleActiveSkill(a, id, baseID)
 		}, true
 	}}
 
@@ -1101,7 +1347,7 @@ func openShoulong(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summon
 	sum.Pos = int32(len(st.Summons) + 1)
 	st.Summons = append(st.Summons, sum)
 
-	hh.reply(a, "rpc_client_summon_info", fs2server.BuildSummonInfoValues(&sum))
+	hh.reply(a, "rpc_client_summon_info", fs2server.BuildSummonInfoValuesWith(st, &sum))
 	if st.FightSummonID == 0 {
 		st.FightSummonID = sum.SummonID
 		hh.reply(a, fnClientSetSummonFight, []interface{}{int32(sum.SummonID)})
@@ -1109,18 +1355,255 @@ func openShoulong(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summon
 	if st.ItemInst == nil {
 		st.ItemInst = map[string]uint32{}
 	}
-	// 扣兽笼：还有剩 → 366 改数量；用完 → 367 删实例并清存档。
-	if st.Items[cType] <= 1 {
-		delete(st.Items, cType)
-		if inst := st.ItemInst[cType]; inst != 0 {
-			hh.reply(a, "rpc_client_item_del", []interface{}{int32(inst)})
-			delete(st.ItemInst, cType)
-		}
-	} else {
-		st.Items[cType]--
-		if inst := st.ItemInst[cType]; inst != 0 {
-			hh.reply(a, "rpc_client_item_amount", []interface{}{int32(inst), int32(st.Items[cType])})
-		}
+	// 扣兽笼：走 BagStacks 权威模型 + 优先扣玩家点的那格。
+	// 旧实现直接改 st.Items/st.ItemInst 兼容字段——与 BagStacks 脱节（多笼多堆时
+	// 367 删的是 ItemInst 单值，玩家点的那格不动），2026-12-08 与宝盒同批修正。
+	if err := ConsumeItemPrefer(a, hh.Cfg, cType, 1, preferToUint(itemID)); err != nil {
+		log.Printf("summon: uid=%d 扣兽笼失败 cType=%s: %v", st.UID, cType, err)
 	}
 	log.Printf("summon: 开兽笼 uid=%d cType=%s race=%s typeid=%d grade=%d", st.UID, cType, sc.Race, typeID, sum.Grade)
+}
+
+// skillBaseMatch 判断列表元素 v 是否属于 baseID：完全相同，或长度恰好多 1 且
+// 以其为前缀（"6183" 属于 base "618"，"618" 也自匹配）。
+//
+// 客户端在面板上把完整 id 砍掉最后一位还原 base 再回传（summon_skill_panel.lua
+// 的 skill_info.base_id），而服务端存的是完整 id，两侧形态天然差一位；不能用裸
+// HasPrefix —— 否则 "111" 会误匹配 "1110101"。空元素不参与匹配（464 卸下后栏位
+// 置空串，不能被当成命中）。
+func skillBaseMatch(v, baseID string) bool {
+	if v == "" || baseID == "" {
+		return false
+	}
+	return v == baseID || (len(v) == len(baseID)+1 && strings.HasPrefix(v, baseID))
+}
+
+// indexOfSkillBase 在技能 id 列表里按 base_id 定位。
+//
+// 技能 id 形如 base_id + 1 位等级档（如 "618" + "3" = "6183"），而客户端传的
+// 是 base_id，匹配规则见 skillBaseMatch。
+func indexOfSkillBase(list []string, baseID string) int {
+	for i, v := range list {
+		if skillBaseMatch(v, baseID) {
+			return i
+		}
+	}
+	return -1
+}
+
+// clearSkillSlotsByBase 按 base 归一清空 list 里所有命中栏位，返回清掉的数量。
+// 置空串而不是压缩切片：栏位号是客户端面板的下标，删元素会让后面的技能整体错位。
+func clearSkillSlotsByBase(list []string, baseID string) int {
+	n := 0
+	for i, v := range list {
+		if skillBaseMatch(v, baseID) {
+			list[i] = ""
+			n++
+		}
+	}
+	return n
+}
+
+// slotIndexFromClient 把客户端孔位序号（1..10）换算成 Skills 切片下标（0..9）。
+//
+// 客户端 summon_skill_panel.lua:1013 `skill_wnd.idx = i`（i 走 1..10），拖拽时
+// 原样发上来（:1225）；Skills 下发后 Lua 侧也是 1-based，所以孔位 i ↔ Skills[i-1]。
+// slot == 0 表示「未指定栏位」（替换按钮 :459、465），返回 -1 由调用方自选空位。
+func slotIndexFromClient(slot int32) int {
+	if slot <= 0 {
+		return -1
+	}
+	return int(slot) - 1
+}
+
+// trimTrailingEmptySkills 裁掉尾部空栏位。
+// 取消激活是置空串而非删元素（保栏位号），反复操作会在尾部留下成串空串；
+// 尾部空串对客户端无信息量（skill_list[i] 为空即渲染「未开启」）。
+func trimTrailingEmptySkills(list []string) []string {
+	for len(list) > 0 && list[len(list)-1] == "" {
+		list = list[:len(list)-1]
+	}
+	return list
+}
+
+// summonJingjieOf 取灵兽境界，脏值（=0）时按等级重算——与 Normalize 同一口径。
+func summonJingjieOf(s *fs2server.SummonInstance) uint32 {
+	if s == nil {
+		return 1
+	}
+	if s.Jingjie > 0 {
+		return s.Jingjie
+	}
+	return fs2server.SummonJingjieByGrade(s.Grade)
+}
+
+// handleActiveSkill 是 465 的业务实现（抽出来便于单测）。
+//
+// 流程（对齐客户端 summon_skill_panel_3）：
+//  1. 已激活 → 取消激活（元宝不返还）
+//  2. 未在 SkillLib → 拒绝（客户端 lock==true 的语义）
+//  3. 元宝不足 88 → 拒绝
+//  4. 扣 88，加入 Skills（存技能库里的完整 id，不存客户端传来的 base）
+func (h summonHandler) handleActiveSkill(a *fs2server.PlayerActor, id uint32, baseID string) {
+	if a == nil || a.State == nil || id == 0 || baseID == "" {
+		return
+	}
+	st := a.State
+	// 与 453 summon_talent 同口径：id 查不到时回落到主灵兽（summonOrPrimary 永不返回 nil）。
+	s := summonOrPrimary(st, id)
+	if s == nil {
+		return
+	}
+	// 约定：id 缺失也要回一帧 423（TestSummonMissingIDStillReplies）。
+	// 但"未学会/元宝不足"要走 387 提示，所以只在灵兽真的不存在时才静默回 423。
+	if summonByID(st, id) == nil {
+		h.reply(a, fnClientSummonSkills, []interface{}{int32(id), summonSkillMap(s)})
+		return
+	}
+
+	// 1) 已激活 → 取消激活。
+	//
+	// 与 464 取消激活同一口径：走 clearSkillSlotsByBase 按 base 归一**置空栏位**，
+	// 不再 append 删元素。旧写法会让后面的技能整体前移一格——客户端
+	// summon_skill_change_panel.update_skill 是按 skill_list[i] 的下标渲染栏位的，
+	// 压缩数组等于把所有后续技能挪位，拖拽指定栏位（slot=idx）的语义也就乱了。
+	if cleared := clearSkillSlotsByBase(s.Skills, baseID); cleared > 0 {
+		h.reply(a, fnClientSummonSkills, []interface{}{int32(id), summonSkillMap(s)})
+		// 属性区与实力值刷新：客户端 423 handler 只更新技能三数组，不会反过来
+		// 请求 406，灵兽主面板也不请求（只靠服务端推）——不补这一帧，
+		// 玩家取消激活后属性/实力仍停在旧值。
+		h.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
+		log.Printf("summon: uid=%d 取消激活技能 base=%s id=%d 清空栏位=%d", st.UID, baseID, id, cleared)
+		return
+	}
+
+	// 2) 未学会（不在 SkillLib）→ 拒绝。
+	//
+	// SkillLib 存的是 base（客户端 net/summon.lua:116 会拼 "1"），与客户端传来的
+	// skill_info.base_id 同形态，因此这里本质是精确命中；indexOfSkillBase 的
+	// 归一只是兼容旧存档把完整 id 放进库里的情况。
+	libIdx := indexOfSkillBase(s.SkillLib, baseID)
+	if libIdx < 0 {
+		log.Printf("summon: uid=%d 激活被拒（未学会 %s）id=%d", st.UID, baseID, id)
+		sendTeamTip(a, h.Cfg, "您的灵兽还未融合学会该技能")
+		return
+	}
+
+	// 3) 元宝校验
+	if st.Yuanbao < summonActiveSkillCost {
+		log.Printf("summon: uid=%d 激活被拒（元宝 %d < %d）", st.UID, st.Yuanbao, summonActiveSkillCost)
+		sendTeamTip(a, h.Cfg, fmt.Sprintf("身上元宝不足%d", summonActiveSkillCost))
+		return
+	}
+
+	// 归一到库内的 base：客户端正常传 skill_info.base_id，但旧存档/旧入口
+	// 可能传完整 id，两者都要能取到同一个档。
+	libBase := s.SkillLib[libIdx]
+	// 4) 扣款 + 激活：写入**按灵兽境界取档的完整 id**（如 "6183"）。
+	//
+	// SkillLib 存的是 base（客户端会拼 "1"），所以不能直接拿库内值入库；
+	// 而 tSkillList 不拼 "1"，客户端直接 string.sub(id,1,-2) 砍位反查，
+	// 存 base 会被砍成 "61"（张冠李戴）或 ""（查不到）。
+	//
+	// 配置里查不到该 base（历史脏数据、非宠物技族）时**回退写库内原值**：
+	// 面板显示可能错位，但远好于把玩家卡成「点不动」（取档失败不该吞掉
+	// 一次已付费的激活）。
+	full, ok := fs2server.SummonSkillFullIDAt(libBase, summonJingjieOf(s))
+	if !ok {
+		log.Printf("summon: uid=%d 激活取档失败 base=%s 境界=%d，回退写库内原值 id=%d",
+			st.UID, libBase, summonJingjieOf(s), id)
+		full = libBase
+	}
+	st.Yuanbao -= summonActiveSkillCost
+	s.Skills = append(s.Skills, full)
+	h.reply(a, fnClientSummonSkills, []interface{}{int32(id), summonSkillMap(s)})
+	h.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
+	log.Printf("summon: uid=%d 激活技能 base=%s -> %s id=%d 剩余元宝 %d", st.UID, baseID, full, id, st.Yuanbao)
+}
+
+// nextFreeSummonPos 返回 1..maxPos 中第一个未被占用的携带栏位。
+// 跳过 self（正在取回的这只，它当前 Pos 可能还是 0）与仓库态（Pos<=0）。
+func nextFreeSummonPos(st *fs2server.PlayerState, self uint32) int32 {
+	if st == nil {
+		return 1
+	}
+	used := map[int32]bool{}
+	maxPos := int32(0)
+	for i := range st.Summons {
+		s := &st.Summons[i]
+		if s == nil || s.SummonID == self || s.Pos <= 0 {
+			continue
+		}
+		used[s.Pos] = true
+		if s.Pos > maxPos {
+			maxPos = s.Pos
+		}
+	}
+	for p := int32(1); p <= maxPos; p++ {
+		if !used[p] {
+			return p
+		}
+	}
+	return maxPos + 1
+}
+
+// summonNiepanMapPreview 返回「涅槃一次之后」的 7 项属性快照，**不修改原实例**。
+func summonNiepanMapPreview(s *fs2server.SummonInstance) map[string]interface{} {
+	if s == nil {
+		return summonNiepanMap(nil)
+	}
+	cp := *s
+	if cp.Grow < fs2server.SummonGrowMax {
+		cp.Grow++
+	}
+	fs2server.SummonNiepanTalents(&cp)
+	return summonNiepanMap(&cp)
+}
+
+// summonFuseLearnable 返回「副宠有、主宠没有」的技能（主宠融合后可领悟的集合）。
+//
+// 口径直接对齐客户端 summon_fuse_panel_2.lua.dec:397-423 的 get_active_skill_list：
+// 遍历副宠 SkillLib，凡主宠 SkillLib 里没有的就纳入。
+// 该集合为空时客户端会把该副宠置灰（"没有可领悟的技能"），
+// 所以服务端也应在为空时拒绝融合，避免白吃一只灵兽。
+func summonFuseLearnable(main, material *fs2server.SummonInstance) []string {
+	if main == nil || material == nil {
+		return nil
+	}
+	owned := make(map[string]bool, len(main.SkillLib))
+	for _, id := range main.SkillLib {
+		owned[id] = true
+	}
+	out := make([]string, 0, len(material.SkillLib))
+	for _, id := range material.SkillLib {
+		if id == "" || owned[id] {
+			continue
+		}
+		owned[id] = true // 副宠内部去重
+		out = append(out, id)
+	}
+	return out
+}
+
+// summonFusePickSkills 从候选里随机取最多 max 个（用户决策：随机合并 0~3 个）。
+// 取 0 个是合法结果 —— 理解为"这次融合没领悟到技能"。
+// 传入 rng 为 nil 时用全局随机源。
+func summonFusePickSkills(candidates []string, max int) []string {
+	if len(candidates) == 0 || max <= 0 {
+		return nil
+	}
+	pool := append([]string(nil), candidates...)
+	// 洗牌后取前 n 个：Fisher-Yates，避免依赖 sort 的稳定性。
+	for i := len(pool) - 1; i > 0; i-- {
+		j := rand.Intn(i + 1)
+		pool[i], pool[j] = pool[j], pool[i]
+	}
+	n := rand.Intn(max + 1) // 0..max
+	if n > len(pool) {
+		n = len(pool)
+	}
+	if n == 0 {
+		return nil
+	}
+	return pool[:n]
 }

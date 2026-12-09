@@ -1,0 +1,3242 @@
+{
+    "meta":  {
+                 "version":  "1.1",
+                 "note":  "无极玄关 100 层；每层必得相生石，另掉宝石或装备宝盒；数值为模拟器平衡值"
+             },
+    "total_levels":  100,
+    "daily_challenge_limit":  3,
+    "item_pick_count":  6,
+    "enemy":  {
+                  "hp_per_level":  100,
+                  "mp_per_level":  50,
+                  "shapes":  [
+                                 24001,
+                                 24002,
+                                 24003,
+                                 24004,
+                                 24005
+                             ],
+                  "skill_ids":  [
+                                    "",
+                                    "",
+                                    "",
+                                    "",
+                                    ""
+                                ]
+              },
+    "skip_cost":  {
+                      "yuanbao_per_level":  2,
+                      "levels_per_group":  5,
+                      "yuanbao_per_group":  10
+                  },
+    "levels":  [
+                   {
+                       "level":  1,
+                       "monsters":  [
+                                        "刍狗",
+                                        "山贼"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  11,
+                       "exp_reward":  1000,
+                       "cash_reward":  10000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS12011",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级紫水晶"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  2,
+                       "monsters":  [
+                                        "刍狗",
+                                        "刍狗",
+                                        "刍狗"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  12,
+                       "exp_reward":  2000,
+                       "cash_reward":  20000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS13010",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级蓝水晶"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  3,
+                       "monsters":  [
+                                        "山贼",
+                                        "山贼"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  13,
+                       "exp_reward":  3000,
+                       "cash_reward":  30000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS14011",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级白玉石"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  4,
+                       "monsters":  [
+                                        "山贼",
+                                        "野狼"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  14,
+                       "exp_reward":  4000,
+                       "cash_reward":  40000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS11010",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级红钻石"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  5,
+                       "monsters":  [
+                                        "刍狗",
+                                        "刍狗"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  15,
+                       "exp_reward":  5000,
+                       "cash_reward":  50000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS12011",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级紫水晶"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  6,
+                       "monsters":  [
+                                        "刍狗",
+                                        "山贼"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  16,
+                       "exp_reward":  6000,
+                       "cash_reward":  60000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS13010",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级蓝水晶"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  7,
+                       "monsters":  [
+                                        "山贼",
+                                        "刍狗"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  17,
+                       "exp_reward":  7000,
+                       "cash_reward":  70000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS14011",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级白玉石"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  8,
+                       "monsters":  [
+                                        "刍狗",
+                                        "野狼",
+                                        "山贼"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  18,
+                       "exp_reward":  8000,
+                       "cash_reward":  80000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS11010",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级红钻石"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  9,
+                       "monsters":  [
+                                        "刍狗",
+                                        "刍狗",
+                                        "山贼"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  19,
+                       "exp_reward":  9000,
+                       "cash_reward":  90000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS12011",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级紫水晶"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  10,
+                       "monsters":  [
+                                        "野狼",
+                                        "野狼",
+                                        "刍狗"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  20,
+                       "exp_reward":  50000,
+                       "cash_reward":  500000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS13010",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级蓝水晶"
+                                            }
+                                        ],
+                       "is_milestone":  true
+                   },
+                   {
+                       "level":  11,
+                       "monsters":  [
+                                        "野狼",
+                                        "刍狗"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  21,
+                       "exp_reward":  11000,
+                       "cash_reward":  110000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS14011",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级白玉石"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  12,
+                       "monsters":  [
+                                        "野狼",
+                                        "刍狗"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  22,
+                       "exp_reward":  12000,
+                       "cash_reward":  120000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS11010",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级红钻石"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  13,
+                       "monsters":  [
+                                        "野狼",
+                                        "山贼",
+                                        "野狼"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  23,
+                       "exp_reward":  13000,
+                       "cash_reward":  130000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS12011",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级紫水晶"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  14,
+                       "monsters":  [
+                                        "山贼",
+                                        "野狼"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  24,
+                       "exp_reward":  14000,
+                       "cash_reward":  140000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS13010",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级蓝水晶"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  15,
+                       "monsters":  [
+                                        "野狼",
+                                        "刍狗"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  25,
+                       "exp_reward":  15000,
+                       "cash_reward":  150000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS14011",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级白玉石"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  16,
+                       "monsters":  [
+                                        "山贼",
+                                        "山贼",
+                                        "野狼"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  26,
+                       "exp_reward":  16000,
+                       "cash_reward":  160000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS11010",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级红钻石"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  17,
+                       "monsters":  [
+                                        "山贼",
+                                        "刍狗"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  27,
+                       "exp_reward":  17000,
+                       "cash_reward":  170000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS12011",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级紫水晶"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  18,
+                       "monsters":  [
+                                        "山贼",
+                                        "刍狗"
+                                    ],
+                       "monster_count":  2,
+                       "monster_level":  28,
+                       "exp_reward":  18000,
+                       "cash_reward":  180000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS13010",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级蓝水晶"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  19,
+                       "monsters":  [
+                                        "刍狗",
+                                        "刍狗",
+                                        "刍狗"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  29,
+                       "exp_reward":  19000,
+                       "cash_reward":  190000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS14011",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级白玉石"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  20,
+                       "monsters":  [
+                                        "野狼",
+                                        "野狼",
+                                        "山贼"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  30,
+                       "exp_reward":  100000,
+                       "cash_reward":  1000000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "BS11010",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "一级红钻石"
+                                            }
+                                        ],
+                       "is_milestone":  true
+                   },
+                   {
+                       "level":  21,
+                       "monsters":  [
+                                        "妖狐",
+                                        "骷髅兵",
+                                        "骷髅兵",
+                                        "妖狐"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  51,
+                       "exp_reward":  21000,
+                       "cash_reward":  210000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  22,
+                       "monsters":  [
+                                        "黑风怪",
+                                        "黑风怪",
+                                        "黑风怪",
+                                        "妖狐"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  52,
+                       "exp_reward":  22000,
+                       "cash_reward":  220000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  23,
+                       "monsters":  [
+                                        "黑风怪",
+                                        "黑风怪",
+                                        "妖狐"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  53,
+                       "exp_reward":  23000,
+                       "cash_reward":  230000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  24,
+                       "monsters":  [
+                                        "骷髅兵",
+                                        "骷髅兵",
+                                        "骷髅兵"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  54,
+                       "exp_reward":  24000,
+                       "cash_reward":  240000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  25,
+                       "monsters":  [
+                                        "黑风怪",
+                                        "骷髅兵",
+                                        "妖狐"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  55,
+                       "exp_reward":  25000,
+                       "cash_reward":  250000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  26,
+                       "monsters":  [
+                                        "妖狐",
+                                        "骷髅兵",
+                                        "骷髅兵"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  56,
+                       "exp_reward":  26000,
+                       "cash_reward":  260000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  27,
+                       "monsters":  [
+                                        "妖狐",
+                                        "妖狐",
+                                        "黑风怪",
+                                        "黑风怪"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  57,
+                       "exp_reward":  27000,
+                       "cash_reward":  270000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  28,
+                       "monsters":  [
+                                        "妖狐",
+                                        "黑风怪",
+                                        "骷髅兵",
+                                        "骷髅兵"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  58,
+                       "exp_reward":  28000,
+                       "cash_reward":  280000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  29,
+                       "monsters":  [
+                                        "妖狐",
+                                        "骷髅兵",
+                                        "妖狐",
+                                        "妖狐"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  59,
+                       "exp_reward":  29000,
+                       "cash_reward":  290000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  30,
+                       "monsters":  [
+                                        "黑风怪",
+                                        "黑风怪",
+                                        "骷髅兵",
+                                        "黑风怪"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  60,
+                       "exp_reward":  150000,
+                       "cash_reward":  1500000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  true
+                   },
+                   {
+                       "level":  31,
+                       "monsters":  [
+                                        "骷髅兵",
+                                        "妖狐",
+                                        "妖狐",
+                                        "黑风怪"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  61,
+                       "exp_reward":  31000,
+                       "cash_reward":  310000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  32,
+                       "monsters":  [
+                                        "妖狐",
+                                        "妖狐",
+                                        "妖狐",
+                                        "妖狐"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  62,
+                       "exp_reward":  32000,
+                       "cash_reward":  320000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  33,
+                       "monsters":  [
+                                        "黑风怪",
+                                        "骷髅兵",
+                                        "黑风怪"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  63,
+                       "exp_reward":  33000,
+                       "cash_reward":  330000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  34,
+                       "monsters":  [
+                                        "骷髅兵",
+                                        "骷髅兵",
+                                        "黑风怪"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  64,
+                       "exp_reward":  34000,
+                       "cash_reward":  340000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  35,
+                       "monsters":  [
+                                        "黑风怪",
+                                        "骷髅兵",
+                                        "黑风怪",
+                                        "妖狐"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  65,
+                       "exp_reward":  35000,
+                       "cash_reward":  350000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  36,
+                       "monsters":  [
+                                        "黑风怪",
+                                        "黑风怪",
+                                        "骷髅兵"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  66,
+                       "exp_reward":  36000,
+                       "cash_reward":  360000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  37,
+                       "monsters":  [
+                                        "妖狐",
+                                        "骷髅兵",
+                                        "骷髅兵",
+                                        "妖狐"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  67,
+                       "exp_reward":  37000,
+                       "cash_reward":  370000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  38,
+                       "monsters":  [
+                                        "妖狐",
+                                        "黑风怪",
+                                        "黑风怪",
+                                        "骷髅兵"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  68,
+                       "exp_reward":  38000,
+                       "cash_reward":  380000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  39,
+                       "monsters":  [
+                                        "黑风怪",
+                                        "妖狐",
+                                        "黑风怪"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  69,
+                       "exp_reward":  39000,
+                       "cash_reward":  390000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  40,
+                       "monsters":  [
+                                        "黑风怪",
+                                        "黑风怪",
+                                        "黑风怪",
+                                        "妖狐"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  70,
+                       "exp_reward":  200000,
+                       "cash_reward":  2000000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00136",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "缘生精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  true
+                   },
+                   {
+                       "level":  41,
+                       "monsters":  [
+                                        "冰魔",
+                                        "火妖",
+                                        "雷兽"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  91,
+                       "exp_reward":  41000,
+                       "cash_reward":  410000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  42,
+                       "monsters":  [
+                                        "火妖",
+                                        "雷兽",
+                                        "冰魔",
+                                        "冰魔",
+                                        "火妖"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  92,
+                       "exp_reward":  42000,
+                       "cash_reward":  420000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  43,
+                       "monsters":  [
+                                        "冰魔",
+                                        "冰魔",
+                                        "火妖"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  93,
+                       "exp_reward":  43000,
+                       "cash_reward":  430000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  44,
+                       "monsters":  [
+                                        "火妖",
+                                        "雷兽",
+                                        "火妖"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  94,
+                       "exp_reward":  44000,
+                       "cash_reward":  440000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  45,
+                       "monsters":  [
+                                        "雷兽",
+                                        "冰魔",
+                                        "火妖"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  95,
+                       "exp_reward":  45000,
+                       "cash_reward":  450000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  46,
+                       "monsters":  [
+                                        "火妖",
+                                        "火妖",
+                                        "雷兽",
+                                        "冰魔",
+                                        "雷兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  96,
+                       "exp_reward":  46000,
+                       "cash_reward":  460000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  47,
+                       "monsters":  [
+                                        "冰魔",
+                                        "雷兽",
+                                        "雷兽"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  97,
+                       "exp_reward":  47000,
+                       "cash_reward":  470000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  48,
+                       "monsters":  [
+                                        "火妖",
+                                        "雷兽",
+                                        "雷兽",
+                                        "雷兽"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  98,
+                       "exp_reward":  48000,
+                       "cash_reward":  480000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  49,
+                       "monsters":  [
+                                        "雷兽",
+                                        "冰魔",
+                                        "冰魔"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  99,
+                       "exp_reward":  49000,
+                       "cash_reward":  490000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  50,
+                       "monsters":  [
+                                        "雷兽",
+                                        "冰魔",
+                                        "冰魔",
+                                        "雷兽",
+                                        "冰魔"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  100,
+                       "exp_reward":  250000,
+                       "cash_reward":  2500000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  true
+                   },
+                   {
+                       "level":  51,
+                       "monsters":  [
+                                        "火妖",
+                                        "火妖",
+                                        "火妖"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  101,
+                       "exp_reward":  51000,
+                       "cash_reward":  510000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  52,
+                       "monsters":  [
+                                        "火妖",
+                                        "雷兽",
+                                        "雷兽",
+                                        "火妖"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  102,
+                       "exp_reward":  52000,
+                       "cash_reward":  520000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  53,
+                       "monsters":  [
+                                        "火妖",
+                                        "火妖",
+                                        "火妖",
+                                        "雷兽",
+                                        "雷兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  103,
+                       "exp_reward":  53000,
+                       "cash_reward":  530000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  54,
+                       "monsters":  [
+                                        "火妖",
+                                        "火妖",
+                                        "火妖"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  104,
+                       "exp_reward":  54000,
+                       "cash_reward":  540000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  55,
+                       "monsters":  [
+                                        "火妖",
+                                        "雷兽",
+                                        "火妖",
+                                        "冰魔"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  105,
+                       "exp_reward":  55000,
+                       "cash_reward":  550000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  56,
+                       "monsters":  [
+                                        "冰魔",
+                                        "火妖",
+                                        "雷兽",
+                                        "火妖",
+                                        "雷兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  106,
+                       "exp_reward":  56000,
+                       "cash_reward":  560000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  57,
+                       "monsters":  [
+                                        "雷兽",
+                                        "冰魔",
+                                        "火妖",
+                                        "冰魔",
+                                        "冰魔"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  107,
+                       "exp_reward":  57000,
+                       "cash_reward":  570000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  58,
+                       "monsters":  [
+                                        "火妖",
+                                        "火妖",
+                                        "雷兽"
+                                    ],
+                       "monster_count":  3,
+                       "monster_level":  108,
+                       "exp_reward":  58000,
+                       "cash_reward":  580000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  59,
+                       "monsters":  [
+                                        "冰魔",
+                                        "冰魔",
+                                        "冰魔",
+                                        "冰魔"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  109,
+                       "exp_reward":  59000,
+                       "cash_reward":  590000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  60,
+                       "monsters":  [
+                                        "火妖",
+                                        "雷兽",
+                                        "雷兽",
+                                        "雷兽",
+                                        "火妖"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  110,
+                       "exp_reward":  300000,
+                       "cash_reward":  3000000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00137",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "旋照精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  true
+                   },
+                   {
+                       "level":  61,
+                       "monsters":  [
+                                        "罗刹",
+                                        "夜叉",
+                                        "罗刹",
+                                        "修罗"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  131,
+                       "exp_reward":  61000,
+                       "cash_reward":  610000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  62,
+                       "monsters":  [
+                                        "修罗",
+                                        "修罗",
+                                        "夜叉",
+                                        "罗刹"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  132,
+                       "exp_reward":  62000,
+                       "cash_reward":  620000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  63,
+                       "monsters":  [
+                                        "罗刹",
+                                        "修罗",
+                                        "罗刹",
+                                        "罗刹"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  133,
+                       "exp_reward":  63000,
+                       "cash_reward":  630000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  64,
+                       "monsters":  [
+                                        "修罗",
+                                        "罗刹",
+                                        "夜叉",
+                                        "修罗"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  134,
+                       "exp_reward":  64000,
+                       "cash_reward":  640000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  65,
+                       "monsters":  [
+                                        "夜叉",
+                                        "夜叉",
+                                        "修罗",
+                                        "修罗"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  135,
+                       "exp_reward":  65000,
+                       "cash_reward":  650000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  66,
+                       "monsters":  [
+                                        "修罗",
+                                        "罗刹",
+                                        "罗刹",
+                                        "罗刹"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  136,
+                       "exp_reward":  66000,
+                       "cash_reward":  660000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  67,
+                       "monsters":  [
+                                        "罗刹",
+                                        "修罗",
+                                        "修罗",
+                                        "罗刹"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  137,
+                       "exp_reward":  67000,
+                       "cash_reward":  670000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  68,
+                       "monsters":  [
+                                        "罗刹",
+                                        "罗刹",
+                                        "罗刹",
+                                        "罗刹"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  138,
+                       "exp_reward":  68000,
+                       "cash_reward":  680000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  69,
+                       "monsters":  [
+                                        "夜叉",
+                                        "夜叉",
+                                        "夜叉",
+                                        "夜叉",
+                                        "夜叉"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  139,
+                       "exp_reward":  69000,
+                       "cash_reward":  690000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  70,
+                       "monsters":  [
+                                        "修罗",
+                                        "修罗",
+                                        "罗刹",
+                                        "修罗",
+                                        "修罗"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  140,
+                       "exp_reward":  350000,
+                       "cash_reward":  3500000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  true
+                   },
+                   {
+                       "level":  71,
+                       "monsters":  [
+                                        "夜叉",
+                                        "罗刹",
+                                        "修罗",
+                                        "修罗"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  141,
+                       "exp_reward":  71000,
+                       "cash_reward":  710000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  72,
+                       "monsters":  [
+                                        "夜叉",
+                                        "夜叉",
+                                        "修罗",
+                                        "修罗",
+                                        "夜叉"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  142,
+                       "exp_reward":  72000,
+                       "cash_reward":  720000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  73,
+                       "monsters":  [
+                                        "修罗",
+                                        "修罗",
+                                        "夜叉",
+                                        "修罗"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  143,
+                       "exp_reward":  73000,
+                       "cash_reward":  730000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  74,
+                       "monsters":  [
+                                        "罗刹",
+                                        "修罗",
+                                        "夜叉",
+                                        "修罗"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  144,
+                       "exp_reward":  74000,
+                       "cash_reward":  740000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  75,
+                       "monsters":  [
+                                        "夜叉",
+                                        "修罗",
+                                        "罗刹",
+                                        "夜叉"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  145,
+                       "exp_reward":  75000,
+                       "cash_reward":  750000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  76,
+                       "monsters":  [
+                                        "罗刹",
+                                        "修罗",
+                                        "夜叉",
+                                        "夜叉",
+                                        "罗刹"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  146,
+                       "exp_reward":  76000,
+                       "cash_reward":  760000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  77,
+                       "monsters":  [
+                                        "罗刹",
+                                        "罗刹",
+                                        "修罗",
+                                        "夜叉"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  147,
+                       "exp_reward":  77000,
+                       "cash_reward":  770000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  78,
+                       "monsters":  [
+                                        "罗刹",
+                                        "罗刹",
+                                        "修罗",
+                                        "修罗",
+                                        "罗刹"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  148,
+                       "exp_reward":  78000,
+                       "cash_reward":  780000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  79,
+                       "monsters":  [
+                                        "修罗",
+                                        "夜叉",
+                                        "修罗",
+                                        "夜叉"
+                                    ],
+                       "monster_count":  4,
+                       "monster_level":  149,
+                       "exp_reward":  79000,
+                       "cash_reward":  790000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  80,
+                       "monsters":  [
+                                        "修罗",
+                                        "罗刹",
+                                        "修罗",
+                                        "修罗",
+                                        "罗刹"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  150,
+                       "exp_reward":  400000,
+                       "cash_reward":  4000000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00138",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "筑基精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  true
+                   },
+                   {
+                       "level":  81,
+                       "monsters":  [
+                                        "妖王",
+                                        "魔将",
+                                        "妖王",
+                                        "上古凶兽",
+                                        "上古凶兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  171,
+                       "exp_reward":  81000,
+                       "cash_reward":  810000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  82,
+                       "monsters":  [
+                                        "妖王",
+                                        "上古凶兽",
+                                        "上古凶兽",
+                                        "上古凶兽",
+                                        "魔将"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  172,
+                       "exp_reward":  82000,
+                       "cash_reward":  820000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  83,
+                       "monsters":  [
+                                        "上古凶兽",
+                                        "上古凶兽",
+                                        "妖王",
+                                        "上古凶兽",
+                                        "魔将"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  173,
+                       "exp_reward":  83000,
+                       "cash_reward":  830000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  84,
+                       "monsters":  [
+                                        "魔将",
+                                        "妖王",
+                                        "魔将",
+                                        "魔将",
+                                        "上古凶兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  174,
+                       "exp_reward":  84000,
+                       "cash_reward":  840000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  85,
+                       "monsters":  [
+                                        "上古凶兽",
+                                        "魔将",
+                                        "妖王",
+                                        "妖王",
+                                        "上古凶兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  175,
+                       "exp_reward":  85000,
+                       "cash_reward":  850000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  86,
+                       "monsters":  [
+                                        "魔将",
+                                        "上古凶兽",
+                                        "妖王",
+                                        "魔将",
+                                        "上古凶兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  176,
+                       "exp_reward":  86000,
+                       "cash_reward":  860000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  87,
+                       "monsters":  [
+                                        "上古凶兽",
+                                        "妖王",
+                                        "上古凶兽",
+                                        "妖王",
+                                        "妖王"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  177,
+                       "exp_reward":  87000,
+                       "cash_reward":  870000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  88,
+                       "monsters":  [
+                                        "魔将",
+                                        "魔将",
+                                        "上古凶兽",
+                                        "妖王",
+                                        "妖王"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  178,
+                       "exp_reward":  88000,
+                       "cash_reward":  880000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  89,
+                       "monsters":  [
+                                        "魔将",
+                                        "魔将",
+                                        "妖王",
+                                        "魔将",
+                                        "上古凶兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  179,
+                       "exp_reward":  89000,
+                       "cash_reward":  890000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  90,
+                       "monsters":  [
+                                        "妖王",
+                                        "魔将",
+                                        "上古凶兽",
+                                        "妖王",
+                                        "上古凶兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  180,
+                       "exp_reward":  450000,
+                       "cash_reward":  4500000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  true
+                   },
+                   {
+                       "level":  91,
+                       "monsters":  [
+                                        "上古凶兽",
+                                        "妖王",
+                                        "上古凶兽",
+                                        "魔将",
+                                        "魔将"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  181,
+                       "exp_reward":  91000,
+                       "cash_reward":  910000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  92,
+                       "monsters":  [
+                                        "魔将",
+                                        "上古凶兽",
+                                        "魔将",
+                                        "上古凶兽",
+                                        "魔将"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  182,
+                       "exp_reward":  92000,
+                       "cash_reward":  920000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  93,
+                       "monsters":  [
+                                        "妖王",
+                                        "上古凶兽",
+                                        "上古凶兽",
+                                        "魔将",
+                                        "妖王"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  183,
+                       "exp_reward":  93000,
+                       "cash_reward":  930000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  94,
+                       "monsters":  [
+                                        "魔将",
+                                        "魔将",
+                                        "妖王",
+                                        "妖王",
+                                        "魔将"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  184,
+                       "exp_reward":  94000,
+                       "cash_reward":  940000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  95,
+                       "monsters":  [
+                                        "妖王",
+                                        "魔将",
+                                        "上古凶兽",
+                                        "魔将",
+                                        "上古凶兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  185,
+                       "exp_reward":  95000,
+                       "cash_reward":  950000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  96,
+                       "monsters":  [
+                                        "魔将",
+                                        "妖王",
+                                        "上古凶兽",
+                                        "妖王",
+                                        "上古凶兽"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  186,
+                       "exp_reward":  96000,
+                       "cash_reward":  960000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  97,
+                       "monsters":  [
+                                        "上古凶兽",
+                                        "魔将",
+                                        "魔将",
+                                        "魔将",
+                                        "魔将"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  187,
+                       "exp_reward":  97000,
+                       "cash_reward":  970000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  98,
+                       "monsters":  [
+                                        "妖王",
+                                        "魔将",
+                                        "魔将",
+                                        "上古凶兽",
+                                        "妖王"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  188,
+                       "exp_reward":  98000,
+                       "cash_reward":  980000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  99,
+                       "monsters":  [
+                                        "妖王",
+                                        "上古凶兽",
+                                        "上古凶兽",
+                                        "魔将",
+                                        "妖王"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  189,
+                       "exp_reward":  99000,
+                       "cash_reward":  990000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00142",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "开光精良装备宝盒"
+                                            }
+                                        ],
+                       "is_milestone":  false
+                   },
+                   {
+                       "level":  100,
+                       "monsters":  [
+                                        "魔将",
+                                        "上古凶兽",
+                                        "魔将",
+                                        "妖王",
+                                        "魔将"
+                                    ],
+                       "monster_count":  5,
+                       "monster_level":  190,
+                       "exp_reward":  1000000,
+                       "cash_reward":  10000000,
+                       "item_rewards":  [
+                                            {
+                                                "type":  "ZH00029",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1,
+                                                "grade":  0,
+                                                "name":  "相生石"
+                                            },
+                                            {
+                                                "type":  "ZH00396",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "灵虚珍稀套装宝盒"
+                                            },
+                                            {
+                                                "type":  "ZH00393",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "灵虚精良装备宝盒"
+                                            },
+                                            {
+                                                "type":  "BS11070",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "七级红钻石"
+                                            },
+                                            {
+                                                "type":  "BS12070",
+                                                "id":  0,
+                                                "count":  1,
+                                                "probability":  1.0,
+                                                "grade":  0,
+                                                "name":  "七级紫水晶"
+                                            }
+                                        ],
+                       "is_milestone":  true
+                   }
+               ]
+}

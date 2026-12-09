@@ -28,6 +28,7 @@ type ItemUseRule struct {
 	Quality     string   // equip_box：B=蓝 / P=紫
 	Tier        int      // equip_box：境界 1-5
 	Class       string   // equip_box：E=非套装 / T=套装
+	Exp         int      // xinfa_book：每次使用获得的熟练度（100 普通 / 200 高级）
 	CTypes      []string // 显式匹配的物品类型
 }
 
@@ -49,6 +50,7 @@ type itemUseRuleJSON struct {
 		Quality string `json:"quality"`
 		Tier    int    `json:"tier"`
 		Class   string `json:"class"`
+		Exp     int    `json:"exp"`
 	} `json:"params"`
 }
 
@@ -83,6 +85,7 @@ func loadItemUseRules() {
 			Quality:     jr.Params.Quality,
 			Tier:        jr.Params.Tier,
 			Class:       jr.Params.Class,
+			Exp:         jr.Params.Exp,
 			CTypes:      jr.Match.CTypes,
 		}
 		switch r.Effect {
@@ -91,6 +94,12 @@ func loadItemUseRules() {
 			if !validEquipBoxParams(r) {
 				log.Printf("item_use_rule: 规则 %s 的 equip_box 参数非法（quality=%s tier=%d class=%s），跳过",
 					r.ID, r.Quality, r.Tier, r.Class)
+				continue
+			}
+		case "xinfa_book":
+			// 心法秘录：exp 必须为正，否则升级无意义。
+			if r.Exp <= 0 {
+				log.Printf("item_use_rule: 规则 %s 的 xinfa_book exp=%d 非法，跳过", r.ID, r.Exp)
 				continue
 			}
 		case "summon_exp_gourd", "summon_qinmi_gourd":

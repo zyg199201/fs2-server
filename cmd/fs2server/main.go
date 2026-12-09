@@ -183,6 +183,17 @@ func main() {
 
 	// 4) 运行时容器：World + 四个 manager
 	world := fs2server.NewWorld()
+	// 排行榜：扫描存档（30 秒缓存）+ 每日名次快照。快照按北京时间跨天重建。
+	rankSvc := fs2server.NewRankingService(cfg.PlayersDir)
+	rankSvc.SetOnline(func(uid uint32) bool { return world.ByUID(uid) != nil })
+	rankSvc.EnsureDailySnapshot()
+	go func() {
+		t := time.NewTicker(time.Minute)
+		defer t.Stop()
+		for range t.C {
+			rankSvc.EnsureDailySnapshot()
+		}
+	}()
 	teams := fs2server.NewTeamManager(world, cfg)
 	votes := fs2server.NewVoteManager(world, cfg)
 	trades := fs2server.NewTradeManager(world, cfg)
@@ -199,11 +210,12 @@ func main() {
 	// 所以它的注册挪到 srv 构造之后（见下方"组队 handler 注入"）。
 	// 乙阶段 E1/E4：660→651 / 661→653 与投票 handler 的注册移到 srv 构造之后
 	// （见下方 E4 接线），因为 661 选中项与 998 进本编排依赖 Server 能力闭包。
-	handlers.RegisterChatHandlers(dispatch, rpcCfg, &handlers.ChatService{
+	chatSvc := &handlers.ChatService{
 		World:   world,
 		Cfg:     rpcCfg,
 		Forbids: forbids,
-	})
+	}
+	handlers.RegisterChatHandlers(dispatch, rpcCfg, chatSvc)
 	handlers.RegisterFriendHandlers(dispatch, &handlers.FriendService{
 		World:      world,
 		Cfg:        rpcCfg,
@@ -232,6 +244,8 @@ func main() {
 	// 玩家详细属性查询 315 → 290：队伍面板/申请列表的头像、名字、门派、等级
 	// 都靠这条应答填充（客户端 player_prop_cache 只在收到 290 后回调）。
 	handlers.RegisterPlayerDetailHandlers(dispatch, rpcCfg, world)
+	// 排行榜窗口：个人名次 + 全部列表协议（无数据源的榜回可翻页的空列表）。
+	handlers.RegisterRankingHandlers(dispatch, rpcCfg, rankSvc)
 
 	// 客户端 RSA 私钥（握手 chunk2 要用它推出的公钥加密）
 	srvKey, err := fs.ReadFile(embedded, "embed/rsa_client_prikey.pem")
@@ -242,14 +256,24 @@ func main() {
 	// 6) 起服务
 	// 无极玄关配置强校验：缺失/层号断档/数值非法时直接退出，避免带病上线。
 	fs2server.MustLoadXuanGuanConfig()
+	// 灵兽技能库配置（数据驱动，取代旧的正则解析 lua）：缺失/非法直接退出，
+	// 不带着空技能库跑起来（玩家会看到孔位全部「未开启」且无任何提示）。
+	fs2server.MustLoadSummonSkillConfig()
+	// 实力值权重配置（人物/灵兽/法宝三套）：缺失/非法直接退出，
+	// 不带着零权重跑起来（三处面板的实力会全 0 且无提示）。
+	fs2server.MustLoadAbilityConfig()
 	// 药店配置强校验：商品非法时启动即报错，避免玩家点药店无反应。
 	fs2server.MustLoadNPCShops()
 	// 背包规则与物品元数据强校验：页大小/页数/叠加上限/拆解配置非法时直接退出。
 	fs2server.MustLoadBagRules()
 	fs2server.MustLoadItemMeta()
 	fs2server.MustLoadItemPrices()
+	// 家园配置（建筑/科技/灵材/规则表）强校验：缺失或非法直接退出。
+	fs2server.MustLoadHomeConfig()
 	// 灵兽升级经验表强校验：项数/数值/递增非法时启动即报错。
 	fs2server.MustLoadSummonExpTable()
+	// 万兽鼎常规任务表强校验：4 阶段/怪物/等级门槛非法时启动即报错。
+	fs2server.MustLoadWanshouQuest()
 	srv := fs2server.NewServer(cfg)
 	srv.Logger().SetOutput(logger.Writer())
 	srv.World = world
@@ -268,6 +292,10 @@ func main() {
 	handlers.RegisterTeamHandlers(dispatch, rpcCfg, teams, handlers.TeamBattleHooks{
 		IsInBattle:      srv.IsInBattle,
 		ReenterSceneFor: srv.ReenterSceneFor,
+		// 飞行中的成员不能被跟随/召回直接改坐标（真机 bug 2026-12-07：
+		// uid=100003 飞行降落后卡在 549,195）。召回时改为先下发 784 让其落地。
+		IsFlying:   teams.IsFlying,
+		SendFlyEnd: func(a *fs2server.PlayerActor) { handlers.SendFlyEnd(a, rpcCfg) },
 	})
 	// 乙阶段 E4/E5 编排容器：998 收票 → 992/991/648/647/649/650 → 切场景 →
 	// 开战；战斗结束按人结算经验/奖励并弹 652/654。
@@ -300,13 +328,15 @@ func main() {
 				logger.Printf("shajie: 发道具失败 uid=%d type=%s amount=%d: %v", a.UID, cType, amount, err)
 			}
 		},
-		ShortcutItem:        srv.AddShajieShortcutItems,
+		ShortcutItem:        srv.SetShajieShortcutItems,
 		RemoveShortcutItems: srv.RemoveShajieShortcutItems,
+		CharAlpha:           srv.SetShajieCharAlpha,
 		EnterScene:          srv.ReenterSceneFor,
 		StartFight: func(leaderUID uint32, participants []int32, enemies []*fs2server.FightEnemy, opts fs2server.FightOpts) {
 			srv.StartPartyFightByUIDs(leaderUID, participants, enemies, opts)
 		},
 		GrantExp:   srv.GrantExpByUID,
+		GrantSummonExp: srv.GrantSummonExpByUID,
 		IsInBattle: srv.IsInBattle,
 		SaveItems: func(uid uint32) {
 			if a := world.ByUID(uid); a != nil && a.State != nil {
@@ -337,6 +367,9 @@ func main() {
 	handlers.RegisterGemMergeHandlers(dispatch, rpcCfg)
 	// 装备收集 634 → 613（P2：套装面板 active_slot）。
 	handlers.RegisterEquipsetHandlers(dispatch, rpcCfg)
+	// 装备修理 504 → 500、506 快速修理；快捷栏保存 642/643。
+	handlers.RegisterRepairHandlers(dispatch, rpcCfg)
+	handlers.RegisterShortcutHandlers(dispatch, rpcCfg)
 	// 旧装备 P7：631/630 强化、638/639 材料转化，其余协议安全空实现。
 	handlers.RegisterLegacyEquipHandlers(dispatch, rpcCfg)
 	handlers.RegisterVoteHandlersFull(dispatch, rpcCfg, votes, teams, shajieData, shajieSelections,
@@ -392,6 +425,9 @@ func main() {
 		// after 在 actor goroutine 内、saveCoord 之前执行；只有真退本才清状态，
 		// 暂离必须原样保留 ClearActive 管的一切（step/quest/道具/局内计数）。
 		clear := func() {
+			// 不管暂离还是真退本，任务道具都从背包/快捷栏清掉；
+			// 暂离保留当前 BOSS 前置道具（M007 冰晶），重进还能继续。
+			shajieFlow.ClearQuestItems(uid, keepProgress)
 			if !keepProgress {
 				shajieFlow.ClearActive(uid)
 				if tempNPCID != 0 {
@@ -447,6 +483,14 @@ func main() {
 			logger.Printf("shajie: 重登补发跳过 uid=%d，副本名无权威主表 %q", st.UID, st.ShajieCopyName)
 			return
 		}
+		// 临时“副本执事”只用于**人还卡在副本场景里**的兜底出口。
+		// 暂离/退出后玩家已经被切到 ExitPos（主城），当前场景不是副本场景时
+		// 不再补这个 NPC；同时清掉上次副本遗留的任务道具（保留当前节点前置道具），
+		// 避免背包里一直留着兽牙/小刃/遁袭/冰晶之类。
+		if len(cp.InitPos) >= 1 && st.SceneID != cp.InitPos[0] {
+			shajieFlow.ClearQuestItems(st.UID, true)
+			return
+		}
 		if st.ShajieDifficulty == "" {
 			logger.Printf("shajie: 重登补发提醒 uid=%d，副本 %q 缺 difficulty（仍补临时出口）", st.UID, st.ShajieCopyName)
 		}
@@ -500,6 +544,10 @@ func main() {
 	handlers.RegisterShajieStageHandlers(dispatch, rpcCfg, shajieFlow)
 	// 成就 C2S：523 拉全量 / 525 拉分类进度（客户端成就面板打开时请求）。
 	handlers.RegisterShajieAchieveHandlers(dispatch, rpcCfg, shajieFlow)
+	// 全量成就（501 条）：524/523/525 覆盖杀劫版本，读同一份 AchieveDone。
+	handlers.RegisterAchieveAllHandlers(dispatch, rpcCfg)
+	// 活动面板任务次数：897 查询 → 882（每日完成/剩余次数）。
+	handlers.RegisterActivityHandlers(dispatch, rpcCfg)
 	// 无极玄关 C2S：1120 开始挑战 / 1117 跳层面板 / 1119 执行跳层。
 	// 注：fs2server.Handler 与 handlers.Handler 接口相同但类型不同，需逐项搬。
 	for fid, h := range fs2server.GetXuanGuanHandlers(srv) {
@@ -524,6 +572,16 @@ func main() {
 			shajieFlow.PatrolTick()
 		}
 	}()
+	// 成汤之乱：启动刷放三图常驻妖仆 + 随机全服播报（默认 30~90 分钟）。
+	// 播报/战报/登录提示统一走聊天广播单发原语（CHANNEL_BROADCAST 口径），
+	// 钩子 nil 时安全跳过。
+	// 频道用 CHANNEL_SYSTEM(=4，客户端显示「系统」)，不是 CHANNEL_BROADCAST(=9，显示「传音」)：
+	// 成汤之乱的播报是活动公告，2026-12-08 用户指定走系统播报。
+	srv.ChengtangChatTo = func(a *fs2server.PlayerActor, msg string) {
+		chatSvc.HandleServerChat(a, []interface{}{handlers.ChannelSystem, msg})
+	}
+	srv.SpawnChengtangBosses()
+	go srv.RunChengtangBroadcastTicker(nil, nil)
 	srv.ItemReplay = func(a *fs2server.PlayerActor) {
 		// 374 + 普通堆 + 宝石（统一栏位模型），随后装备实例按同一栏位回放。
 		handlers.ReplayBag(a, rpcCfg)
@@ -534,10 +592,31 @@ func main() {
 		handlers.ReplayFlyTools(a, rpcCfg)
 	}
 	// 飞行系统 6 条 C2S（789–794）。
-	handlers.RegisterFlyHandlers(dispatch, rpcCfg, srv.IsInBattle)
+	// 第 4 参注入 TeamManager.SetFlying：起飞/落地时同步"飞行中"状态，
+	// 让跟随逻辑在飞行期间不下发 494/30（真机 bug：降落后卡在 549,195）。
+	handlers.RegisterFlyHandlers(dispatch, rpcCfg, srv.IsInBattle, teams.SetFlying, teams.IsFlying)
+	// 心法系统 9 条 C2S（1454-1462）。
+	handlers.RegisterXinfaHandlers(dispatch, rpcCfg)
+	// 家园（洞府）：入口/建筑/研究/妖仆/种植收获。
+	// 进入家园需要切到独立场景 5025，Server 能力通过钩子注入（handlers 不能反向 import）。
+	handlers.RegisterHomeHandlers(dispatch, rpcCfg, handlers.HomeHooks{
+		EnterHomeScene: func(a *fs2server.PlayerActor, sceneID, x, y int32, after func()) {
+			if a == nil {
+				return
+			}
+			// handler 当前运行在 actor goroutine 内，直接调用 ReenterSceneFor 会
+			// 向自己的 In 队列投递而阻塞；用 goroutine 投递，handler 返回后由
+			// actor 正常消费，场景重建完成后再执行 after 推送家园数据。
+			go srv.ReenterSceneForWithAfter(a.UID, sceneID, x, y, after)
+		},
+	})
 	// 运行时单物品发放（玄关等玩法奖励入包）：复用杀劫的 365/366 下发口径。
 	srv.ItemGrant = func(a *fs2server.PlayerActor, cType string, amount uint32) error {
 		return handlers.GrantShajieItem(a, rpcCfg, cType, amount)
+	}
+	// 护送玩法扣物品：复用统一消耗入口（含 366/367 刷新）。
+	srv.ItemConsume = func(a *fs2server.PlayerActor, cType string, amount uint32) error {
+		return handlers.ConsumeItem(a, rpcCfg, cType, amount)
 	}
 	// 系统提示（玄关获得物品等）：弹窗级聊天行，不占聊天频道。
 	srv.SystemTip = func(a *fs2server.PlayerActor, msg string) {
@@ -588,6 +667,15 @@ func main() {
 		for range t.C {
 			srv.TickFollow()
 		}
+	}()
+	// 家园在线补偿扫描：惰性结算为权威，这里每 scan_interval_sec 扫一次在线玩家，
+	// 只对已完成的建造/研究/妖仆/成熟灵材做主动推送；无变化不发包。
+	go func() {
+		rules := fs2server.HomeRule()
+		if rules == nil || rules.ScanIntervalSec <= 0 {
+			return
+		}
+		fs2server.StartHomeScanner(world, rpcCfg, time.Duration(rules.ScanIntervalSec)*time.Second)
 	}()
 	// fs2server.Handler 与 handlers.Handler 方法集相同，但 Go 里两个接口类型
 	// 是不同类型（handlers/team.go:25 的那个不能动），map 的元素类型不同就不兼容，

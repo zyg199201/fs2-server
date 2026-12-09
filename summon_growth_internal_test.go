@@ -148,3 +148,193 @@ func TestGrantExpRoutesToSummon(t *testing.T) {
 		t.Fatalf("回退后玩家应获得经验: exp=%d", st.Exp)
 	}
 }
+
+// TestApplyGrowthKeepsHPRatio 升级后必须**保留血量比例**，不自动回满。
+//
+// 用户决策（2026-12-07）：炼妖不回满血。旧实现无条件
+// `s.HP, s.MP = s.MaxHP, s.MaxMP`，等于每次炼妖都回满。
+func TestApplyGrowthKeepsHPRatio(t *testing.T) {
+	s := &SummonInstance{
+		Grade: 10, Grow: 1, Name: "test", TypeID: 11011,
+		IniHP: 100, ZzHP: 100,
+		IniMP: 100, ZzMP: 100,
+		IniAtt: 10, ZzAtt: 10,
+		IniFangyu: 10, ZzFangyu: 10,
+		IniSpe: 10, ZzSpe: 10,
+		IniQiangfa: 10, ZzQiangfa: 10,
+		IniKangfa: 10, ZzKangfa: 10,
+		TalentInit: true,
+	}
+	// 先按 Grade=10 算一次基准
+	ApplySummonGrowth(s)
+	oldMaxHP := s.MaxHP // 100 + 100*9 = 1000
+	// 制造半血
+	s.HP = s.MaxHP / 2
+	s.MP = s.MaxMP / 4
+	halfHP, quarterMP := s.HP, s.MP
+
+	// 升一级：MaxHP 变成 100 + 100*10 = 1100
+	s.Grade++
+	ApplySummonGrowth(s)
+
+	if s.MaxHP <= oldMaxHP {
+		t.Fatalf("升级后 MaxHP 应该变大：%d -> %d", oldMaxHP, s.MaxHP)
+	}
+	if s.HP == s.MaxHP {
+		t.Fatal("升级不应回满血（用户明确要求）")
+	}
+	// 比例保持：halfHP/oldMaxHP == newHP/newMaxHP
+	wantHP := uint32(uint64(halfHP) * uint64(s.MaxHP) / uint64(oldMaxHP))
+	if diff := int64(s.HP) - int64(wantHP); diff < -1 || diff > 1 {
+		t.Fatalf("血量比例未保持：HP=%d 期望≈%d（%d/%d -> ?/%d）",
+			s.HP, wantHP, halfHP, oldMaxHP, s.MaxHP)
+	}
+	if s.MP > s.MaxMP {
+		t.Fatalf("MP 溢出上限：%d > %d", s.MP, s.MaxMP)
+	}
+	_ = quarterMP
+}
+
+// TestApplyGrowthFullHPStaysFull 满血升级后仍是满血。
+func TestApplyGrowthFullHPStaysFull(t *testing.T) {
+	s := &SummonInstance{
+		Grade: 5, Grow: 1, Name: "t", TypeID: 11011,
+		IniHP: 100, ZzHP: 50, IniMP: 100, ZzMP: 50,
+		IniAtt: 10, ZzAtt: 5, IniFangyu: 10, ZzFangyu: 5,
+		IniSpe: 10, ZzSpe: 5, IniQiangfa: 10, ZzQiangfa: 5,
+		IniKangfa: 10, ZzKangfa: 5, TalentInit: true,
+	}
+	ApplySummonGrowth(s)
+	if s.HP != s.MaxHP {
+		t.Fatalf("新实例应满血：%d/%d", s.HP, s.MaxHP)
+	}
+	s.Grade++
+	ApplySummonGrowth(s)
+	if s.HP != s.MaxHP {
+		t.Fatalf("原本满血，升级后应仍满血：%d/%d", s.HP, s.MaxHP)
+	}
+}
+
+// TestApplyGrowthNewInstanceFull 首次构造（oldMaxHP==0）必须满血。
+func TestApplyGrowthNewInstanceFull(t *testing.T) {
+	s := &SummonInstance{
+		Grade: 1, Grow: 1, Name: "n", TypeID: 11011,
+		IniHP: 140, ZzHP: 70, IniMP: 140, ZzMP: 45,
+		IniAtt: 140, ZzAtt: 76, IniFangyu: 140, ZzFangyu: 45,
+		IniSpe: 140, ZzSpe: 56, IniQiangfa: 140, ZzQiangfa: 32,
+		IniKangfa: 140, ZzKangfa: 30, TalentInit: true,
+	}
+	ApplySummonGrowth(s)
+	if s.HP != 140 || s.MaxHP != 140 {
+		t.Fatalf("1 级新实例应为 140/140，实际 %d/%d", s.HP, s.MaxHP)
+	}
+}
+
+// TestNormalizeKeepsStoragePos Normalize 不能把 Pos==0（仓库态）重排回携带栏位。
+//
+// 真机风险：state.go 的重排判断是 `p < 1 || p > len || posSeen[p]`，
+// Pos==0 会命中 `p < 1`，导致仓库存取的灵兽每次登录被拉回携带列表，
+// 仓储功能等于白做。
+func TestNormalizeKeepsStoredSummon(t *testing.T) {
+	st := &PlayerState{UID: 1}
+	st.Summons = []SummonInstance{
+		{SummonID: 1, TypeID: 11011, Pos: 1, Grade: 10, Grow: 1, Name: "a", TalentInit: true,
+			IniHP: 100, ZzHP: 10, IniMP: 100, ZzMP: 10, IniAtt: 10, ZzAtt: 1,
+			IniFangyu: 10, ZzFangyu: 1, IniSpe: 10, ZzSpe: 1,
+			IniQiangfa: 10, ZzQiangfa: 1, IniKangfa: 10, ZzKangfa: 1},
+		{SummonID: 2, TypeID: 11011, Pos: 0, Grade: 10, Grow: 1, Name: "b", TalentInit: true, // 仓库
+			IniHP: 100, ZzHP: 10, IniMP: 100, ZzMP: 10, IniAtt: 10, ZzAtt: 1,
+			IniFangyu: 10, ZzFangyu: 1, IniSpe: 10, ZzSpe: 1,
+			IniQiangfa: 10, ZzQiangfa: 1, IniKangfa: 10, ZzKangfa: 1},
+	}
+	st.Normalize()
+
+	if st.Summons[0].Pos != 1 {
+		t.Fatalf("携带态 Pos 应保持 1，实际 %d", st.Summons[0].Pos)
+	}
+	if st.Summons[1].Pos != 0 {
+		t.Fatalf("仓库态 Pos 应保持 0（不能被重排回携带），实际 %d", st.Summons[1].Pos)
+	}
+}
+
+// TestNormalizeRepairsDuplicateCarriedPos 携带态重复栏位仍要被修正（旧行为不能丢）。
+func TestNormalizeRepairsDuplicateCarriedPos(t *testing.T) {
+	st := &PlayerState{UID: 2}
+	mk := func(id uint32, pos int32) SummonInstance {
+		return SummonInstance{SummonID: id, TypeID: 11011, Pos: pos, Grade: 10, Grow: 1,
+			Name: "x", TalentInit: true,
+			IniHP: 100, ZzHP: 10, IniMP: 100, ZzMP: 10, IniAtt: 10, ZzAtt: 1,
+			IniFangyu: 10, ZzFangyu: 1, IniSpe: 10, ZzSpe: 1,
+			IniQiangfa: 10, ZzQiangfa: 1, IniKangfa: 10, ZzKangfa: 1}
+	}
+	st.Summons = []SummonInstance{mk(1, 1), mk(2, 1), mk(3, 0)} // 1 重复 + 一只在仓库
+	st.Normalize()
+
+	seen := map[int32]bool{}
+	for _, s := range st.Summons {
+		if s.Pos == 0 {
+			continue
+		}
+		if seen[s.Pos] {
+			t.Fatalf("携带栏位仍重复：%d", s.Pos)
+		}
+		seen[s.Pos] = true
+	}
+	// 仓库那只必须还是 0
+	if st.Summons[2].Pos != 0 {
+		t.Fatalf("仓库态被重排：%d", st.Summons[2].Pos)
+	}
+}
+
+// TestGrowthKeepsLearnedSkills 升级/重算不得抹掉已学会与已装备的技能。
+//
+// 这是「技能融合」能生效的前提：ApplySummonGrowth 会在升级、炼妖、融合、
+// 涅槃、登录 Normalize 等所有路径被调用，早先它无条件覆盖
+// Skills/SkillLib/TalentSkills，导致融合学到的技能立刻丢失。
+func TestGrowthKeepsLearnedSkills(t *testing.T) {
+	s := &SummonInstance{
+		Grade: 10, Grow: 1, Name: "t", TypeID: 11011, TalentInit: true,
+		IniHP: 100, ZzHP: 10, IniMP: 100, ZzMP: 10, IniAtt: 10, ZzAtt: 1,
+		IniFangyu: 10, ZzFangyu: 1, IniSpe: 10, ZzSpe: 1,
+		IniQiangfa: 10, ZzQiangfa: 1, IniKangfa: 10, ZzKangfa: 1,
+		// 模拟融合学到的技能 + 玩家装备
+		SkillLib:     []string{"fused_a", "fused_b"},
+		Skills:       []string{"fused_a"},
+		TalentSkills: []string{"fused_talent"},
+	}
+	ApplySummonGrowth(s)
+
+	wantLib := map[string]bool{"fused_a": true, "fused_b": true}
+	if len(s.SkillLib) != 2 {
+		t.Fatalf("SkillLib 被覆盖：%v", s.SkillLib)
+	}
+	for _, v := range s.SkillLib {
+		if !wantLib[v] {
+			t.Fatalf("SkillLib 混入非预期技能 %q：%v", v, s.SkillLib)
+		}
+	}
+	if len(s.Skills) != 1 || s.Skills[0] != "fused_a" {
+		t.Fatalf("Skills 被覆盖：%v", s.Skills)
+	}
+	if len(s.TalentSkills) != 1 || s.TalentSkills[0] != "fused_talent" {
+		t.Fatalf("TalentSkills 被覆盖：%v", s.TalentSkills)
+	}
+
+	// 升级后再算一次，仍然保留
+	s.Grade++
+	ApplySummonGrowth(s)
+	if len(s.SkillLib) != 2 || len(s.Skills) != 1 {
+		t.Fatalf("升级后技能丢失：lib=%v skills=%v", s.SkillLib, s.Skills)
+	}
+}
+
+// TestGrowthGeneratesSkillsWhenEmpty 全新实例（SkillLib 空）仍要生成初始技能。
+func TestGrowthGeneratesSkillsWhenEmpty(t *testing.T) {
+	s := &SummonInstance{
+		Grade: 1, Grow: 1, TypeID: 11011, Jingjie: 1, TalentInit: true,
+	}
+	ApplySummonGrowth(s)
+	if len(s.SkillLib) == 0 {
+		t.Fatal("空 SkillLib 的新实例应生成初始技能套装")
+	}
+}

@@ -348,17 +348,26 @@ func TestFriendHandlersEndToEnd(t *testing.T) {
 	peekUntil(t, a, func(s friendSnapshot) bool { return len(s.friends) == 0 && len(s.requests) == 0 })
 }
 
-// TestRegisterFriendHandlers 锁定 dispatch 表的绑定：三条 C2S 入口必须在，
-// S2C 出口与"只登记不实现"的 565 不得进表。
+// TestRegisterFriendHandlers 锁定 dispatch 表的绑定：十七条 C2S 入口必须在，
+// S2C 出口不得进表。
 func TestRegisterFriendHandlers(t *testing.T) {
 	cfg := loadFriendCfg(t)
 	dispatch := map[int]handlers.Handler{}
 	handlers.RegisterFriendHandlers(dispatch, &handlers.FriendService{World: fs2server.NewWorld(), Cfg: cfg})
 
-	if len(dispatch) != 3 {
-		t.Fatalf("dispatch 表有 %d 条，期望 3：%v", len(dispatch), dispatchIDs(dispatch))
+	if len(dispatch) != 17 {
+		t.Fatalf("dispatch 表有 %d 条，期望 17：%v", len(dispatch), dispatchIDs(dispatch))
 	}
-	for _, name := range []string{"rpc_server_add_friend", "rpc_server_add_friend_confirm", "rpc_server_del_friend"} {
+	for _, name := range []string{
+		"rpc_server_add_friend", "rpc_server_add_friend_confirm", "rpc_server_del_friend",
+		"rpc_server_query_friend", "rpc_server_friend_query_info",
+		"rpc_server_friend_message", "rpc_server_msg_fetch", "rpc_server_friend_comment",
+		"rpc_server_new_section", "rpc_server_change_section_name",
+		"rpc_server_del_section", "rpc_server_move_friend",
+		"rpc_server_friend_profile", "rpc_server_friend_config_set",
+		"rpc_server_friend_auth_confirm", "rpc_server_friend_forbidmsg",
+		"rpc_server_friend_state",
+	} {
 		fi := cfg.ByName(name)
 		if fi == nil {
 			t.Fatalf("rpc.cfg 缺 %s", name)
@@ -368,7 +377,7 @@ func TestRegisterFriendHandlers(t *testing.T) {
 		}
 	}
 	// S2C 出口：服务端发送，不进 dispatch 表
-	for _, name := range []string{"rpc_client_add_friend_confirm", "rpc_client_del_friend", "rpc_client_friend_info"} {
+	for _, name := range []string{"rpc_client_add_friend_confirm", "rpc_client_del_friend", "rpc_client_friend_info", "rpc_client_friend_detail_info"} {
 		fi := cfg.ByName(name)
 		if fi == nil {
 			t.Fatalf("rpc.cfg 缺 %s", name)
@@ -377,10 +386,11 @@ func TestRegisterFriendHandlers(t *testing.T) {
 			t.Fatalf("S2C 出口 %s(%d) 不应进 dispatch 表", name, fi.ID)
 		}
 	}
-	// rpc_server_query_friend(565) 是 C2S 但本任务只登记不实现
+	// rpc_server_query_friend(565) 已实现：队伍面板点昵称（logic.show_info）
+	// 走的就是它，只登记不实现 = 点昵称无反应（真机问题）。
 	if fi := cfg.ByName("rpc_server_query_friend"); fi != nil {
-		if _, ok := dispatch[fi.ID]; ok {
-			t.Fatalf("rpc_server_query_friend(%d) 尚未实现，不应注册", fi.ID)
+		if _, ok := dispatch[fi.ID]; !ok {
+			t.Fatalf("rpc_server_query_friend(%d) 已实现，必须注册", fi.ID)
 		}
 	}
 }

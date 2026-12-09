@@ -1,0 +1,8 @@
+{
+  "buildings": {
+    "B071": { "hour_exp": 500, "qinmi_per_hour": 5, "hour_lingqi": 10, "growth_rate": 100, "research": "B071" },
+    "B072": { "hour_exp": 650, "qinmi_per_hour": 6, "hour_lingqi": 12, "growth_rate": 110, "research": "B072" },
+    "B073": { "hour_exp": 800, "qinmi_per_hour": 7, "hour_lingqi": 14, "growth_rate": 120, "research": "B073" },
+    "B074": { "hour_exp": 1000, "qinmi_per_hour": 8, "hour_lingqi": 16, "growth_rate": 130, "research": "B074" }
+  }
+}

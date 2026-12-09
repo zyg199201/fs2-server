@@ -35,3 +35,24 @@ func TestEquipItemName(t *testing.T) {
 		t.Fatalf("未知 key 名称应为空，实际 %q", got)
 	}
 }
+
+func TestNewEquipItemKeysByPrefix(t *testing.T) {
+	keys := NewEquipItemKeysByPrefix("BEA2")
+	if len(keys) == 0 {
+		t.Fatalf("BEA2 新装备候选池为空")
+	}
+	for i, k := range keys {
+		if len(k) != 7 || k[:4] != "BEA2" {
+			t.Fatalf("key=%q 不满足 BEA2 前缀", k)
+		}
+		if i > 0 && keys[i-1] >= k {
+			t.Fatalf("候选池未按字典序排序: %q >= %q", keys[i-1], k)
+		}
+	}
+	if got := NewEquipItemKeysByPrefix("GEA1"); len(got) == 0 {
+		t.Fatalf("GEA1 缘生候选池为空")
+	}
+	if got := NewEquipItemName("BEA2101"); got != "定魂锤" {
+		t.Fatalf("BEA2101 名称=%q，期望 定魂锤", got)
+	}
+}

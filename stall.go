@@ -191,10 +191,8 @@ func stallPush(cfg interface{}, a *PlayerActor, fnName string, values []interfac
 		log.Printf("stall: pack %s err=%v", fnName, err)
 		return
 	}
-	select {
-	case a.Out <- pak.Bytes():
-	default:
-		log.Printf("stall: actor uid=%d Out 满，丢弃 %s", a.UID, fnName)
+	if !a.SendOut(pak.Bytes()) {
+		log.Printf("stall: actor uid=%d Out 满或已关闭，丢弃 %s", a.UID, fnName)
 	}
 }
 
@@ -208,17 +206,15 @@ func (sm *StallManager) actorOf(uid uint32) *PlayerActor {
 // postTo 非阻塞投递一条 Msg 给目标 actor；离线或 In 满时记日志并返回 false。
 func (sm *StallManager) postTo(uid uint32, m Msg) bool {
 	a := sm.actorOf(uid)
-	if a == nil || a.In == nil {
-		log.Printf("stall: 目标离线/无 In uid=%d msg=%T", uid, m)
+	if a == nil {
+		log.Printf("stall: 目标离线 uid=%d msg=%T", uid, m)
 		return false
 	}
-	select {
-	case a.In <- m:
-		return true
-	default:
-		log.Printf("stall: 目标 In 满，丢弃 uid=%d msg=%T", uid, m)
+	if !a.Send(m) {
+		log.Printf("stall: 目标 In 满或已下线，丢弃 uid=%d msg=%T", uid, m)
 		return false
 	}
+	return true
 }
 
 // stockOf 读库存快照（跨 goroutine 读，理由同 trade.go 的 stockOf）。

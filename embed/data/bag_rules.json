@@ -1,0 +1,25 @@
+{
+  "pageSize": 36,
+  "initialPages": 1,
+  "maxPages": 4,
+  "defaultStackMax": 999,
+  "sell": {
+    "priceTable": "info_item_price",
+    "requireKnownSection": true,
+    "priceTypeCurrency": {
+      "0": "money",
+      "1": "merit",
+      "2": "unsellable"
+    }
+  },
+  "lock": {
+    "blockDrop": true,
+    "blockSell": true,
+    "blockSplit": true,
+    "blockTrade": true
+  },
+  "gemDecompose": {
+    "resultCType": "ZH00118",
+    "countByLevel": [1, 2, 6, 18, 54, 162, 324]
+  }
+}

@@ -1,4 +1,4 @@
-package fs2server
+﻿package fs2server
 
 // fightturn_internal_test.go —— 操作者队列白盒测试（T4.1，设计 §4.4）。
 // 项目还没有灵兽参战（M5 接 UnitSummon），双操作者路径用注入假灵兽单位验证：
@@ -46,7 +46,8 @@ func (s summonHPStub) SkillList(int32) ([]uint32, bool)      { return nil, false
 // 不在列表"+存活判定）：玩家恒在；被控（FlagNoAct）与死亡灵兽均被过滤。
 // FlagNoAct 的写入归 T4.6 控制效果，此处手动置标记构造。
 func TestTurnOperatorsFilterControlled(t *testing.T) {
-	fs := &BattleState{PlayerUID: 1, Ctx: NewTurnCtx()}
+	fs := newSoloBattleStateForTest(1)
+	fs.Ctx = NewTurnCtx()
 	fs.Ctx.RegisterAt(1, UnitHero, 1, fightSelfOrder)
 	fs.Ctx.RegisterAt(2, UnitSummon, 1, 9)
 	fs.Ctx.RegisterAt(3, UnitSummon, 1, 10)
@@ -62,7 +63,8 @@ func TestTurnOperatorsFilterControlled(t *testing.T) {
 // TestTurnOperatorsPlayerFirstSummonAfter 66 列表顺序（设计 §4.4"玩家先、
 // 灵兽后"）：多只灵兽按 fighter_id 升序排在玩家之后，列表生成确定可复现。
 func TestTurnOperatorsPlayerFirstSummonAfter(t *testing.T) {
-	fs := &BattleState{PlayerUID: 7, Ctx: NewTurnCtx()}
+	fs := newSoloBattleStateForTest(7)
+	fs.Ctx = NewTurnCtx()
 	fs.Ctx.RegisterAt(7, UnitHero, 1, fightSelfOrder)
 	fs.Ctx.RegisterAt(30, UnitSummon, 1, 9)
 	fs.Ctx.RegisterAt(20, UnitSummon, 1, 10)
@@ -97,8 +99,8 @@ func TestFightTurnQueueDualOperators(t *testing.T) {
 	if n := countCmd(frames, "20"); n != 0 {
 		t.Fatalf("灵兽未交指令不应结算，实得 %d 个 20", n)
 	}
-	if sess.battle.Turn != 1 {
-		t.Fatalf("不应推进回合，实得 Turn=%d", sess.battle.Turn)
+	if sess.battle.Turn.Load() != 1 {
+		t.Fatalf("不应推进回合，实得 Turn=%d", sess.battle.Turn.Load())
 	}
 	if n := countCmd(frames, "6,100002"); n != 1 {
 		t.Fatalf("玩家指令缓存后应发 6,op 熄角标，实得 %d", n)
@@ -113,8 +115,8 @@ func TestFightTurnQueueDualOperators(t *testing.T) {
 	if n := countCmd(frames, "6,"+petStr); n != 2 {
 		t.Fatalf("灵兽指令缓存后应发 6,op 熄角标+回合推进重发共 2 条，实得 %d", n)
 	}
-	if sess.battle.Turn != 2 {
-		t.Fatalf("集齐后应结算并推进到回合 2，实得 Turn=%d", sess.battle.Turn)
+	if sess.battle.Turn.Load() != 2 {
+		t.Fatalf("集齐后应结算并推进到回合 2，实得 Turn=%d", sess.battle.Turn.Load())
 	}
 	// T4.2 内核口径：玩家普攻走 attackHandler（伤害=iAttack=307），灵兽攻击
 	// 因无 iAttack 属性被 error 跳过——只有玩家这一击落库：5000-307
@@ -151,30 +153,30 @@ func TestFightTurnTimeoutDefenseFallback(t *testing.T) {
 	sess, ch := fightSession(t, srv)
 	srv.StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
+	// 先读战前血量，再武装短超时定时器：避免与超时结算的写并发（H-7）。
+	hp0 := sess.battle.primaryHP()
 	// 注入短超时并重新武装定时器
 	sess.battle.TurnTimeout = 80 * time.Millisecond
 	srv.armTurnFightTimer(sess)
-
-	hp0 := sess.battle.PlayerHP
 	// 轮询等待超时结算首次触发（不能用 drainFrames：它的 select 每次迭代
 	// 重建 time.After，短阈值结算链的持续帧流会让它永远等不到超时）
 	deadline := time.Now().Add(2 * time.Second)
-	for sess.battle.Turn < 2 && time.Now().Before(deadline) {
+	for sess.battle.Turn.Load() < 2 && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	// 终止定时器链并等在途结算跑完，再读状态断言
 	sess.battle.killTurnTimer()
 	time.Sleep(100 * time.Millisecond)
 
-	if sess.battle.Turn < 2 {
-		t.Fatalf("超时应触发兜底结算并推进回合，实得 Turn=%d", sess.battle.Turn)
+	if sess.battle.Turn.Load() < 2 {
+		t.Fatalf("超时应触发兜底结算并推进回合，实得 Turn=%d", sess.battle.Turn.Load())
 	}
 	perMin := int32(float64(fightEnemyATK)*enemyDmgMin) / 2 // 225
 	perMax := int32(float64(fightEnemyATK)*enemyDmgMax) / 2 // 275
-	lost := hp0 - sess.battle.PlayerHP
-	if lost < perMin*int32(sess.battle.Turn-1) || lost > perMax*int32(sess.battle.Turn-1) {
+	lost := hp0 - sess.battle.primaryHP()
+	if lost < perMin*int32(sess.battle.Turn.Load()-1) || lost > perMax*int32(sess.battle.Turn.Load()-1) {
 		t.Fatalf("超时兜底应按 defense 每怪减半承伤：Turn=%d 期望总扣 [%d,%d]，实得 %d",
-			sess.battle.Turn, perMin*int32(sess.battle.Turn-1), perMax*int32(sess.battle.Turn-1), lost)
+			sess.battle.Turn.Load(), perMin*int32(sess.battle.Turn.Load()-1), perMax*int32(sess.battle.Turn.Load()-1), lost)
 	}
 	uid := int32(sess.actor.State.UID)
 	if sess.battle.Ctx.HasFlag(uid, FlagDefending) {
@@ -341,8 +343,8 @@ func TestSettleTurnIndependentEnemyCasters(t *testing.T) {
 	if boutEndIdx < 0 || boutEndIdx < lastEnemyIdx {
 		t.Fatalf("20 应在全部敌方动作之后（敌方末帧 %d，20 帧 %d）", lastEnemyIdx, boutEndIdx)
 	}
-	if sess.battle.Turn != 2 {
-		t.Fatalf("应推进到回合 2，实得 %d", sess.battle.Turn)
+	if sess.battle.Turn.Load() != 2 {
+		t.Fatalf("应推进到回合 2，实得 %d", sess.battle.Turn.Load())
 	}
 }
 
@@ -357,15 +359,15 @@ func TestEnemyTurnPlayerDeathOracle(t *testing.T) {
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	uid := int32(sess.actor.State.UID)
-	sess.battle.PlayerHP = 100 // 怪最小伤害 450 > 100，必死
+	soloPlayerForTest(sess.battle).HP = 100 // 怪最小伤害 450 > 100，必死
 
 	plans := srv.enemyTurn(sess, tables)
 	frames := drainFrames(ch, 80*time.Millisecond)
 	if len(plans) != 1 || len(frames) != 1 {
 		t.Fatalf("单怪应 1 条计划 1 帧，实得 %d 计划 %d 帧", len(plans), len(frames))
 	}
-	if sess.battle.PlayerHP != 0 {
-		t.Fatalf("致死伤害应把 PlayerHP 落到 0，实得 %d", sess.battle.PlayerHP)
+	if sess.battle.primaryHP() != 0 {
+		t.Fatalf("致死伤害应把 PlayerHP 落到 0，实得 %d", sess.battle.primaryHP())
 	}
 	if len(plans[0].Groups[0].Dies) != 1 || plans[0].Groups[0].Dies[0] != uid {
 		t.Fatalf("计划应含玩家 Dies（markDies 引擎侧死亡结算），实得 %v", plans[0].Groups[0].Dies)
@@ -387,7 +389,7 @@ func TestFightPlayerDeathFailEnding(t *testing.T) {
 	srv.StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	uid := int32(sess.actor.State.UID)
-	sess.battle.PlayerHP = 100
+	soloPlayerForTest(sess.battle).HP = 100
 
 	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
 	frames := drainFrames(ch, 120*time.Millisecond)
@@ -407,8 +409,8 @@ func TestFightPlayerDeathFailEnding(t *testing.T) {
 	if !foundEnd {
 		t.Fatal("应发 UTF-8 的「战斗立即结束」")
 	}
-	if sess.battle.PlayerHP != 0 {
-		t.Fatalf("致死伤害应把 PlayerHP 落到 0，实得 %d", sess.battle.PlayerHP)
+	if sess.battle.primaryHP() != 0 {
+		t.Fatalf("致死伤害应把 PlayerHP 落到 0，实得 %d", sess.battle.primaryHP())
 	}
 	msg := castFrameOf(frames, zhanmoFighterID)
 	if msg == "" {
@@ -600,8 +602,8 @@ func TestFinishTurnSkipsTailAndTick(t *testing.T) {
 	if left, _ := sess.battle.Ctx.CDLeft(uid, "1110301"); left != 3 {
 		t.Fatalf("收场回合 TickCDs 不应执行，CDLeft 应保持登记值 3，实得 %d", left)
 	}
-	if sess.battle.Active || sess.battle.Turn != 1 {
-		t.Fatalf("收场后应 Active=false Turn=1，实得 (%v,%d)", sess.battle.Active, sess.battle.Turn)
+	if sess.battle.Active || sess.battle.Turn.Load() != 1 {
+		t.Fatalf("收场后应 Active=false Turn=1，实得 (%v,%d)", sess.battle.Active, sess.battle.Turn.Load())
 	}
 }
 
@@ -693,8 +695,8 @@ func TestTickLingersOracle(t *testing.T) {
 		g.Rows[0].Value != -123 || g.Rows[0].Kind != "hp" || !g.Rows[0].Hit {
 		t.Fatalf("tick 计划 4 行不符: %+v", g.Rows)
 	}
-	if len(g.Percents) != 1 || g.Percents[0].Prop != "iHpPercent" || g.Percents[0].Value != 97 {
-		t.Fatalf("tick 计划 15 行不符（(5000-123)×100/5000=97）: %+v", g.Percents)
+	if len(g.Percents) != 1 || g.Percents[0].Prop != "iHpPercent" || g.Percents[0].Value != battlePct(5000-123, fightEnemyHP) {
+		t.Fatalf("tick 计划 15 行不符（(5000-123)×100/5000 四舍五入）: %+v", g.Percents)
 	}
 	if len(g.Addons) != 1 || g.Addons[0].Clear || g.Addons[0].Key != "xiezigu" ||
 		g.Addons[0].Bout == nil || *g.Addons[0].Bout != 2 {
@@ -852,7 +854,7 @@ func TestDotTickLethalPlayerFail(t *testing.T) {
 	drainFrames(ch, 50*time.Millisecond)
 	uid := int32(sess.actor.State.UID)
 	lingerFixture(t, sess, "dot", "xiezigu", "99999", 3, uid)
-	sess.battle.PlayerHP = 1000
+	soloPlayerForTest(sess.battle).HP = 1000
 
 	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
 	frames := drainFrames(ch, 120*time.Millisecond)
@@ -863,8 +865,8 @@ func TestDotTickLethalPlayerFail(t *testing.T) {
 	if sess.actor.State.ZhanmoKills != 0 {
 		t.Fatalf("失败不记斩妖，实得 %d", sess.actor.State.ZhanmoKills)
 	}
-	if sess.battle.PlayerHP != 0 {
-		t.Fatalf("tick 致死伤害应把 PlayerHP 落到 0，实得 %d", sess.battle.PlayerHP)
+	if sess.battle.primaryHP() != 0 {
+		t.Fatalf("tick 致死伤害应把 PlayerHP 落到 0，实得 %d", sess.battle.primaryHP())
 	}
 	var tickMsg string
 	for _, f := range frames {
@@ -958,8 +960,9 @@ func TestDotTickMultiStateOneGroup(t *testing.T) {
 	if len(g.Rows) != 2 || g.Rows[0].Value != -123 || g.Rows[1].Value != -100 {
 		t.Fatalf("应逐 dot 一条 4 行（-123/-100），实得 %+v", g.Rows)
 	}
-	if len(g.Percents) != 2 || g.Percents[0].Value != 97 || g.Percents[1].Value != 95 {
-		t.Fatalf("血条应按顺序累计扣减（97/95），实得 %+v", g.Percents)
+	if len(g.Percents) != 2 || g.Percents[0].Value != battlePct(5000-123, fightEnemyHP) ||
+		g.Percents[1].Value != battlePct(5000-123-100, fightEnemyHP) {
+		t.Fatalf("血条应按顺序累计扣减（98/96），实得 %+v", g.Percents)
 	}
 	if len(g.Addons) != 2 {
 		t.Fatalf("应各有一条 50 续期，实得 %+v", g.Addons)
@@ -998,10 +1001,11 @@ func TestEnemyTurnTargetsSummon(t *testing.T) {
 	st.Summons[len(st.Summons)-1].MaxHP = 90000
 	petID := int32(st.Summons[len(st.Summons)-1].SummonID)
 	st.FabaoList = append(st.FabaoList, NewFabaoInstance(301))
-	fa := fabaoFighterID(301)
+	fa := fabaoFighterID(uint32(uid), 301)
 	sess.battle.Ctx.RegisterAt(petID, UnitSummon, 1, 9)
 	sess.battle.Ctx.RegisterAt(fa, UnitFabao, 1, 10)
-	sess.battle.PlayerHP, sess.battle.PlayerMax = 1<<30, 1<<30 // 玩家不死，跑满轮数
+	p := soloPlayerForTest(sess.battle)
+	p.HP, p.MaxHP = 1<<30, 1<<30 // 玩家不死，跑满轮数
 
 	const rounds = 30
 	for i := 0; i < rounds; i++ {
@@ -1039,9 +1043,9 @@ func TestFinishFightRestoresSummon(t *testing.T) {
 	su.MaxHP, su.HP = 90000, 0 // 战死状态
 	su.MaxMP, su.MP = 3000, 0
 	sess.battle.Ctx.RegisterAt(int32(su.SummonID), UnitSummon, 1, 9)
-	sess.battle.PlayerHP = 0 // 玩家已死路径收场
+	soloPlayerForTest(sess.battle).HP = 0 // 玩家已死路径收场
 
-	srv.FinishFight(sess, false)
+	srv.FinishFight(sess.battle, sess, false)
 	if su.HP != su.MaxHP || su.MP != su.MaxMP {
 		t.Fatalf("收场应回满灵兽：HP=%d/%d MP=%d/%d", su.HP, su.MaxHP, su.MP, su.MaxMP)
 	}
@@ -1065,7 +1069,8 @@ func TestSummonTriggerReflect(t *testing.T) {
 	sess.battle.Ctx.RegisterAt(petID, UnitSummon, 1, 9)
 	// 玩家封印（untargetable）→ 敌方必打灵兽，确定性
 	sess.battle.Ctx.SetFlag(int32(sess.actor.State.UID), FlagUntargetable)
-	sess.battle.PlayerHP, sess.battle.PlayerMax = 1<<30, 1<<30
+	p := soloPlayerForTest(sess.battle)
+	p.HP, p.MaxHP = 1<<30, 1<<30
 
 	enemy := sess.battle.Enemies[0]
 	enemyHP0 := enemy.HP
@@ -1261,6 +1266,15 @@ func TestSummonXiafanBuff(t *testing.T) {
 		{On: "enter", Source: "6185", Effect: []Effect{
 			{Type: "buff", Params: map[string]any{"state": "保佑", "turns": float64(2)}},
 		}},
+		// 下凡改为数据事件：入场技实际触发后发 enter_triggered，6111 的数据
+		// trigger 在该事件上挂瞩目（旧静态钩子 summonXiafanBuff 已移除）。
+		{On: "enter_triggered", Source: "6111", Effect: []Effect{
+			{Type: "buff", Params: map[string]any{
+				"state": "瞩目", "turns": float64(0),
+				"attr": []any{"iAttack", "iQiangfeng"}, "pct": float64(20),
+				"target": map[string]any{"side": "self", "selector": "single"},
+			}},
+		}},
 	}
 	tables := mustFightTables(t)
 	srv := NewServer(nil)
@@ -1315,8 +1329,74 @@ func TestEnemyTurnSkipsSealedEnemies(t *testing.T) {
 	if frames := drainFrames(ch, 50*time.Millisecond); len(frames) != 0 {
 		t.Fatalf("被封印敌人不应有任何出手帧，实得 %d", len(frames))
 	}
-	if hp, max := sess.battle.PlayerHP, sess.battle.PlayerMax; hp != max {
+	p := soloPlayerForTest(sess.battle)
+	if hp, max := p.HP, p.MaxHP; hp != max {
 		t.Fatalf("被封印敌人不应造成伤害：PlayerHP=%d Max=%d", hp, max)
+	}
+}
+
+// TestEnemyTurnSkipsCanfeiEnemies 残废对敌方生效（2026-12-03 真机回归）：
+// 153040/153100 走 random_state 挂的「残废」不带 cannot_act（无 FlagNoAct），
+// enemyTurn 若只看 flag，残废怪仍会普攻。录像 100003-2026-12-03-20-12-20
+// 回合 10：900002/900006 带 canfei 仍放 1110103 攻击玩家。
+// desc「无法使用攻击或物理系技能」——敌人出手即普攻，必须整条跳过。
+func TestEnemyTurnSkipsCanfeiEnemies(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	fs := sess.battle
+
+	// 对照组：无控制时至少有敌人出手，保证测试环境有攻击性。
+	if plans := srv.enemyTurn(sess, tables); len(plans) == 0 {
+		t.Fatal("对照组（无控制）应有敌人出手，实得 0")
+	}
+	drainFrames(ch, 50*time.Millisecond)
+
+	// 模拟 random_state 路径：状态表有「残废」但未置 FlagNoAct。
+	for _, e := range fs.Enemies {
+		fs.Ctx.AddState(e.ID, &activeState{Key: "残废", Turns: 3, Negative: true})
+	}
+	if fs.Ctx.HasFlag(fs.Enemies[0].ID, FlagNoAct) {
+		t.Fatal("测试前提：random_state 残废不应自带 FlagNoAct")
+	}
+	if plans := srv.enemyTurn(sess, tables); len(plans) != 0 {
+		t.Fatalf("残废敌人应 0 条出手计划，实得 %d", len(plans))
+	}
+	if frames := drainFrames(ch, 50*time.Millisecond); len(frames) != 0 {
+		t.Fatalf("残废敌人不应有任何出手帧，实得 %d", len(frames))
+	}
+}
+
+// TestEnemyTurnAppliesAttackDown 金刚指/怒雷指的 iAttack 降值必须计入敌方
+// 出手伤害（2026-12-03 用户反馈「金刚指不降低敌方攻击力」）：旧实现直接用
+// 常量 fightEnemyATK，状态里的 -iAttack 只显示不生效。这里把攻击力降到 0，
+// 断言该怪出手不再产生伤害行。
+func TestEnemyTurnAppliesAttackDown(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	fs := sess.battle
+	en := fs.Enemies[0].ID
+	fs.Ctx.AddState(en, &activeState{Key: "金刚指", Turns: 4,
+		Attrs: map[string]int32{"iAttack": -int32(fightEnemyATK)}})
+	plans := srv.enemyTurn(sess, tables)
+	for _, p := range plans {
+		if p.CasterID != en {
+			continue
+		}
+		for _, grp := range p.Groups {
+			for _, r := range grp.Rows {
+				if r.Kind == "hp" && r.Value < 0 {
+					t.Fatalf("攻击力被金刚指降到 0 后不应造成伤害，实得 %d", r.Value)
+				}
+			}
+		}
 	}
 }
 
@@ -1375,23 +1455,23 @@ func TestBoutEndOncePerTurnMixedPaths(t *testing.T) {
 	if n := countCmd(frames, "20"); n != 1 {
 		t.Fatalf("回合 1 应恰好 1 条 20，实得 %d", n)
 	}
-	if sess.battle.Turn != 2 {
-		t.Fatalf("回合 1 结算后应推进到 2，实得 %d", sess.battle.Turn)
+	if sess.battle.Turn.Load() != 2 {
+		t.Fatalf("回合 1 结算后应推进到 2，实得 %d", sess.battle.Turn.Load())
 	}
 
 	// 回合 2：不交指令走超时兜底结算（注入短阈值）
 	sess.battle.TurnTimeout = 80 * time.Millisecond
 	srv.armTurnFightTimer(sess)
 	deadline := time.Now().Add(2 * time.Second)
-	for sess.battle.Turn < 3 && time.Now().Before(deadline) {
+	for sess.battle.Turn.Load() < 3 && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	frames = drainFrames(ch, 50*time.Millisecond)
 	sess.battle.killTurnTimer()
 	time.Sleep(80 * time.Millisecond)
 	frames = append(frames, drainFrames(ch, 50*time.Millisecond)...)
-	if sess.battle.Turn < 3 {
-		t.Fatalf("超时兜底应推进到回合 3，实得 %d", sess.battle.Turn)
+	if sess.battle.Turn.Load() < 3 {
+		t.Fatalf("超时兜底应推进到回合 3，实得 %d", sess.battle.Turn.Load())
 	}
 	if n := countCmd(frames, "20"); n != 1 {
 		t.Fatalf("回合 2（超时兜底）应恰好 1 条 20，实得 %d", n)
@@ -1403,8 +1483,8 @@ func TestBoutEndOncePerTurnMixedPaths(t *testing.T) {
 	if n := countCmd(frames, "20"); n != 1 {
 		t.Fatalf("回合 3 应恰好 1 条 20，实得 %d", n)
 	}
-	if sess.battle.Turn != 4 {
-		t.Fatalf("回合 3 结算后应推进到 4，实得 %d", sess.battle.Turn)
+	if sess.battle.Turn.Load() != 4 {
+		t.Fatalf("回合 3 结算后应推进到 4，实得 %d", sess.battle.Turn.Load())
 	}
 
 	// 哨兵直测：复位后同回合连发两次 sendBoutEndOnce——第一次合法发送，
@@ -1450,8 +1530,8 @@ func TestDrawDoneGatesNextTurn(t *testing.T) {
 	if n := countCmd(frames, "18"); n != 1 {
 		t.Fatalf("收到 324 后应立即推进 18，实得 %d 条", n)
 	}
-	if sess.battle.Turn != 2 {
-		t.Fatalf("324 推进后 Turn=%d，want 2", sess.battle.Turn)
+	if sess.battle.Turn.Load() != 2 {
+		t.Fatalf("324 推进后 Turn=%d，want 2", sess.battle.Turn.Load())
 	}
 	// 推进块顺序：66（操作者列表）在 18/16 之前
 	if p66, p18 := posOfCmd(frames, "66"), posOfCmd(frames, "18"); p66 < 0 || p18 < 0 || p66 >= p18 {
@@ -1472,11 +1552,11 @@ func TestNextTurnFallbackWithoutDrawDone(t *testing.T) {
 
 	srv.handleLogin(sess, 325, buildFightPayload(uid, "attack", "attack", "2", "13"))
 	deadline := time.Now().Add(2 * time.Second)
-	for sess.battle.Turn < 2 && time.Now().Before(deadline) {
+	for sess.battle.Turn.Load() < 2 && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
 	}
-	if sess.battle.Turn != 2 {
-		t.Fatalf("无 324 时应超时兜底推进到 2，实得 %d", sess.battle.Turn)
+	if sess.battle.Turn.Load() != 2 {
+		t.Fatalf("无 324 时应超时兜底推进到 2，实得 %d", sess.battle.Turn.Load())
 	}
 	frames := drainFrames(ch, 50*time.Millisecond)
 	if n := countCmd(frames, "20"); n != 1 {
@@ -1487,5 +1567,53 @@ func TestNextTurnFallbackWithoutDrawDone(t *testing.T) {
 	}
 	if posOfCmd(frames, "18") <= posOfCmd(frames, "20") {
 		t.Fatal("18 必须在 20 之后")
+	}
+}
+
+// TestTickLingersDotHotPercentCumulative：同一 tick 对同一目标同时存在 DOT 与
+// HOT 时，所有 iHpPercent 行都必须按「累计后」的血量计算，不能各自以 tick 前
+// 血量为基准（H-4）。旧实现会下发 7% / 12%，落库后真实 11%。
+func TestTickLingersDotHotPercentCumulative(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+
+	uid := int32(sess.actor.State.UID)
+	p := sess.battle.playerOfUID(uint32(uid))
+	if p == nil {
+		t.Fatal("未找到参战玩家")
+	}
+	p.HP = 1000
+	maxHP, _ := sess.battle.unitMaxHP(uid)
+
+	sess.battle.Ctx.AddLinger(LingerTick{
+		Target: uid, Key: "tmp_dot", Formula: "123", Rounds: 2,
+		Scope: map[string]uint64{"__base": 123},
+	})
+	sess.battle.Ctx.AddLinger(LingerTick{
+		Target: uid, Key: "tmp_hot", Formula: "500", Rounds: 2, Heal: true,
+		Scope: map[string]uint64{},
+	})
+	plan := srv.tickLingers(sess, tables)
+	if plan == nil {
+		t.Fatal("tickLingers 未产出计划")
+	}
+	wantPct := battlePct(p.HP, maxHP) // tickLingers 已 applyPlan，p.HP 是权威最终值
+	lastPct, found := int32(0), false
+	for _, pr := range plan.Groups[0].Percents {
+		if pr.Target != uid || pr.Prop != "iHpPercent" {
+			continue
+		}
+		// 组内允许有中间值（客户端按行顺序消费），最后一条必须等于落库真值。
+		lastPct, found = pr.Value, true
+	}
+	if !found {
+		t.Fatal("未抓到该玩家的 iHpPercent 行")
+	}
+	if lastPct != wantPct {
+		t.Errorf("最后一条 iHpPercent=%d，落库后真值=%d（DOT/HOT 应累计）", lastPct, wantPct)
 	}
 }

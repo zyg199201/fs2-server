@@ -50,6 +50,12 @@ func CheckSeq(cmds []Cmd) error {
 			if !inAction {
 				return fmt.Errorf("K: 第 %d 条属性(15) 必须在动作列表 1..2 内（客户端会丢弃）", i)
 			}
+		case 40:
+			// 即时添加战士（fight_protocol.lua.dec「即时添加战士」分支）：客户端
+			// 要求 cur_action 上下文（挂在 add_fighter_list），脱离 1..2 会被丢弃。
+			if !inAction {
+				return fmt.Errorf("K: 第 %d 条即时添加战士(40) 必须在动作列表 1..2 内", i)
+			}
 		case 18:
 			n18++
 			if n18 > 1 {

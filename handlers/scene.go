@@ -30,7 +30,7 @@ func (SceneUpdateStatus) Handle(a *fs2server.PlayerActor, scene *fs2server.Scene
 
 // Send 给某个 actor 发一帧。handler 层通用出口。
 // Out 满时非阻塞丢弃，避免把写压力反压到 actor goroutine。
-func Send(a *fs2server.PlayerActor, cfg *proto.RpcConfig, fid int, values []interface{}) error {
+func Send(a *fs2server.PlayerActor, cfg *proto.RpcConfig, fid int, values []interface{}) (err error) {
 	if a == nil || a.Out == nil {
 		return fmt.Errorf("send: actor %T with no Out", a)
 	}
@@ -38,10 +38,17 @@ func Send(a *fs2server.PlayerActor, cfg *proto.RpcConfig, fid int, values []inte
 	if err != nil {
 		return err
 	}
-	select {
-	case a.Out <- pak.Bytes():
-	default:
-		// Out 满时丢弃（避免阻塞 actor goroutine）
+	// 走 SendOut：Out 满或 actor 已关闭时返回 false，不会 panic。
+	// 这里**不再 close 业务 channel**（审查 P1-2），保留 recover 作为未来回归的
+	// 第二道防线——真机 2026-12-05 曾因向已关闭 Out 发送打崩过整个服务端。
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("send: actor channel closed: %v", r)
+		}
+	}()
+	if !a.SendOut(pak.Bytes()) {
+		// Out 满时丢弃（避免阻塞 actor goroutine），与旧行为一致。
+		return nil
 	}
 	return nil
 }

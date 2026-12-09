@@ -18,17 +18,25 @@ func captureSession(t *testing.T, srv *Server) (*session, <-chan []byte) {
 	t.Cleanup(func() { a.Close(); b.Close() })
 	sess := &session{s: srv, cid: 1, conn: a}
 	sess.wire = &wireConn{inner: a, mu: srv.sendLock()}
-	// 64 帧缓冲：进图全量下发 + 每宠一条 406 会超过 16（旧容量下写入端与
-	// 读取端互等导致 net.Pipe 死锁）。
-	ch := make(chan []byte, 64)
+	// 512 帧缓冲：进图全量下发 + 每宠一条 406 + 每件法宝 6 条（1098/1099/1096/
+	// 1097×3）会远超 64（旧容量下写入端与读取端互等导致 net.Pipe 死锁）。
+	ch := make(chan []byte, 512)
 	go func() {
 		buf := make([]byte, 65536)
 		for {
 			n, err := b.Read(buf)
 			if n > 0 {
-				plain, _, derr := proto.DecodeChunkErr(buf[:n])
-				if derr == nil {
+				// net.Pipe 可能把相邻的多次 Write 合并成一次 Read；必须把
+				// buf 里的所有 chunk 逐个解出来，否则第二个帧（例如 469）会被
+				// 静默丢掉，测试出现"发了但收不到"的假失败。
+				rest := buf[:n]
+				for len(rest) > 0 {
+					plain, used, derr := proto.DecodeChunkErr(rest)
+					if derr != nil || used <= 0 {
+						break
+					}
 					ch <- append([]byte(nil), plain...)
+					rest = rest[used:]
 				}
 			}
 			if err != nil {

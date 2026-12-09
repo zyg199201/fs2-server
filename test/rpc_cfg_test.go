@@ -23,10 +23,10 @@ func loadCfg(t *testing.T) *proto.RpcConfig {
 
 func TestRpcCfgParseCount(t *testing.T) {
 	cfg := loadCfg(t)
-	// 已知：rpc.cfg 共 1677 条 function_id（PROJECT.md §3）
+	// 已知：rpc.cfg 共 1679 条 function_id（2026-12-08 排行榜修复新增 1900/1901）
 	total := len(cfg.ServerFuncs) + len(cfg.ClientFuncs)
-	if total != 1677 {
-		t.Fatalf("funcs total=%d want=1677 (server=%d client=%d)",
+	if total != 1679 {
+		t.Fatalf("funcs total=%d want=1679 (server=%d client=%d)",
 			total, len(cfg.ServerFuncs), len(cfg.ClientFuncs))
 	}
 }

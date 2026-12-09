@@ -116,6 +116,12 @@ func (cs *ChatService) HandleClientChat(a *fs2server.PlayerActor, args []interfa
 	cs.scenePack(sc, a, fnClientChat, []interface{}{chatTMap(m, m.Message)})
 }
 
+// SendSystemTip 给单个玩家发一条弹窗级系统提示（channel=CHANNEL_MSG、poptype=1）。
+// 供根包通过 Server.SystemTip 钩子调用（玄关获得物品等），不影响聊天频道。
+func SendSystemTip(a *fs2server.PlayerActor, cfg *proto.RpcConfig, msg string) {
+	sendTeamTip(a, cfg, msg)
+}
+
 // HandleServerChat 把服务端主动发起的一条聊天行投递给单个 actor（系统提示、NPC 行等）。
 //
 // args 里取 int32 作频道、string 作正文；uid / name 取目标 actor 的 State。

@@ -9,13 +9,12 @@ import "fs2server"
 // 状态串行化仍由 actor 的 In 保证，不引入新锁或全局状态。
 // 需要同步等到落盘后才继续（例如下线）的场景，直接投递带 Done 的 SaveMsg。
 func SaveAfter(a *fs2server.PlayerActor) {
-	if a == nil || a.In == nil {
+	// 走 Send：In 满或 actor 已关闭时返回 false（不阻塞 handler、也不会因
+	// 向已关闭 channel 发送而 panic）。丢弃通知是安全的——后续养成操作或
+	// 定时/下线存档仍会落盘。
+	// 必须先判 nil：`a.UID` 在调用前求值，nil actor 会直接空指针 panic。
+	if a == nil {
 		return
 	}
-	select {
-	case a.In <- fs2server.SaveMsg{UID: a.UID}:
-	default:
-		// In 已满时丢弃本次通知：后续养成操作或定时/下线存档仍会落盘，
-		// 不能为了一次通知阻塞 handler。
-	}
+	a.Send(fs2server.SaveMsg{UID: a.UID})
 }

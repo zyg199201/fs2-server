@@ -142,19 +142,65 @@ func emitGroups(b *fightbuilder.WireBuilder, plan *CastPlan) error {
 			if r.Kind != "hp" && r.Kind != "mp" {
 				return fmt.Errorf("compose: 第 %d 组 EffectRow.Kind %q 非法（只支持 hp/mp）", gi+1, r.Kind)
 			}
+			// 施法者自身扣蓝不显示飘字（用户口径 2026-12-03）：客户端 5「加法」
+			// 会把 damage_value 当数字弹出；只保留同组 15「法量」更新头上 MP 条。
+			// 技能吸蓝（对敌方 mp 负行）仍发 5，不受影响。
+			if r.Kind == "mp" && r.Value < 0 && r.Target == plan.CasterID {
+				continue
+			}
 			b.Damage(r.Target, r.Value, r.Kind, r.Crit, r.Hit && r.Value < 0)
 		}
 		for _, p := range g.Percents {
 			b.Percent(p.Target, p.Prop, p.Value)
 		}
+		// W5 同组同状态合并：多段技能可能在同一动作组重复挂同一状态（万里长焚
+		// 多段灼烧、电光石火多颗火种）。重复 50 会重置客户端 bout、状态清不掉，
+		// builder 直接拒整条计划 →「选了技能没动画/放不出」。这里先合并为一条，
+		// 临时状态取较长回合；51 清除行与 52 参数行不参与合并。
+		mergedAddons := make([]AddonRow, 0, len(g.Addons))
+		fiftyIdx := map[[2]interface{}]int{}
+		for _, a := range g.Addons {
+			if a.Clear || len(a.Params) > 0 {
+				mergedAddons = append(mergedAddons, a)
+				continue
+			}
+			mk := [2]interface{}{a.Target, a.Key}
+			if at, ok := fiftyIdx[mk]; ok {
+				if a.Bout != nil {
+					cur := mergedAddons[at].Bout
+					if cur == nil || *a.Bout > *cur {
+						mergedAddons[at].Bout = a.Bout
+					}
+				}
+				continue
+			}
+			fiftyIdx[mk] = len(mergedAddons)
+			mergedAddons = append(mergedAddons, a)
+		}
+		g.Addons = mergedAddons
 		for _, a := range g.Addons {
 			if a.Clear {
 				b.ClearAddon(a.Target, a.Key)
 				continue
 			}
-			if err := b.Addon(a.Target, a.Key, a.Bout, a.Params); err != nil {
+			// Params-only 行：只发 52 状态属性（50 行已由 applyState 另发，
+			// 如蚩尤之力 desc_ex「免伤上限增加%s」的 param_list）。
+			if len(a.Params) > 0 {
+				b.AddonParams(a.Target, a.Key, a.Params)
+				continue
+			}
+			if err := b.Addon(a.Target, a.Key, a.Bout, nil); err != nil {
 				return fmt.Errorf("compose: 第 %d 组挂状态 %s: %w", gi+1, a.Key, err)
 			}
+		}
+		// 80 变身（战斗内换外形）：客户端要求落在 1..2 内，组内铺序由 Build 保证。
+		for _, s := range g.Shapes {
+			b.ChangeShape(s.Target, s.ResID)
+		}
+		// 40 即时添加战士：死亡分裂的新单位入场（含中文名，UTF-8 由 castPlan 选择）。
+		for _, f := range g.AddFighters {
+			b.AddFighter(fightbuilder.FighterRow{FighterID: f.FighterID, Name: f.Name,
+				Force: f.Force, Order: f.Order, ShapeID: f.ShapeID, NameColor: f.NameColor})
 		}
 		// Dies 同组三条件（W2）：负伤害同组必须已有，缺则 error；
 		// 15 血条 0 由 composer 补，3 受击由 builder.Die 补。
@@ -181,6 +227,12 @@ func emitGroups(b *fightbuilder.WireBuilder, plan *CastPlan) error {
 
 // planTargets 从各组行里按出现顺序收集 13 受击位置目标（去重）。
 // CastPlan 不带显式目标表，凡是被本计划触碰的单位都算落点。
+//
+// 注：「打空仍发施法包」的修复**不在本层**——「一个敌人都没打中」（打空）
+// 与「治疗满血队友」（效果被 clamp 成 0）在组流层同样表现为「没有效果行」，
+// 靠这里的行数无法区分。真正的判据是目标解析层的敌对命中数
+// （EffectEnv.EnemyTargetsResolved），在施法入口（resolveSkill）判定。
+// 本函数保持原口径：凡是本计划触碰过的单位都算落点。
 func planTargets(plan *CastPlan) []int32 {
 	seen := map[int32]bool{}
 	out := []int32{}
@@ -203,6 +255,12 @@ func planTargets(plan *CastPlan) []int32 {
 		for _, a := range g.Addons {
 			add(a.Target)
 		}
+		for _, s := range g.Shapes {
+			add(s.Target)
+		}
+		for _, f := range g.AddFighters {
+			add(f.FighterID)
+		}
 		for _, d := range g.Dies {
 			add(d)
 		}
@@ -220,7 +278,8 @@ func planTargets(plan *CastPlan) []int32 {
 // hits-only 组会被判空而响亮报错，避免 BeginGroup 静默并组。
 func groupEmpty(g *ActionGroup) bool {
 	return len(g.Rows) == 0 && len(g.Percents) == 0 &&
-		len(g.Addons) == 0 && len(g.Dies) == 0 && len(g.Quits) == 0 && len(g.Escapes) == 0
+		len(g.Addons) == 0 && len(g.Shapes) == 0 && len(g.AddFighters) == 0 &&
+		len(g.Dies) == 0 && len(g.Quits) == 0 && len(g.Escapes) == 0
 }
 
 func groupHasNegativeDamage(g *ActionGroup, target int32) bool {

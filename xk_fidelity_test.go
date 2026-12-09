@@ -60,13 +60,25 @@ func TestXuliAllOne(t *testing.T) {
 		t.Fatalf("解析 skills_data.json 失败: %v", err)
 	}
 	nonZero := 0
+	// 2026-12-03 八景宫保真：碎镜 161040 客户端各级 xuli=0（非蓄力技），
+	// 数据组级/1 级由 1 改为 0——0 仅允许该组（防其他蓄力技误删标记）。
+	zeroAllowed := func(id string) bool {
+		g := id
+		if len(id) >= 6 {
+			g = id[:6]
+		}
+		return g == "161040"
+	}
 	check := func(where, id string, e xkXuliEntry) {
 		if e.Xuli == nil {
 			return
 		}
 		nonZero++
+		if *e.Xuli == 0 && zeroAllowed(id) {
+			return
+		}
 		if *e.Xuli != 1 {
-			t.Errorf("%s %s 的 xuli=%d，设计要求所有蓄力技统一为 1", where, id, *e.Xuli)
+			t.Errorf("%s %s 的 xuli=%d，设计口径：蓄力技统一为 1，非蓄力 161040 组为 0", where, id, *e.Xuli)
 		}
 	}
 	for id, e := range file.ByID {
@@ -341,13 +353,15 @@ func TestChargeSkillPoseAndRelease(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	sess.actor.State.Skills = []uint32{1610403} // 碎镜 3 级（蓄力技）
+	// 2026-12-03：碎镜 161040 已按客户端 desc 修正为非蓄力技，蓄力样本改用
+	// 火葬 1510803（客户端 xuli=1），仍聚焦姿势/释放帧结构。
+	sess.actor.State.Skills = []uint32{1510803} // 火葬 3 级（蓄力技）
 	srv.StartFight(sess, true)
 	drainFrames(ch, 80*time.Millisecond)
 
 	uid := int32(sess.actor.State.UID)
 	uidStr := strconv.FormatInt(int64(uid), 10)
-	if !srv.handleLogin(sess, 325, buildFightPayload(uid, "skill", "1610403", "2", "13")) {
+	if !srv.handleLogin(sess, 325, buildFightPayload(uid, "skill", "1510803", "2", "13")) {
 		t.Fatal("325 蓄力技指令未被战斗链路处理")
 	}
 	frames := drainFrames(ch, 200*time.Millisecond)
@@ -368,8 +382,8 @@ func TestChargeSkillPoseAndRelease(t *testing.T) {
 		if releaseIdx < 0 && fv.has13 && fv.segs[releaseClearSeg] {
 			releaseIdx = i
 		}
-		if twentyIdx < 0 && fv.has20 {
-			twentyIdx = i
+		if fv.has20 {
+			twentyIdx = i // 取最后一个 20（释放所在第 2 回合的收尾）
 		}
 	}
 	if poseIdx < 0 {
@@ -381,8 +395,8 @@ func TestChargeSkillPoseAndRelease(t *testing.T) {
 	if poseIdx > releaseIdx {
 		t.Errorf("蓄力姿势组（第 %d 条 321）应先于释放组（第 %d 条），实得顺序颠倒", poseIdx, releaseIdx)
 	}
-	// 设计 §4 块 B 规则 3：释放是"本回合所有动作完成后"的回合末动作，
-	// 20 是整回合唯一收尾——释放必须在 20 之前（基线 stub_login 同序）。
+	// 2026-12-03 语义修正：释放发生在下一回合开始（姿势之后），且在该回合
+	// 20 收尾之前。
 	if twentyIdx >= 0 && releaseIdx > twentyIdx {
 		t.Errorf("蓄力释放组（第 %d 条 321）应在回合收尾 20（第 %d 条）之前", releaseIdx, twentyIdx)
 	}
@@ -597,20 +611,21 @@ func TestSkillFormulaIndexInBounds(t *testing.T) {
 
 // ---------- 7. TestIQiangfengNormalize ----------
 
-// TestIQiangfengNormalize 守卫旧档强风属性回填（设计 §4 块 H）：
-// 旧存档（无 iQiangfeng 键）Normalize 后必须得到基础值 982；
-// 已有非零值时不得覆盖（补键兜底，不篡改玩家成长数据）。
+// TestIQiangfengNormalize 守卫旧档强系属性回填（2026-12-03 新口径）：
+// 60 级旧档（无 iQiangfeng 键）Normalize 后按技能公式档位得到 2000；
+// 已有非旧口径值时不得覆盖（不篡改玩家成长数据）。
 func TestIQiangfengNormalize(t *testing.T) {
 	// 旧档形态：Level=60 但 Attrs 里没有 iQiangfeng（100004 实证缺键）。
 	old := &PlayerState{Level: 60, Attrs: map[string]uint64{"iAttack": testIAttack}}
 	old.Normalize()
-	if got := old.Attrs["iQiangfeng"]; got != 982 {
-		t.Fatalf("旧档 Normalize 后 iQiangfeng 应为 982（设计 §4 块 H），实得 %d", got)
+	want := vxPropTierByLevel(60).qiang
+	if got := old.Attrs["iQiangfeng"]; got != want {
+		t.Fatalf("60 级旧档 Normalize 后 iQiangfeng 应为 %d（60 级公式档位），实得 %d", want, got)
 	}
-	// 已有值必须保留：Normalize 只补缺失键，不能覆盖玩家的强风成长。
+	// 已有值必须保留：Normalize 只重算缺键/旧口径 982，不能覆盖玩家的强风成长。
 	grown := &PlayerState{Level: 60, Attrs: map[string]uint64{"iQiangfeng": 300}}
 	grown.Normalize()
 	if got := grown.Attrs["iQiangfeng"]; got != 300 {
-		t.Errorf("已有 iQiangfeng=300 的存档被 Normalize 覆盖为 %d（补键兜底不得篡改已有值）", got)
+		t.Errorf("已有 iQiangfeng=300 的存档被 Normalize 覆盖为 %d（不得篡改已有值）", got)
 	}
 }

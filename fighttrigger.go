@@ -1,4 +1,4 @@
-package fs2server
+﻿package fs2server
 
 // fighttrigger.go 灵兽触发技框架（设计 2026-12-02-summon-trigger-hooks §6.1-6.4）：
 // EffectDef 扩 trigger 类型（on=hit/attacked/enter/leave/death/round/cast，
@@ -36,7 +36,19 @@ type TriggerDef struct {
 	Source   string   // 来源技能 id（错误信息/env.SkillID 用）
 	Effect   []Effect // 嵌套效果序列
 	WhenCast []string // cast 事件限定：触发源技能名须在列（悔梦/沉梦「使用XX技能时」）
-	Cond     string   // 伤害类型限定：physical/magic（复仇反击限物理、灭灵限法术）
+	// WhenState 持有状态限定：持有者须带任一状态才触发（八景宫 161010 清净：
+	// 回合末处于蓄力/隐身/封印/中邪才回蓝）。
+	WhenState []string
+	Cond      string // 伤害类型限定：physical/magic（复仇反击限物理、灭灵限法术）
+	// RequireState / RequireStateAbsent 顶层状态前置条件（魂族 479 索命
+	//「需消耗梦魇状态」）：与嵌套 effect 的同名键口径一致，但作用于整个
+	// 触发声明（不满足则整条不触发）。death/leave 事件状态已在清场时移除，
+	// 判定走 TriggerMeta.StateSnapshot（清场前快照）。
+	RequireState      string
+	RequireStateAbsent string
+	// EveryN 计数触发（灵兽潜踪 360「触发后的第 2 次未暴击法术伤害会再次
+	// 触发」）：同一持有者+事件+来源每累计 N 次满足条件触发一次（N<=1 每次）。
+	EveryN int32
 }
 
 // TriggerMeta 事件上下文（hit/attacked 的伤害信息与相对方）。
@@ -45,12 +57,32 @@ type TriggerMeta struct {
 	Dmg      int32  // 本次伤害值（heal_pct_of_damage 等原语消费）
 	Physical bool   // 本次伤害是否物理
 	Skill    string // cast 事件的技能 id
+	Crit     bool   // 本次伤害是否暴击（cond=crit/no_crit，碧磷/潜踪等）
+	// StateSnapshot 死亡单位清场前的状态名集合（479 索命 death 触发的
+	// require_caster_state 判定用）；空集表示走 ctx 实时查询（非死亡事件）。
+	StateSnapshot []string
+	// Killed 本次命中是否击杀目标（654/655 追杀「法术技能杀死单位后」）
+	Killed bool
+	// Element 本次技能的伤害元素（648/649 灭灵「风属性法术攻击时」）
+	Element string
 }
 
 // triggerEventSet trigger.def 的 on 枚举（数据校验与路由用）。
 var triggerEventSet = map[string]bool{
 	"hit": true, "attacked": true, "enter": true, "leave": true,
-	"death": true, "round": true, "cast": true,
+	"death": true, "round": true, "round_end": true, "cast": true,
+	// break：单位因行动解除 break_on_action 状态时对持有者发射（灵兽奇袭
+	// 315/316「解除隐身状态回合的攻击提升暴击等级」，纯数据驱动）。
+	"break": true,
+	// summon_in：灵兽「出场」事件（349 潜伏「出场时有几率进入隐身」）——入场
+	// 首回合对已登记灵兽发射，独立于通用 enter，便于未来召唤/重新出场扩展。
+	"summon_in": true,
+	// enter_triggered：入场技「实际触发」后对持有者发射（611 下凡「当你的入场
+	// 技能被触发，则获得瞩目状态」）。数据 trigger 声明即可，不再走 Go 静态钩子。
+	"enter_triggered": true,
+	// master_death：灵兽的主人阵亡时对该灵兽发射（神兽 960 生死劫「主人死亡
+	// 则属性减半、每回合掉血」）。只对主人是英雄的灵兽派发，见 runOnDeath。
+	"master_death": true,
 }
 
 // parseTriggerDef 从 effect_defs 条目解析触发声明；on 缺失/非法返回 nil
@@ -87,6 +119,24 @@ func parseTriggerDef(def Effect, source string) *TriggerDef {
 	if c, ok := p["cond"].(string); ok {
 		t.Cond = c
 	}
+	// 顶层状态前置（索命 479 desc「需消耗梦魇状态」）：旧实现 parseTriggerDef
+	// 不读这两个键，data 写了也空转——死亡照常追加伤害且不消耗梦魇。
+	if s, ok := p["require_caster_state"].(string); ok {
+		t.RequireState = s
+	}
+	if s, ok := p["require_caster_state_absent"].(string); ok {
+		t.RequireStateAbsent = s
+	}
+	if ws, ok := p["when_state"].([]any); ok {
+		for _, x := range ws {
+			if s, ok := x.(string); ok {
+				t.WhenState = append(t.WhenState, s)
+			}
+		}
+	}
+	if n, ok := p["every_n"].(float64); ok && n >= 1 {
+		t.EveryN = int32(n)
+	}
 	return t
 }
 
@@ -108,15 +158,68 @@ func (t *TriggerDef) triggerPasses(meta TriggerMeta, skillName string) bool {
 			return false
 		}
 	}
-	switch t.Cond {
-	case "physical":
-		if !meta.Physical {
+	// Cond 支持 "+" 组合的通用条件（physical/magic/crit/no_crit）：
+	// 碧磷 3465「法术命中且暴击」= magic+crit；潜踪 3605「法术命中未暴击」
+	// = magic+no_crit。条件枚举是通用机制，不含任何技能 id 分支。
+	for _, c := range strings.Split(t.Cond, "+") {
+		switch strings.TrimSpace(c) {
+		case "":
+			continue
+		case "physical":
+			if !meta.Physical {
+				return false
+			}
+		case "magic":
+			if meta.Physical {
+				return false
+			}
+		case "crit":
+			if !meta.Crit {
+				return false
+			}
+		case "no_crit":
+			if meta.Crit {
+				return false
+			}
+		case "kill":
+			if !meta.Killed {
+				return false
+			}
+		default:
+			// element 限定（648/649 灭灵「风属性法术技能攻击时」）：条件串
+			// 用 "element:风" 表达，通用键不认技能 id。
+			if strings.HasPrefix(c, "element:") {
+				if meta.Element != strings.TrimPrefix(c, "element:") {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}
+
+// triggerStatePasses 顶层状态前置条件（require_caster_state / _absent）：
+// death/leave 事件传清场前 StateSnapshot，其余事件按 ctx 实时状态判定。
+func (t *TriggerDef) triggerStatePasses(ctx *TurnCtx, holder int32, meta TriggerMeta) bool {
+	has := func(key string) bool {
+		if key == "" {
 			return false
 		}
-	case "magic":
-		if meta.Physical {
+		if len(meta.StateSnapshot) > 0 {
+			for _, k := range meta.StateSnapshot {
+				if k == key {
+					return true
+				}
+			}
 			return false
 		}
+		return ctx.FindState(holder, key) != nil
+	}
+	if t.RequireState != "" && !has(t.RequireState) {
+		return false
+	}
+	if t.RequireStateAbsent != "" && has(t.RequireStateAbsent) {
+		return false
 	}
 	return true
 }
@@ -138,7 +241,8 @@ func triggerSkillName(skillID string) string {
 }
 
 // collectSummonTriggers 从灵兽技能原始 id 集合收集触发声明（SkillLib ∪ Skills
-// 双集合，归一走 summonSkillDataLookup——pet base 无尾位、fabao 7 位带尾位）。
+// 双集合，归一走 summonSkillDataLookup——面板 id 是 base+"1"，by_id 的 pet 只留
+// 最高等级形态，需族内归一后才知道配了什么）。
 func collectSummonTriggers(data *SkillDataFile, raw []string) []TriggerDef {
 	seen := map[string]bool{}
 	out := []TriggerDef{}
@@ -147,7 +251,7 @@ func collectSummonTriggers(data *SkillDataFile, raw []string) []TriggerDef {
 			continue
 		}
 		seen[id] = true
-		info := summonSkillDataLookup(data, id)
+		info, _ := summonSkillDataLookup(data, id)
 		if info == nil {
 			continue
 		}
@@ -279,7 +383,9 @@ func (t *TriggerDef) triggerExprs() []string {
 
 // formulaParamKeys 嵌套效果里可能含公式的参数键（求值 scope 构建用；漏键的
 // 后果只是该变量回退 0，与 M5 公式访问器口径一致）。
-var formulaParamKeys = []string{"formula", "formula2", "value", "chance_formula", "pct", "amount"}
+// value_formula：buff 属性值公式（灵兽奇袭 315/316 的暴击等级提升）——漏了
+// 会让触发路径的 scope 缺 iJingjie/iGrade，属性求值恒 0。
+var formulaParamKeys = []string{"formula", "formula2", "value", "value_formula", "chance_formula", "pct", "amount", "mp_shield_chance_formula"}
 
 // fireTriggers 引擎内触发放射（hit/attacked 事件走当前动作组，行随主计划
 // 一起下发；round/enter/death/leave/cast 走 fireStandaloneTriggers 独立计划）。
@@ -338,16 +444,24 @@ func (e *engine) fireTriggers(event string, holder int32, meta TriggerMeta) {
 			TriggerPhysical: meta.Physical,
 		}
 		// 事件附加条件：cast 技能名限定（悔梦/沉梦）与伤害类型限定（复仇限物理）
-		if !t.triggerPasses(meta, triggerSkillName(meta.Skill)) {
+		if !t.triggerPasses(meta, triggerSkillName(meta.Skill)) ||
+			!t.triggerStatePasses(e.ctx, holder, meta) {
 			continue
+		}
+		// every_n 计数：每累计 N 次满足条件触发一次（潜踪 360「第 2 次再触发」）。
+		if t.EveryN > 1 {
+			key := t.Source + "|" + t.On + "|" + strconv.Itoa(int(holder))
+			if e.ctx.CountTrigger(key)%t.EveryN != 0 {
+				continue
+			}
 		}
 		if err := runEffectDefs(e.ctx, e.g, t.Effect, env); err != nil {
 			log.Printf("fight: 触发技结算失败 fid=%d event=%s src=%s: %v", holder, event, t.Source, err)
 		} else if event == "enter" {
-			// 下凡（#62）：入场技实际触发 → 持有者获得瞩目
-			if bs, ok := e.ctx.src.(*BattleState); ok {
-				summonXiafanBuff(bs, holder, e.g, env)
-			}
+			// 入场技实际触发 → 通用事件 enter_triggered（611 下凡等数据 trigger
+			// 消费）。旧实现走 summonXiafanBuff 静态钩子，改为事件后不再有技能
+			// id 分支；enter_triggered 自身不会再触发 enter，无递归。
+			e.fireTriggers(TriggerEnterTriggered, holder, TriggerMeta{})
 		}
 		if event == "enter" {
 			e.ctx.MarkEnterFired(holder)
@@ -359,7 +473,7 @@ func (e *engine) fireTriggers(event string, holder int32, meta TriggerMeta) {
 // ActionGroup 走 castPlan 发 tick 壳计划（与 runOnDeath 同款发射路径，不直接
 // sendPacket）。多事件一次遍历共享同一组（leave/death 同点先后）。
 func (s *Server) fireStandaloneTriggers(sess *session, tables *FightTables, fid int32, meta TriggerMeta, events ...string) {
-	fs := sess.battle
+	fs := sess.getBattle()
 	if fs == nil || fs.Finishing || fs.Ctx == nil || fs.Ctx.TriggerDepth > 2 {
 		return
 	}
@@ -381,6 +495,16 @@ func (s *Server) fireStandaloneTriggers(sess *session, tables *FightTables, fid 
 	for _, t := range total {
 		if t.On == "enter" && fs.Ctx.EnterFired(fid) {
 			continue
+		}
+		// per-level 公式解析（八景宫 161010 清净：trigger 的 restore_mp 用
+		// formula 数字索引，按住者已学最高级技能的 by_id.Formulas 解析；
+		// 不解析则组级触发器只能写死满级常数，低级按满级回蓝）。
+		if data, derr := LoadSkillData(); derr == nil {
+			if info := data.ByID[t.Source]; info != nil && len(info.Formulas) > 0 {
+				if r, rerr := resolveEffectFormulas(t.Effect, info.Formulas); rerr == nil {
+					t.Effect = r
+				}
+			}
 		}
 		e := &engine{ctx: fs.Ctx, g: g, env: &EffectEnv{
 			Caster: fid, SkillID: t.Source, Scope: map[string]uint64{},
@@ -408,16 +532,27 @@ func (s *Server) fireStandaloneTriggers(sess *session, tables *FightTables, fid 
 			}
 		}
 		// 事件附加条件（悔梦/沉梦 cast 技能名限定等）
-		if !t.triggerPasses(meta, triggerSkillName(meta.Skill)) {
+		if !t.triggerPasses(meta, triggerSkillName(meta.Skill)) ||
+			!t.triggerStatePasses(fs.Ctx, fid, meta) {
+			continue
+		}
+		// every_n 计数（与 fireTriggers 同口径）。
+		if t.EveryN > 1 {
+			key := t.Source + "|" + t.On + "|" + strconv.Itoa(int(fid))
+			if fs.Ctx.CountTrigger(key)%t.EveryN != 0 {
+				continue
+			}
+		}
+		// when_state：持有者须带任一声明状态（清净 161010：回合末处于
+		// 蓄力/隐身/封印/中邪才回蓝）。
+		if len(t.WhenState) > 0 && !holderHasAnyState(fs.Ctx, fid, t.WhenState) {
 			continue
 		}
 		if err := runEffectDefs(fs.Ctx, g, t.Effect, e.env); err != nil {
 			log.Printf("fight: 触发技结算失败 fid=%d event=%s src=%s: %v", fid, t.On, t.Source, err)
 		} else if t.On == "enter" {
-			// 下凡（#62）：入场技实际触发 → 持有者获得瞩目
-			if bs, ok := fs.Ctx.src.(*BattleState); ok {
-				summonXiafanBuff(bs, fid, g, e.env)
-			}
+			// 入场技实际触发 → 通用事件 enter_triggered（下凡 611 数据 trigger）。
+			e.fireTriggers(TriggerEnterTriggered, fid, TriggerMeta{})
 		}
 		if t.On == "enter" {
 			fs.Ctx.MarkEnterFired(fid)
@@ -431,16 +566,31 @@ func (s *Server) fireStandaloneTriggers(sess *session, tables *FightTables, fid 
 	s.castPlan(sess, &plan, tables)
 }
 
+// holderHasAnyState 持有者是否带声明状态中的任意一个（when_state 闸）。
+func holderHasAnyState(ctx *TurnCtx, fid int32, states []string) bool {
+	for _, s := range states {
+		if ctx.HasState(fid, s) {
+			return true
+		}
+	}
+	return false
+}
+
 // fireScheduledTriggers 回合开始的调度型触发（round + 首次 enter）：遍历全部
 // 已登记触发单位，逐个独立发射。settleTurn 回合起点调用（tables 加载后，
 // 操作者行动前——入场技先于本回合出手生效，保佑/瞩目口径）。
 func (s *Server) fireScheduledTriggers(sess *session, tables *FightTables) {
-	fs := sess.battle
+	fs := sess.getBattle()
 	for _, fid := range fs.Ctx.TriggerHolders() {
 		meta := TriggerMeta{}
 		s.fireStandaloneTriggers(sess, tables, fid, meta, "round")
 		// enter 首回合一次性（EnterFired 去重在 fireTriggers/fireStandalone 内）
 		if !fs.Ctx.EnterFired(fid) {
+			// 灵兽「出场」事件（349 潜伏「出场时有几率进入隐身」）：入场首回合
+			// 对已登记灵兽发射，独立于通用 enter（未来召唤/重新出场可复用）。
+			if ut, ok := fs.Ctx.UnitOf(fid); ok && ut == UnitSummon && len(fs.Ctx.TriggersOf(fid, "summon_in")) > 0 {
+				s.fireStandaloneTriggers(sess, tables, fid, meta, "summon_in")
+			}
 			if len(fs.Ctx.TriggersOf(fid, "enter")) > 0 {
 				s.fireStandaloneTriggers(sess, tables, fid, meta, "enter")
 			} else {
@@ -449,17 +599,30 @@ func (s *Server) fireScheduledTriggers(sess *session, tables *FightTables) {
 			}
 		}
 	}
-	// 显圣（#62）：持有 6365 的灵兽每回合额外一次随机联动判定（独立于数据
-	// round 触发；成功在 fireStandaloneTriggers 外独立发射——需要 Server 发包
-	// 能力，抽成带组的方法在下方复用 emitTriggerGroup）
+	// 显圣（6365）已改为数据 trigger（on=round → clear_states +
+	// call_random_owned），不再走 summonXianshengRound 静态钩子。
+}
+
+// fireRoundEndTriggers 回合末的调度型触发（round_end 事件；八景宫 161010
+// 清净「回合结束时处于蓄力/隐身/封印/中邪状态则回蓝」——客户端 qingjing
+// 状态描述里的权威时机是回合末）。settleTurn 在 tickLingers 之后、
+// 下一回合开始之前调用。
+func (s *Server) fireRoundEndTriggers(sess *session, tables *FightTables) {
+	fs := sess.getBattle()
+	if fs == nil || fs.Finishing || fs.Ctx == nil {
+		return
+	}
 	for _, fid := range fs.Ctx.TriggerHolders() {
-		s.summonXianshengRound(sess, tables, fid)
+		if len(fs.Ctx.TriggersOf(fid, "round_end")) == 0 {
+			continue
+		}
+		s.fireStandaloneTriggers(sess, tables, fid, TriggerMeta{}, "round_end")
 	}
 }
 
 // summonXianshengRound 显圣 round 判定的发射包装（独立组独立计划）。
 func (s *Server) summonXianshengRound(sess *session, tables *FightTables, fid int32) {
-	fs := sess.battle
+	fs := sess.getBattle()
 	if fs == nil || fs.Finishing || fs.Ctx == nil || fs.Ctx.TriggerDepth > 2 {
 		return
 	}
@@ -491,6 +654,10 @@ var (
 	TriggerDeath    = "death"
 	TriggerRound    = "round"
 	TriggerCast     = "cast"
+	// TriggerEnterTriggered 入场技「实际触发」后的事件（611 下凡数据 trigger）。
+	TriggerEnterTriggered = "enter_triggered"
+	// TriggerMasterDeath 灵兽主人阵亡事件（神兽 960 生死劫数据 trigger）。
+	TriggerMasterDeath = "master_death"
 )
 
 // ---------- stat_mod 属性注入通道（#61，设计 §6.5） ----------
@@ -516,7 +683,7 @@ func (fs *BattleState) applyAttrMod(fid int32, key string, v uint64) uint64 {
 // collectSummonStatMods 收集 stat_mod 声明并按持有者属性快照求值：返回
 // attr → 增量合计（同 attr 多技叠加）。三形态：pct（百分比，可负——负号
 // 走 Go 侧计算）、formula（绝对增量公式）、value（数值直填）。
-func collectSummonStatMods(data *SkillDataFile, raw []string, scope map[string]uint64) map[string]int64 {
+func collectSummonStatMods(data *SkillDataFile, raw []string, scope map[string]uint64, skillLibLen int) map[string]int64 {
 	seen := map[string]bool{}
 	mods := map[string]int64{}
 	for _, id := range raw {
@@ -524,7 +691,7 @@ func collectSummonStatMods(data *SkillDataFile, raw []string, scope map[string]u
 			continue
 		}
 		seen[id] = true
-		info := summonSkillDataLookup(data, id)
+		info, _ := summonSkillDataLookup(data, id)
 		if info == nil {
 			continue
 		}
@@ -532,46 +699,86 @@ func collectSummonStatMods(data *SkillDataFile, raw []string, scope map[string]u
 			if def.Type != "stat_mod" {
 				continue
 			}
-			attr, _ := def.Params["attr"].(string)
-			if attr == "" {
+			// require_skill_lib_min（神兽 910-913「已收集技能数量达到6个」）：
+			// 技能库条目数不足时该被动属性不生效——纯数据门槛，不认技能 id。
+			if min, ok := effInt(def.Params, "require_skill_lib_min"); ok && skillLibLen < int(min) {
 				continue
 			}
-			delta := int64(0)
-			switch {
-			case def.Params["pct"] != nil:
-				// 百分比形态（可负：狂怒/震爆「攻击降低10%」）——按当前属性值
-				// 计算。表达式引擎按 brief 不支持负中间结果，负增量走本形态。
-				pf, _ := def.Params["pct"].(float64)
-				base := scope[attr]
-				delta = int64(float64(base) * pf / 100)
-			case def.Params["formula"] != nil:
-				f, _ := def.Params["formula"].(string)
-				v, err := evalSkillExpr(f, scope)
-				if err != nil {
-					log.Printf("fight: stat_mod 公式求值失败 fid技能=%s attr=%s: %v", id, attr, err)
-					continue
+			// attr 支持字符串或数组（震爆 336/337「法术攻击降低10%」= 宠物强法
+			// 四系 iQianghuo/iQiangshui/iQiangfeng/iQiangdi 各降 10%，一条声明
+			// 多点生效，数据驱动无技能分支）。
+			var attrs []string
+			switch av := def.Params["attr"].(type) {
+			case string:
+				if av != "" {
+					attrs = []string{av}
 				}
-				delta = int64(v)
-			default:
-				f, _ := def.Params["value"].(float64)
-				delta = int64(f)
+			case []any:
+				for _, x := range av {
+					if s, ok := x.(string); ok && s != "" {
+						attrs = append(attrs, s)
+					}
+				}
 			}
-			mods[attr] += delta
+			if len(attrs) == 0 {
+				continue
+			}
+			calc := func(attr string) int64 {
+				switch {
+				case def.Params["pct"] != nil:
+					// 百分比形态（可负：狂怒/震爆「攻击降低10%」）——按当前属性值
+					// 计算。表达式引擎按 brief 不支持负中间结果，负增量走本形态。
+					pf, _ := def.Params["pct"].(float64)
+					return int64(float64(scope[attr]) * pf / 100)
+				case def.Params["formula"] != nil:
+					f, _ := def.Params["formula"].(string)
+					v, err := evalSkillExpr(f, scope)
+					if err != nil {
+						log.Printf("fight: stat_mod 公式求值失败 fid技能=%s attr=%s: %v", id, attr, err)
+						return 0
+					}
+					return int64(v)
+				default:
+					f, _ := def.Params["value"].(float64)
+					return int64(f)
+				}
+			}
+			for _, attr := range attrs {
+				mods[attr] += calc(attr)
+			}
 		}
 	}
 	return mods
 }
 
-// registerSummonStatMods 开战结算灵兽 stat_mod（fightflow StartFight 调用）：
-// 一次性注入 BattleState 叠加层，战斗中 Attr/Attrs 查询实时生效（暴击率换算、
-// 伤害公式 scope 都经 AttrOf 走本层）。不进 fireTriggers。
+// registerSummonStatMods 结算灵兽 stat_mod 并注入 BattleState 叠加层。
+// 由 registerSummonUnit 调用（开战 / 玩家召唤 / 同仇敌惺 375·385 三条路径共用）。
+// 战斗中的 Attr/Attrs 查询实时生效（暴击率换算、伤害公式 scope 都经 AttrOf 走本层）。
+// 不进 fireTriggers。
 func registerSummonStatMods(fs *BattleState, fid int32, s *SummonInstance, skillRaw []string) {
+	var mods map[string]int64
 	data, err := LoadSkillData()
 	if err != nil {
 		log.Printf("fight: 灵兽 stat_mod 登记跳过（技能表加载失败）: %v", err)
-		return
+	} else {
+		mods = collectSummonStatMods(data, skillRaw, summonAttrs(s), len(s.SkillLib))
 	}
-	mods := collectSummonStatMods(data, skillRaw, summonAttrs(s))
+	// 内丹增量与技能 mods 同层叠加：owner 从战斗归属表反查 PlayerState。
+	// 技能表不可用时也要让内丹独立生效，所以不能在上面直接 return。
+	var st *PlayerState
+	if uid, ok := fs.ownerOfFID(fid); ok {
+		if p := fs.playerOfUID(uid); p != nil {
+			st = p.St
+		}
+	}
+	if bonus := NeidanBonus(st, uint32(fid), mods); len(bonus) > 0 {
+		if mods == nil {
+			mods = map[string]int64{}
+		}
+		for k, v := range bonus {
+			mods[k] += v
+		}
+	}
 	if len(mods) == 0 {
 		return
 	}
@@ -579,6 +786,40 @@ func registerSummonStatMods(fs *BattleState, fid int32, s *SummonInstance, skill
 		fs.SummonAttrMods = map[int32]map[string]int64{}
 	}
 	fs.SummonAttrMods[fid] = mods
+}
+
+// SummonPanelAttrs 计算灵兽**面板**要显示的 stat_mod 增量（406/402 下发时用）。
+//
+// 口径与战斗侧 registerSummonUnit **同源**：只吃已激活的 `s.Skills`（下方「已激活
+// 技能」栏），不用 `SkillLib ∪ Skills`。面板与战斗必须同口径，否则会出现「面板
+// 加了、战斗没加」这种更难查的错位。
+//
+// 返回 attr→增量（同 attr 多技累加）；技能表加载失败时返回 nil 并打日志，
+// 调用方**静默回落裸值**——面板不能因为叠加算不出来就不下发。
+//
+// 绝不能把返回值写回 SummonInstance 的属性字段：公式基数（scope）就是那些裸值
+// （summonAttrs），写回去会让战斗叠加层再算一次 = 双算。
+func SummonPanelAttrs(s *SummonInstance) map[string]int64 {
+	if s == nil || len(s.Skills) == 0 {
+		return nil
+	}
+	data, err := LoadSkillData()
+	if err != nil || data == nil {
+		log.Printf("summon: 面板 stat_mod 叠加跳过（技能表不可用）: %v", err)
+		return nil
+	}
+	return collectSummonStatMods(data, s.Skills, summonAttrs(s), len(s.SkillLib))
+}
+
+// SummonPanelDelta 取单个属性的面板增量（钁到 int32 正值域），无增量返回 0。
+//
+// 供 402 summon_element_t 这类「无基础值、纯靠技能加成」的字段使用
+// （破防/免疫/穿透/抗性以及暴击程度）；mods 为 SummonPanelAttrs 的返回值。
+func SummonPanelDelta(mods map[string]int64, attr string) int32 {
+	if mods == nil {
+		return 0
+	}
+	return summonPanelClamp(0, mods[attr])
 }
 
 // ---------- 特化钩子（#62，设计 §6.6/§6.9） ----------
@@ -613,15 +854,38 @@ func summonJingjieDenom(ctx *TurnCtx, fid int32) int64 {
 	return den
 }
 
+// summonDeathHook 特化 death 钩子的权威参数（几率基数/递减幅度/衰减资源键/
+// 效果声明）——全部从 skills_data.json 的 hook 段读取，Go 侧不含技能数值分支。
+// 分母 1/(境界-5+1) 是所有 death 钩子共用的通用机制，由 summonJingjieDenom 承担。
+func summonDeathHook(id string) (base, decay int64, resource string, defs []Effect, ok bool) {
+	data, err := LoadSkillData()
+	if err != nil || data.ByID[id] == nil || data.ByID[id].Hook == nil {
+		return 0, 0, "", nil, false
+	}
+	h := data.ByID[id].Hook
+	b, _ := h["chance_base"].(float64)
+	d, _ := h["decay"].(float64)
+	resource, _ = h["decay_resource"].(string)
+	if raw, yes := h["effects"].([]any); yes {
+		defs = effectsFromJSON(raw)
+	}
+	return int64(b), int64(d), resource, defs, true
+}
+
 // summonChongsheng 重生（death 钩子，runOnDeath 调用）：几率
-// 1/(境界-5+1)*30 回复 200000 气血法力；每次成功后几率 -20（百分点，递减
-// 幅度 desc 未给、发明口径注记）。成功返回 true（走 revive 效果行）。
+// 1/(境界-5+1)*数据基数 回复数据声明的气血法力；每次成功后几率按数据递减
+// （495 desc 只说"下次降低"，幅度未给 → hook.decay_authority=legacy 沿用旧口径）。
+// 成功返回 true（走数据 effects 的 revive 效果行，不再静态构建）。
 func summonChongsheng(fs *BattleState, fid int32, g *ActionGroup, env *EffectEnv) bool {
 	if !fs.summonHasGroup(fid, "495") {
 		return false
 	}
-	chance := 30 / summonJingjieDenom(fs.Ctx, fid)
-	chance -= int64(fs.Ctx.ResourceOf(fid, "cs_decay"))
+	base, decay, res, defs, ok := summonDeathHook("495")
+	if !ok || len(defs) == 0 {
+		return false
+	}
+	chance := base / summonJingjieDenom(fs.Ctx, fid)
+	chance -= int64(fs.Ctx.ResourceOf(fid, res))
 	if chance <= 0 || rand.Intn(100) >= int(chance) {
 		return false
 	}
@@ -629,13 +893,11 @@ func summonChongsheng(fs *BattleState, fid int32, g *ActionGroup, env *EffectEnv
 	// NoTrigger 抑制复活回血重入触发
 	env = &EffectEnv{Caster: fid, SkillID: "495", Scope: env.Scope, CmdForce: env.CmdForce,
 		CmdOrder: env.CmdOrder, GroupSpec: &targetSpec{FixedSet: true, Fixed: fid}, NoTrigger: true}
-	e := &engine{ctx: fs.Ctx, g: g, env: env}
-	def := Effect{Type: "revive", Params: map[string]any{"formula": "200000"}}
-	if err := runEffectDefs(fs.Ctx, g, []Effect{def}, e.env); err != nil {
+	if err := runEffectDefs(fs.Ctx, g, defs, env); err != nil {
 		log.Printf("fight: 重生复活失败 fid=%d: %v", fid, err)
 		return false
 	}
-	fs.Ctx.AddResource(fid, "cs_decay", 20)
+	fs.Ctx.AddResource(fid, res, int32(decay))
 	return true
 }
 
@@ -645,19 +907,31 @@ func summonChongsheng(fs *BattleState, fid int32, g *ActionGroup, env *EffectEnv
 // 上场三件套：62（UTF-8，中文名）+ 7/1/15…/2/8 初始血条 + 66 整表重发。
 // 客户端对战斗中途 62 无基线先例，真机不渲染时降级路径见设计 §6.9-7。
 func (s *Server) summonReinforcement(sess *session, tables *FightTables, fid int32) {
-	fs := sess.battle
-	if fs.PlayerState == nil {
+	fs := sess.getBattle()
+	// 替补从"死去的那只灵兽的主人"的灵兽列表里选（S2-37）：旧实现固定取队长，
+	// 非队长玩家的灵兽死亡时会从队长列表里拉一只替上来。归属反查优先 OpOwner，
+	// 未登记（英雄/敌方死亡等过渡路径）才退回队长。
+	ownerUID, ok := fs.ownerOfFID(fid)
+	if !ok {
+		ownerUID = fs.primaryUID()
+	}
+	owner := fs.playerOfUID(ownerUID)
+	if owner == nil || owner.St == nil {
 		return
 	}
-	base := int64(60)
+	id := "375"
 	if fs.summonHasGroup(fid, "385") {
-		base = 100
+		id = "385"
 	}
-	chance := base/summonJingjieDenom(fs.Ctx, fid) - int64(fs.Ctx.ResourceOf(fid, "tc_decay"))
+	base, decay, res, _, ok := summonDeathHook(id)
+	if !ok {
+		return
+	}
+	chance := base/summonJingjieDenom(fs.Ctx, fid) - int64(fs.Ctx.ResourceOf(fid, res))
 	if chance <= 0 || rand.Intn(100) >= int(chance) {
 		return
 	}
-	st := fs.PlayerState
+	st := owner.St
 	for i := range st.Summons {
 		su := &st.Summons[i]
 		if uint32(fid) == su.SummonID || su.HP <= 0 {
@@ -666,48 +940,63 @@ func (s *Server) summonReinforcement(sess *session, tables *FightTables, fid int
 		if _, already := fs.Ctx.UnitOf(int32(su.SummonID)); already {
 			continue
 		}
-		// 登记：Summons 查表层（指针直挂 PlayerState 元素，血量改动随存档
-		// 实时持久化）+ Ctx 站位（freeOrder = 我方现有最大 order+1）
-		if fs.Summons == nil {
-			fs.Summons = map[int32]*SummonInstance{}
-		}
-		fs.Summons[int32(su.SummonID)] = su
-		order := int32(fightSummonOrder)
-		for _, p := range fs.Ctx.positions {
-			if p.force == 1 && p.order >= order {
-				order = p.order + 1
-			}
-		}
-		fs.Ctx.RegisterAt(int32(su.SummonID), UnitSummon, 1, order)
+		// 登记口径统一到 registerSummonUnit（开战 / 玩家召唤 / 本条路径共用）。
+		// 站位用 freeSummonOrder：优先补齐 3/5/7/9 空位，不再一律"最大 order+1"
+		// （旧口径会把替补排到后排，且战死宠物摘位后仍不回收格子）。
+		order := freeSummonOrder(fs.Ctx)
+		registerSummonUnit(fs, owner, su, order)
 		// 62 添加战士（UTF-8，与 StartFight 同款；名字空回退 TypeID）
 		name := su.Name
 		if name == "" {
 			name = strconv.FormatUint(uint64(su.TypeID), 10)
 		}
-		s.sendPacket(sess, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
+		s.broadcastBattle(fs, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
 			su.SummonID, name, order, su.Resid), true))
-		// 15 初始气血（包在 7…8 动作列表内，15 只在列表内生效）
+		// 15 初始气血（包在 7…8 动作列表内，15 只在列表内生效）。
+		// 上限走 HPInfo/MPInfo（单一真值源），与伤害帧同口径。
+		subFID := int32(su.SummonID)
+		hp, hpMax, okHP := fs.HPInfo(subFID)
+		mp, mpMax, _ := fs.MPInfo(subFID)
 		pct := int32(100)
-		if su.MaxHP > 0 {
-			pct = int32(su.HP) * 100 / int32(su.MaxHP)
+		if okHP && hpMax > 0 {
+			pct = battlePct(hp, hpMax)
+		}
+		if pct < 0 {
+			pct = 0
+		}
+		if pct > 100 {
+			pct = 100
 		}
 		mpPct := int32(100)
-		if su.MaxMP > 0 {
-			mpPct = int32(su.MP) * 100 / int32(su.MaxMP)
+		if mpMax > 0 {
+			mpPct = battlePct(mp, mpMax)
+		}
+		if mpPct < 0 {
+			mpPct = 0
+		}
+		if mpPct > 100 {
+			mpPct = 100
 		}
 		init := []fightbuilder.Cmd{{7, "1110101"}, {1},
-			{15, int32(su.SummonID), "iHpMax", int32(su.MaxHP)},
-			{15, int32(su.SummonID), "iHp", int32(su.HP)},
-			{15, int32(su.SummonID), "iHpPercent", pct},
-			{15, int32(su.SummonID), "iMpMax", int32(su.MaxMP)},
-			{15, int32(su.SummonID), "iMp", int32(su.MP)},
-			{15, int32(su.SummonID), "iMpPercent", mpPct},
+			{15, subFID, "iHpMax", hpMax},
+			{15, subFID, "iHp", hp},
+			{15, subFID, "iHpPercent", pct},
+			{15, subFID, "iMpMax", mpMax},
+			{15, subFID, "iMp", mp},
+			{15, subFID, "iMpPercent", mpPct},
 			{2}, {8}}
-		s.sendPacket(sess, BuildFightMsg(init, false))
-		// 66 可操作列表整表重发（turnOperators 含新登记单位）
-		s.sendPacket(sess, buildFightMsgString(BuildFightOperatorCmd(fs.turnOperators()), false))
+		s.broadcastBattle(fs, BuildFightMsg(init, false))
+		// 66 可操作列表整表重发（turnOperators 含新登记单位；按玩家个性化下发）。
+		// 这里保持「全员各发一次本机列表」：新增单位是战场公共事件（62/15 已
+		// 全员广播），且 localOperators 已按 owner 过滤——owner 收到含替补的
+		// 列表，其他玩家收到的列表不变（幂等重发）。只发给 owner 会让其他玩家
+		// 的客户端状态与已广播的 62 不一致，故不做单发裁剪。
+		for _, playerUID := range fs.playerUIDs() {
+			s.sendBattleTo(fs, playerUID,
+				buildFightMsgString(BuildFightOperatorCmd(fs.localOperators(playerUID)), false))
+		}
 		log.Printf("fight: 同仇敌忾替补上场 fid=%d 替补=%d order=%d", fid, su.SummonID, order)
-		fs.Ctx.AddResource(fid, "tc_decay", 20)
+		fs.Ctx.AddResource(fid, res, int32(decay))
 		return
 	}
 }
@@ -772,7 +1061,7 @@ func summonXiafanBuff(fs *BattleState, fid int32, g *ActionGroup, env *EffectEnv
 	e := &engine{ctx: fs.Ctx, g: g, env: env}
 	p := map[string]any{"state": "瞩目", "turns": float64(3)}
 	e.applyBuffDebuff(Effect{Params: p}, false)
-	// +20% 攻击与四系强法（绝对值行，客户端按属性差显示）
+	// +20% 攻击与四系强法（非上限属性保持增量行口径，客户端按属性差显示）
 	for _, key := range []string{"iAttack", "iQiangdi", "iQianghuo", "iQiangfeng", "iQiangshui"} {
 		if v, ok := fs.Ctx.AttrOf(fid, key); ok {
 			delta := int64(float64(v) * 0.2)

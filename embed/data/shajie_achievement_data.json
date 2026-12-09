@@ -1,0 +1,163 @@
+{
+  "meta": {
+    "source": "_offline/exported/data/info/info_achievement.lua.dec:7262-7321,7702-7841 + info_statics.lua.dec:434-441,476-496,518-532",
+    "note": "杀劫副本成就与 stats。id/stats/name/desc/type/category/icon/point/statslimit 为客户端权威字段；trigger/difficulties/count/window_sec/unit 为判定口径（设计方案 §2.5 + §9 A3/A4/A5/A12/A17 + 2026-12-05 用户拍板）。",
+    "count": 11
+  },
+  "copies": [
+    {
+      "name": "午门法场",
+      "category": "杀劫",
+      "achievements": [
+        {
+          "id": 31007,
+          "stats": 2007,
+          "name": "普通：午门法场",
+          "desc": "完成普通杀劫：午门法场。",
+          "type": "午门法场",
+          "category": "杀劫",
+          "icon": 86311,
+          "point": 10,
+          "statslimit": 1,
+          "trigger": "copy_clear",
+          "difficulties": ["普通"]
+        },
+        {
+          "id": 31008,
+          "stats": 2008,
+          "name": "困难：午门法场",
+          "desc": "完成困难杀劫：午门法场。",
+          "type": "午门法场",
+          "category": "杀劫",
+          "icon": 86311,
+          "point": 10,
+          "statslimit": 1,
+          "trigger": "copy_clear",
+          "difficulties": ["困难"]
+        },
+        {
+          "id": 31009,
+          "stats": 2009,
+          "name": "神话：午门法场",
+          "desc": "完成神话杀劫：午门法场。",
+          "type": "午门法场",
+          "category": "杀劫",
+          "icon": 86311,
+          "point": 10,
+          "statslimit": 1,
+          "trigger": "copy_clear",
+          "difficulties": ["神话"]
+        },
+        {
+          "id": 31026,
+          "stats": 2021,
+          "name": "我真的很怕狗",
+          "desc": "在困难或神话模式的午门法场中,避开所有的刍狗。",
+          "type": "午门法场",
+          "category": "杀劫",
+          "icon": 25004,
+          "point": 10,
+          "statslimit": 1,
+          "trigger": "dogs_avoided",
+          "difficulties": ["困难", "神话"]
+        },
+        {
+          "id": 31027,
+          "stats": 2022,
+          "name": "再去修狗啊！",
+          "desc": "在困难或神话模式的午门法场中,对7个正在修理刍狗的工匠使用攻击指令秒杀他们。",
+          "type": "午门法场",
+          "category": "杀劫",
+          "icon": 32030,
+          "point": 10,
+          "statslimit": 1,
+          "trigger": "craft_kills",
+          "count": 7,
+          "difficulties": ["困难", "神话"]
+        },
+        {
+          "id": 31028,
+          "stats": 2023,
+          "name": "惟妙惟肖的白眼娘",
+          "desc": "在午门法场中，团队同时将3个官兵赶出监斩区。",
+          "type": "午门法场",
+          "category": "杀劫",
+          "icon": 32031,
+          "point": 10,
+          "statslimit": 1,
+          "trigger": "drive_same_second",
+          "count": 3
+        },
+        {
+          "id": 31029,
+          "stats": 2024,
+          "name": "合作愉快",
+          "desc": "在午门法场中，团队在20秒内赶走所有的官兵。",
+          "type": "午门法场",
+          "category": "杀劫",
+          "icon": 32009,
+          "point": 10,
+          "statslimit": 1,
+          "trigger": "drive_all_within",
+          "window_sec": 20
+        },
+        {
+          "id": 31030,
+          "stats": 2026,
+          "name": "拆弹王",
+          "desc": "在困难或神话模式的午门法场白眼娘战斗中,两个小宝在同一回合内死亡。",
+          "type": "午门法场",
+          "category": "杀劫",
+          "icon": 24003,
+          "point": 10,
+          "statslimit": 1,
+          "trigger": "units_same_turn_death",
+          "unit": "小宝",
+          "count": 2,
+          "difficulties": ["困难", "神话"]
+        },
+        {
+          "id": 31031,
+          "stats": 2027,
+          "name": "完全比赛",
+          "desc": "在困难或神话模式的午门法场救殿下战斗中,无刽子手在不变身情况下死亡。",
+          "type": "午门法场",
+          "category": "杀劫",
+          "icon": 32062,
+          "point": 10,
+          "statslimit": 1,
+          "trigger": "unit_death_without_transform",
+          "unit": "刽子手",
+          "difficulties": ["困难", "神话"]
+        },
+        {
+          "id": 31032,
+          "stats": 2035,
+          "name": "监斩官莫慌！",
+          "desc": "二位殿下在无其它单位存在的情况下死亡……",
+          "type": "午门法场",
+          "category": "杀劫",
+          "icon": 32011,
+          "point": 10,
+          "statslimit": 1,
+          "trigger": "protected_dead_after_clear",
+          "difficulties": ["困难", "神话"]
+        }
+      ]
+    },
+    {
+      "name": "东海",
+      "category": "杀劫",
+      "achievements": [
+        { "id": 31013, "stats": 2013, "name": "普通：东海", "desc": "完成普通杀劫：东海。", "type": "东海", "category": "杀劫", "icon": 87931, "point": 10, "statslimit": 1, "trigger": "copy_clear", "difficulties": ["普通"] },
+        { "id": 31014, "stats": 2014, "name": "困难：东海", "desc": "完成困难杀劫：东海。", "type": "东海", "category": "杀劫", "icon": 87931, "point": 10, "statslimit": 1, "trigger": "copy_clear", "difficulties": ["困难"] },
+        { "id": 31015, "stats": 2015, "name": "神话：东海", "desc": "完成神话杀劫：东海。", "type": "东海", "category": "杀劫", "icon": 87931, "point": 10, "statslimit": 1, "trigger": "copy_clear", "difficulties": ["神话"] },
+        { "id": 31036, "stats": 2046, "stats2": 2047, "statslimit": 1, "statslimit2": 1, "name": "给力有时，划水亦有时", "desc": "在一次困难或神话东海杀劫中，由于挖到最多的珍珠被哪吒称赞；在另一次，由于挖到最少的珍珠被哪吒嘲讽。", "type": "东海", "category": "杀劫", "icon": 31015, "point": 10, "trigger": "pearl_rating", "difficulties": ["困难", "神话"] },
+        { "id": 31037, "stats": 2048, "name": "拾贝者", "desc": "在杀劫：东海的困难或神话模式下，45秒内完成任务「东海拾贝」。", "type": "东海", "category": "杀劫", "icon": 41007, "point": 10, "statslimit": 1, "trigger": "pearl_speed", "window_sec": 45, "difficulties": ["困难", "神话"] },
+        { "id": 31038, "stats": 2049, "name": "连根拔起！", "desc": "东海杀劫中，在没有嫩芽被蚌精修复的情况下完成「连根拔起」的任务。", "type": "东海", "category": "杀劫", "icon": 41001, "point": 10, "statslimit": 1, "trigger": "bud_no_repair" },
+        { "id": 31047, "stats": 2069, "name": "碰不得摸不得", "desc": "在神话模式东海杀劫的敖丙战斗中，赤琉金甲、水灵珠和龙脊盾器魂全部存活的情况下取得胜利。", "type": "东海", "category": "杀劫", "icon": 32009, "point": 10, "statslimit": 1, "trigger": "qihun_all_alive", "units": ["赤琉金甲", "水灵珠", "龙脊盾"], "difficulties": ["神话"] },
+        { "id": 90005, "stats": 2041, "name": "服务器首杀：神话东海", "desc": "在服务器内率先完成神话模式的杀劫：东海。", "type": "东海", "category": "伟绩", "icon": 54009, "point": 10, "statslimit": 1, "trigger": "first_kill_mythic", "difficulties": ["神话"] }
+      ]
+    }
+  ]
+}

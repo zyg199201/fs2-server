@@ -1,0 +1,22 @@
+{
+  "zone_config_id": 5025,
+  "home_spawn_x": 250,
+  "home_spawn_y": 120,
+  "buildable_zone_count": 8,
+  "initial_lingqi": 100,
+  "lingqi_max": 200,
+  "lingqi_recover_per_day": 100,
+  "initial_servants": 3,
+  "servant_cap": 20,
+  "servant_cycle_sec": 3600,
+  "plant_grow_sec": 28800,
+  "build_exp": 20,
+  "research_exp": 30,
+  "gather_exp": 10,
+  "grade_exp_base": 100,
+  "gather_jade_item": "ZH00135",
+  "gather_jade_per_plot": 1,
+  "scan_interval_sec": 300,
+  "client_tick_per_sec": 1,
+  "accel_daily_limit": 3
+}

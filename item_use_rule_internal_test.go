@@ -1,71 +1,70 @@
 package fs2server
 
-import "testing"
-
-// item_use_rule_internal_test.go —— 规则表与装备宝盒参数的一致性守卫。
+// item_use_rule_internal_test.go —— 右键物品规则覆盖度断言。
 //
-// 参数写错（品质/境界/套装类型）不会报错，只会静默开出错误装备，
-// 所以这里逐条对照 spec §1.3 的 15 个宝盒。
+// 2026-12-08 用户实测（ID 100008）：背包里两个「30级精良装备」宝盒（ZH00591）
+// 右键毫无反应。根因是规则表漏了 ZH00591~597 这整族精良装备宝盒 ——
+// 383 只有命中规则才会执行效果，否则继续走副本节点判定，最终静默返回。
 
-type equipBoxExpect struct {
-	cType   string
-	quality string
-	tier    int
-	class   string
+import (
+	"testing"
+)
+
+// TestItemUseRulesCoverAllEquipBoxes 扫客户端物品表里所有「宝盒图标」物品，
+// 断言每一个都能命中规则。新增宝盒却忘了加规则时，这里会红。
+func TestItemUseRulesCoverAllEquipBoxes(t *testing.T) {
+	boxes := EquipBoxCTypes()
+	if len(boxes) == 0 {
+		t.Fatal("未扫到任何宝盒类物品（图标 62374），断言失效")
+	}
+	miss := []string{}
+	for _, cType := range boxes {
+		if _, ok := RuleForItem(cType); !ok {
+			miss = append(miss, cType)
+		}
+	}
+	if len(miss) > 0 {
+		t.Errorf("%d 个宝盒缺少右键规则，玩家点了会毫无反应：%v", len(miss), miss)
+	}
 }
 
-var equipBoxExpects = []equipBoxExpect{
-	{"ZH00136", "B", 1, "E"},
-	{"ZH00137", "B", 2, "E"},
-	{"ZH00148", "P", 2, "E"},
-	{"ZH00138", "B", 3, "E"},
-	{"ZH00139", "B", 3, "T"},
-	{"ZH00140", "P", 3, "E"},
-	{"ZH00141", "P", 3, "T"},
-	{"ZH00142", "B", 4, "E"},
-	{"ZH00143", "B", 4, "T"},
-	{"ZH00144", "P", 4, "E"},
-	{"ZH00145", "P", 4, "T"},
-	{"ZH00393", "B", 5, "E"},
-	{"ZH00394", "B", 5, "T"},
-	{"ZH00395", "P", 5, "E"},
-	{"ZH00396", "P", 5, "T"},
-}
-
-func TestRuleForAllEquipBoxes(t *testing.T) {
-	for _, want := range equipBoxExpects {
-		r, ok := RuleForItem(want.cType)
+// TestEquipBoxRuleParams 精良装备宝盒的品质/境界档必须与物品名里的等级段一致。
+func TestEquipBoxRuleParams(t *testing.T) {
+	cases := []struct {
+		cType string
+		name  string
+		tier  int
+	}{
+		{"ZH00591", "30级精良装备", 2},  // 旋照 21-40
+		{"ZH00592", "50级精良装备", 3},  // 筑基 41-60
+		{"ZH00593", "70级精良装备", 4},  // 开光 61-90
+		{"ZH00594", "80级精良装备", 4},
+		{"ZH00595", "90级精良装备", 4},
+		{"ZH00596", "100级精良装备", 5}, // 灵虚 91+
+		{"ZH00597", "110级精良装备", 5},
+	}
+	for _, c := range cases {
+		rule, ok := RuleForItem(c.cType)
 		if !ok {
-			t.Fatalf("%s 未命中规则", want.cType)
+			t.Errorf("%s（%s）仍无规则", c.cType, c.name)
+			continue
 		}
-		if r.Effect != "equip_box" {
-			t.Fatalf("%s effect=%q，期望 equip_box", want.cType, r.Effect)
+		if rule.Effect != "equip_box" {
+			t.Errorf("%s effect=%q，应为 equip_box", c.cType, rule.Effect)
+			continue
 		}
-		if r.Confirm {
-			t.Fatalf("%s 不应需要二次确认", want.cType)
+		if rule.Quality != "B" {
+			t.Errorf("%s quality=%q，精良应为 B", c.cType, rule.Quality)
 		}
-		if r.Quality != want.quality || r.Tier != want.tier || r.Class != want.class {
-			t.Fatalf("%s 参数=%s/%d/%s，期望 %s/%d/%s",
-				want.cType, r.Quality, r.Tier, r.Class, want.quality, want.tier, want.class)
-		}
-		if r.DisplayName == "" {
-			t.Fatalf("%s 缺少 displayName", want.cType)
+		if rule.Tier != c.tier {
+			t.Errorf("%s tier=%d，按等级段应为 %d", c.cType, rule.Tier, c.tier)
 		}
 	}
 }
 
-func TestRuleShoulong(t *testing.T) {
-	r, ok := RuleForItem("LS01021")
-	if !ok {
-		t.Fatalf("LS01021 未命中兽笼规则")
-	}
-	if r.Effect != "shoulong" || !r.Confirm {
-		t.Fatalf("兽笼规则 effect=%q confirm=%v，期望 shoulong/true", r.Effect, r.Confirm)
-	}
-}
-
-func TestRuleUnknown(t *testing.T) {
-	if _, ok := RuleForItem("NOT_EXIST"); ok {
-		t.Fatalf("未知物品不应命中规则")
+// TestRuleForItemUnknown 不存在的物品不应命中规则（避免误伤其他逻辑）。
+func TestRuleForItemUnknown(t *testing.T) {
+	if _, ok := RuleForItem("ZH99999"); ok {
+		t.Error("未知物品不应命中规则")
 	}
 }

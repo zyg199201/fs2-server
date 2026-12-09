@@ -1,0 +1,207 @@
+{
+  "meta": {
+    "source": "embed/info/info_shajiecopy.lua.dec",
+    "note": "客户端稳定关卡表：按副本名+boss名给出真实 copy_id 与 copy_fight_path；fight_path 指向的 *_data.c 本地缺失，怪物阵容无权威源。step 由 shajie_data.json 的 Process boss 顺序匹配得出。",
+    "count": 22
+  },
+  "entries": [
+    {
+      "key": 1001,
+      "copy_id": 101,
+      "copy_name": "轩辕坟洞",
+      "boss_name": "怨灵",
+      "fight_path": "copy/all_copys/sj_xyfd/yl_data.c",
+      "difficult": "神话",
+      "step": 1
+    },
+    {
+      "key": 1002,
+      "copy_id": 101,
+      "copy_name": "轩辕坟洞",
+      "boss_name": "玉石琵琶精",
+      "fight_path": "copy/all_copys/sj_xyfd/ysppj_data.c",
+      "difficult": "神话",
+      "step": 2
+    },
+    {
+      "key": 1003,
+      "copy_id": 102,
+      "copy_name": "午门法场",
+      "boss_name": "白眼娘",
+      "fight_path": "copy/all_copys/sj_wmfc/ssg_data.c",
+      "difficult": "神话",
+      "step": 1
+    },
+    {
+      "key": 1004,
+      "copy_id": 102,
+      "copy_name": "午门法场",
+      "boss_name": "监斩官",
+      "fight_path": "copy/all_copys/sj_wmfc/jzg_data.c",
+      "difficult": "神话",
+      "step": 2
+    },
+    {
+      "key": 1005,
+      "copy_id": 103,
+      "copy_name": "临潼关",
+      "boss_name": "噬魂魔",
+      "fight_path": "copy/all_copys/sj_ltg/shm_data.c",
+      "difficult": "神话",
+      "step": 1
+    },
+    {
+      "key": 1006,
+      "copy_id": 103,
+      "copy_name": "临潼关",
+      "boss_name": "巨神兵",
+      "fight_path": "copy/all_copys/sj_ltg/jsb_data.c",
+      "difficult": "神话",
+      "step": 2
+    },
+    {
+      "key": 1007,
+      "copy_id": 103,
+      "copy_name": "临潼关",
+      "boss_name": "雷开殷破败",
+      "fight_path": "copy/all_copys/sj_ltg/lkypb_data.c",
+      "difficult": "神话",
+      "step": 0
+    },
+    {
+      "key": 1008,
+      "copy_id": 104,
+      "copy_name": "东海",
+      "boss_name": "李艮",
+      "fight_path": "copy/all_copys/sj_dh/lg_data.c",
+      "difficult": "神话",
+      "step": 1
+    },
+    {
+      "key": 1009,
+      "copy_id": 104,
+      "copy_name": "东海",
+      "boss_name": "章鱼怪",
+      "fight_path": "copy/all_copys/sj_dh/zyg_data.c",
+      "difficult": "神话",
+      "step": 0
+    },
+    {
+      "key": 1010,
+      "copy_id": 104,
+      "copy_name": "东海",
+      "boss_name": "敖丙",
+      "fight_path": "copy/all_copys/sj_dh/aobing_data.c",
+      "difficult": "神话",
+      "step": 3
+    },
+    {
+      "key": 1011,
+      "copy_id": 105,
+      "copy_name": "玲珑塔",
+      "boss_name": "鲜于恒",
+      "fight_path": "copy/all_copys/sj_llt/xyh_data.c",
+      "difficult": "神话",
+      "step": 1
+    },
+    {
+      "key": 1012,
+      "copy_id": 105,
+      "copy_name": "玲珑塔",
+      "boss_name": "金吒木吒",
+      "fight_path": "copy/all_copys/sj_llt/jzmz_data.c",
+      "difficult": "神话",
+      "step": 2
+    },
+    {
+      "key": 1013,
+      "copy_id": 105,
+      "copy_name": "玲珑塔",
+      "boss_name": "燃灯李靖",
+      "fight_path": "copy/all_copys/sj_llt/rdlj_data.c",
+      "difficult": "神话",
+      "step": 0
+    },
+    {
+      "key": 1014,
+      "copy_id": 106,
+      "copy_name": "七宝乾坤",
+      "boss_name": "平灵王",
+      "fight_path": "copy/all_copys/sj_qbqk/plw_data.c",
+      "difficult": "神话",
+      "step": 1
+    },
+    {
+      "key": 1015,
+      "copy_id": 106,
+      "copy_name": "七宝乾坤",
+      "boss_name": "妲己",
+      "fight_path": "copy/all_copys/sj_qbqk/hxm_data.c",
+      "difficult": "神话",
+      "step": 0
+    },
+    {
+      "key": 1016,
+      "copy_id": 106,
+      "copy_name": "七宝乾坤",
+      "boss_name": "申公豹",
+      "fight_path": "copy/all_copys/sj_qbqk/sgb_data.c",
+      "difficult": "神话",
+      "step": 3
+    },
+    {
+      "key": 1017,
+      "copy_id": 107,
+      "copy_name": "崇城",
+      "boss_name": "崇应彪",
+      "fight_path": "copy/all_copys/sj_cc/cyb_data.c",
+      "difficult": "神话",
+      "step": 1
+    },
+    {
+      "key": 1018,
+      "copy_id": 107,
+      "copy_name": "崇城",
+      "boss_name": "崇城之灵",
+      "fight_path": "copy/all_copys/sj_cc/cczl_data.c",
+      "difficult": "神话",
+      "step": 2
+    },
+    {
+      "key": 1019,
+      "copy_id": 107,
+      "copy_name": "崇城",
+      "boss_name": "崇侯虎",
+      "fight_path": "copy/all_copys/sj_cc/chh_data.c",
+      "difficult": "神话",
+      "step": 3
+    },
+    {
+      "key": 1020,
+      "copy_id": 108,
+      "copy_name": "冰冻岐山",
+      "boss_name": "费仲尤浑",
+      "fight_path": "copy/all_copys/sj_bdqs/fy_data.c",
+      "difficult": "神话",
+      "step": 1
+    },
+    {
+      "key": 1021,
+      "copy_id": 108,
+      "copy_name": "冰冻岐山",
+      "boss_name": "蜘蛛精",
+      "fight_path": "copy/all_copys/sj_bdqs/zz_data.c",
+      "difficult": "神话",
+      "step": 2
+    },
+    {
+      "key": 1022,
+      "copy_id": 108,
+      "copy_name": "冰冻岐山",
+      "boss_name": "鲁雄",
+      "fight_path": "copy/all_copys/sj_bdqs/lx_data.c",
+      "difficult": "神话",
+      "step": 3
+    }
+  ]
+}

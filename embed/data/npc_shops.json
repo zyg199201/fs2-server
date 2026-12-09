@@ -1,0 +1,360 @@
+{
+  "meta": {
+    "version": "1.0",
+    "note": "药店商品；价格按回复量自拟，cType 来自 info_drug_item"
+  },
+  "shops": [
+    {
+      "npc_name": "药店老板",
+      "title": "需要什么药品？",
+      "section_id": 5019,
+      "tabs": [
+        "药品"
+      ],
+      "goods": [
+        {
+          "cType": "YP01003",
+          "name": "谷神丸",
+          "price": 100,
+          "tab": 0,
+          "pos": 1,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01004",
+          "name": "活血丹",
+          "price": 200,
+          "tab": 0,
+          "pos": 2,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01005",
+          "name": "跌打酒",
+          "price": 400,
+          "tab": 0,
+          "pos": 3,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01006",
+          "name": "红灵散",
+          "price": 1000,
+          "tab": 0,
+          "pos": 4,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01007",
+          "name": "生脉饮",
+          "price": 2000,
+          "tab": 0,
+          "pos": 5,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01008",
+          "name": "混元丸",
+          "price": 3000,
+          "tab": 0,
+          "pos": 6,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01009",
+          "name": "古汉养生",
+          "price": 4000,
+          "tab": 0,
+          "pos": 7,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01010",
+          "name": "三才封髓",
+          "price": 5000,
+          "tab": 0,
+          "pos": 8,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01013",
+          "name": "丹溪散",
+          "price": 100,
+          "tab": 0,
+          "pos": 9,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01014",
+          "name": "朝露酒",
+          "price": 200,
+          "tab": 0,
+          "pos": 10,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01015",
+          "name": "合香散",
+          "price": 400,
+          "tab": 0,
+          "pos": 11,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01016",
+          "name": "夜宁饮",
+          "price": 1000,
+          "tab": 0,
+          "pos": 12,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01017",
+          "name": "龟苓膏",
+          "price": 2000,
+          "tab": 0,
+          "pos": 13,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01018",
+          "name": "玉灵丸",
+          "price": 3000,
+          "tab": 0,
+          "pos": 14,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01019",
+          "name": "太和妙灵",
+          "price": 4000,
+          "tab": 0,
+          "pos": 15,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01020",
+          "name": "石斛夜光",
+          "price": 5000,
+          "tab": 0,
+          "pos": 16,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01021",
+          "name": "回光返照",
+          "price": 600,
+          "tab": 0,
+          "pos": 17,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01022",
+          "name": "回生散",
+          "price": 2000,
+          "tab": 0,
+          "pos": 18,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01023",
+          "name": "还魂丹",
+          "price": 6000,
+          "tab": 0,
+          "pos": 19,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01024",
+          "name": "天香续命",
+          "price": 12000,
+          "tab": 0,
+          "pos": 20,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01025",
+          "name": "黄泉返",
+          "price": 24000,
+          "tab": 0,
+          "pos": 21,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01026",
+          "name": "回天运斗",
+          "price": 48000,
+          "tab": 0,
+          "pos": 22,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01027",
+          "name": "玉枢回春",
+          "price": 8000,
+          "tab": 0,
+          "pos": 23,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01028",
+          "name": "紫凝甘露",
+          "price": 8000,
+          "tab": 0,
+          "pos": 24,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP01029",
+          "name": "灵泉玉露",
+          "price": 60000,
+          "tab": 0,
+          "pos": 25,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02003",
+          "name": "谷神丸",
+          "price": 100,
+          "tab": 0,
+          "pos": 26,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02004",
+          "name": "活血丹",
+          "price": 200,
+          "tab": 0,
+          "pos": 27,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02005",
+          "name": "跌打酒",
+          "price": 400,
+          "tab": 0,
+          "pos": 28,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02006",
+          "name": "红灵散",
+          "price": 1000,
+          "tab": 0,
+          "pos": 29,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02007",
+          "name": "生脉饮",
+          "price": 2000,
+          "tab": 0,
+          "pos": 30,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02013",
+          "name": "丹溪散",
+          "price": 100,
+          "tab": 0,
+          "pos": 31,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02014",
+          "name": "朝露酒",
+          "price": 200,
+          "tab": 0,
+          "pos": 32,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02015",
+          "name": "合香散",
+          "price": 400,
+          "tab": 0,
+          "pos": 33,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02016",
+          "name": "夜宁饮",
+          "price": 1000,
+          "tab": 0,
+          "pos": 34,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02017",
+          "name": "龟苓膏",
+          "price": 2000,
+          "tab": 0,
+          "pos": 35,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02021",
+          "name": "回光返照",
+          "price": 600,
+          "tab": 0,
+          "pos": 36,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP02026",
+          "name": "回天运斗",
+          "price": 48000,
+          "tab": 0,
+          "pos": 37,
+          "amount": -1,
+          "price_type": 0
+        },
+        {
+          "cType": "YP03001",
+          "name": "回龙丹",
+          "price": 10000,
+          "tab": 0,
+          "pos": 38,
+          "amount": -1,
+          "price_type": 0
+        }
+      ]
+    }
+  ]
+}

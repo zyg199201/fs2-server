@@ -1,4 +1,4 @@
-package fs2server
+﻿package fs2server
 
 import (
 	"bytes"
@@ -207,15 +207,16 @@ func TestFightPanelsAndReadyFramesForAllOperators(t *testing.T) {
 	panelLines := fightCmdLines(frames, "67")
 	panelLines = append(panelLines, fightCmdLines(frames, "70")...)
 	panelLines = append(panelLines, fightCmdLines(frames, "62")...)
-	for _, id := range []string{"67,1000088", "70,1000088", "62,1000088"} {
+	fabaoFIDStr := strconv.Itoa(int(fabaoFighterID(100002, 88)))
+	for _, id := range []string{"67," + fabaoFIDStr, "70," + fabaoFIDStr, "62," + fabaoFIDStr} {
 		for _, l := range panelLines {
 			if strings.HasPrefix(l, id) {
 				t.Errorf("法宝不应再走战士/面板通道，实得 %q", l)
 			}
 		}
 	}
-	if l := fightCmdLine(frames, "64"); l != "64,1000088,100002,104,1" {
-		t.Errorf("缺 64 添加法宝帧（fabao_id,owner,type_id,jingjie），实得 %q", l)
+	if want64 := "64," + strconv.Itoa(int(fabaoFighterID(100002, 88))) + ",100002,104,1"; fightCmdLine(frames, "64") != want64 {
+		t.Errorf("缺 64 添加法宝帧（fabao_id,owner,type_id,jingjie），期望 %q 实得 %q", want64, fightCmdLine(frames, "64"))
 	}
 
 	want70 := map[string]bool{
@@ -284,13 +285,13 @@ func TestHandleFightCmd_MalformedIgnored(t *testing.T) {
 	}
 	for i, p := range malformed {
 		before := sess.battle.Enemies[0].HP
-		turn := sess.battle.Turn
+		turn := sess.battle.Turn.Load()
 		srv.handleLogin(sess, 325, p)
 		frames := drainFrames(ch, 50*time.Millisecond)
 		if n := countCmd(frames, "20"); n != 0 {
 			t.Fatalf("畸形包 #%d 不应触发战斗帧，实得 %d 个 20", i, n)
 		}
-		if sess.battle.Enemies[0].HP != before || sess.battle.Turn != turn {
+		if sess.battle.Enemies[0].HP != before || sess.battle.Turn.Load() != turn {
 			t.Fatalf("畸形包 #%d 不应改变战斗状态", i)
 		}
 	}
@@ -308,7 +309,7 @@ func TestFightStartAndTurn(t *testing.T) {
 	sess, ch := fightSession(t, srv)
 
 	srv.StartFight(sess, true)
-	if sess.battle == nil || !sess.battle.Active || sess.battle.Turn != 1 {
+	if sess.battle == nil || !sess.battle.Active || sess.battle.Turn.Load() != 1 {
 		t.Fatalf("开战状态错: %+v", sess.battle)
 	}
 	if len(sess.battle.Enemies) != 1 {
@@ -352,8 +353,8 @@ func TestFightStartAndTurn(t *testing.T) {
 	if hp >= fightEnemyHP {
 		t.Fatalf("怪物未掉血: hp=%d", hp)
 	}
-	if sess.battle.Turn != 2 {
-		t.Fatalf("回合应推进到 2，实得 %d", sess.battle.Turn)
+	if sess.battle.Turn.Load() != 2 {
+		t.Fatalf("回合应推进到 2，实得 %d", sess.battle.Turn.Load())
 	}
 }
 
@@ -444,12 +445,12 @@ func TestFinishFightUnifiedEnding(t *testing.T) {
 	for _, why := range []string{"逃跑", "失败"} {
 		srv, sess, ch := startFight(t)
 		sess.actor.State.HP, sess.actor.State.MP = 100, 1
-		srv.FinishFight(sess, false)
+		srv.FinishFight(sess.battle, sess, false)
 		frames := drainFrames(ch, 80*time.Millisecond)
 		assertEnding(t, sess, frames, false)
 		// 幂等：Finishing 已置位，二次调用不再发收场包
 		n := len(drainFrames(ch, 30*time.Millisecond))
-		srv.FinishFight(sess, false)
+		srv.FinishFight(sess.battle, sess, false)
 		if n2 := len(drainFrames(ch, 30*time.Millisecond)); n2 != n {
 			t.Fatalf("%s 路径 Finishing 幂等失效: 二次调用多发 %d 帧", why, n2-n)
 		}
@@ -458,7 +459,7 @@ func TestFinishFightUnifiedEnding(t *testing.T) {
 	// 胜利：同样口径 + 计斩妖
 	srv, sess, ch := startFight(t)
 	sess.actor.State.HP, sess.actor.State.MP = 100, 1
-	srv.FinishFight(sess, true)
+	srv.FinishFight(sess.battle, sess, true)
 	frames := drainFrames(ch, 80*time.Millisecond)
 	assertEnding(t, sess, frames, true)
 }
@@ -504,18 +505,18 @@ func TestEnemyTurnDefenseHalving(t *testing.T) {
 	dmgMax := int32(float64(fightEnemyATK) * enemyDmgMax) // 550
 
 	// 基线：无标志全额浮动伤害 [450, 550]
-	hp0 := sess.battle.PlayerHP
+	hp0 := sess.battle.primaryHP()
 	srv.enemyTurn(sess, tables)
-	if lost := hp0 - sess.battle.PlayerHP; lost < dmgMin || lost > dmgMax {
-		t.Fatalf("无防御标志伤害应为 [%d,%d]，实得 %d", dmgMin, dmgMax, hp0-sess.battle.PlayerHP)
+	if lost := hp0 - sess.battle.primaryHP(); lost < dmgMin || lost > dmgMax {
+		t.Fatalf("无防御标志伤害应为 [%d,%d]，实得 %d", dmgMin, dmgMax, hp0-sess.battle.primaryHP())
 	}
 
 	// 防御：置标志后每怪伤害各自减半 [225, 275]
-	sess.battle.PlayerHP = hp0
+	soloPlayerForTest(sess.battle).HP = hp0
 	sess.battle.Ctx.SetFlag(uid, FlagDefending)
 	srv.enemyTurn(sess, tables)
-	if lost := hp0 - sess.battle.PlayerHP; lost < dmgMin/2 || lost > dmgMax/2 {
-		t.Fatalf("防御后每怪伤害应各自减半 [%d,%d]，实得 %d", dmgMin/2, dmgMax/2, hp0-sess.battle.PlayerHP)
+	if lost := hp0 - sess.battle.primaryHP(); lost < dmgMin/2 || lost > dmgMax/2 {
+		t.Fatalf("防御后每怪伤害应各自减半 [%d,%d]，实得 %d", dmgMin/2, dmgMax/2, hp0-sess.battle.primaryHP())
 	}
 	if !sess.battle.Ctx.HasFlag(uid, FlagDefending) {
 		t.Fatal("enemyTurn 不应清除防御标志（回合收尾归 settleTurn）")
@@ -523,16 +524,17 @@ func TestEnemyTurnDefenseHalving(t *testing.T) {
 }
 
 // TestEnemyTurnIndependentCasts 敌方逐怪独立出手（T4.2，设计 §3.3，任务验证项①）：
-// 6 怪战斗每只活怪独立一条 7…8（casterID 各异——"敌方只有一人动作"根因守卫），
-// 每条都走 compareWithPlan oracle 回环；逐怪伤害各自落在 500×(0.9~1.1)。
+// 普通遇敌 5 怪（其中 2 个法系，用户 2026-12-03 指定）每只活怪独立一条 7…8
+// （casterID 各异——"敌方只有一人动作"根因守卫），每条都走 compareWithPlan
+// oracle 回环；物理怪伤害落在 500×(0.9~1.1)，法系怪按法术技能结算。
 func TestEnemyTurnIndependentCasts(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, false) // 6 怪
+	srv.StartFight(sess, false) // 5 怪（2 个法系）
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
-	hp0 := sess.battle.PlayerHP
+	hp0 := sess.battle.primaryHP()
 
 	// 直接调敌方回合：返回值即下发计划，与帧序一一对应
 	plans := srv.enemyTurn(sess, tables)
@@ -555,9 +557,17 @@ func TestEnemyTurnIndependentCasts(t *testing.T) {
 		if err := compareWithPlan(plan, fightMsgPayload(frames[i])); err != nil {
 			t.Fatalf("第 %d 条敌方施法回环比对失败: %v", i, err)
 		}
-		// 逐怪伤害独立落在 [450, 550]
+		// 物理怪伤害落在 500×[0.9,1.1]；法系怪按法术技能结算（断言计划技能
+		// id 与敌人配置一致且伤害 > 0）。
 		dmg := -plan.Groups[0].Rows[0].Value
-		if dmg < int32(float64(fightEnemyATK)*enemyDmgMin) || dmg > int32(float64(fightEnemyATK)*enemyDmgMax) {
+		if e := sess.battle.Enemies[i]; e.SkillID != "" {
+			if plan.SkillID != e.SkillID {
+				t.Fatalf("第 %d 只法系怪计划技能应为 %s，实得 %s", i, e.SkillID, plan.SkillID)
+			}
+			if dmg <= 0 {
+				t.Fatalf("第 %d 只法系怪伤害应 > 0，实得 %d", i, dmg)
+			}
+		} else if dmg < int32(float64(fightEnemyATK)*enemyDmgMin) || dmg > int32(float64(fightEnemyATK)*enemyDmgMax) {
 			t.Fatalf("第 %d 只怪伤害 %d 超出 [450,550]", i, dmg)
 		}
 	}
@@ -565,7 +575,7 @@ func TestEnemyTurnIndependentCasts(t *testing.T) {
 		t.Fatalf("敌方施法 casterID 应互异，实得 %d 个唯一值：%v", len(casters), casters)
 	}
 	// 落库口径：玩家承伤 = 各怪伤害之和
-	if lost := hp0 - sess.battle.PlayerHP; lost <= 0 {
+	if lost := hp0 - sess.battle.primaryHP(); lost <= 0 {
 		t.Fatalf("敌方逐怪出手应累计扣玩家血，实得 %d", lost)
 	}
 }
@@ -588,7 +598,7 @@ func TestFightDefenseClearedNextTurn(t *testing.T) {
 		t.Fatalf("普攻回合应有 1 个 20，实得 %d", n)
 	}
 	// T4.2 口径：每怪伤害各自减半，浮动区间 [225, 275]
-	lost := int32(sess.actor.State.HPMax) - sess.battle.PlayerHP
+	lost := int32(sess.actor.State.HPMax) - sess.battle.primaryHP()
 	dmgMin := int32(float64(fightEnemyATK)*enemyDmgMin) / 2 // 225
 	dmgMax := int32(float64(fightEnemyATK)*enemyDmgMax) / 2 // 275
 	if lost < dmgMin || lost > dmgMax {
@@ -627,14 +637,14 @@ func TestFightEscapeFinishesFight(t *testing.T) {
 		t.Fatalf("收场后 Active 应为 false、Finishing 应为 true，实得 (%v,%v)",
 			sess.battle.Active, sess.battle.Finishing)
 	}
-	if sess.battle.PlayerHP != int32(sess.actor.State.HPMax) {
-		t.Fatalf("逃跑收场应回满血且不受敌方反击，实得 PlayerHP=%d", sess.battle.PlayerHP)
+	if sess.battle.primaryHP() != int32(sess.actor.State.HPMax) {
+		t.Fatalf("逃跑收场应回满血且不受敌方反击，实得 PlayerHP=%d", sess.battle.primaryHP())
 	}
 	if sess.actor.State.ZhanmoKills != 0 {
 		t.Fatalf("逃跑不记斩妖，实得 %d", sess.actor.State.ZhanmoKills)
 	}
-	if sess.battle.Turn != 1 {
-		t.Fatalf("逃跑收场不推进回合，实得 Turn=%d", sess.battle.Turn)
+	if sess.battle.Turn.Load() != 1 {
+		t.Fatalf("逃跑收场不推进回合，实得 Turn=%d", sess.battle.Turn.Load())
 	}
 }
 
@@ -672,7 +682,7 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 	if ut, ok := ctx.UnitOf(77); !ok || ut != UnitSummon {
 		t.Fatalf("出战灵兽应登记为 UnitSummon，实得 (%v,%v)", ut, ok)
 	}
-	fabaoID := fabaoFighterID(88)
+	fabaoID := fabaoFighterID(100002, 88)
 	if ut, ok := ctx.UnitOf(fabaoID); !ok || ut != UnitFabao {
 		t.Fatalf("出战法宝应登记为 UnitFabao（编码 id=%d），实得 (%v,%v)", fabaoID, ut, ok)
 	}
@@ -693,7 +703,7 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 		if strings.Contains(p, "62,77,测试灵兽,1,3,12345") {
 			foundSummon62 = true
 		}
-		if strings.Contains(p, "62,1000088") {
+		if strings.Contains(p, "62,"+strconv.Itoa(int(fabaoFighterID(100002, 88)))) {
 			t.Fatalf("法宝不应再走 62 添加战士，实得 %s", p)
 		}
 	}
@@ -701,8 +711,8 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 		t.Fatalf("62 帧缺灵兽条目 %q", "62,77,测试灵兽,1,3,12345")
 	}
 	// 64 添加法宝（fabao_id,owner_id,type_id,jingjie；add_fabao.lua.dec 契约）
-	if l := fightCmdLine(frames, "64"); l != "64,1000088,100002,104,1" {
-		t.Fatalf("缺 64 添加法宝帧，实得 %q", l)
+	if want64 := "64," + strconv.Itoa(int(fabaoFighterID(100002, 88))) + ",100002,104,1"; fightCmdLine(frames, "64") != want64 {
+		t.Fatalf("缺 64 添加法宝帧，期望 %q 实得 %q", want64, fightCmdLine(frames, "64"))
 	}
 	// 15 初始气血：灵兽取实例 HP/MaxHP/MP/MaxMP，法宝用固定 1/1。
 	initPayload := ""
@@ -722,7 +732,7 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 	}
 	// 法宝不是战斗单位：15 对未知 fighter_id 是客户端静默 no-op，服务端不发。
 	for _, f := range frames {
-		if p := fightMsgPayload(f); strings.Contains(p, "15,1000088") {
+		if p := fightMsgPayload(f); strings.Contains(p, "15,"+strconv.Itoa(int(fabaoFighterID(100002, 88)))) {
 			t.Fatalf("法宝不应再发 15 属性帧，实得 %s", p)
 		}
 	}
@@ -778,7 +788,10 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	// 只补战斗属性，使灵兽普攻的伤害可断言；HP/实例 id 仍是 Normalize 原值。
 	st.Summons[0].Att = 250
 
-	if len(st.Summons) != 1 || st.Summons[0].SummonID != 1 || st.FightSummonID != 1 ||
+	// 灵兽实例 id 口径 = uid*100+pos（Python 基线 stub_login.py:8061；客户端
+	// summon_list 以 summid 为键，1 会与保留实体冲突导致面板点不开）。
+	wantSummonID := st.UID*100 + 1
+	if len(st.Summons) != 1 || st.Summons[0].SummonID != wantSummonID || st.FightSummonID != wantSummonID ||
 		len(st.FabaoList) != 1 || st.FabaoList[0].FabaoID != 1 || st.FightFabaoID != 1 {
 		t.Fatalf("默认档应灵兽1+法宝1且均出战，实得 summon=%+v fightSummon=%d fabao=%+v fightFabao=%d",
 			st.Summons, st.FightSummonID, st.FabaoList, st.FightFabaoID)
@@ -811,21 +824,21 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 			if fld[0] == "64" {
 				fabao64 = seg
 			}
-			if fld[0] == "62" && strings.HasPrefix(seg, "62,"+strconv.Itoa(int(fabaoFighterID(1)))) {
+			if fld[0] == "62" && strings.HasPrefix(seg, "62,"+strconv.Itoa(int(fabaoFighterID(100002, 1)))) {
 				t.Fatalf("法宝不应再走 62 添加战士（真机'法宝当宠物入场'根因），实得 %q", seg)
 			}
 		}
 	}
-	if !strings.HasPrefix(summon62, "62,1,") {
-		t.Fatalf("C3：62 应有灵兽实例 id=1 的 force=1 单位，实得 %q", summon62)
+	if !strings.HasPrefix(summon62, "62,"+strconv.Itoa(int(wantSummonID))+",") {
+		t.Fatalf("C3：62 应有灵兽实例 id=%d 的 force=1 单位，实得 %q", wantSummonID, summon62)
 	}
 	// 64 添加法宝：fabao_id=编码 id、owner=玩家、type_id=101、jingjie=1
-	if fabao64 != "64,"+strconv.Itoa(int(fabaoFighterID(1)))+",100002,101,1" {
+	if fabao64 != "64,"+strconv.Itoa(int(fabaoFighterID(100002, 1)))+",100002,101,1" {
 		t.Fatalf("C2'：法宝入场应为 64 添加法宝帧，实得 %q", fabao64)
 	}
-	fabaoFighter := fabaoFighterID(1)
-	if ut, ok := ctx.UnitOf(1); !ok || ut != UnitSummon {
-		t.Fatalf("C3：灵兽 id=1 应登记 UnitSummon，实得 (%v,%v)", ut, ok)
+	fabaoFighter := fabaoFighterID(100002, 1)
+	if ut, ok := ctx.UnitOf(int32(wantSummonID)); !ok || ut != UnitSummon {
+		t.Fatalf("C3：灵兽 id=%d 应登记 UnitSummon，实得 (%v,%v)", wantSummonID, ut, ok)
 	}
 	if ut, ok := ctx.UnitOf(fabaoFighter); !ok || ut != UnitFabao {
 		t.Fatalf("C3：法宝编码 id=%d 应登记 UnitFabao，实得 (%v,%v)", fabaoFighter, ut, ok)
@@ -835,7 +848,7 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	}
 	// 属性源各读各的：灵兽 HP=初始 100，法宝 HP=固定 1；若仍按实例 id 查，
 	// 法宝会被读成灵兽的 100 血（旧的 id 互相覆盖症状）。
-	if hp, maxHP, ok := ctx.HPInfoOf(1); !ok || hp != int32(st.Summons[0].HP) || maxHP != int32(st.Summons[0].MaxHP) {
+	if hp, maxHP, ok := ctx.HPInfoOf(int32(wantSummonID)); !ok || hp != int32(st.Summons[0].HP) || maxHP != int32(st.Summons[0].MaxHP) {
 		t.Fatalf("C1：灵兽血量应取实例 %d/%d，实得 (%d,%d,%v)",
 			st.Summons[0].HP, st.Summons[0].MaxHP, hp, maxHP, ok)
 	}
@@ -845,7 +858,7 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 
 	// ---- 66：玩家 + 灵兽 op（法宝不是操作者），且每个字段都是已登记单位 ----
 	line66 := fightCmdLine(frames, "66")
-	want66 := "66,100002,1"
+	want66 := "66,100002," + strconv.Itoa(int(wantSummonID))
 	if line66 != want66 {
 		t.Fatalf("66 可操作列表应为 %q（玩家+灵兽，法宝不进 66），实得 %q", want66, line66)
 	}
@@ -871,7 +884,7 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 		return out
 	}
 	playerFrames := send(int32(st.UID), "attack", "attack", "2", "13") // 玩家普攻
-	summonFrames := send(1, "summon", "", "2", "13")                   // 灵兽普攻（无 SkillID）
+	summonFrames := send(int32(wantSummonID), "summon", "", "2", "13") // 灵兽普攻（无 SkillID）
 	// 客户端契约守卫：op=法宝编码 id 的 325 必须被拒（客户端从不出这种包）；
 	// 玩家 cmd="fabao"（真实施法入口）当前由 skillHandler 走 defense 兜底，
 	// 待法宝资料包（1098/1099）上线后接入真实施法。
@@ -882,7 +895,7 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	all := strings.Join(cmdPayloads, "\n")
 
 	// 玩家/灵兽两条 6,op 熄角标齐 → 两条 325 全部通过 opInList 前置校验（C1）
-	for _, op := range []string{"6,100002", "6,1"} {
+	for _, op := range []string{"6,100002", "6," + strconv.Itoa(int(wantSummonID))} {
 		found := false
 		for _, p := range cmdPayloads {
 			for _, seg := range strings.Split(p, ";") {
@@ -901,7 +914,7 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	}
 
 	// 灵兽产出有效 CastPlan：caster=1、skill=1110101、伤害按 Att=250 落库。
-	if !strings.Contains(all, "13,1,1110101,2,13") {
+	if !strings.Contains(all, "13,"+strconv.Itoa(int(wantSummonID))+",1110101,2,13") {
 		t.Fatalf("灵兽普攻未走真实 325 产出施法流（C1 未修通）")
 	}
 	if !strings.Contains(all, "4,299999,-250") {
@@ -978,7 +991,7 @@ func TestFinishFightDelayedEnding(t *testing.T) {
 	srv.StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 
-	srv.FinishFight(sess, false)
+	srv.FinishFight(sess.battle, sess, false)
 	// 服务端状态同步写：不等待演绎
 	st := sess.actor.State
 	if st.HP != st.HPMax || st.SceneID != 1002 {

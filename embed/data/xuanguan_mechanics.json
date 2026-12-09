@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "rules": {
+    "start_level": 5,
+    "second_every": 5,
+    "boss_levels": [20, 40, 60, 80, 100],
+    "avoid_repeat_levels": 3
+  },
+  "mechanics": [
+    {
+      "id": "revenge", "name": "复仇亡语", "tag": "death", "batch": 1,
+      "unlock_level": 5, "weight": 10, "prefix": "复仇",
+      "bubble": "同伴倒下，我会更强！",
+      "trigger_bubble": "同伴的血不会白流！",
+      "params": {"atk_pct": 30, "speed_pct": 20, "max_stacks": 2}
+    },
+    {
+      "id": "bomb", "name": "倒计时自爆", "tag": "tempo", "batch": 1,
+      "unlock_level": 5, "weight": 10, "prefix": "自爆",
+      "bubble": "三回合后我会炸平这里！",
+      "trigger_bubble": "时间到了，一起上路吧！",
+      "params": {"fuse": 3, "hp_pct": 30}
+    },
+    {
+      "id": "totem", "name": "阵眼图腾", "tag": "defense", "batch": 1,
+      "unlock_level": 5, "weight": 10, "prefix": "阵眼",
+      "bubble": "阵眼不破，万法难伤！",
+      "trigger_bubble": "只要阵眼还在，你们打不动他们！",
+      "params": {"reduce_pct": 30}
+    },
+    {
+      "id": "counter", "name": "反击姿态", "tag": "tempo", "batch": 1,
+      "unlock_level": 5, "weight": 10, "prefix": "反击",
+      "bubble": "我要反击了，别碰我！",
+      "trigger_bubble": "来而不往非礼也！",
+      "params": {"reflect_pct": 25, "cap_pct": 25}
+    },
+    {
+      "id": "enrage", "name": "狂暴计时", "tag": "tempo", "batch": 1,
+      "unlock_level": 5, "weight": 8, "prefix": "狂暴",
+      "bubble": "八回合内解决我，否则你会后悔！",
+      "trigger_bubble": "时间到了，我要撕碎你们！",
+      "params": {"turn": 8, "atk_pct": 80, "speed_pct": 30}
+    },
+    {
+      "id": "mana_burn", "name": "法力燃烧", "tag": "resource", "batch": 1,
+      "unlock_level": 5, "weight": 9, "prefix": "燃法",
+      "bubble": "你的法力，归我了！",
+      "trigger_bubble": "法力见底，该我回气了！",
+      "params": {"mp_pct": 15, "heal_pct": 10}
+    },
+    {
+      "id": "cd_curse", "name": "技能冷却诅咒", "tag": "tempo", "batch": 1,
+      "unlock_level": 5, "weight": 8, "prefix": "咒法",
+      "bubble": "你的招式，已经被我看穿！",
+      "trigger_bubble": "再多等一会儿吧！",
+      "params": {"every": 3, "skills": 2, "add": 1}
+    },
+    {
+      "id": "corpse_blast", "name": "尸爆链", "tag": "death", "batch": 1,
+      "unlock_level": 5, "weight": 9, "prefix": "尸爆",
+      "bubble": "我们死了也要拉你垫背！",
+      "trigger_bubble": "死也要拉你一起！",
+      "params": {"hp_pct": 12, "extra_pct": 10}
+    },
+    {
+      "id": "lifesteal", "name": "吸血", "tag": "sustain", "batch": 1,
+      "unlock_level": 5, "weight": 10, "prefix": "吸血",
+      "bubble": "你的血，是我的养料！",
+      "trigger_bubble": "再多的伤，也补得回来！",
+      "params": {"pct": 20}
+    },
+    {
+      "id": "heal_block", "name": "禁疗图腾", "tag": "defense", "batch": 1,
+      "unlock_level": 5, "weight": 9, "prefix": "禁疗",
+      "bubble": "图腾在，治疗减半！",
+      "trigger_bubble": "别想治好自己！",
+      "params": {"reduce_pct": 50}
+    },
+    {
+      "id": "death_link", "name": "同命锁链", "tag": "death", "batch": 1,
+      "unlock_level": 5, "weight": 8, "prefix": "共生",
+      "bubble": "我们同命相连，死一个全体回血！",
+      "trigger_bubble": "同胞的命，由我们共同承担！",
+      "params": {"heal_pct": 25, "dr_pct": 15, "turns": 2}
+    },
+    {
+      "id": "execute", "name": "处决标记", "tag": "tempo", "batch": 1,
+      "unlock_level": 5, "weight": 8, "prefix": "处决",
+      "bubble": "被标记者，两回合后处决！",
+      "trigger_bubble": "时候到了，受死吧！",
+      "params": {"every": 3, "targets": 2, "turns": 2, "hp_threshold": 40, "damage_pct": 50}
+    },
+    {
+      "id": "taunt_guard", "name": "护卫嘲讽", "tag": "control", "batch": 1,
+      "unlock_level": 5, "weight": 9, "prefix": "护卫",
+      "bubble": "想打后排，先过我这关！",
+      "trigger_bubble": "都冲我来！",
+      "params": {"every": 3, "turns": 2}
+    },
+    {
+      "id": "twin", "name": "同生共死", "tag": "kill_order", "batch": 2,
+      "unlock_level": 20, "weight": 10, "prefix": "共生",
+      "bubble": "我和同伴同生共死，必须同一击同时杀死我们！",
+      "trigger_bubble": "同伴还在，我死不了！",
+      "params": {"revive_percent": 100, "max_revives": 2}
+    },
+    {
+      "id": "guardian", "name": "护主复活", "tag": "death", "batch": 2,
+      "unlock_level": 20, "weight": 9, "prefix": "护主",
+      "bubble": "只要命匣还在，我就不灭！",
+      "trigger_bubble": "命匣未破，我还会回来！",
+      "params": {"revive_percent": 100, "max_revives": 2, "heal_pct": 5}
+    },
+    {
+      "id": "transfer", "name": "伤害转移", "tag": "defense", "batch": 2,
+      "unlock_level": 20, "weight": 9, "prefix": "替身",
+      "bubble": "想碰主人，先问过我！",
+      "trigger_bubble": "伤痛由我承担！",
+      "params": {"pct": 60}
+    },
+    {
+      "id": "feign", "name": "假死补刀", "tag": "death", "batch": 2,
+      "unlock_level": 20, "weight": 9, "prefix": "假死",
+      "bubble": "我倒下还会爬起来，记得补刀！",
+      "trigger_bubble": "我说过，我还会回来！",
+      "params": {"turns": 1, "revive_pct": 50}
+    },
+    {
+      "id": "hp_lock", "name": "血线锁", "tag": "defense", "batch": 2,
+      "unlock_level": 20, "weight": 8, "prefix": "锁血",
+      "bubble": "先清我的护卫，否则我锁血！",
+      "trigger_bubble": "护卫未死，我血不落！",
+      "params": {"lock1_pct": 50, "lock2_pct": 20}
+    },
+    {
+      "id": "armor", "name": "护甲层数", "tag": "defense", "batch": 2,
+      "unlock_level": 20, "weight": 8, "prefix": "铁甲",
+      "bubble": "护甲未破，刀枪不入！",
+      "trigger_bubble": "甲片碎了一层！",
+      "params": {"layers": 8, "per_pct": 10, "max_pct": 80}
+    },
+    {
+      "id": "mimic", "name": "模仿", "tag": "control", "batch": 2,
+      "unlock_level": 20, "weight": 7, "prefix": "模仿",
+      "bubble": "你的招式，我也会！",
+      "trigger_bubble": "看我也来一手！",
+      "params": {"cd": 2}
+    },
+    {
+      "id": "summon", "name": "召唤献祭", "tag": "phase", "batch": 3,
+      "unlock_level": 40, "weight": 7, "prefix": "召唤",
+      "bubble": "献祭他们，主人将更强大！",
+      "trigger_bubble": "献祭开始！",
+      "params": {"every": 2, "max": 2, "heal_pct": 10, "atk_pct": 20}
+    },
+    {
+      "id": "transform", "name": "阶段变身", "tag": "phase", "batch": 3,
+      "unlock_level": 40, "weight": 7, "prefix": "变身",
+      "bubble": "这才是我真正的力量！",
+      "trigger_bubble": "让你们见识真正的形态！",
+      "params": {"hp_pct": 50, "speed_pct": 30, "shield_pct": 30}
+    }
+  ],
+  "forbidden_pairs": [
+    ["twin", "death_link"],
+    ["guardian", "hp_lock"],
+    ["heal_block", "lifesteal"],
+    ["heal_block", "execute"],
+    ["mimic", "cd_curse"],
+    ["summon", "corpse_blast"]
+  ]
+}

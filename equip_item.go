@@ -27,6 +27,15 @@ var (
 	equipItemNameRe  = regexp.MustCompile(`name\s*=\s*TEXT\("(.*?)"\)`)
 )
 
+var (
+	newEquipItemOnce   sync.Once
+	newEquipItemNames  map[string]string
+	newEquipItemPrefix map[string][]string
+
+	// 新装备物品牌块：key = 三位字母（品质+E+门派）+四位数字（境界+部位）。
+	newEquipItemBlockRe = regexp.MustCompile(`(?s)\n\t([A-Z]{3}\d{4})\s*=\s*\{(.*?)\n\t\},`)
+)
+
 func loadEquipItems() {
 	equipItemNames = map[string]string{}
 	equipItemPrefix = map[string][]string{}
@@ -67,4 +76,47 @@ func EquipItemKeysByPrefix(prefix string) []string {
 func EquipItemName(cType string) string {
 	equipItemOnce.Do(loadEquipItems)
 	return equipItemNames[cType]
+}
+
+// ---- 新装备系统（封神2 客户端「装备包裹」只认这一套） ----
+
+func loadNewEquipItems() {
+	newEquipItemNames = map[string]string{}
+	newEquipItemPrefix = map[string][]string{}
+
+	raw, err := fs.ReadFile(embedAll, "embed/info/info_newequip_item.lua.dec")
+	if err != nil {
+		return
+	}
+	for _, m := range newEquipItemBlockRe.FindAllStringSubmatch(string(raw), -1) {
+		key := m[1]
+		name := ""
+		if nm := equipItemNameRe.FindStringSubmatch(m[2]); nm != nil {
+			name = nm[1]
+		}
+		newEquipItemNames[key] = name
+		p := key[:4] // 品质 + E + 门派字母 + 境界
+		newEquipItemPrefix[p] = append(newEquipItemPrefix[p], key)
+	}
+	for p := range newEquipItemPrefix {
+		sort.Strings(newEquipItemPrefix[p])
+	}
+}
+
+// NewEquipItemKeysByPrefix 返回新装备 key 前 4 位等于 prefix 的全部 key（升序）。
+func NewEquipItemKeysByPrefix(prefix string) []string {
+	newEquipItemOnce.Do(loadNewEquipItems)
+	keys := newEquipItemPrefix[prefix]
+	if len(keys) == 0 {
+		return nil
+	}
+	out := make([]string, len(keys))
+	copy(out, keys)
+	return out
+}
+
+// NewEquipItemName 返回新装备物品表里的名称；未知 key 返回空串。
+func NewEquipItemName(cType string) string {
+	newEquipItemOnce.Do(loadNewEquipItems)
+	return newEquipItemNames[cType]
 }

@@ -207,10 +207,8 @@ func tradePush(cfg interface{}, a *PlayerActor, fnName string, values []interfac
 		log.Printf("trade: pack %s err=%v", fnName, err)
 		return
 	}
-	select {
-	case a.Out <- pak.Bytes():
-	default:
-		log.Printf("trade: actor uid=%d Out 满，丢弃 %s", a.UID, fnName)
+	if !a.SendOut(pak.Bytes()) {
+		log.Printf("trade: actor uid=%d Out 满或已关闭，丢弃 %s", a.UID, fnName)
 	}
 }
 
@@ -622,10 +620,8 @@ func (tm *TradeManager) Agree(uid, peerUID uint32) bool {
 			PeerUID:    peerOf(u, a, b),
 			Cfg:        tm.Cfg,
 		}
-		select {
-		case ta.In <- msg:
-		default:
-			log.Printf("trade: 目标 In 满，丢弃结算 uid=%d", u)
+		if !ta.Send(msg) {
+			log.Printf("trade: 目标 In 满或已下线，丢弃结算 uid=%d", u)
 		}
 	}
 	postSettle(a, aItems, bItems, aMoney, bMoney)
@@ -662,13 +658,11 @@ func (tm *TradeManager) Close(uid, peerUID uint32) bool {
 
 	postRollback := func(u uint32) {
 		ta := tm.actorOf(u)
-		if ta == nil || ta.In == nil {
+		if ta == nil {
 			return
 		}
-		select {
-		case ta.In <- TradeRollbackMsg{TradeID: tradeID, Cfg: tm.Cfg}:
-		default:
-			log.Printf("trade: 目标 In 满，丢弃回滚 uid=%d", u)
+		if !ta.Send(TradeRollbackMsg{TradeID: tradeID, Cfg: tm.Cfg}) {
+			log.Printf("trade: 目标 In 满或已下线，丢弃回滚 uid=%d", u)
 		}
 	}
 	postRollback(a)

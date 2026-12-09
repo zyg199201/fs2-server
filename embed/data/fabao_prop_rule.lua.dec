@@ -1,0 +1,86 @@
+module("data.fabao_prop_rule", package.seeall)
+
+map_id2name = {
+	"iAttack",
+	"iQiangfeng",
+	"iQiangshui",
+	"iQiangdi",
+	"iQianghuo",
+	"iDefence",
+	"iAgile",
+	"iSpeed",
+	"iWuliBaojiji",
+	"iWuliBaojidu",
+	"iFashuBaoji",
+	"iFashuBaojidu",
+	"iWuliPofang",
+	"iFashuChuantou",
+	"iDoubleHit",
+	"iSupport",
+	"iBloodSuck",
+	"iMpBreak",
+	"iLuobao",
+	"iProtect",
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	nil,
+	"iGrade",
+	"iJingjie",
+	"iExp",
+	"iExpNext",
+	"iFightPoint",
+	"cFazhou",
+	"iPos"
+}
+map_baseprop2other = {
+	iTypeid = {
+		"cName",
+		"iResid",
+		"cType",
+		"cMainProp",
+		"cMainSkill"
+	},
+	iJingjie = {
+		"cMainSkill"
+	}
+}
+map_propcalcformula = {
+	iResid = function ()
+		return data.fabao_config[iTypeid].resid
+	end,
+	cName = function ()
+		return data.fabao_config[iTypeid].name
+	end,
+	cType = function ()
+		return data.fabao_config[iTypeid].type
+	end,
+	cMainProp = function ()
+		return data.fabao_config[iTypeid].main_prop
+	end,
+	cMainSkill = function ()
+		if iJingjie and 0 < iJingjie then
+			return data.fabao_config[iTypeid]["skill" .. math.ceil(iJingjie/2)] or ""
+		end
+
+		return 
+	end
+}
+
+return 

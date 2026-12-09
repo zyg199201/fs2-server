@@ -1,0 +1,1295 @@
+{
+  "meta": {
+    "source": "embed/info/info_sj_reward.lua.dec",
+    "note": "客户端奖励预览表；652 item_list 按副本名+难度取 item_ids（当前服务端未下发 use_new_equip_sys，默认 alpha_*）。amount 无权威源默认 1；dyn_tips 空串。",
+    "count": 24
+  },
+  "rewards": [
+    {
+      "name": "午门法场",
+      "type": 1,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00591"
+          ],
+          "alpha_item_ids": [
+            "ZH00137"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00598",
+            "ZH00591"
+          ],
+          "alpha_item_ids": [
+            "ZH00137",
+            "ZH00148"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00598",
+            "ZH00591"
+          ],
+          "alpha_item_ids": [
+            "ZH00137",
+            "ZH00148"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "午门法场",
+      "type": 2,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ],
+          "alpha_item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ],
+          "alpha_item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ],
+          "alpha_item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "午门法场",
+      "type": 3,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "临潼关",
+      "type": 1,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00592"
+          ],
+          "alpha_item_ids": [
+            "ZH00138",
+            "ZH00139"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00599",
+            "ZH00592"
+          ],
+          "alpha_item_ids": [
+            "ZH00138",
+            "ZH00139",
+            "ZH00140",
+            "ZH00141"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00599",
+            "ZH00592"
+          ],
+          "alpha_item_ids": [
+            "ZH00138",
+            "ZH00139",
+            "ZH00140",
+            "ZH00141"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "临潼关",
+      "type": 2,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "LS01031",
+            "LS01032",
+            "LS01033",
+            "LS01034",
+            "LS01035"
+          ],
+          "alpha_item_ids": [
+            "LS01031",
+            "LS01032",
+            "LS01033",
+            "LS01034",
+            "LS01035"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "LS01031",
+            "LS01032",
+            "LS01033",
+            "LS01034",
+            "LS01035"
+          ],
+          "alpha_item_ids": [
+            "LS01031",
+            "LS01032",
+            "LS01033",
+            "LS01034",
+            "LS01035"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "LS01031",
+            "LS01032",
+            "LS01033",
+            "LS01034",
+            "LS01035"
+          ],
+          "alpha_item_ids": [
+            "LS01031",
+            "LS01032",
+            "LS01033",
+            "LS01034",
+            "LS01035"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "临潼关",
+      "type": 3,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "东海",
+      "type": 1,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00593"
+          ],
+          "alpha_item_ids": [
+            "ZH00138",
+            "ZH00139"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00600",
+            "ZH00593"
+          ],
+          "alpha_item_ids": [
+            "ZH00138",
+            "ZH00139",
+            "ZH00140",
+            "ZH00141"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00600",
+            "ZH00593"
+          ],
+          "alpha_item_ids": [
+            "ZH00138",
+            "ZH00139",
+            "ZH00140",
+            "ZH00141"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "东海",
+      "type": 2,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ],
+          "alpha_item_ids": [
+            "LS01031",
+            "LS01032",
+            "LS01033",
+            "LS01034",
+            "LS01035"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ],
+          "alpha_item_ids": [
+            "LS01031",
+            "LS01032",
+            "LS01033",
+            "LS01034",
+            "LS01035"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ],
+          "alpha_item_ids": [
+            "LS01031",
+            "LS01032",
+            "LS01033",
+            "LS01034",
+            "LS01035"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "东海",
+      "type": 3,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "玲珑塔",
+      "type": 1,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00594"
+          ],
+          "alpha_item_ids": [
+            "ZH00142",
+            "ZH00143"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00601",
+            "ZH00594"
+          ],
+          "alpha_item_ids": [
+            "ZH00142",
+            "ZH00143",
+            "ZH00144",
+            "ZH00145"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00601",
+            "ZH00594"
+          ],
+          "alpha_item_ids": [
+            "ZH00142",
+            "ZH00143",
+            "ZH00144",
+            "ZH00145"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "玲珑塔",
+      "type": 2,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ],
+          "alpha_item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ],
+          "alpha_item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ],
+          "alpha_item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "玲珑塔",
+      "type": 3,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "七宝乾坤",
+      "type": 1,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00595"
+          ],
+          "alpha_item_ids": [
+            "ZH00142",
+            "ZH00143"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00602",
+            "ZH00595"
+          ],
+          "alpha_item_ids": [
+            "ZH00142",
+            "ZH00143",
+            "ZH00144",
+            "ZH00145"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00602",
+            "ZH00595"
+          ],
+          "alpha_item_ids": [
+            "ZH00142",
+            "ZH00143",
+            "ZH00144",
+            "ZH00145"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "七宝乾坤",
+      "type": 2,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ],
+          "alpha_item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ],
+          "alpha_item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ],
+          "alpha_item_ids": [
+            "LS01041",
+            "LS01042",
+            "LS01043",
+            "LS01044",
+            "LS01045"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "七宝乾坤",
+      "type": 3,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "崇城",
+      "type": 1,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00596"
+          ],
+          "alpha_item_ids": [
+            "ZH00393",
+            "ZH00394"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00603",
+            "ZH00596"
+          ],
+          "alpha_item_ids": [
+            "ZH00393",
+            "ZH00394",
+            "ZH00395",
+            "ZH00396"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00603",
+            "ZH00596"
+          ],
+          "alpha_item_ids": [
+            "ZH00393",
+            "ZH00394",
+            "ZH00395",
+            "ZH00396"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "崇城",
+      "type": 2,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ],
+          "alpha_item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ],
+          "alpha_item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ],
+          "alpha_item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "崇城",
+      "type": 3,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "冰冻岐山",
+      "type": 1,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00597"
+          ],
+          "alpha_item_ids": [
+            "ZH00393",
+            "ZH00394"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00604",
+            "ZH00597"
+          ],
+          "alpha_item_ids": [
+            "ZH00393",
+            "ZH00394",
+            "ZH00395",
+            "ZH00396"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00604",
+            "ZH00597"
+          ],
+          "alpha_item_ids": [
+            "ZH00393",
+            "ZH00394",
+            "ZH00395",
+            "ZH00396"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "冰冻岐山",
+      "type": 2,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ],
+          "alpha_item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ],
+          "alpha_item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ],
+          "alpha_item_ids": [
+            "LS01051",
+            "LS01052",
+            "LS01053",
+            "LS01054",
+            "LS01055"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "冰冻岐山",
+      "type": 3,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "轩辕坟洞",
+      "type": 1,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00591"
+          ],
+          "alpha_item_ids": [
+            "ZH00137"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00598",
+            "ZH00591"
+          ],
+          "alpha_item_ids": [
+            "ZH00137",
+            "ZH00148"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00598",
+            "ZH00591"
+          ],
+          "alpha_item_ids": [
+            "ZH00137",
+            "ZH00148"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "轩辕坟洞",
+      "type": 2,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ],
+          "alpha_item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ],
+          "alpha_item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ],
+          "alpha_item_ids": [
+            "LS01021",
+            "LS01022",
+            "LS01023",
+            "LS01024",
+            "LS01025"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "轩辕坟洞",
+      "type": 3,
+      "difficulties": [
+        {
+          "difficulty": "普通",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "困难",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        },
+        {
+          "difficulty": "神话",
+          "item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ],
+          "alpha_item_ids": [
+            "ZH00004",
+            "ZH00005",
+            "ZH00006",
+            "ZH00008",
+            "ZH00009",
+            "ZH00029"
+          ]
+        }
+      ]
+    }
+  ]
+}

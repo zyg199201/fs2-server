@@ -1,4 +1,4 @@
-package fs2server
+﻿package fs2server
 
 import (
 	"log"
@@ -24,6 +24,11 @@ func (s *Server) HandleAcceptMission(sess *session, payload []byte) {
 	}
 	taskID, _ := readStrLE(payload, 4)
 	st := sess.actor.State
+	// 万兽鼎常规任务（灵兽仙子 cg_wszdM001–M004）：独立状态机，不走斩妖。
+	if _, ok := WanshouStageByID(taskID); ok {
+		s.acceptWanshouQuest(sess, taskID)
+		return
+	}
 	st.QuestID = taskID
 	if taskID == zhanmoTask {
 		st.ZhanmoKills = 0
@@ -51,6 +56,23 @@ func (s *Server) HandleFinishMission(sess *session, payload []byte) {
 	}
 	taskID, _ := readStrLE(payload, 4)
 	st := sess.actor.State
+	// 护送任务：客户端到达目的地后可能自己发 489 交任务。与到点自动完成
+	// （EscortOnSceneEntered）共用同一套完成逻辑，completeEscort 幂等。
+	if st.EscortTaskID != "" && taskID == st.EscortTaskID {
+		// 只有到达目的地（或已经弹过 474）才允许结算；防止客户端在起点
+		// 直接发 489 白拿经验。正常路径是 474 面板点「完成」→ 489。
+		if !st.EscortArrived && st.SceneID != st.EscortEndScene {
+			s.escortTip(sess, "还没到达护送目的地。")
+			return
+		}
+		s.completeEscort(st, sess)
+		return
+	}
+	// 万兽鼎常规任务：独立状态机，不走斩妖的击杀校验与经验奖励。
+	if _, ok := WanshouStageByID(taskID); ok {
+		s.finishWanshouQuest(sess, taskID)
+		return
+	}
 	if taskID == zhanmoTask && st.ZhanmoKills < st.ZhanmoNeed {
 		s.sendPacket(sess, BuildNPCTalk(10001, "", "",
 			"斩妖还没完成，还需击杀 "+itoaI32(st.ZhanmoNeed-st.ZhanmoKills)+" 只斩妖怪。"))
@@ -60,6 +82,10 @@ func (s *Server) HandleFinishMission(sess *session, payload []byte) {
 	s.sendPacket(sess, BuildDelMission(taskID, 1))
 	st.QuestID = ""
 	st.ZhanmoKills = 0
+	// 活动面板「斩妖」按交任务次数计次，与任务状态一起在下方落盘。
+	if taskID == zhanmoTask {
+		AddActivityDaily(st, ActivityZhanYaoFinish, 1)
+	}
 	// 发经验
 	exp := uint32(0)
 	if taskID == zhanmoTask {
@@ -72,6 +98,162 @@ func (s *Server) HandleFinishMission(sess *session, payload []byte) {
 		if err := SavePlayer(s.Cfg.PlayersDir, st.UID, st); err != nil {
 			log.Printf("quest: uid=%d 交任务落盘失败: %v", st.UID, err)
 		}
+	}
+}
+
+// ---- 万兽鼎常规任务（灵兽仙子 cg_wszdM001–M004） ----
+
+// acceptWanshouQuest 处理 488：接取万兽鼎阶段任务。
+// 幂等：同一任务重复接取不重置击杀数；已有其它阶段则拒绝。
+func (s *Server) acceptWanshouQuest(sess *session, taskID string) {
+	if sess == nil || sess.actor == nil || sess.actor.State == nil {
+		return
+	}
+	st := sess.actor.State
+	stage, ok := WanshouStageByID(taskID)
+	if !ok {
+		return
+	}
+	if st.Level < WanshouQuestLevelMin() {
+		s.sendWanshouTip(sess, "达到 41 级后可领取万兽鼎任务。")
+		return
+	}
+	if wanshouRewardTarget(st) == nil {
+		s.sendWanshouTip(sess, "请先将灵兽放入万兽鼎或设置参战灵兽，再领取万兽鼎任务。")
+		return
+	}
+	if st.WanshouQuestID != "" && st.WanshouQuestID != taskID {
+		s.sendWanshouTip(sess, "请先完成当前万兽鼎任务。")
+		return
+	}
+	if st.WanshouQuestID == taskID {
+		// 继续：重发任务栏与导航，不重置进度。
+		s.sendWanshouQuestTrack(sess, stage)
+		s.saveWanshouState(st)
+		return
+	}
+	first, ok := WanshouFirstStage()
+	if !ok {
+		return
+	}
+	if taskID != first.ID {
+		s.sendWanshouTip(sess, "万兽鼎任务一轮从"+first.Monster+"开始，请重新打开仙子菜单。")
+		return
+	}
+	st.WanshouQuestID = first.ID
+	st.WanshouKills = 0
+	log.Printf("wanshou: uid=%d 领取一轮任务 %s（%s）", st.UID, first.ID, first.Monster)
+	s.sendWanshouQuestTrack(sess, first)
+	s.saveWanshouState(st)
+}
+
+// advanceWanshouAfterKill 在击杀当前阶段魔念后调用：立即结算经验、完成当前
+// 任务，并把任务栏导航到下一阶段；最后一杀清空任务、轮完成 +1。
+// sess 可能为 nil（离线收场）：仍结算经验与状态，只是不发帧。
+func (s *Server) advanceWanshouAfterKill(sess *session, st *PlayerState, stageID string) {
+	if st == nil || stageID == "" || st.WanshouQuestID != stageID {
+		return
+	}
+	stage, ok := WanshouStageByID(stageID)
+	if !ok {
+		return
+	}
+	if target := wanshouRewardTarget(st); target != nil {
+		before := target.Grade
+		reward := WanshouRewardExp(target)
+		left := SummonGainExp(target, reward)
+		if left > 0 {
+			if stored := StoreSummonGourd(st, SummonGourdExpType, left); stored > 0 {
+				log.Printf("wanshou: uid=%d 灵兽满级，溢出 %d 经验转存灵葫", st.UID, stored)
+			}
+		}
+		if sess != nil {
+			notifySummonExp(sess, st, SummonExpResult{
+				Routed:     true,
+				SummonID:   target.SummonID,
+				ExpChanged: true,
+				LevelUp:    target.Grade > before,
+			})
+		}
+		log.Printf("wanshou: uid=%d 击杀 %s，灵兽 %d 获得 %d 经验",
+			st.UID, stage.Monster, target.SummonID, reward)
+	} else {
+		if sess != nil {
+			s.sendWanshouTip(sess, "当前没有可结算的灵兽，本次经验未发放。")
+		}
+		log.Printf("wanshou: uid=%d 击杀 %s，但没有可结算的灵兽", st.UID, stage.Monster)
+	}
+	if sess != nil {
+		s.sendPacket(sess, BuildFinishMission(stageID)) // 470 完成当前阶段
+	}
+	next, hasNext := WanshouStageAfter(stageID)
+	if hasNext {
+		st.WanshouQuestID = next.ID
+		st.WanshouKills = 0
+		if sess != nil {
+			s.sendWanshouQuestTrack(sess, next) // 467 + 482 导航下一目标
+		}
+		log.Printf("wanshou: uid=%d 推进到下一阶段 %s（%s）", st.UID, next.ID, next.Monster)
+	} else {
+		st.WanshouQuestID = ""
+		st.WanshouKills = 0
+		st.WanshouFinishCount++
+		if sess != nil {
+			s.sendPacket(sess, BuildDelMission(stageID, 1)) // 469 清任务栏
+			s.sendWanshouTip(sess, "万兽鼎任务一轮完成，回灵兽仙子可领取下一轮。")
+		}
+		log.Printf("wanshou: uid=%d 完成一轮（累计 %d 轮）", st.UID, st.WanshouFinishCount)
+	}
+	s.saveWanshouState(st)
+}
+
+// finishWanshouQuest 处理 489：旧客户端手动提交入口。
+// 击杀已在战斗收场自动结算并推进，这里只给提示，避免重复发奖。
+func (s *Server) finishWanshouQuest(sess *session, taskID string) {
+	if sess == nil || sess.actor == nil || sess.actor.State == nil {
+		return
+	}
+	s.sendWanshouTip(sess, "万兽鼎任务击杀后自动结算，无需手动提交。")
+}
+
+// sendWanshouQuestTrack 发 467 入栏 + 482 追踪（目标坐标取 npcs.json）。
+//
+// 追踪文字里的魔念名用客户端标准富文本标记
+// `#c(LookNpc,0,scene,x,y,task_id)显示文字#c()`：任务栏渲染成可点击的
+// 下划线文字，点击后按坐标自动寻路（与客户端任务表 cg_chiyou 同款写法）。
+func (s *Server) sendWanshouQuestTrack(sess *session, stage WanshouStage) {
+	s.sendPacket(sess, BuildAddMission(stage.ID, 0))
+	targets := []TrackTarget{}
+	line := "前往昆仑山山脚，击败" + stage.Monster
+	if d, err := LoadNPCData(); err == nil {
+		if n, ok := d.NPCByID(stage.NPCID); ok {
+			targets = append(targets, TrackTarget{SceneID: n.Scene, X: n.X, Y: n.Y, Name: n.Name})
+			line = "前往昆仑山山脚，击败#cffdc6400#c(LookNpc,0," +
+				itoaI32(n.Scene) + "," + itoaI32(n.X) + "," + itoaI32(n.Y) + "," + stage.ID + ")" +
+				stage.Monster + "#c()#n"
+		}
+	}
+	s.sendPacket(sess, BuildTrackDesc(stage.ID, 0, stage.Desc, []string{line}, targets))
+}
+
+// sendWanshouTip 用灵兽仙子自己的头像发一句提示。
+func (s *Server) sendWanshouTip(sess *session, text string) {
+	icon, title := int32(10001), ""
+	if d, err := LoadNPCData(); err == nil {
+		if n, ok := d.NPCByID(WanshouQuestNPCID()); ok {
+			icon, title = n.Icon, n.Title
+		}
+	}
+	s.sendPacket(sess, BuildNPCTalk(icon, "灵兽仙子", title, text))
+}
+
+// saveWanshouState 任务状态变化后立即落盘（不依赖下线保存）。
+func (s *Server) saveWanshouState(st *PlayerState) {
+	if s == nil || st == nil || s.Cfg == nil || s.Cfg.PlayersDir == "" {
+		return
+	}
+	if err := SavePlayer(s.Cfg.PlayersDir, st.UID, st); err != nil {
+		log.Printf("wanshou: uid=%d 落盘失败: %v", st.UID, err)
 	}
 }
 
@@ -105,6 +287,16 @@ var levelCritAttrKeys = map[string]bool{
 	"iWuliBaoji":    true,
 	"iWuliBaojidu":  true,
 	"iFashuBaojidu": true,
+}
+
+// levelSyncedAttrKeys 与等级/上限字段**同步**的属性键：值由 Normalize 按
+// st.Level / st.HPMax / st.MPMax 直接赋值（幂等），growLevelAttrs 绝不能累加它们
+// —— 否则 st.Attrs["iHpMax"] += 5 会与 st.HPMax += 200 脱钩、st.Attrs["iGrade"]
+// += 5 会与 st.Level += 1 脱钩，偏差随等级持续放大。
+var levelSyncedAttrKeys = map[string]bool{
+	"iGrade": true,
+	"iHpMax": true,
+	"iMpMax": true,
 }
 
 // levelHighGainAttrs 每级 +20 的属性键：攻击与四系强法；其余战斗属性每级 +5。
@@ -165,8 +357,8 @@ func growLevelAttrs(st *PlayerState) {
 		st.Attrs = map[string]uint64{}
 	}
 	for k, v := range st.Attrs {
-		if levelCritAttrKeys[k] {
-			continue // 暴击等级/程度不随等级成长
+		if levelCritAttrKeys[k] || levelSyncedAttrKeys[k] {
+			continue // 暴击键不随等级成长；等级/上限同步键由 Normalize 直接赋值
 		}
 		if levelHighGainAttrs[k] {
 			st.Attrs[k] = v + levelAttrGainHigh
@@ -364,6 +556,13 @@ func (s *Server) followDrive(leaderUID uint32, leaderMoving bool) {
 		if fst.SceneID != lst.SceneID {
 			continue
 		}
+		// 飞行中的队员不能被跟随逻辑拖拽（真机 bug 2026-12-07，uid=100003
+		// 卡在 549,195）：飞行由客户端按飞行轨迹自行移动，此处若再下发 494
+		// （起点寻路）+ 30（强制位移），会把飞行反复打断，角色既落不到队长身边
+		// 也飞不完，表现为落地后永久卡住。等落地（789/793）后自动恢复跟随。
+		if s.Teams.IsFlying(uid) {
+			continue
+		}
 		dist := absCell(fst.PosX - lst.PosX)
 		if d := absCell(fst.PosY - lst.PosY); d > dist {
 			dist = d
@@ -478,6 +677,12 @@ func envI32(key string, def int32) int32 {
 }
 
 // applyMovePath 从 37 包推算这一秒的位移。
+//
+// speed01 是本次位移使用的速度，单位 0.01 格/秒（地面 = MoveSpeedHundredths()，
+// 飞行 = 786 下发的格/秒 × 100，见 HandleMove 的调用点）。
+// limitByPath=true 时单包位移不超过路径步数 n（地面寻路语义：路径短就不该多走）；
+// 飞行时客户端是连续推进，n 不代表实际走过的距离，必须传 false，否则一包只走
+// n 格 —— 这正是"飞行中服务端坐标越落越远"的原因之一。
 // 37 包没有绝对坐标：msg_player_move_path_s 只有 path（方向序列）+ timestamp
 // （客户端恒填 0，见 rpc.cfg）。path 是「当前寻路方向序列」，不是已走增量。
 // 旧实现按固定步长 7 格/包估算，实际走速或发包间隔一变就漂移十几格——真机
@@ -486,7 +691,7 @@ func envI32(key string, def int32) int32 {
 // 新实现按相邻 37 包的时间差积分：位移 = 速度(格/秒) × dt，方向取包内净方向。
 // 速度可用 FS2_MOVE_SPEED 覆盖（单位 0.01 格/秒，默认 600 = 6 格/秒，来自
 // 「走 25 格共 4 包」的真机实测反推）。
-func applyMovePath(payload []byte, dt time.Duration) (sx, sy int32, ok bool) {
+func applyMovePath(payload []byte, dt time.Duration, speed01 int32, limitByPath bool) (sx, sy int32, ok bool) {
 	if len(payload) < 12 {
 		return 0, 0, false
 	}
@@ -515,16 +720,15 @@ func applyMovePath(payload []byte, dt time.Duration) (sx, sy int32, ok bool) {
 	if ms > 2000 {
 		ms = 2000
 	}
-	speed := envI32("FS2_MOVE_SPEED", 600) // 0.01 格/秒
-	if speed < 100 {
-		speed = 100
+	if speed01 <= 0 {
+		speed01 = MoveSpeedHundredths()
 	}
-	length := speed * int32(ms) / 100000 // 格
+	length := speed01 * int32(ms) / 100000 // 格
 	if length < 1 {
 		length = 1
 	}
-	if length > int32(n) {
-		length = int32(n) // 一包最多覆盖 n 步路径
+	if limitByPath && length > int32(n) {
+		length = int32(n) // 地面：一包最多覆盖 n 步路径
 	}
 	// 净方向归一化：主轴吃满 length，副轴按比例，斜向不额外多走。
 	if ax, ay := absI32(dx), absI32(dy); ax >= ay {
@@ -538,6 +742,25 @@ func applyMovePath(payload []byte, dt time.Duration) (sx, sy int32, ok bool) {
 }
 
 // absI32 / signI32 是 37 位移归一化的最小辅助。
+// moveSpeedHundredthsDefault 是玩家走路速度，单位 0.01 格/秒：600 = 6 格/秒。
+// 真机实测反推（走 25 格共 4 包），与 applyMovePath 的积分口径同源。
+const moveSpeedHundredthsDefault int32 = 600
+
+// MoveSpeedHundredths 返回玩家走路速度，单位 0.01 格/秒（默认 600 = 6 格/秒）。
+// 可用 FS2_MOVE_SPEED 覆盖，与 applyMovePath 的移动模型保持同一口径。
+//
+// 为什么飞行也要读它：客户端 do_flight 把 786 的 speed **直接**写进
+// fchar+0x334（= get_fly_speed()），与 get_run_speed()（fchar+0x328）同一单位���
+// （C++ 0xA4DAFD `fild [speed]` → 0xA4DB03 `fstp [fchar+0x334]`）。
+// 所以「飞行速度 220%」的正确换算就是 walkSpeed × 220%，不能另设基数。
+func MoveSpeedHundredths() int32 {
+	v := envI32("FS2_MOVE_SPEED", moveSpeedHundredthsDefault)
+	if v < 100 {
+		v = 100
+	}
+	return v
+}
+
 func absI32(v int32) int32 {
 	if v < 0 {
 		return -v
@@ -582,7 +805,25 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 			dt = now.Sub(sess.lastMoveAt)
 		}
 		sess.lastMoveAt = now
-		sx, sy, ok := applyMovePath(payload, dt)
+		// 【飞行中一律不按 37 积分】—— 真机 2026-12-07 12:14 飞行卡死的根因。
+		//
+		// 飞行位移完全由客户端 fs.fmoveaction 用 get_fly_speed() 自主完成，
+		// 客户端一边飞一边发的 37 只是**稀疏的方向采样**：日志实测同一段飞行里
+		// dt=1.55s 一次跳 21 格、下一包又倒退 10 格（474,162 -> 464,162）。
+		// 用这些采样按速度积分，服务端算出的位置必然大幅抖动；
+		// 而这个抖出来的坐标会被 793/784 当作落地坐标下行，
+		// 客户端 do_landing 的 char.force_to(x,y) 把角色硬拉到不可走格
+		//（或直接卡在寻路中间点上），表现就是"飞行后卡在一个坐标无法移动"。
+		//
+		// 正确口径：飞行中 st.PosX/PosY 只由 498 绝对坐标上报（下方 ⓪ 分支）
+		// 维护；37 在飞行期间只用来刷新 sess.lastMoveAt（落地后走速积分的基准），
+		// 不产生任何位移。落地（793/789 清 FlySpeed）后 37 恢复正常积分。
+		if st.FlySpeed > 0 {
+			return
+		}
+		speed01 := MoveSpeedHundredths()
+		limitByPath := true
+		sx, sy, ok := applyMovePath(payload, dt, speed01, limitByPath)
 		if ok {
 			st.PosX += sx
 			st.PosY += sy
@@ -605,6 +846,7 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 			}
 			s.saveCoord(st, "move_path")
 			s.sceneOnMove(st)
+			s.EscortAfterMove(st, sess, oldX, oldY)
 			if s.ShajieStageMove != nil {
 				s.ShajieStageMove(st.UID, st.SceneID, st.PosX, st.PosY)
 			}
@@ -616,6 +858,9 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 			if s.TeamPosPush != nil {
 				s.TeamPosPush(st.UID)
 			}
+			// 踩上传送阵则自动传送（客户端只在点小地图/寻路经过时判定，
+			// 自己走到阵上站着不会触发 —— 真机 2026-12-07 药店进不去）。
+			s.maybeAutoTransport(st, sess)
 			// 队长落点后驱动未暂离队员跟随（发 494，客户端自动寻路）。
 			s.driveFollowers(st)
 		}
@@ -647,10 +892,10 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 	// 诊断探针（临时）：客户端在 enter_fight / 战斗定时器里上报 2000000001/2，
 	// 用来确认战斗期间 498 通道是否可用。确认后删除本段。
 	if target == 2000000001 || target == 2000000002 {
-		has := sess.battle != nil
+		has := sess.getBattle() != nil
 		active, finishing := false, false
 		if has {
-			active, finishing = sess.battle.Active, sess.battle.Finishing
+			active, finishing = sess.getBattle().Active, sess.getBattle().Finishing
 		}
 		log.Printf("PROBE498 uid=%d target=%d battle=%v active=%v finishing=%v", st.UID, target, has, active, finishing)
 		return
@@ -660,7 +905,7 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 	// 2,000,000,000（见 scene/scene.lua），请求立即收场。服务端再校验一次
 	// 全灭，防止误报；收场等待中收到则直接结束等待，尚未收场则用短延迟收场。
 	if target == 2000000000 {
-		if fs := sess.battle; fs != nil {
+		if fs := sess.getBattle(); fs != nil {
 			if fs.Finishing {
 				fs.finishConfirmOnce.Do(func() {
 					if fs.FinishConfirm != nil {
@@ -671,7 +916,7 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 			} else if fs.Active && fs.aliveMustKillEnemies() == 0 {
 				fs.FinishDelay = 1500 * time.Millisecond
 				log.Printf("fight: uid=%d 客户端确认全灭，立即收场", st.UID)
-				s.FinishFight(sess, true)
+				s.FinishFight(fs, sess, true)
 			}
 		}
 		return
@@ -697,32 +942,109 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 				s.saveCoord(st, "pos_report")
 			}
 			s.sceneOnMove(st)
+			s.EscortAfterMove(st, sess, oldX, oldY)
 			if s.ShajieStageMove != nil {
 				s.ShajieStageMove(st.UID, st.SceneID, st.PosX, st.PosY)
 			}
 			if s.Teams != nil {
 				s.Teams.UpdateMemberPos(st.UID, st.SceneID, st.PosX, st.PosY)
 			}
+			// 同上：站着也可能正踩在传送阵上（客户端不会自己检测）。
+			s.maybeAutoTransport(st, sess)
 		}
 		return
 	}
 
 	// ① 跟随语义：目标是某个在线玩家 → 回 494 带对方的场景与坐标。
 	if target >= 0 {
-		if other, ok := s.Players[uint32(target)]; ok && other != nil {
+		if other := s.PlayerOf(uint32(target)); other != nil {
+			log.Printf("goto: uid=%d 跟随 uid=%d -> scene=%d pos=(%d,%d)",
+				st.UID, target, other.SceneID, other.PosX, other.PosY)
 			s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), other.SceneID, other.PosX, other.PosY))
 			return
 		}
 	}
 
-	// ② 跨场景传送语义：目标是传送表的 1-based 索引 → 回 494 带 dest 坐标。
+	// ② 跨场景传送语义：目标是传送表的 1-based 索引 → **真正把玩家传送过去**。
+	//
+	// 【历史 bug（真机 2026-12-07 12:14 飞行卡死）】这里原来只回 494 带 dest 坐标、
+	// 不切场景。客户端 goto_dest 收到异场景坐标后会再走一遍 search_path，而
+	// search_path 的第一站又是**当前场景的传送点**，于是 hero 在传送点原地打转：
+	// 表现就是"飞行路过传送阵后卡住不动"（客户端反复 498→494，坐标不再前进）。
+	//
+	// 正确做法：走 ReenterSceneFor（28 进图全序列；飞行中会先下发 784 落地再重建
+	// 场景，见 login.go reenterSceneMsg.Apply）。客户端落地后 on_fly_end 会触发
+	// on_hero_enter_scene，goto_dest 在新场景里继续走向最终目的地。
 	if e, ok := s.SceneTransport.ByIndex(target); ok {
+		// 【飞行中屏蔽传送节点】—— 用户需求 + 真机卡死根因（2026-12-07）。
+		//
+		// 客户端 context2.lua 的 get_dest 判定是
+		//     if dx*dx + dy*dy < 36 then  return dest_pos  end   -- 6 格半径
+		// 并**不判断是否在飞行**。于是飞过传送点 6 格内就会被自动判定"踏入"，
+		// 客户端发 498 请求传送，飞行轨迹被生生打断；落地坐标又被 784 拉到
+		// 积分的抖动值上，最终卡在传送点原地（12:14 卡在 (474,162) 即此）。
+		//
+		// 处理：飞行中一律拒绝，只回 494 带自己当前坐标（客户端原地不动、
+		// 继续飞）。落地后（793/789 清 FlySpeed）再走正常传送。
+		if s.isFlying(st.UID) {
+			log.Printf("transport: uid=%d 飞行中拒绝传送 index=%d（落地后再试）", st.UID, target)
+			s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), st.SceneID, st.PosX, st.PosY))
+			return
+		}
+		// 目标场景落地后先锁存，避免落点正好压在本场景出口传送阵的 6 格触发圈里
+		// 被立刻弹回（真机 2026-12-07 13:03：进药店 2 秒就被弹回主城）。
+		s.markTransportLanding(st.UID, e.DestScene)
+		if s.ReenterSceneFor(st.UID, e.DestScene, e.DestX, e.DestY) {
+			log.Printf("transport: uid=%d 传送阵 index=%d (%d,%d,%d) -> scene=%d pos=(%d,%d)",
+				st.UID, target, e.StartScene, e.StartX, e.StartY, e.DestScene, e.DestX, e.DestY)
+			return
+		}
+		// 投递失败（actor 已关闭 / In 队列满）才退回只回 494，至少不让客户端干等。
+		log.Printf("transport: uid=%d 传送阵 index=%d 投递失败，退回 494", st.UID, target)
 		s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), e.DestScene, e.DestX, e.DestY))
 		return
 	}
 
 	// ③ 不可识别：保守回退，回自己当前坐标（客户端原地不动）。
+	// 这条以前**没有任何日志**，真机排障时完全看不见线索（2026-12-07 卡死
+	// 排查就因为这里静默而多绕了几轮）。现在补一条，方便定位客户端发来的怪 target。
+	log.Printf("goto: uid=%d 无法识别的 target=%d（非玩家/非传送 index），回 494 原地",
+		st.UID, target)
 	s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), st.SceneID, st.PosX, st.PosY))
+}
+
+// isFlying 判断玩家此刻是否处于飞行状态。
+//
+// 双判据（任一成立即视为飞行中）：
+//   - st.FlySpeed > 0：786 下发时写入、793/789 清零，是最直接的"客户端正在飞"信号；
+//   - Teams.IsFlying(uid)：起飞时置位、落地/下线清除，跨组件共享的同义状态。
+//
+// 两个都查是有意为之：FlySpeed 只活在一次飞行内（切场景也会被清零），
+// 而 Teams 标记能覆盖"起飞后 actor 尚未处理落地消息"的窗口。
+func (s *Server) isFlying(uid uint32) bool {
+	if s == nil {
+		return false
+	}
+	// 先查档案表（生产路径：Players 里一定有条目）。
+	if st := s.PlayerOf(uid); st != nil && st.FlySpeed > 0 {
+		return true
+	}
+	if s.Teams != nil {
+		return s.Teams.IsFlying(uid)
+	}
+	return false
+}
+
+// isFlyingState 直接按给定的 State 判定飞行（优先用调用方手里那份，
+// 避免依赖 Players 表里一定登记过——测试与"建号后未 SetPlayer"的窗口都依赖这点）。
+func (s *Server) isFlyingState(st *PlayerState) bool {
+	if st != nil && st.FlySpeed > 0 {
+		return true
+	}
+	if s != nil && s.Teams != nil && st != nil {
+		return s.Teams.IsFlying(st.UID)
+	}
+	return false
 }
 
 // sceneOnMove 把玩家最新格坐标同步进场景并广播给同场景其他人（S0-8）。

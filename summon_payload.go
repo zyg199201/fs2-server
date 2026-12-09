@@ -2,10 +2,14 @@ package fs2server
 
 // summon_payload.go —— S2C 406 rpc_client_summon_info 的上线值构造。
 //
-// 字段映射只读复制自 handlers/summon.go 的 summonStructMap / summonSkillMap /
-// summonInfoValues（:267 / :252 / :311），不能 import handlers —— handlers 反向
-// import fs2server；若主包再 import handlers 就是循环依赖（server.go Handler 接口
-// 处已有同款说明）。打包本身复用 proto.PackCall，见 login.go:sendEnterGame。
+// **本文件是 406 struct 的唯一权威实现**：handlers/summon.go 的 summonStructMap
+// 已改为直接转调 BuildSummonStructMap。早先两份逐字重复（34 字段）——改一份忘
+// 另一份就会出现「激活后有效、重登就没了」这类症状（登录补发走本文件、handler
+// reply 走 handlers 版）。不能 import handlers（循环依赖），所以实现放在本包。
+//
+// 打包本身复用 proto.PackCall，见 login.go:sendEnterGame。
+
+import "math"
 
 // summonStringsToIfaces 把 []string 转成 []interface{}：proto.packBasetype 的
 // array:-1 只认 []interface{} / []int32 来取长度前缀，直接传 []string 会被
@@ -18,9 +22,28 @@ func summonStringsToIfaces(in []string) []interface{} {
 	return out
 }
 
-// buildSummonStructMap 按 rpc.cfg:282-316 的 summon_t（struct63）34 字段顺序供值。
+// summonPanelClamp 把 base+增量 钁到 int32 正值域（公式可能算出大数或负数）。
+func summonPanelClamp(base uint32, delta int64) int32 {
+	v := int64(base) + delta
+	if v < 0 {
+		return 0
+	}
+	if v > math.MaxInt32 {
+		return math.MaxInt32
+	}
+	return int32(v)
+}
+
+// BuildSummonStructMapWith 按 rpc.cfg:283-316 的 summon_t（struct63）34 字段顺序供值。
 // 打包顺序由 cfg.Structs 的字段顺序保证；这里用 map 按字段名取值，缺字段落零值。
-func buildSummonStructMap(s *SummonInstance) map[string]interface{} {
+//
+// 属性字段叠加**已激活技能 + 内丹**的增量：技能增量来自 SummonPanelAttrs，
+// 内丹增量来自 NeidanBonus（需要 PlayerState 才能查到 owner 的内丹）。
+// 增量只影响下发值，**不改存档字段**（写回会双算）。
+//
+// hp/mp 当前值不叠加：上限涨了但当前血量不动（激活技能/内丹不回血）。
+// fightpoint（实力）实时计算：基础属性 + 两份增量，与面板属性同源。
+func BuildSummonStructMapWith(st *PlayerState, s *SummonInstance) map[string]interface{} {
 	if s == nil {
 		s = &SummonInstance{}
 	}
@@ -31,37 +54,61 @@ func buildSummonStructMap(s *SummonInstance) map[string]interface{} {
 	if grow < 1 || grow > SummonGrowMax {
 		grow = 1
 	}
+	// 已激活技能与内丹的属性增量（nil = 无增量 → 回落裸值）。
+	mods := SummonPanelAttrs(s)
+	bonus := NeidanBonus(st, s.SummonID, mods)
+	merged := mods
+	if len(bonus) > 0 {
+		merged = make(map[string]int64, len(mods)+len(bonus))
+		for k, v := range mods {
+			merged[k] = v
+		}
+		for k, v := range bonus {
+			merged[k] += v
+		}
+	}
+	add := func(attr string, base uint32) int32 {
+		if merged == nil {
+			return summonPanelClamp(base, 0)
+		}
+		return summonPanelClamp(base, merged[attr])
+	}
 	return map[string]interface{}{
-		"summid":      int32(s.SummonID),
-		"typeid":      int32(s.TypeID),
-		"pos":         s.Pos,
-		"lockinfo":    int32(s.LockInfo),
-		"name":        s.Name,
-		"grade":       int32(s.Grade),
-		"life":        int32(s.Life),
-		"grow":        int32(grow),
-		"exp":         int32(s.Exp),
-		"hp":          int32(s.HP),
-		"maxhp":       int32(s.MaxHP),
-		"mp":          int32(s.MP),
-		"maxmp":       int32(s.MaxMP),
-		"att":         int32(s.Att),
-		"spe":         int32(s.Spe),
-		"def":         int32(s.Def),
-		"qiangdi":     int32(s.QiangDi),
-		"qiangshui":   int32(s.QiangShui),
-		"qianghuo":    int32(s.QiangHuo),
-		"qiangfeng":   int32(s.QiangFeng),
-		"kangdi":      int32(s.KangDi),
-		"kangshui":    int32(s.KangShui),
-		"kanghuo":     int32(s.KangHuo),
-		"kangfeng":    int32(s.KangFeng),
+		"summid":    int32(s.SummonID),
+		"typeid":    int32(s.TypeID),
+		"pos":       s.Pos,
+		"lockinfo":  int32(s.LockInfo),
+		"name":      s.Name,
+		"grade":     int32(s.Grade),
+		"life":      int32(s.Life),
+		"grow":      int32(grow),
+		"exp":       int32(s.Exp),
+		"hp":        int32(s.HP), // 当前值不叠加（激活不回血）
+		"maxhp":     add("iHpMax", s.MaxHP),
+		"mp":        int32(s.MP), // 同上
+		"maxmp":     add("iMpMax", s.MaxMP),
+		"att":       add("iAttack", s.Att),
+		"spe":       add("iSpeed", s.Spe),
+		"def":       add("iDefence", s.Def),
+		"qiangdi":   add("iQiangdi", s.QiangDi),
+		"qiangshui": add("iQiangshui", s.QiangShui),
+		"qianghuo":  add("iQianghuo", s.QiangHuo),
+		"qiangfeng": add("iQiangfeng", s.QiangFeng),
+		"kangdi":    add("iKangdi", s.KangDi),
+		"kangshui":  add("iKangshui", s.KangShui),
+		"kanghuo":   add("iKanghuo", s.KangHuo),
+		"kangfeng":  add("iKangfeng", s.KangFeng),
+		// 暴击**等级**（客户端自行用 get_baoji_odds 换算率，不叠加）
+		// 必须叠加 stat_mod + 内丹增量，否则面板看不到内丹给的暴击等级。
+		// 物理轨同时叠权威键 iWuliBaojiji 与旧键 iWuliBaoji：战斗侧 critLevel
+		// （fightcrit.go）对两键**求和**，灵兽 stat_mod 数据里仍有 12 处写旧键，
+		// 面板只读权威键会让旧键给的暴击等级「战斗生效、面板看不到」。
+		"phy_baoji":   int32(s.PhyBaoji) + int32(merged["iWuliBaojiji"]) + int32(merged["iWuliBaoji"]),
+		"magic_baoji": int32(s.MagicBaoji) + int32(merged["iFashuBaoji"]),
 		"tattooId":    int32(s.TattooID),
 		"tattooTO":    int32(s.TattooTO),
 		"jingjie":     int32(s.Jingjie),
-		"fightpoint":  int32(s.FightPoint),
-		"phy_baoji":   int32(s.PhyBaoji),
-		"magic_baoji": int32(s.MagicBaoji),
+		"fightpoint":  summonFightPoint(s, merged),
 		"resid":       int32(s.Resid),
 		"qinmi":       int32(s.Qinmi),
 		"old_type_id": int32(s.OldTypeID),
@@ -69,8 +116,14 @@ func buildSummonStructMap(s *SummonInstance) map[string]interface{} {
 	}
 }
 
+// BuildSummonStructMap 保留原签名（无 PlayerState 的调用方/测试），等价于不算内丹。
+func BuildSummonStructMap(s *SummonInstance) map[string]interface{} {
+	return BuildSummonStructMapWith(nil, s)
+}
+
 // buildSummonSkillMap 打包 struct66 summon_skill_t。
-// SkillLib 发服务端原始技能 id，不追加客户端显示的等级后缀 "1"。
+// 三个数组形态**不能统一**（net/summon.lua:116 只对 SkillLib 拼 "1"）：
+// SkillLib 发 base、Skills/TalentSkills 发完整 id。详见 summon_skill.go 头注释。
 func buildSummonSkillMap(s *SummonInstance) map[string]interface{} {
 	if s == nil {
 		return map[string]interface{}{
@@ -87,6 +140,11 @@ func buildSummonSkillMap(s *SummonInstance) map[string]interface{} {
 // BuildSummonInfoValues 是 S2C 406 的 3 个上线值（arg_count=4 → 3 个值）：
 // struct63 summon_t + struct66 summon_skill_t + int32 effect_list。
 // effect_list 没有服务端配置表，先发空数组（客户端按空列表处理）。
+func BuildSummonInfoValuesWith(st *PlayerState, s *SummonInstance) []interface{} {
+	return []interface{}{BuildSummonStructMapWith(st, s), buildSummonSkillMap(s), []interface{}{}}
+}
+
+// BuildSummonInfoValues 保留原签名（无 PlayerState 的调用方/测试）。
 func BuildSummonInfoValues(s *SummonInstance) []interface{} {
-	return []interface{}{buildSummonStructMap(s), buildSummonSkillMap(s), []interface{}{}}
+	return BuildSummonInfoValuesWith(nil, s)
 }

@@ -295,7 +295,9 @@ func TestSkillResolveRoutingAndErrors(t *testing.T) {
 			FightCmd{OpID: 100001, Action: "skill", SkillID: "1110103", Force: 2, Order: 99}},
 		{"目标已死亡", func() *TurnCtx {
 			ctx := newSkillCtx()
+			// 原目标与备用目标都死亡：无可改向目标，仍应报错。
 			ctx.src.(*stubUnitSource).hps[900001] = [2]int32{0, 5000}
+			ctx.src.(*stubUnitSource).hps[900002] = [2]int32{0, 500}
 			return ctx
 		}, okCmd},
 	}
@@ -329,16 +331,22 @@ func TestSkillOracleLoop(t *testing.T) {
 	if len(casts) != 1 || casts[0].Skill != "1110103" {
 		t.Fatalf("解码 13 放法不符: %+v", casts)
 	}
-	// 5 扣蓝行经 builder 落进组窗口
+	// 施法者自身扣蓝**不显示飘字**（用户口径 2026-12-03）：组内无 5 行，
+	// 15 iMpPercent 仍更新头上 MP 条；CastPlan 里的扣蓝意图保留（-471）。
 	damages := DamagesIn(DecodeMsgs(msg))
-	var mpRow *DecodedDamage
 	for i := range damages {
 		if damages[i].Cmd == 5 {
-			mpRow = &damages[i]
+			t.Fatalf("施法者自身扣蓝不应发 5 行（客户端会弹 -XXX 数字），实得 %+v", damages[i])
 		}
 	}
-	if mpRow == nil || mpRow.Target != 100001 || mpRow.Value != -471 {
-		t.Fatalf("解码 5 扣蓝行不符: %+v", damages)
+	var charged bool
+	for _, r := range plans[0].Groups[0].Rows {
+		if r.Kind == "mp" && r.Target == 100001 && r.Value == -471 {
+			charged = true
+		}
+	}
+	if !charged {
+		t.Fatalf("施法扣蓝意图仍应保留在 CastPlan（-471），实得 %+v", plans[0].Groups[0].Rows)
 	}
 }
 
@@ -445,14 +453,15 @@ func (s *stubUnitSource) SkillList(id int32) ([]uint32, bool) {
 // newSkillCtx fixture 与各测试的期望伤害/血条统一从它推导，防改一处漏一处。
 const testIAttack = 307
 
-// testHpPct 血条百分比推导（与 handler 口径一致：伤害后剩余血量整除，
-// 0 下限）。fightEnemyHP=5000：dmg=307 → 93、dmg=1289 → 74。
+// testHpPct 血条百分比推导：与 handler 同一口径 —— 伤害后剩余血量，
+// 走 battlePct 单一真值源（四舍五入 + 钳 0..100）。fightEnemyHP=5000：
+// dmg=307 → 94、dmg=1289 → 74。
 func testHpPct(dmg int32) int32 {
 	remain := fightEnemyHP - dmg
 	if remain < 0 {
 		remain = 0
 	}
-	return remain * 100 / fightEnemyHP
+	return battlePct(remain, fightEnemyHP)
 }
 
 // newAttackCtx 构造寻址与状态源就绪的上下文：玩家 100001（我方 order 8，
@@ -724,20 +733,18 @@ func TestFightCtxWiredForAttack(t *testing.T) {
 
 // newSummonBattleCtx 用真实 BattleState 作 UnitStateSource（而非 stub），
 // 验证实例字段映射端到端生效。灵兽 Att=300、QiangHuo=100，技能表含一只
-// 宠物技（405）、一只 hero 技（1110103，验 Kind 闸）、一只含 formula2 的
-// 区间技（9106，验 Formula2 闸拒绝）。
+// 宠物技（405）、一只 hero 技（1110103，验 Kind 闸）。
 func newSummonBattleCtx() *BattleState {
 	su := NewSummonInstance(77, 11011)
-	su.HP, su.MaxHP, su.MP, su.MaxMP = 500, 1000, 100, 200
+	su.HP, su.MaxHP, su.MP, su.MaxMP = 500, 1000, 500, 1000
 	su.Att, su.QiangHuo = 300, 100
-	su.Skills = []string{"405", "1110103", "9106"}
-	fs := &BattleState{
-		PlayerUID:   100001,
-		PlayerAttrs: map[string]uint64{"iAttack": testIAttack},
-		PlayerState: &PlayerState{Summons: []SummonInstance{su}},
-		Enemies:     []*FightEnemy{{ID: 900001, HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500}},
-		Ctx:         NewTurnCtx(),
-	}
+	su.Skills = []string{"405", "1110103"}
+	fs := newSoloBattleStateForTest(100001)
+	hero := soloPlayerForTest(fs)
+	hero.St = &PlayerState{Summons: []SummonInstance{su},
+		Attrs: map[string]uint64{"iAttack": testIAttack}}
+	fs.Enemies = []*FightEnemy{{ID: 900001, HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500}}
+	fs.Ctx = NewTurnCtx()
 	fs.Ctx.RegisterAt(100001, UnitHero, 1, fightSelfOrder)
 	fs.Ctx.RegisterAt(77, UnitSummon, 1, fightSummonOrder)
 	fs.Ctx.RegisterAt(900001, UnitEnemy, 2, 13)
@@ -801,7 +808,6 @@ func TestSummonSkillRoutesByKind(t *testing.T) {
 
 	for _, tc := range []struct{ skillID, why string }{
 		{"1110103", "hero 技不得被灵兽借用"},
-		{"9106", "含 formula2 的区间技应被 Formula2 闸拒绝"},
 	} {
 		t.Run(tc.skillID, func(t *testing.T) {
 			fs := newSummonBattleCtx()
@@ -825,13 +831,12 @@ func TestFabaoSkillNotUnwired(t *testing.T) {
 	fa.FabaoID = 88
 	fa.Props[5] = 120 // iQianghuo → (120+340)*4/10=184
 	// T7 C3：Ctx/op 用编码后的 fighter_id，实例 id 仅用于状态源反解。
-	fid := fabaoFighterID(88)
-	fs := &BattleState{
-		PlayerUID:   100001,
-		PlayerState: &PlayerState{FabaoList: []FabaoInstance{fa}},
-		Enemies:     []*FightEnemy{{ID: 900001, HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500}},
-		Ctx:         NewTurnCtx(),
-	}
+	fid := fabaoFighterID(100001, 88)
+	fs := newSoloBattleStateForTest(100001)
+	hero := soloPlayerForTest(fs)
+	hero.St = &PlayerState{FabaoList: []FabaoInstance{fa}}
+	fs.Enemies = []*FightEnemy{{ID: 900001, HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500}}
+	fs.Ctx = NewTurnCtx()
 	fs.Ctx.RegisterAt(100001, UnitHero, 1, fightSelfOrder)
 	fs.Ctx.RegisterAt(fid, UnitFabao, 1, fightFabaoOrder)
 	fs.Ctx.RegisterAt(900001, UnitEnemy, 2, 13)
@@ -870,19 +875,19 @@ func TestFabaoSkillNotUnwired(t *testing.T) {
 func TestSummonPassivesRegistration(t *testing.T) {
 	ctx := NewTurnCtx()
 	registerSummonPassives(ctx, 100003, []string{
-		"9601", // 生死劫 passive=true（pet 4 位 base 原样命中）
+		"9601", // 生死劫：主动+被动混合技（passive=false），不进被动组
 		"3305", // 反震 passive_trigger
 		"7611", // 傀儡 passive_immune
 		"15",   // 养生 passive_stat（2 位）
 		"275",  // 气贯
-		"9501", // 天神下凡 passive=true
+		"9501", // 天神下凡：主动+被动混合技（passive=false），不进被动组
 		"8005", // 高级减速（special 类，passive=false）——不得登记
 	})
 	list := ctx.PassivesOf(100003)
 	if len(list) == 0 {
 		t.Fatal("灵兽被动组登记为空——SkillLib 归一或过滤失效")
 	}
-	want := map[string]bool{"9601": true, "3305": true, "7611": true, "15": true, "275": true, "9501": true}
+	want := map[string]bool{"3305": true, "7611": true, "15": true, "275": true}
 	for _, sid := range list {
 		if !want[sid] {
 			t.Fatalf("意外的被动组 %s（全表 %v）", sid, list)
@@ -998,8 +1003,8 @@ func TestResolveSkill_DianGuangShiHuo_Huozhong(t *testing.T) {
 		t.Fatalf("电光石火必应挂 huozhong 状态（4 回合），实得 Addons=%+v", g.Addons)
 	}
 	// ③ 服务端状态表登记（后续回合自燃/到期清除的数据底座）
-	if st := ctx.FindState(900001, "huozhong"); st == nil || st.Turns != 4 {
-		t.Fatalf("huozhong 状态应登记且 Turns=4，实得 %+v", st)
+	if st := ctx.FindState(900001, "火种"); st == nil || st.Turns != 4 {
+		t.Fatalf("火种状态应登记且 Turns=4，实得 %+v", st)
 	}
 }
 

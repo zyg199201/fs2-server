@@ -30,6 +30,20 @@ func TestChatBroadcastToScene(t *testing.T) {
 	w.JoinScene(1001, a, 100, 100)
 	w.JoinScene(1001, b, 105, 105)
 
+	// S0-8 起 b 进入场景会把 b 的 290/17/82 广播给已在场的 a；这些是进场帧，
+	// 不是聊天帧。先排空，后面的 excludeUID 断言只针对"a 不应收到自己的聊天"。
+	drainOut := func(p *fs2server.PlayerActor) {
+		for {
+			select {
+			case <-p.Out:
+			default:
+				return
+			}
+		}
+	}
+	drainOut(a)
+	drainOut(b)
+
 	cs := &handlers.ChatService{World: w, Cfg: cfg, Forbids: forb}
 	cs.HandleClientChat(a, chatClientArgs(2, "hello world"))
 

@@ -2,6 +2,8 @@ package fs2server
 
 import (
 	"encoding/binary"
+	"encoding/json"
+	"log"
 )
 
 // entergame.go —— 进图全量下发的帧构造器（Python stub_login.py 逐字节移植）。
@@ -9,32 +11,38 @@ import (
 
 // 属性 key 编号（Python stub_login.py:226 PROP_KEY）。
 const (
-	propCName      = 1
-	propCTitle     = 2
-	propIGrade     = 4
-	propIJingjie   = 5
-	propIExp       = 6
-	propICash      = 7
-	propIHp        = 8
-	propIMp        = 9
-	propIExpNext   = 10
-	propIHpMax     = 25
-	propIMpMax     = 26
-	propIAttack    = 27
-	propISpeed     = 28
-	propIDefence   = 29
-	propIMingzhong = 30
-	propIQiangdi   = 32
-	propIQiangshui = 33
-	propIQiangfeng = 34
-	propIQianghuo  = 35
-	propIKangdi    = 36
-	propIKangshui  = 37
-	propIKangfeng  = 38
-	propIKanghuo   = 39
-	propISchool    = 46
-	propIYuanBao   = 49
-	propCFaction   = 55
+	propCName    = 1
+	propCTitle   = 2
+	propIGrade   = 4
+	propIJingjie = 5
+	propIExp     = 6
+	propICash    = 7
+	propIHp      = 8
+	propIMp      = 9
+	propIExpNext = 10
+	// 23/24 = data_prop_rule.lua.dec map_id2name 的 iFashuChuantou/iFashuKangxing
+	// （法术穿透等级/法术抗性等级），天命系控制命中率公式引用前者。
+	propIFashuChuantou = 23
+	propIFashuKangxing = 24
+	propIHpMax         = 25
+	propIMpMax         = 26
+	propIAttack        = 27
+	propISpeed         = 28
+	propIDefence       = 29
+	propIMingzhong     = 30
+	propIQiangdi       = 32
+	propIQiangshui     = 33
+	propIQiangfeng     = 34
+	propIQianghuo      = 35
+	propIKangdi        = 36
+	propIKangshui      = 37
+	propIKangfeng      = 38
+	propIKanghuo       = 39
+	propISchool        = 46
+	// iYuanBao / cFaction 在 data_prop_rule.map_id2name 中位于 nil 占位之后：
+	// 49、50 是 nil，iYuanBao=51；ivYuanBao=55，cFaction=57。
+	propIYuanBao = 51
+	propCFaction = 57
 )
 
 // u32LE / i32LE 的小端编码（i32LE 已在 login.go 定义，这里补 u32）。
@@ -69,6 +77,61 @@ func BuildShortcutAddSkill(ids []string) []byte {
 	p = append(p, u32LE(uint32(len(ids)))...)
 	for _, id := range ids {
 		p = append(p, strLE(id)...)
+	}
+	return p
+}
+
+// BuildShortcutAddItem 构造 pid=292（rpc_client_shortcut_add_item）：
+// [u32 count] + 每项 [str type]。
+// 与 293 同构（rpc.cfg:1785 / 1788 的 arg_type 都是 [i32] + [str] 数组）。
+// 客户端 game/panel/main/skill_panel.lua 的 add_shortcut("item", ...) 会把它
+// 挂到**非战斗页**（page_normal），且自带去重（同一物品类型已在栏里就跳过）。
+//
+// 【重要】快捷栏点击时走 find_least_item_id_by_type，**物品必须已在背包**，
+// 否则客户端弹「物品数量不足!」且 383 根本不发。
+// 所以投放顺序必须是「先 365 进背包，再 292 挂快捷栏」，不能只发 292。
+func BuildShortcutAddItem(types []string) []byte {
+	p := u32LE(292)
+	p = append(p, u32LE(uint32(len(types)))...)
+	for _, t := range types {
+		p = append(p, strLE(t)...)
+	}
+	return p
+}
+
+// ShortcutEntry 是 620 快捷栏的一项（rpc.cfg shortcut_t{index, link}）。
+type ShortcutEntry struct {
+	Index int32  `json:"index"`
+	Link  string `json:"link"`
+}
+
+// ShortcutData 是 PlayerState.Shortcuts 的 JSON 结构：fight=战斗栏，normal=普通栏。
+type ShortcutData struct {
+	Fight  []ShortcutEntry `json:"fight"`
+	Normal []ShortcutEntry `json:"normal"`
+}
+
+// ParseShortcuts 解析快捷栏存档；空串或非法 JSON 返回空结构（不报错）。
+func ParseShortcuts(raw string) ShortcutData {
+	var d ShortcutData
+	if raw == "" {
+		return d
+	}
+	if err := json.Unmarshal([]byte(raw), &d); err != nil {
+		return ShortcutData{}
+	}
+	return d
+}
+
+// BuildShortcut 构造 pid=620：[i32 index][u32 count] + 每项 [i32 index][str link]。
+// index=0 为战斗栏，非 0 为普通栏（客户端 net/equip.lua rpc_client_shortcut）。
+func BuildShortcut(index int32, items []ShortcutEntry) []byte {
+	p := u32LE(620)
+	p = append(p, i32LE(index)...)
+	p = append(p, u32LE(uint32(len(items)))...)
+	for _, it := range items {
+		p = append(p, i32LE(it.Index)...)
+		p = append(p, strLE(it.Link)...)
 	}
 	return p
 }
@@ -205,10 +268,12 @@ func CharAttributes(st *PlayerState) [][2]int32 {
 		}
 		return int32(v)
 	}
-	return [][2]int32{
+	values := [][2]int32{
 		{propIExp, int32(st.Exp)},
 		{propICash, int32(st.Cash)},
 		{propIExpNext, int32(st.ExpNext)},
+		{propIFashuChuantou, int32(st.Attrs["iFashuChuantou"])},
+		{propIFashuKangxing, int32(st.Attrs["iFashuKangxing"])},
 		{propIGrade, lv},
 		{propIJingjie, int32(st.JIngjie)},
 		{propIHp, int32(st.HP)},
@@ -229,4 +294,74 @@ func CharAttributes(st *PlayerState) [][2]int32 {
 		{propIKangfeng, int32(st.Attrs["iKangfeng"])},
 		{propIKanghuo, int32(st.Attrs["iKanghuo"])},
 	}
+	// 暴击体系（物理/法术暴击等级、暴击程度）：基础值来自 EnsureCombatBaseCrit，
+	// 装备加成随后由 mergeEquipAttrBonus 叠加。属性 id 统一由 prop_rule 解析。
+	for _, name := range combatCritPropNames {
+		id, ok := PropNameToID(name)
+		if !ok {
+			continue
+		}
+		values = append(values, [2]int32{id, int32(st.Attrs[name])})
+	}
+	values = mergeEquipAttrBonus(values, st)
+	values = mergeXinfaAttrBonus(values, st)
+	// 实力（iAbility，data_prop_rule 第 58 位）：按人物权重对**最终属性**加权求和。
+	// 必须放在装备/心法加成合并之后——客户端面板的能力说明指明实力含装备收集强化、
+	// 心法等级等，这些均已折算进属性，故对属性加权天然含它们。
+	// key 由 prop_rule 解析，Go 不写死编号；配置不可用时跳过（不阻断登录）。
+	if id, ok := PropNameToID("iAbility"); ok {
+		if cfg := LoadAbilityConfig(); cfg != nil {
+			values = append(values, [2]int32{id, HeroAbility(cfg, values)})
+		}
+	}
+	return values
+}
+
+// mergeEquipAttrBonus 把装备加成合并进 i_attribute 列表：
+// 已有属性 id 累加，未出现的属性 id 追加。属性 id 一律通过 prop_rule 解析，
+// Go 侧不新增属性常量。
+func mergeEquipAttrBonus(values [][2]int32, st *PlayerState) [][2]int32 {
+	return mergeAttrBonus(values, EquipAttrBonus(st))
+}
+
+// mergeXinfaAttrBonus 把心法加成合并进 i_attribute 列表（口径同装备加成）。
+//
+// 心法等级只影响「上限类」属性（iHpMax / iMpMax / iAttack / iDefence / iSpeed /
+// 五行强弱与抗性），不会凭空改变当前 HP/MP。
+func mergeXinfaAttrBonus(values [][2]int32, st *PlayerState) [][2]int32 {
+	if st == nil || len(st.Xinfa.Levels) == 0 {
+		return values
+	}
+	return mergeAttrBonus(values, XinfaAttrBonus(st.Xinfa.Levels))
+}
+
+// mergeAttrBonus 是装备/心法共用的属性合并实现：
+// 已有属性 id 累加，未出现的属性 id 追加。
+func mergeAttrBonus(values [][2]int32, bonus map[string]int64) [][2]int32 {
+	if len(bonus) == 0 {
+		return values
+	}
+	index := make(map[int32]int, len(values))
+	for i, kv := range values {
+		index[kv[0]] = i
+	}
+	for name, val := range bonus {
+		id, ok := PropNameToID(name)
+		if !ok {
+			// 静默丢弃是历史行为，但会让「配置写了属性、游戏里完全没反应」
+			// 无从排查（如旧套装奖励里的未注册键）。至少留痕。
+			log.Printf("attr: 未知属性名 %q 被丢弃（未在 prop_rule 注册）", name)
+			continue
+		}
+		if val == 0 {
+			continue
+		}
+		if i, ok := index[id]; ok {
+			values[i][1] += int32(val)
+			continue
+		}
+		values = append(values, [2]int32{id, int32(val)})
+		index[id] = len(values) - 1
+	}
+	return values
 }

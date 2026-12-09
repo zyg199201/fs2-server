@@ -225,15 +225,13 @@ func trigCtxMaster(t *testing.T) *TurnCtx {
 	su1 := NewSummonInstance(2, 11011) // 我方灵兽 fighter_id=2
 	su1.HP, su1.MaxHP, su1.MP, su1.MaxMP = 8000, 10000, 500, 1000
 	su1.Att, su1.QiangHuo = 300, 100
-	fs := &BattleState{
-		PlayerUID:   1,
-		PlayerAttrs: map[string]uint64{"iAttack": 500},
-		PlayerState: &PlayerState{Summons: []SummonInstance{su1}},
-		PlayerHP:    5000,
-		PlayerMax:   10000,
-		Enemies:     []*FightEnemy{{ID: 4, HP: 3000, MaxHP: 10000, MP: 2000, MaxMP: 2000}},
-		Ctx:         NewTurnCtx(),
-	}
+	fs := newSoloBattleStateForTest(1)
+	hero := soloPlayerForTest(fs)
+	hero.St = &PlayerState{Summons: []SummonInstance{su1},
+		Attrs: map[string]uint64{"iAttack": 500}}
+	hero.HP, hero.MaxHP = 5000, 10000
+	fs.Enemies = []*FightEnemy{{ID: 4, HP: 3000, MaxHP: 10000, MP: 2000, MaxMP: 2000}}
+	fs.Ctx = NewTurnCtx()
 	fs.Ctx.RegisterAt(1, UnitHero, 1, 1)
 	fs.Ctx.RegisterAt(2, UnitSummon, 1, 2)
 	fs.Ctx.RegisterAt(4, UnitEnemy, 2, 13)
@@ -412,7 +410,7 @@ func TestStatModCollectAndApply(t *testing.T) {
 	raw := []string{"215", "3105"}
 	scope := summonAttrs(fs.summonByID(2))
 	scope["iJingjie"], scope["iGrade"] = 9, 80
-	mods := collectSummonStatMods(data, raw, scope)
+	mods := collectSummonStatMods(data, raw, scope, len(fs.summonByID(2).SkillLib))
 	if mods["iAttack"] != -30 { // 300 × -10%
 		t.Fatalf("攻击减益应 -30，实得 %d", mods["iAttack"])
 	}
@@ -490,7 +488,14 @@ func TestTriggerDefsNotActiveCastable(t *testing.T) {
 		if !info.Passive {
 			// special 类技（灭灵/复仇等）passive=false 但 defs 全为 trigger——
 			// 主动施放路径 applyOne 对 trigger no-op（防御兜底）；若有非 trigger
-			// 效果混入则真会误执行
+			// 效果混入则真会误执行。
+			// 例外：神兽 940/950/960 是 desc 明确的「被动效果 + 主动施放」混合技，
+			// passive 必须为 false 才能施放主动段（CD/耗蓝闸正常登记），trigger
+			// 段由开战收集通道独立生效。
+			mixed := map[string]bool{"9401": true, "9501": true, "9601": true}
+			if mixed[sid] {
+				continue
+			}
 			for _, d2 := range info.EffectDefs {
 				if d2.Type != "trigger" {
 					t.Fatalf("pet 技 %s 非 passive 且混有非 trigger 效果 %q——主动施放会误执行", sid, d2.Type)
@@ -506,7 +511,8 @@ func TestTriggerDefsNotActiveCastable(t *testing.T) {
 	for _, t2 := range []string{"damage", "heal", "cast_skill", "dot", "buff", "debuff", "control",
 		"taunt", "purge", "dispel", "spend", "restore_mp", "revive", "shield", "gain",
 		"interrupt", "cd_up", "refresh", "reveal", "copy_state", "drain", "reflect",
-		"heal_pct_of_damage", "mp_drain_pct_of_damage", "swap_hp", "stat_mod"} {
+		"heal_pct_of_damage", "mp_drain_pct_of_damage", "swap_hp", "stat_mod",
+		"clear_states", "call_random_owned", "remove_state"} {
 		known[t2] = true
 	}
 	for sid, info := range data.ByID {
@@ -623,5 +629,158 @@ func TestFireCastTriggerWindRage(t *testing.T) {
 	e.fireTriggers("cast", 100001, TriggerMeta{Skill: "3305"})
 	if st = ctx.FindState(100001, "风怒"); st == nil || st.Layers != 2 {
 		t.Fatalf("非西风烈 cast 不应叠风怒，实得 %+v", st)
+	}
+}
+
+// TestHealPctOfDamageDecimal 小数百分比不得被整数截断（异物 788/789 借花献佛
+// desc「回复伤害量 33.3%」）。权威 desc info_skill_config.lua.dec，数据 pct=33.3
+// 是 float；引擎 pctParam 旧版 int64(33.3)=33 导致少回血。改用 math.Round。
+func TestHealPctOfDamageDecimal(t *testing.T) {
+	ctx := trigCtxMaster(t)
+	e := &engine{ctx: ctx, g: &ActionGroup{}, env: &EffectEnv{
+		Caster: 2, SkillID: "7885", Scope: map[string]uint64{},
+		TriggerDmg: 10000, NoTrigger: true,
+	}}
+	if err := e.applyHealPctOfDamage(Effect{Params: map[string]any{"pct": float64(33.3)}}); err != nil {
+		t.Fatalf("heal_pct 失败: %v", err)
+	}
+	// 10000 * 33.3% = 3330（截断版会得 3300）。
+	if len(e.g.Rows) != 1 || e.g.Rows[0].Value != 3330 {
+		t.Fatalf("小数百分比应回血 3330（33.3%%），实得 %+v", e.g.Rows)
+	}
+}
+
+// TestTriggerTopLevelStateRequirement 顶层状态前置条件（魂族 479 索命 desc
+//「需消耗梦魇状态」）：数据写在 trigger 顶层 require_caster_state，旧 parseTriggerDef
+// 不读 → 无梦魇也照常追加伤害。死亡事件用清场前 StateSnapshot 判定。
+func TestTriggerTopLevelStateRequirement(t *testing.T) {
+	data, err := LoadSkillData()
+	if err != nil {
+		t.Fatalf("技能表加载失败: %v", err)
+	}
+	defs := data.EffectDefsOf("4795")
+	if len(defs) == 0 || defs[0].Type != "trigger" {
+		t.Fatal("4795 应为 death trigger")
+	}
+	td := parseTriggerDef(defs[0], "4795")
+	if td == nil || td.RequireState != "梦魇" {
+		t.Fatalf("顶层 require_caster_state=梦魇 未被解析，实得 %+v", td)
+	}
+	ctx := newTriggerCtx(t)
+	// 触发体换成固定伤害（479 原体依赖 iQiangdi/敌方英雄寻址，此处只验条件闸）
+	td.Effect = []Effect{dmgEffect("100")}
+	// 自身 1 持有 trigger；状态用快照模拟死亡清场后判定
+	ctx.AddTriggers(1, []TriggerDef{*td})
+	deathMeta := TriggerMeta{StateSnapshot: []string{"梦魇"}}
+	e := trigEngine(ctx)
+	e.fireTriggers(TriggerDeath, 1, deathMeta)
+	if len(e.g.Rows) == 0 {
+		t.Error("带梦魇死亡应触发索命追加伤害")
+	}
+	// 无梦魇：不应触发
+	e2 := trigEngine(ctx)
+	e2.fireTriggers(TriggerDeath, 1, TriggerMeta{StateSnapshot: []string{}})
+	if len(e2.g.Rows) != 0 {
+		t.Errorf("无梦魇不应触发索命，实得 rows=%+v", e2.g.Rows)
+	}
+	// 非死亡事件实时查询（不带快照）
+	ctx2 := newTriggerCtx(t)
+	ctx2.AddTriggers(1, []TriggerDef{*td})
+	e3 := &engine{ctx: ctx2, g: &ActionGroup{}, env: &EffectEnv{Caster: 1, SkillID: "test"}}
+	e3.fireTriggers(TriggerDeath, 1, TriggerMeta{})
+	if len(e3.g.Rows) != 0 {
+		t.Error("无梦魇的实时状态查询不应触发")
+	}
+	ctx2.AddState(1, &activeState{Key: "梦魇", Turns: 2})
+	if !td.triggerStatePasses(ctx2, 1, TriggerMeta{}) {
+		t.Error("带梦魇应通过 triggerStatePasses")
+	}
+	e4 := &engine{ctx: ctx2, g: &ActionGroup{}, env: &EffectEnv{Caster: 1, SkillID: "test"}}
+	e4.fireTriggers(TriggerDeath, 1, TriggerMeta{})
+	if len(e4.g.Rows) == 0 {
+		t.Error("带梦魇的实时状态查询应触发")
+	}
+}
+
+// TestTriggerCondKillAndElement 通用条件扩展：654/655 追杀「杀死单位后」
+// 走 cond=kill，648/649 灭灵「风属性法术」走 cond=element:风。
+func TestTriggerCondKillAndElement(t *testing.T) {
+	ctx := newTriggerCtx(t)
+	kill := &TriggerDef{On: TriggerHit, Cond: "magic+kill", Effect: []Effect{dmgEffect("100")}}
+	wind := &TriggerDef{On: TriggerHit, Cond: "element:风", Effect: []Effect{dmgEffect("100")}}
+	if !kill.triggerPasses(TriggerMeta{Physical: false, Killed: true}, "") {
+		t.Error("magic+kill 应在法术击杀时通过")
+	}
+	if kill.triggerPasses(TriggerMeta{Physical: false, Killed: false}, "") {
+		t.Error("magic+kill 不应在未击杀时通过")
+	}
+	if !wind.triggerPasses(TriggerMeta{Element: "风"}, "") {
+		t.Error("element:风 应在风属性命中时通过")
+	}
+	if wind.triggerPasses(TriggerMeta{Element: "火"}, "") {
+		t.Error("element:风 不应在火属性命中时通过")
+	}
+	_ = ctx
+}
+
+// TestTriggerCondDataDriven 灭灵/追杀数据守卫 + 端到端：648/649 声明
+// magic+element:风、654/655 声明 magic+kill，引擎从 applyDamage 传上下文。
+func TestTriggerCondDataDriven(t *testing.T) {
+	data, err := LoadSkillData()
+	if err != nil {
+		t.Fatalf("技能表加载失败: %v", err)
+	}
+	for _, k := range []string{"6481", "6485", "6491", "6495"} {
+		defs := data.EffectDefsOf(k)
+		if len(defs) == 0 || defs[0].Params["cond"] != "magic+element:风" {
+			t.Errorf("%s 应声明 magic+element:风（灭灵限风属性法术），实得 %v", k, defs)
+		}
+	}
+	for _, k := range []string{"6541", "6545", "6551", "6555"} {
+		defs := data.EffectDefsOf(k)
+		if len(defs) == 0 || defs[0].Params["cond"] != "magic+kill" {
+			t.Errorf("%s 应声明 magic+kill（追杀限击杀），实得 %v", k, defs)
+		}
+	}
+	// 端到端：法术击杀触发 magic+kill 追加伤害
+	ctx := newTriggerCtx(t)
+	td := &TriggerDef{On: TriggerHit, Cond: "magic+kill", Effect: []Effect{dmgEffect("50")}}
+	ctx.AddTriggers(1, []TriggerDef{*td})
+	g := &ActionGroup{}
+	env := &EffectEnv{Caster: 1, SkillID: "6545", Scope: map[string]uint64{}}
+	e := &engine{ctx: ctx, g: g, env: env}
+	e.fireTriggers(TriggerHit, 1, TriggerMeta{Other: 2, Dmg: 100, Physical: false, Killed: true})
+	if len(g.Rows) == 0 {
+		t.Error("法术击杀应触发追杀追加伤害")
+	}
+	g2 := &ActionGroup{}
+	e2 := &engine{ctx: ctx, g: g2, env: env}
+	e2.fireTriggers(TriggerHit, 1, TriggerMeta{Other: 2, Dmg: 100, Physical: false, Killed: false})
+	if len(g2.Rows) != 0 {
+		t.Errorf("未击杀不应触发追杀，实得 %+v", g2.Rows)
+	}
+}
+
+// TestAttackBreaksStealthAndFiresBreak 315/316 奇袭 break 事件普攻路径：
+// 隐身被普攻解除时也要发 break 让暴击增益上状态（旧实现只有技能路径发）。
+func TestAttackBreaksStealthAndFiresBreak(t *testing.T) {
+	ctx := newTriggerCtx(t)
+	ctx.AddState(1, &activeState{Key: "隐身", Turns: 2, Traits: []string{"untargetable", "break_on_action"}})
+	td := &TriggerDef{On: "break", Effect: []Effect{{Type: "buff", Params: map[string]any{
+		"state": "奇袭", "turns": 1, "attr": "iAttack", "formula": "500",
+	}}}}
+	ctx.AddTriggers(1, []TriggerDef{*td})
+	plans, err := (attackHandler{}).Resolve(ctx, FightCmd{OpID: 1, Action: "attack", Force: 2, Order: 13})
+	if err != nil {
+		t.Fatalf("普攻失败: %v", err)
+	}
+	if len(plans) != 1 {
+		t.Fatalf("应产出 1 个计划，实得 %d", len(plans))
+	}
+	if ctx.FindState(1, "隐身") != nil {
+		t.Error("普攻应解除隐身状态")
+	}
+	if ctx.FindState(1, "奇袭") == nil {
+		t.Error("破隐 break 事件应给自身挂奇袭暴击增益")
 	}
 }

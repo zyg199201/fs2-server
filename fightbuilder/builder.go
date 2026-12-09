@@ -43,6 +43,8 @@ type group struct {
 	damages   []damageRow
 	percents  [][3]interface{} // target, prop, value
 	addons    []Cmd
+	shapes    [][2]int32   // 80 变身：target, res_id
+	fighters  []FighterRow // 40 即时添加战士
 	dies      []int32
 	quits     []int32
 	escapes   []int32
@@ -51,13 +53,26 @@ type group struct {
 	manas     []int32
 }
 
+// FighterRow 一条 40「即时添加战士」行（战斗内新单位入场，死亡分裂用）。
+// 客户端消费点：fight_protocol.lua.dec「即时添加战士」→ cur_action.add_fighter_list。
+// 含中文名，整条组流须以 UTF-8 下发。
+type FighterRow struct {
+	FighterID int32
+	Name      string
+	Force     int32 // 2=敌方（62 添加战士同口径）
+	Order     int32 // 站位号（=速度排序键，enemyAttrs 口径）
+	ShapeID   int32
+	NameColor string // 可空
+}
+
 func newGroup() *group {
 	return &group{addonKeys: map[[2]interface{}]bool{}}
 }
 
 func (g *group) empty() bool {
 	return len(g.damages) == 0 && len(g.percents) == 0 && len(g.addons) == 0 &&
-		len(g.dies) == 0 && len(g.quits) == 0 && len(g.escapes) == 0
+		len(g.shapes) == 0 && len(g.fighters) == 0 && len(g.dies) == 0 &&
+		len(g.quits) == 0 && len(g.escapes) == 0
 }
 
 // WireBuilder 一次施法的命令组装器。
@@ -174,9 +189,38 @@ func (b *WireBuilder) Addon(target int32, key string, bout *int32, params []int3
 	return nil
 }
 
+// AddonParams 只写 52 状态属性行（param_list 填充客户端 desc_ex 占位符，
+// 如蚩尤之力「星图效果：免伤上限增加%s」）。与 Addon 分离：状态 50 行由
+// applyState 先发，调用侧追加本行时不能重复挂状态（Addon 的重复检查会拦）。
+// 客户端解析（fight_protocol.lua.dec「状态属性」）：msg[4..] 为 param_list。
+func (b *WireBuilder) AddonParams(target int32, key string, params []int32) {
+	if len(params) == 0 {
+		return
+	}
+	c := Cmd{52, target, key}
+	for _, p := range params {
+		c = append(c, p)
+	}
+	b.groups[len(b.groups)-1].addons = append(b.groups[len(b.groups)-1].addons, c)
+}
+
 // ClearAddon 写 51 清除状态。
 func (b *WireBuilder) ClearAddon(target int32, key string) {
 	b.groups[len(b.groups)-1].addons = append(b.groups[len(b.groups)-1].addons, Cmd{51, target, key})
+}
+
+// ChangeShape 写 80 变身（战斗内换外形）。客户端消费点：
+// fight_protocol.lua.dec「变身」→ change_shape_list{target_id,res_id}
+// → do_skill.lua.dec:701 target.set_resid(res_id)。必须在 1..2 内。
+func (b *WireBuilder) ChangeShape(target, resID int32) {
+	b.groups[len(b.groups)-1].shapes = append(b.groups[len(b.groups)-1].shapes, [2]int32{target, resID})
+}
+
+// AddFighter 写 40 即时添加战士（战斗内新单位入场）。客户端消费点：
+// fight_protocol.lua.dec「即时添加战士」→ cur_action.add_fighter_list。
+// 含中文名，整条组流须以 UTF-8 下发（BuildFightMsg 的 utf8 由调用方选择）。
+func (b *WireBuilder) AddFighter(row FighterRow) {
+	b.groups[len(b.groups)-1].fighters = append(b.groups[len(b.groups)-1].fighters, row)
 }
 
 // Die 标记目标死亡（W2：必须有同组负伤害）。
@@ -275,6 +319,14 @@ func (b *WireBuilder) Build(boutEnd bool) ([]Cmd, error) {
 			out = append(out, Cmd{15, p[0], p[1], p[2]})
 		}
 		out = append(out, g.addons...)
+		for _, s := range g.shapes {
+			out = append(out, Cmd{80, s[0], s[1]})
+		}
+		// 40 即时添加战士：放在死亡行之前——客户端在同一动作组内先收 add_fighter_list
+		// 建出新单位，再播放死亡/伤害（分裂：旧单位死、新单位入场的时序）。
+		for _, f := range g.fighters {
+			out = append(out, Cmd{40, f.FighterID, f.Name, f.Force, f.Order, f.ShapeID, f.NameColor})
+		}
 		for _, t := range g.dies {
 			out = append(out, Cmd{50, t, "die"}, Cmd{82, t})
 		}

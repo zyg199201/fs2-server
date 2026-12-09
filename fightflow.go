@@ -3,10 +3,12 @@ package fs2server
 import (
 	"fmt"
 	"log"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"fs2server/fightbuilder"
@@ -157,6 +159,11 @@ type FightEnemy struct {
 	// DeathTurn 该单位死亡的回合号（0 = 未死亡/已复活）。
 	// 31030「两个小宝在同一回合内死亡」的判定数据。
 	DeathTurn int32
+	// IsBoss 主怪标记（win_mode="boss" 时只有它计入必须击杀）。
+	IsBoss bool
+	// AuraStat / AuraValue 器魂增益：存活时给主怪加成（atk/def/speed 比例，heal 每回合回血）。
+	AuraStat  string
+	AuraValue float64
 }
 
 // SplitEnemySpec 是死亡分裂出的新单位（40 即时添加战士的编成）。
@@ -172,17 +179,44 @@ type SplitEnemySpec struct {
 	Split          []SplitEnemySpec
 }
 
+// atomicTurn 是回合号的原子计数器。回合推进在 324/超时定时器 goroutine 里
+// 执行，而日志、协议组包、机关判定会在其他 goroutine 读它；普通 int32 的
+// 并发读写会被 -race 判为 data race（H-7）。
+// 用 int32 作为底层类型，既有 `Turn: 1` 复合字面量仍可直接使用。
+type atomicTurn int32
+
+func (t *atomicTurn) Load() int32   { return atomic.LoadInt32((*int32)(t)) }
+func (t *atomicTurn) Store(v int32) { atomic.StoreInt32((*int32)(t), v) }
+func (t *atomicTurn) Add(d int32) int32 {
+	return atomic.AddInt32((*int32)(t), d)
+}
+
 // BattleState 一场战斗的状态，挂在 session 上。
 type BattleState struct {
 	Active  bool
-	Turn    int32
+	Turn    atomicTurn
 	Enemies []*FightEnemy
 	Mode    FightMode // 战斗来源（结算钩子按来源分发）
+	// WanshouStage 万兽鼎任务阶段 id（FightModeWanshou 时由 FightOpts 传入）：
+	// 收场按它判断「这场打的是不是当前任务目标」。
+	WanshouStage string
 	// XuanGuanLevel 无极玄关层号（FightModeXuanGuan 时由 FightOpts.Step 传入）：
 	// 机制抽签/喊话按层确定性生成。
 	XuanGuanLevel int32
-	Zhado         bool // 是否斩妖战斗
-	Finishing     bool // 幂等：结束只发一次
+	// WinMode / Phases / PhaseDone / AllyDamage：杀劫 BOSS 战扩展（零值兼容）。
+	WinMode    string
+	Phases     []FightPhaseSpec
+	PhaseDone  []bool
+	AllyDamage int32
+	// CopyID 副本/场景关联（FightOpts.CopyID 落库；成汤之乱战斗携带妖仆所在
+	// 场景 id，战胜战报用它查地图名。此前该字段一直未落库，本次启用）。
+	CopyID    int32
+	Zhado     bool // 是否斩妖战斗
+	Finishing bool // 幂等：结束只发一次
+	// wipeFinishing 即时收场的防重入哨兵（见 maybeFinishOnWipe）。与 Finishing
+	// 分开：Finishing 是 FinishFight 的幂等闸，预置它会让真正的收场被跳过
+	// （Active 不清、回城包不发）。
+	wipeFinishing bool
 	CD            map[string]int32
 	Ctx           *TurnCtx // 回合上下文：单位表/Flags/Linger（设计 §4.1/§4.3）
 
@@ -203,7 +237,10 @@ type BattleState struct {
 	// Sessions 是本场参战玩家的下行会话（uid → *session）：开战时由入口登记，
 	// 战斗内所有按人下发都走这张表。测试环境（captureSession）不会注册
 	// Server.byUID，靠这张表才能收到包；S3 的队伍开战入口会给其余成员补登记。
+	// 读写统一走 bindSession/rebindSession/dropSession/sessionOf/sessionsSnapshot，
+	// sessMu 保护并发（顶号重绑与战斗帧下发会同时发生）。
 	Sessions map[uint32]*session
+	sessMu   sync.RWMutex
 
 	// Teams 是动态参战者门控（S4-8）的队伍状态源：成员暂离后不再计入
 	// 325/324 分母。由 StartPartyFight 注入；手工构图为 nil 时不做队伍过滤，
@@ -241,8 +278,16 @@ type BattleState struct {
 	AllDefendTurns int32
 
 	// —— 操作者队列（设计 §4.4，T4.1）——
-	TurnTimeout     time.Duration      // 操作者收集超时阈值（<=0 用 fightTurnTimeoutDefault；测试注入短阈值）
-	TurnMu          sync.Mutex         // 队列状态锁（325 收包与超时定时器双 goroutine）
+	TurnTimeout time.Duration // 操作者收集超时阈值（<=0 用 fightTurnTimeoutDefault；测试注入短阈值）
+	TurnMu      sync.Mutex    // 队列状态锁（325 收包与超时定时器双 goroutine）
+	// settleWG 跟踪在途回合结算。killTurnTimer 等收尾方等待它，保证「停表后」
+	// 不会再读到结算中的半状态（也用于测试读取 HP/Turn 的 happens-before）。
+	settleWG sync.WaitGroup
+	// BattleTimer 是整场战斗兜底定时器（P2-4）：到期强制 FinishFight(false)。
+	// timerMu 只保护这两个字段，避免与 TurnMu 形成锁顺序问题。
+	BattleTimer     *time.Timer
+	BattleStartedAt time.Time
+	timerMu         sync.Mutex
 	TurnOps         []int32            // 本回合待收集操作者（66 顺序：玩家先、灵兽后）；nil=结算中/已取走
 	TurnCmds        map[int32]FightCmd // 已缓存指令 op -> cmd
 	TurnTimer       *time.Timer        // 超时定时器（超时者按 defense 兜底）
@@ -282,7 +327,7 @@ type BattleState struct {
 	// 推进改为事件驱动：settleTurn 发完 20/42/tick 后挂起 NextTurnPending，
 	// 收到 324（HandleDrawDone → DrawDoneTurn=N）才发 66/18/19/16/6；324 丢失
 	// 由 NextTurnTimer 超时兜底。DrawDoneTurn 由 TurnMu 保护。
-	DrawDoneTurn      int32           // 客户端最后确认演绎完毕的回合号（324 到达时 = fs.Turn，供日志/排障）
+	DrawDoneTurn      int32           // 客户端最后确认演绎完毕的回合号（324 到达时 = fs.Turn.Load()，供日志/排障）
 	LastBoutEndTurn   int32           // 最近一条 20 关桶所对应的回合号（sendBoutEndOnce 记账；324 归属判定用）
 	PendingFor        int32           // 挂起等待 324 的回合号（settleTurn 设置；beginNextTurn 的 armedFor 用它，迟到 324 不会重复推进）
 	DrawDoneEarlyBy   map[uint32]bool // 324 在 settleTurn 之前到达（按人记账；全员早到才内联推进）
@@ -493,6 +538,17 @@ func summonAttrs(s *SummonInstance) map[string]uint64 {
 		"iWuliBaoji":    0,
 		"iWuliBaojidu":  0,
 		"iFashuBaojidu": 0,
+		// 内丹会给出这些「无基础值」的属性（破防/免疫/穿透/抗性/全抗）；
+		// baseAttrs 的 applyAttrMod 只叠加已存在的键，缺键会让增量被静默丢弃。
+		"iQuankang":      0,
+		"iWuliPofang":    0,
+		"iFashuChuantou": 0,
+		"iWuliMianyi":    0,
+		"iFashuKangxing": 0,
+		// 抗暴击两项（内丹会给，抗暴击减伤口径）：
+		// 不占位就会被 baseAttrs 的键集合吞掉。
+		"iKangWuliBaoji":  0,
+		"iKangFashuBaoji": 0,
 	}
 }
 
@@ -600,6 +656,18 @@ func (fs *BattleState) protectedDead() bool {
 // 服输型主怪（白眼娘/监斩官，官方 2011-05 玩法口径）不要求击杀：其余敌方
 // 全灭后它自己 83 逃跑，战斗判胜。无敌单位（白眼娘）同理打不死，不计入。
 func (fs *BattleState) mustKillEnemies() []*FightEnemy {
+	if fs.WinMode == "boss" {
+		out := []*FightEnemy{}
+		for _, e := range fs.Enemies {
+			if e == nil || e.Protected || e.Surrender || e.Invincible {
+				continue
+			}
+			if e.IsBoss {
+				out = append(out, e)
+			}
+		}
+		return out
+	}
 	out := []*FightEnemy{}
 	for _, e := range fs.Enemies {
 		if !e.Protected && !e.Surrender && !e.Invincible {
@@ -628,6 +696,112 @@ func (fs *BattleState) aliveSurrenderEnemy() *FightEnemy {
 		}
 	}
 	return nil
+}
+
+// enemyAttrsFor 在敌方基础属性上叠加存活器魂对 BOSS 的增益（atk/def/speed）。
+func (fs *BattleState) enemyAttrsFor(e *FightEnemy) map[string]uint64 {
+	m := enemyAttrs(e)
+	if fs == nil || e == nil || !e.IsBoss {
+		return m
+	}
+	atk, def, spd := 0.0, 0.0, 0.0
+	for _, a := range fs.Enemies {
+		if a == nil || a.HP <= 0 || a.AuraStat == "" {
+			continue
+		}
+		switch a.AuraStat {
+		case "atk":
+			atk += a.AuraValue
+		case "def":
+			def += a.AuraValue
+		case "speed":
+			spd += a.AuraValue
+		}
+	}
+	if atk > 0 {
+		base := int64(m["iAttack"])
+		if base == 0 {
+			base = int64(fightEnemyATK)
+		}
+		m["iAttack"] = uint64(float64(base) * (1 + atk))
+	}
+	if def > 0 {
+		base := int64(m["iDefence"])
+		if base == 0 {
+			// 敌方没有防御基值时，用普攻基准作为兜底，保证器魂的防御加成
+			// 在 AttrOf（伤害减伤实际读的路径）上真实生效。
+			base = int64(fightEnemyATK)
+		}
+		m["iDefence"] = uint64(float64(base) * (1 + def))
+	}
+	if spd > 0 {
+		base := int64(m["iSpeed"])
+		if base == 0 {
+			base = int64(e.Order)
+		}
+		m["iSpeed"] = uint64(float64(base) * (1 + spd))
+	}
+	return m
+}
+
+// applyAuraTick 每回合开始的器魂回血 / 哪吒助战结算，并把 BOSS 血条变化用
+// 完整 15 属性组流下发（客户端血条不需要等玩家下次伤害才刷新）。
+func (s *Server) applyAuraTick(fs *BattleState, sess *session) {
+	if s == nil || fs == nil || sess == nil {
+		return
+	}
+	tables, err := LoadFightTables()
+	if err != nil {
+		log.Printf("fight: 器魂血条组流加载战斗表失败: %v", err)
+		return
+	}
+	heal := 0.0
+	for _, a := range fs.Enemies {
+		if a != nil && a.HP > 0 && a.AuraStat == "heal" {
+			heal += a.AuraValue
+		}
+	}
+	if heal <= 0 && fs.AllyDamage <= 0 {
+		return
+	}
+	rows := make([]PercentRow, 0, 4)
+	bossID := int32(0)
+	for _, e := range fs.Enemies {
+		if e == nil || !e.IsBoss || e.HP <= 0 {
+			continue
+		}
+		bossID = e.ID
+		old := e.HP
+		if heal > 0 {
+			e.HP += int32(heal)
+			if e.HP > e.MaxHP {
+				e.HP = e.MaxHP
+			}
+		}
+		if fs.AllyDamage > 0 {
+			e.HP -= fs.AllyDamage
+			if e.HP <= 0 {
+				e.HP = 0
+				e.DeathTurn = fs.Turn.Load()
+			}
+		}
+		if e.HP != old {
+			pct := int32(0)
+			if e.MaxHP > 0 {
+				pct = int32(int64(e.HP) * 100 / int64(e.MaxHP))
+			}
+			rows = append(rows,
+				PercentRow{Target: e.ID, Prop: "iHp", Value: e.HP},
+				PercentRow{Target: e.ID, Prop: "iHpPercent", Value: pct},
+			)
+		}
+	}
+	if len(rows) == 0 || bossID == 0 {
+		return
+	}
+	plan := &CastPlan{Tick: true, CasterID: bossID, SkillID: tickShellSkillID,
+		Groups: []ActionGroup{{Percents: rows}}}
+	s.castPlan(sess, plan, tables)
 }
 
 // enemyAttrs 敌方单位的可查属性。敌方无独立属性表（设计 §3.3，敌方伤害固定值），
@@ -759,7 +933,7 @@ func (fs *BattleState) baseAttr(fighterID int32, key string) (uint64, bool) {
 		return v, ok
 	}
 	if e := fs.enemyByID(fighterID); e != nil {
-		v, ok := enemyAttrs(e)[key]
+		v, ok := fs.enemyAttrsFor(e)[key]
 		return v, ok
 	}
 	p := fs.playerOfFID(fighterID)
@@ -802,20 +976,134 @@ func (fs *BattleState) applyStateAttr(fighterID int32, key string, v uint64) uin
 	return uint64(nv)
 }
 
+// GearHPMaxBonus 装备 + 心法的气血上限加成（C-8 口径 A：战斗上限与面板一致）。
+// 只作为 unitMaxHP 的 mods 层使用，绝不并入 FightPlayer.MaxHP。
+func GearHPMaxBonus(st *PlayerState) int32 {
+	if st == nil {
+		return 0
+	}
+	var sum int64
+	if b := EquipAttrBonus(st); b != nil {
+		sum += b["iHpMax"]
+	}
+	if b := XinfaAttrBonus(st.Xinfa.Levels); b != nil {
+		sum += b["iHpMax"]
+	}
+	return clampInt32(sum)
+}
+
+// GearMPMaxBonus 装备 + 心法的法力上限加成（与 GearHPMaxBonus 同构）。
+func GearMPMaxBonus(st *PlayerState) int32 {
+	if st == nil {
+		return 0
+	}
+	var sum int64
+	if b := EquipAttrBonus(st); b != nil {
+		sum += b["iMpMax"]
+	}
+	if b := XinfaAttrBonus(st.Xinfa.Levels); b != nil {
+		sum += b["iMpMax"]
+	}
+	return clampInt32(sum)
+}
+
+func clampInt32(v int64) int32 {
+	if v > math.MaxInt32 {
+		return math.MaxInt32
+	}
+	if v < math.MinInt32 {
+		return math.MinInt32
+	}
+	return int32(v)
+}
+
+// battlePct 是「当前值 / 上限」百分比的**唯一口径**：四舍五入到整数百分比，并钳到 0..100。
+//
+// 两条硬性约定：
+//  1. 中间量用 int64 —— `hp * 100` 在 hp > 21,474,836 时会溢出 int32，
+//     溢出后的负数会被下游 `if pct < 0 { pct = 0 }` 钳成 0（满血血条直接空）。
+//  2. 同一血量在开战 15 帧 / 伤害帧 / 回蓝帧 / 换宠帧必须算出**同一个**百分比，
+//     否则头顶血条会在帧之间跳动。所有下发 iHpPercent / iMpPercent 的地方
+//     都必须走它，禁止再写第二套公式（历史问题 N-1 / N-5）。
+func battlePct(cur, max int32) int32 {
+	if max <= 0 {
+		return 0
+	}
+	if cur < 0 {
+		cur = 0
+	}
+	if cur > max {
+		cur = max
+	}
+	return int32((int64(cur)*100 + int64(max)/2) / int64(max))
+}
+
+// unitMaxHP 是战斗内"某单位血上限"的唯一入口：按单位类型取 base，
+// 再叠加状态层与灵兽 stat_mod 的 iHpMax；玩家额外叠加装备/心法（口径 A）。
+// HPInfo、applyPlan、开战 15 帧、玄关百分比都只调它，禁止再写第二套公式。
+func (fs *BattleState) unitMaxHP(fid int32) (int32, bool) {
+	if fs == nil {
+		return 0, false
+	}
+	if s := fs.summonByID(fid); s != nil {
+		return fs.hpMaxWithMods(fid, int32(s.MaxHP)), true
+	}
+	if fs.fabaoByID(fid) != nil {
+		return fightFabaoHP, true
+	}
+	if p := fs.playerOfFID(fid); p != nil {
+		base := clampInt32(int64(p.MaxHP) + int64(p.GearHPMax))
+		return fs.hpMaxWithMods(fid, base), true
+	}
+	for _, e := range fs.Enemies {
+		if e.ID == fid {
+			// 敌方与玩家/灵兽同口径：状态层 iHpMax 也要进入上限，
+			// 否则公式 scope 已叠加、HPInfo/15 行却没叠加（H-10）。
+			return fs.hpMaxWithMods(fid, e.MaxHP), true
+		}
+	}
+	return 0, false
+}
+
+// unitMaxMP 是战斗内"某单位法力上限"的唯一入口（与 unitMaxHP 同构）。
+func (fs *BattleState) unitMaxMP(fid int32) (int32, bool) {
+	if fs == nil {
+		return 0, false
+	}
+	if s := fs.summonByID(fid); s != nil {
+		return fs.mpMaxWithMods(fid, int32(s.MaxMP)), true
+	}
+	if fs.fabaoByID(fid) != nil {
+		return 0, true
+	}
+	if p := fs.playerOfFID(fid); p != nil {
+		base := clampInt32(int64(p.MaxMP) + int64(p.GearMPMax))
+		return fs.mpMaxWithMods(fid, base), true
+	}
+	for _, e := range fs.Enemies {
+		if e.ID == fid {
+			return fs.mpMaxWithMods(fid, e.MaxMP), true
+		}
+	}
+	return 0, false
+}
+
 // HPInfo 实现 UnitStateSource：玩家在 PlayerHP/PlayerMax，灵兽在 SummonInstance，
 // 法宝在固定 1/1（无血量字段），敌方在 Enemies。血量由结算引擎就地维护
 // （fightturn.go applyPlan 直改字段），源只读不做快照，保证 handler 结算前
 // 看到的始终是实时值。
 func (fs *BattleState) HPInfo(fighterID int32) (int32, int32, bool) {
 	if s := fs.summonByID(fighterID); s != nil {
-		return int32(s.HP), fs.hpMaxWithMods(fighterID, int32(s.MaxHP)), true
+		mx, _ := fs.unitMaxHP(fighterID)
+		return int32(s.HP), mx, true
 	}
 	if f := fs.fabaoByID(fighterID); f != nil {
 		_ = f
 		return fightFabaoHP, fightFabaoHP, true
 	}
 	if p := fs.playerOfFID(fighterID); p != nil {
-		return p.HP, fs.hpMaxWithMods(fighterID, p.MaxHP), true
+		mx, _ := fs.unitMaxHP(fighterID)
+		return p.HP, mx, true
 	}
 	for _, e := range fs.Enemies {
 		if e.ID == fighterID {
@@ -850,7 +1138,26 @@ func (fs *BattleState) hpMaxWithMods(fid int32, base int32) int32 {
 	if n < 0 {
 		n = 0
 	}
-	return int32(n)
+	return clampInt32(n)
+}
+
+// mpMaxWithMods 法力上限 + 状态层/灵兽 stat_mod 的 iMpMax 增量（与 hpMaxWithMods 同构）。
+func (fs *BattleState) mpMaxWithMods(fid int32, base int32) int32 {
+	if fs.Ctx == nil {
+		return base
+	}
+	d := fs.Ctx.StateAttrMods(fid)["iMpMax"]
+	if m := fs.SummonAttrMods[fid]; m != nil {
+		d += m["iMpMax"]
+	}
+	if d == 0 {
+		return base
+	}
+	n := int64(base) + d
+	if n < 0 {
+		n = 0
+	}
+	return clampInt32(n)
 }
 
 // MPInfo 实现 UnitStateSource（T3.3）：玩家在 PlayerMP/PlayerMaxMP，灵兽在
@@ -858,13 +1165,15 @@ func (fs *BattleState) hpMaxWithMods(fid int32, base int32) int32 {
 // （StartFight 下发 15 时同一来源）。
 func (fs *BattleState) MPInfo(fighterID int32) (int32, int32, bool) {
 	if s := fs.summonByID(fighterID); s != nil {
-		return int32(s.MP), int32(s.MaxMP), true
+		mx, _ := fs.unitMaxMP(fighterID)
+		return int32(s.MP), mx, true
 	}
 	if fs.fabaoByID(fighterID) != nil {
 		return 0, 0, true
 	}
 	if p := fs.playerOfFID(fighterID); p != nil {
-		return p.MP, p.MaxMP, true
+		mx, _ := fs.unitMaxMP(fighterID)
+		return p.MP, mx, true
 	}
 	for _, e := range fs.Enemies {
 		if e.ID == fighterID {
@@ -918,7 +1227,7 @@ func (fs *BattleState) baseAttrs(fighterID int32) (map[string]uint64, bool) {
 		return fabaoAttrs(f), true
 	}
 	if e := fs.enemyByID(fighterID); e != nil {
-		return enemyAttrs(e), true
+		return fs.enemyAttrsFor(e), true
 	}
 	p := fs.playerOfFID(fighterID)
 	if p == nil || p.St == nil || p.St.Attrs == nil {
@@ -1169,6 +1478,11 @@ type FightMode int32
 const (
 	FightModeNone     FightMode = 0 // 普通遇敌/未标注
 	FightModeXuanGuan FightMode = 1 // 无极玄关挑战
+	// FightModeChengtang 成汤之乱妖仆战：胜利结算走经验/物品发放+全服战报
+	//（chengtang.go onChengtangFightEnd），普通遇敌/其它玩法不受影响。
+	FightModeChengtang FightMode = 2
+	// FightModeWanshou 万兽鼎任务魔念战：胜利只给接了对应阶段任务的玩家计数。
+	FightModeWanshou FightMode = 3
 )
 
 // FightOpts 战斗入口附加参数（S3-2 / S4 收口）。
@@ -1179,9 +1493,26 @@ type FightOpts struct {
 	Step   int32     // 战斗步骤/关卡（暂未使用，留给乙阶段）
 	Mode   FightMode // 战斗来源：FightModeXuanGuan 时结算走玄关逻辑
 	Zhanmo bool      // 是否斩妖战斗：决定 65 文案与胜利后的 ZhanmoKills 记功
+	// WanshouStage 万兽鼎任务阶段 id（FightModeWanshou 时结算按它记击杀）。
+	WanshouStage string
 	// AllDefendWin 智取门槛（杀劫副本 M003「守卫的抉择」，官方 2011-05 玩法口径）：
 	// >0 时全队操作者主动防御连续该回合数 → 守卫放行判胜。0 = 不启用。
 	AllDefendWin int32
+	// WinMode 胜利口径："" = 敌方全灭；"boss" = 主怪死亡即胜，其余敌方逃跑。
+	WinMode string
+	// Phases 分阶段配置（BOSS 血量阈值触发）。
+	Phases []FightPhaseSpec
+	// AllyDamage 玩家侧助战每回合固定伤害（哪吒）。
+	AllyDamage int32
+}
+
+// FightPhaseSpec 是一场战斗的一个阶段：BOSS 血量降到 HPRatio 及以下时触发。
+type FightPhaseSpec struct {
+	HPRatio          float64
+	Units            []*FightEnemy
+	TransformResID   int32
+	TransformHPRatio float64
+	AllyDamage       int32
 }
 
 // FightResult 单名参战者的战斗结果（S4-1，决策 6）。
@@ -1241,16 +1572,32 @@ func (s *Server) StartPartyFight(leaderSess *session, participants []int32, enem
 	}
 	st := leaderSess.actor.State
 	uid := st.UID
+	// 已在战斗中拒绝重复入场：session 指针可能因重登失效，battleReg 是权威。
+	if fs := leaderSess.getBattle(); fs != nil && fs.Active && !fs.Finishing {
+		log.Printf("fight: uid=%d 已在战斗中，拒绝重复入场", uid)
+		return nil
+	}
+	if s.IsInBattle(uid) {
+		log.Printf("fight: uid=%d 已在战斗登记表中，拒绝重复入场", uid)
+		return nil
+	}
 
 	fs := &BattleState{
 		Active: true, Turn: 1,
-		Mode: opts.Mode, Zhado: opts.Zhanmo, CD: map[string]int32{}, AllDefendWin: opts.AllDefendWin,
+		Mode: opts.Mode, Zhado: opts.Zhanmo, CopyID: opts.CopyID, CD: map[string]int32{}, AllDefendWin: opts.AllDefendWin,
+		WanshouStage:   opts.WanshouStage,
 		PendingCharges: map[int32]*CastPlan{},
 		FinishDelay:    s.FinishDelay,
 		TickGapDelay:   s.TickGap,
 		DrawDoneWait:   s.DrawDoneWait,
 		Sessions:       map[uint32]*session{},
 		Teams:          s.Teams,
+	}
+	fs.WinMode = opts.WinMode
+	fs.Phases = opts.Phases
+	fs.AllyDamage = opts.AllyDamage
+	if len(fs.Phases) > 0 {
+		fs.PhaseDone = make([]bool, len(fs.Phases))
 	}
 	if opts.Mode == FightModeXuanGuan {
 		fs.XuanGuanLevel = opts.Step
@@ -1278,8 +1625,9 @@ func (s *Server) StartPartyFight(leaderSess *session, participants []int32, enem
 		slot := fightSlotForIndex(i)
 		fp := &FightPlayer{
 			UID: playerUID, St: pst, HeroFID: fid, Order: fightSlotHeroOrder(slot),
-			MaxHP: int32(pst.HPMax), HP: int32(pst.HPMax),
-			MaxMP: int32(pst.MPMax), MP: int32(pst.MPMax),
+			MaxHP: clampInt32(int64(pst.HPMax)), HP: clampInt32(int64(pst.HPMax)),
+			MaxMP: clampInt32(int64(pst.MPMax)), MP: clampInt32(int64(pst.MPMax)),
+			GearHPMax: GearHPMaxBonus(pst), GearMPMax: GearMPMaxBonus(pst),
 			BackScene: pst.SceneID, BackX: pst.PosX, BackY: pst.PosY,
 			BattleCritAttrs: BattleCritEquipAttrs(pst),
 		}
@@ -1300,21 +1648,9 @@ func (s *Server) StartPartyFight(leaderSess *session, participants []int32, enem
 		// §5.5：出战灵兽/法宝按存档 id 追加登记（force=1，站位取英雄之后连续值）。
 		// 未出战（id=0）或实例缺失时不登记，避免幽灵单位进 66 列表。
 		if su := fs.summonInstance(fp.UID, pst.FightSummonID); su != nil {
-			fs.Ctx.RegisterAt(int32(su.SummonID), UnitSummon, 1, fightSlotSummonOrder(slot))
-			// 归属登记（S2-A）：灵兽 fighter_id → 玩家 uid，供 playerOfFID/masterOf 反查。
-			fs.OpOwner[int32(su.SummonID)] = fp.UID
-			fp.SummonFIDs = append(fp.SummonFIDs, int32(su.SummonID))
-			// 灵兽等级登记（2026-12-04）：宠物技能 per-level 结算按等级选配置
-			fs.Ctx.SetSummonGrade(int32(su.SummonID), int32(su.Grade))
-			// 体感修复（#68）：灵兽被动组登记（SkillLib ∪ Skills 双集合）。
-			raw := make([]string, 0, len(su.SkillLib)+len(su.Skills))
-			raw = append(raw, su.SkillLib...)
-			raw = append(raw, su.Skills...)
-			registerSummonPassives(fs.Ctx, int32(su.SummonID), raw)
-			// 触发框架（#59）：灵兽触发声明登记（同源双集合）。
-			registerSummonTriggers(fs.Ctx, int32(su.SummonID), raw)
-			// stat_mod 注入通道（#61）：暴击类被动属性一次性结算进叠加层。
-			registerSummonStatMods(fs, int32(su.SummonID), su, raw)
+			// 登记口径统一到 registerSummonUnit（开战 / 玩家召唤 / 同仇敌忾
+			// 375·385 三条路径共用，避免各自维护一份而漂移）。
+			registerSummonUnit(fs, fp, su, fightSlotSummonOrder(slot))
 		}
 		if fa := fs.fabaoInstance(fp.UID, pst.FightFabaoID); fa != nil {
 			fid := fabaoFighterID(fp.UID, fa.FabaoID)
@@ -1345,9 +1681,12 @@ func (s *Server) StartPartyFight(leaderSess *session, participants []int32, enem
 		registerPassivesAtStart(fs.Ctx, fp.HeroFID, activeSkills, pst.Attrs)
 		// 服务端自动生效技（热血沸腾 +33% 上限、求诊常驻仰生）不上 67 面板。
 		applyAutoStartSkills(fs, pst, activeSkills)
-		// 开战满血：按状态修正后的上限初始化当前血量。
-		if mx := fs.hpMaxWithMods(fp.HeroFID, fp.MaxHP); mx > 0 {
+		// 开战满血：按最终上限（状态层 + 装备/心法）初始化当前血量与法力。
+		if mx, ok := fs.unitMaxHP(fp.HeroFID); ok && mx > 0 {
 			fp.HP = mx
+		}
+		if mx, ok := fs.unitMaxMP(fp.HeroFID); ok && mx > 0 {
+			fp.MP = mx
 		}
 		// 玩家技能表里的 trigger 声明登记（风怒等）。
 		registerPlayerTriggers(fs.Ctx, fp.HeroFID, activeSkills)
@@ -1356,18 +1695,31 @@ func (s *Server) StartPartyFight(leaderSess *session, participants []int32, enem
 	// Ctx 就绪后再绑 sess.battle 与会话表（每个队友都要绑定，否则队友的
 	// 325/324 无处投递）。S2-B 的发包通道按 Sessions 表逐人下发。
 	for _, j := range joining {
-		j.sess.battle = fs
-		fs.Sessions[j.fp.UID] = j.sess
+		j.sess.setBattle(fs)
+		fs.bindSession(j.fp.UID, j.sess)
+		s.registerBattle(j.fp.UID, fs)
 	}
 
 	// 开战发包段（60/65/62/64/15/67/70/66/6/18/19/16）：复用 S2-B 按人改造
 	// 后的 sendBattleOpenFrames，绝不退回到按 sess 单发。
-	s.sendBattleOpenFrames(fs)
+	s.sendBattleOpenFrames(fs, 0)
 	// 开启第 1 回合操作者队列并武装 30s 超时定时器（设计 §4.4）
 	fs.beginTurn()
 	// 无极玄关：机制抽签/来源改名/开战喊话（普通战斗 Mode!=XuanGuan 时静默）。
 	s.xuanGuanBattleStart(fs)
 	s.armTurnFightTimer(leaderSess)
+	// 整场超时兜底：回合级/连接级都失效时，至少有一处能强制收场。
+	maxDur := s.FightMaxDuration
+	if maxDur <= 0 {
+		maxDur = fightMaxDurationDefault
+	}
+	fs.armBattleTimer(maxDur, func() {
+		if !fs.Active || fs.Finishing {
+			return
+		}
+		log.Printf("fight: 整场超时强制收场 uid=%d turn=%d", uid, fs.Turn.Load())
+		s.FinishFight(fs, fs.anySession(), false)
+	})
 	log.Printf("fight: uid=%d 开战 zhanmo=%v 敌人=%d", uid, fs.Zhado, len(fs.Enemies))
 	return fs
 }
@@ -1376,21 +1728,31 @@ func (s *Server) StartPartyFight(leaderSess *session, participants []int32, enem
 // 逐 owner 64 法宝，全员 15 初始血蓝，按 owner 67/70 面板，按玩家个性化 66/6，
 // 再广播 18/19/16 并重发 6 就绪帧。
 //
+// only=0 为正常开战：所有帧广播给本场全员。
+// only=uid 为重连/顶号重放：只把完整开场快照发给指定玩家，其他玩家零收帧。
 // 状态构造（开始时机/敌方阵容/单位登记/满血初始化）在 StartFight 完成；本方法
 // 只负责下行，拆分后 S3 的 StartPartyFight 可复用同一段发包逻辑。fs 为 nil
 // 时静默返回。
-func (s *Server) sendBattleOpenFrames(fs *BattleState) {
+func (s *Server) sendBattleOpenFrames(fs *BattleState, only uint32) {
 	if fs == nil {
 		return
 	}
-	// 60 开战（广播给本场所有参战玩家）
-	s.broadcastBattle(fs, buildFightMsgString("60,1,1,1001,0,0,0", false))
+	send := func(payload []byte) {
+		if only == 0 {
+			s.broadcastBattle(fs, payload)
+			return
+		}
+		s.sendBattleTo(fs, only, payload)
+	}
+	allow := func(uid uint32) bool { return only == 0 || only == uid }
+	// 60 开战（only=0 广播给本场所有参战玩家；重放时只给目标 uid）
+	send(buildFightMsgString("60,1,1,1001,0,0,0", false))
 	// 65 战斗目的：UTF-8（Python 专门踩过这个坑）
 	goal := "击败所有刀客"
 	if fs.Zhado {
 		goal = "击杀斩妖怪"
 	}
-	s.broadcastBattle(fs, buildFightMsgString("65,"+goal, true))
+	send(buildFightMsgString("65,"+goal, true))
 	// 62 添加战士：每个参战英雄各一条（name/order/icon 取各自），全员广播——
 	// 只给"自己"发自己的 62 会让其他玩家看不到你的英雄入场（S2-14）。
 	for _, fid := range fs.Participants {
@@ -1398,12 +1760,12 @@ func (s *Server) sendBattleOpenFrames(fs *BattleState) {
 		if p == nil || p.St == nil {
 			continue
 		}
-		s.broadcastBattle(fs, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
+		send(buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
 			p.HeroFID, p.St.Name, p.Order, p.St.Icon), true))
 	}
 	// 敌人 62 是公共单位，全员广播。
 	for _, e := range fs.Enemies {
-		s.broadcastBattle(fs, buildFightMsgString(fmt.Sprintf("62,%d,%s,2,%d,%d,",
+		send(buildFightMsgString(fmt.Sprintf("62,%d,%s,2,%d,%d,",
 			e.ID, e.Name, e.Order, e.Shape), true))
 	}
 	// 62 同步多发灵兽（force=1，name/shape 取实例字段；灵兽 shape 用 resid）。
@@ -1423,7 +1785,7 @@ func (s *Server) sendBattleOpenFrames(fs *BattleState) {
 			if name == "" {
 				name = strconv.FormatUint(uint64(su.TypeID), 10)
 			}
-			s.broadcastBattle(fs, buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
+			send(buildFightMsgString(fmt.Sprintf("62,%d,%s,1,%d,%d,",
 				su.SummonID, name, summonOrder, su.Resid), true))
 		}
 	}
@@ -1447,19 +1809,36 @@ func (s *Server) sendBattleOpenFrames(fs *BattleState) {
 			continue
 		}
 		// fabao_id 直接复用注册时的 p.FabaoFID，保证 64/15/Ctx/325/CD 全链路同一个值。
-		s.broadcastBattle(fs, buildFightMsgString(fmt.Sprintf("64,%d,%d,%d,%d",
+		send(buildFightMsgString(fmt.Sprintf("64,%d,%d,%d,%d",
 			p.FabaoFID, p.UID, fa.TypeID, fa.Jingjie), true))
 	}
 	// 15 初始气血/法力（包在 7..8 里，因为 15 只在动作列表内生效）
 	init := []fightbuilder.Cmd{{7, "1110101"}, {1}}
-	addProps := func(id int32, hp, hpMax, mp, mpMax int32) {
+	addProps := func(id int32) {
+		hp, hpMax, ok := fs.HPInfo(id)
+		if !ok {
+			return
+		}
+		mp, mpMax, _ := fs.MPInfo(id)
 		pct := int32(100)
 		if hpMax > 0 {
-			pct = hp * 100 / hpMax
+			pct = battlePct(hp, hpMax)
+		}
+		if pct < 0 {
+			pct = 0
+		}
+		if pct > 100 {
+			pct = 100
 		}
 		mpPct := int32(100)
 		if mpMax > 0 {
-			mpPct = mp * 100 / mpMax
+			mpPct = battlePct(mp, mpMax)
+		}
+		if mpPct < 0 {
+			mpPct = 0
+		}
+		if mpPct > 100 {
+			mpPct = 100
 		}
 		init = append(init,
 			fightbuilder.Cmd{15, id, "iHpMax", hpMax},
@@ -1477,10 +1856,10 @@ func (s *Server) sendBattleOpenFrames(fs *BattleState) {
 		if p == nil {
 			continue
 		}
-		addProps(fid, p.HP, fs.hpMaxWithMods(fid, p.MaxHP), p.MP, p.MaxMP)
+		addProps(fid)
 	}
 	for _, e := range fs.Enemies {
-		addProps(e.ID, e.HP, e.MaxHP, e.MP, e.MaxMP)
+		addProps(e.ID)
 	}
 	// 15 初始气血帧：灵兽取实例 HP/MP/上限。法宝不是战斗单位（64 添加法宝，
 	// 客户端 _fighter_list 里没有它），15 对未知 id 静默 no-op，不发。
@@ -1494,11 +1873,11 @@ func (s *Server) sendBattleOpenFrames(fs *BattleState) {
 			if su == nil {
 				continue
 			}
-			addProps(int32(su.SummonID), int32(su.HP), int32(su.MaxHP), int32(su.MP), int32(su.MaxMP))
+			addProps(int32(su.SummonID))
 		}
 	}
 	init = append(init, fightbuilder.Cmd{2}, fightbuilder.Cmd{8})
-	s.broadcastBattle(fs, BuildFightMsg(init, false))
+	send(BuildFightMsg(init, false))
 	// 67/70/66 技能与操作面板（严格对齐 stub_login.py:2490-2537）：
 	//   67 = [67, uid, skillId...] —— 第二个字段必须是 uid
 	//   70 = [70, uid, "attack","skill",...] —— 必须是英文操作名，
@@ -1537,7 +1916,7 @@ func (s *Server) sendBattleOpenFrames(fs *BattleState) {
 	// 独立操作面板；玩家的 70 面板已含 "fabao" 按钮（施法入口见上 66 注释）。
 	for _, fid := range fs.Participants {
 		p := fs.playerOfFID(fid)
-		if p == nil || p.St == nil {
+		if p == nil || p.St == nil || !allow(p.UID) {
 			continue
 		}
 		sendPanel67(p.UID, int32(p.UID), castableSkillIDs(p.St))
@@ -1551,22 +1930,36 @@ func (s *Server) sendBattleOpenFrames(fs *BattleState) {
 	}
 	// 66 可操作列表按玩家个性化（S2-18）：每个玩家只收本机英雄 + 本机灵兽。
 	for _, playerUID := range fs.playerUIDs() {
+		if !allow(playerUID) {
+			continue
+		}
 		s.sendBattleTo(fs, playerUID,
 			buildFightMsgString(BuildFightOperatorCmd(fs.localOperators(playerUID)), false))
 	}
+	// 92 不可召唤列表：客户端召唤面板默认列出英雄全部宠物
+	// （fight_info.lua.dec:789 get_summon_prop_list），必须靠这条命令把「已在场/
+	// 已战死」的实例剔除，否则玩家会反复召唤同一只、服务端只能空过。开战时
+	// 先发一次，换宠后由 summonSwapField 重发。
+	s.sendSummonForbidden(fs, only)
 	// 6 准备完毕：66 里每个 op 都必须单独发一条 6（stub_login.py 同款）。
 	// 旧实现只发玩家，客户端一直等灵兽/法宝就位 → 真机"点了技能没反应"。
 	for _, playerUID := range fs.playerUIDs() {
+		if !allow(playerUID) {
+			continue
+		}
 		s.sendReadyFrames(fs, playerUID)
 	}
 	// 18 当前回合 + 19 回合开始 + 16 等待指令（整回合 19 只发一次）
-	s.broadcastBattle(fs, buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn), false))
-	s.broadcastBattle(fs, buildFightMsgString("19", false))
-	s.broadcastBattle(fs, buildFightMsgString("16,60", false))
+	send(buildFightMsgString(fmt.Sprintf("18,%d", fs.Turn.Load()), false))
+	send(buildFightMsgString("19", false))
+	send(buildFightMsgString("16,60", false))
 	// 16,60 之后必须重发 6 就绪帧（Python 帧 75-76）：客户端收到才激活输入、
 	// 玩家点技能才会发 325。旧实现只在 66 后发一次、16,60 后不重发 → 客户端
 	// 一直"等待中"，全程零玩家施法帧（真机 08:22 录像实证）。
 	for _, playerUID := range fs.playerUIDs() {
+		if !allow(playerUID) {
+			continue
+		}
 		s.sendReadyFrames(fs, playerUID)
 	}
 }
@@ -1611,7 +2004,7 @@ func (s *Server) HandleDrawDone(sess *session, payload []byte) {
 	if sess == nil || sess.actor == nil {
 		return
 	}
-	fs := sess.battle
+	fs := sess.getBattle()
 	if fs == nil {
 		return
 	}
@@ -1644,7 +2037,7 @@ func (s *Server) HandleDrawDone(sess *session, payload []byte) {
 			fs.DrawDoneBy = map[uint32]bool{}
 		}
 		fs.DrawDoneBy[uid] = true // 按人记账，幂等
-		fs.DrawDoneTurn = fs.Turn
+		fs.DrawDoneTurn = fs.Turn.Load()
 		// S4-8：324 分母按当前在线未暂离参战者实时计算——中途逃跑/掉线的人
 		// 不再阻塞剩余玩家的推进。
 		activeCount := len(fs.activeParticipantUIDs())
@@ -1681,15 +2074,26 @@ func (s *Server) onFightEnd(fs *BattleState, uid uint32, r FightResult) {
 	if fs != nil && fs.Mode == FightModeXuanGuan && s.XuanGuanFightEnd != nil {
 		s.XuanGuanFightEnd(uid, r)
 	}
+	// 成汤之乱按人结算：经验+物品（战报在 FinishFight 收场时一次性发出）。
+	if fs != nil && fs.Mode == FightModeChengtang {
+		s.onChengtangFightEnd(uid, r.Win)
+	}
 }
 
-func (s *Server) FinishFight(sess *session, win bool) {
-	fs := sess.battle
+func (s *Server) FinishFight(fs *BattleState, sess *session, win bool) {
 	if fs == nil || fs.Finishing {
 		return
 	}
+	// 收场即停整场兜底定时器，避免收场后的残留回调再触发一次。
+	fs.stopBattleTimer()
 	fs.Finishing = true
 	fs.Active = false
+	// 战斗登记表注销：收场后 IsInBattle 立即返回 false，允许下一场开场。
+	for _, fp := range fs.Players {
+		if fp != nil {
+			s.unregisterBattle(fp.UID, fs)
+		}
+	}
 	// 收场确认通道：客户端最后一回合播完（324）时由 HandleDrawDone 关闭。
 	fs.FinishConfirm = make(chan struct{})
 	// 取消挂起的下一回合 324 门控定时器（收场后 beginNextTurn 不允许再推进——
@@ -1700,14 +2104,32 @@ func (s *Server) FinishFight(sess *session, win bool) {
 		fs.NextTurnTimer = nil
 	}
 	fs.TurnMu.Unlock()
-	// 体感修复（#70）：参战灵兽收场恢复——与玩家同口径回满血蓝，写回实例。
-	// 旧实现只回玩家：战死灵兽 HP=0/MaxHP>0 永残，再出战即 0 血。
-	// 必须在玩家 St 置 nil 前处理（summonByID 走 PlayerState 实时引用）。
-	for _, sid := range fs.Ctx.SummonIDs() {
-		if su := fs.summonByID(sid); su != nil {
+	// 体感修复（#70）+ 2026-12-08 用户口径：收场把参战玩家的**所有**灵兽回满血蓝。
+	//
+	// 旧实现遍历 fs.Ctx.SummonIDs()，但换宠时原宠已被 unregisterSummonUnit 摘出
+	// Ctx、未参战宠从未登记，二者都不在集合里——战死原宠 HP=0 会永久残留
+	// （"永残"只修了一半）。改为按玩家存档 Summons 全量回满，四类一起覆盖：
+	// 参战 / 被换下 / 战死 / 从未上场。
+	//
+	// 必须在玩家 St 置 nil 前处理；也在下面 saveCoord（整档落盘）与
+	// leaveFightTo→reenterScene（重发 406/395）之前，落盘与客户端显示自动跟上。
+	for _, uid := range fs.playerUIDs() {
+		p := fs.Players[uid]
+		if p == nil || p.St == nil {
+			continue
+		}
+		for i := range p.St.Summons {
+			su := &p.St.Summons[i]
 			su.HP, su.MP = su.MaxHP, su.MaxMP
 		}
 	}
+	// 80 变身收尾：战斗结束必须回到原形象。
+	//
+	// 回城走 reenterScene 的 17 add_player（icon 取存档的 st.Icon），理论上
+	// 客户端会按存档形象重建；但逃跑/掉线等路径不一定重建角色实体，
+	// 所以这里把变身登记清空，并在**收场那一帧**补发还原行 —— 双保险。
+	// 注意：此时 plan 还没发出去，收场包序列里会带上这行 80。
+	fs.Ctx.ClearAllShapes()
 	// 回满血蓝 + 回场景（S4-2/3：按人结算）——服务端状态同步写；客户端可见的
 	// 收场包延迟发（测试断言战后状态依赖同步语义）。
 	//
@@ -1748,13 +2170,18 @@ func (s *Server) FinishFight(sess *session, win bool) {
 			st.ZhanmoKills++
 			log.Printf("fight: uid=%d 斩妖击杀 %d/%d", st.UID, st.ZhanmoKills, st.ZhanmoNeed)
 		}
-		// 会话优先查战斗登记表（S2-B：测试环境不注册 byUID，生产两者同值），
-		// 兜底按 uid 查 Server.byUID；两者都没有才算离线。
+		// 万兽鼎任务：胜利且只给接了同一阶段任务的人推进；队友帮打但阶段
+		// 不同/未接任务不推进，避免蹭任务。经验结算与下一目标导航都在
+		// advanceWanshouAfterKill 内完成（离线时仍结算，只是不发帧）。
+		// 收场帧优先取 byUID（最新连接）；fs.Sessions 只作战斗归属兜底，
+		// 重登后不会再把「战斗立即结束」写进旧连接。
 		ps := s.lookupSession(uid)
-		if fs.Sessions != nil {
-			if ss := fs.Sessions[uid]; ss != nil {
-				ps = ss
-			}
+		if win && fs.Mode == FightModeWanshou && fs.WanshouStage != "" &&
+			st.WanshouQuestID == fs.WanshouStage {
+			s.advanceWanshouAfterKill(ps, st, fs.WanshouStage)
+		}
+		if ps == nil {
+			ps = fs.sessionOf(uid)
 		}
 		if ps == nil {
 			log.Printf("fight: uid=%d 收场时会话已离线，仅回写存档 scene=%d", uid, p.BackScene)
@@ -1794,6 +2221,11 @@ func (s *Server) FinishFight(sess *session, win bool) {
 	}
 	// 每个参战玩家独立一路：同一时刻收到收场包，各自 1.5s 后重建自己的场景角色。
 	// 旧实现只有入口 sess 一路，队友因此永远卡在战斗场景。
+	// 成汤之乱战报：收场时刻全服广播一次（结果已定，不等演绎；
+	// 钩子 nil 时静默跳过——测试/未接公告环境安全）。
+	if win && fs.Mode == FightModeChengtang {
+		s.chengtangVictoryReport(fs)
+	}
 	for _, f := range frames {
 		go func(f fightEndFrame) {
 			if win {
@@ -1808,7 +2240,18 @@ func (s *Server) FinishFight(sess *session, win bool) {
 			} else {
 				time.Sleep(delay)
 			}
-			s.sendPacket(f.sess, buildFightMsgString("战斗立即结束", true))
+			// 收场等待期间可能发生顶号/重连：优先取 byUID 最新连接，其次战斗
+			// 会话表，最后才回退收场时刻捕获的旧 session（H-6）。
+			ps := s.lookupSession(f.uid)
+			if ps == nil {
+				ps = fs.sessionOf(f.uid)
+			}
+			if ps == nil {
+				ps = f.sess
+			}
+			if ps != nil && !ps.closed.Load() {
+				s.sendPacket(ps, buildFightMsgString("战斗立即结束", true))
+			}
 			time.Sleep(1500 * time.Millisecond)
 			// 回城必须重建场景内角色实体（28 只切场景，不建 role）：旧实现只发
 			// 28 + NPC，真机表现为看不到角色、无法移动（2026-12-03 用户报告）。
@@ -1823,4 +2266,24 @@ func (s *Server) FinishFight(sess *session, win bool) {
 			log.Printf("fight: uid=%d 战斗结束回城 scene=%d（收场演绎等待 %v）", f.uid, f.scene, delay)
 		}(f)
 	}
+}
+
+// Resid 实现 UnitStateSource：返回单位的原始外形 res_id（80 变身还原用）。
+// 敌人取 FightEnemy.Shape（62 添加战士下发的形象字段），
+// 玩家取 PlayerState.Icon；查不到返回 0。
+func (fs *BattleState) Resid(fighterID int32) int32 {
+	if fs == nil || fighterID == 0 {
+		return 0
+	}
+	for _, en := range fs.Enemies {
+		if en != nil && en.ID == fighterID {
+			return en.Shape
+		}
+	}
+	if fs.Players != nil {
+		if p := fs.playerOfFID(fighterID); p != nil && p.St != nil && p.St.Icon > 0 {
+			return p.St.Icon
+		}
+	}
+	return 0
 }

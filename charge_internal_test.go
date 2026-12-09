@@ -194,15 +194,15 @@ func TestComposeHealRowNotInHits(t *testing.T) {
 // 行保留；自身 51,self,xuli 不受影响（施法者没死）。整组仍打空时
 // planHasRealHit=false、只剩自身扣蓝行。
 func TestDropDeadChargeRows(t *testing.T) {
-	// 血量源要同时覆盖玩家分支（PlayerHP）与敌方分支（Enemies）——HPInfo 对
-	// 玩家取 BattleState.PlayerHP，对怪查 Enemies 表；只塞 stub 会两边都判不到。
-	fs := &BattleState{
-		PlayerUID: 100001, PlayerHP: 12800, PlayerMax: 12800,
-		Ctx: NewTurnCtx(),
-		Enemies: []*FightEnemy{
-			{ID: 900001, HP: 5000, MaxHP: 5000},
-			{ID: 900002, HP: 0, MaxHP: 5000},
-		},
+	// 血量源要同时覆盖玩家分支（FightPlayer.HP）与敌方分支（Enemies）——HPInfo
+	// 对玩家取参战者血量，对怪查 Enemies 表；只塞 stub 会两边都判不到。
+	fs := newSoloBattleStateForTest(100001)
+	hero := soloPlayerForTest(fs)
+	hero.HP, hero.MaxHP = 12800, 12800
+	fs.Ctx = NewTurnCtx()
+	fs.Enemies = []*FightEnemy{
+		{ID: 900001, HP: 5000, MaxHP: 5000},
+		{ID: 900002, HP: 0, MaxHP: 5000},
 	}
 	fs.Ctx.RegisterAt(100001, UnitHero, 1, 8)
 	fs.Ctx.RegisterAt(900001, UnitEnemy, 2, 13)
@@ -260,7 +260,8 @@ func TestDropDeadChargeRows(t *testing.T) {
 // 非蓄力单位速度降序 → 蓄力单位速度降序。构造 玩家(蓄力,速度10)/灵兽A(速度20)/
 // 灵兽B(速度30)：正常段应为 [B, A]，蓄力段 [玩家]。
 func TestSettleTurnOrderNonChargeThenCharge(t *testing.T) {
-	fs := &BattleState{PlayerUID: 100001, Ctx: NewTurnCtx()}
+	fs := newSoloBattleStateForTest(100001)
+	fs.Ctx = NewTurnCtx()
 	fs.Ctx.RegisterAt(100001, UnitHero, 1, 8)
 	fs.Ctx.RegisterAt(100003, UnitSummon, 1, 9)
 	fs.Ctx.RegisterAt(100004, UnitSummon, 1, 10)
@@ -443,13 +444,11 @@ func TestTickLingersInstantStillTicks(t *testing.T) {
 
 // TestBattleStateAttrStateMods 风怒属性叠加（设计块 G 第 3 点）：BattleState
 // Attr/Attrs 叠加单位状态表 activeState.Attrs 的增量（iQiangfeng +500），
-// 且 Attrs 返回拷贝——绝不能把增量写回 PlayerAttrs（存档实时引用）。
+// 且 Attrs 返回拷贝——绝不能把增量写回存档实时属性。
 func TestBattleStateAttrStateMods(t *testing.T) {
-	fs := &BattleState{
-		PlayerUID:   100001,
-		PlayerAttrs: map[string]uint64{"iQiangfeng": 982, "iAttack": testIAttack},
-		Ctx:         NewTurnCtx(),
-	}
+	fs := newSoloBattleStateForTest(100001)
+	heroStForTest(fs).Attrs = map[string]uint64{"iQiangfeng": 982, "iAttack": testIAttack}
+	fs.Ctx = NewTurnCtx()
 	fs.Ctx.AddState(100001, &activeState{Key: "风怒", Attrs: map[string]int32{"iQiangfeng": 500}})
 	fs.Ctx.AddState(100001, &activeState{Key: "风怒2", Attrs: map[string]int32{"iQiangfeng": 500}})
 
@@ -465,8 +464,8 @@ func TestBattleStateAttrStateMods(t *testing.T) {
 	}
 	// 返回必须是拷贝：改写不得污染存档实时属性
 	attrs["iQiangfeng"] = 0
-	if fs.PlayerAttrs["iQiangfeng"] != 982 {
-		t.Fatalf("Attrs 不得把状态增量写回 PlayerAttrs，实得 %d", fs.PlayerAttrs["iQiangfeng"])
+	if v := heroStForTest(fs).Attrs["iQiangfeng"]; v != 982 {
+		t.Fatalf("Attrs 不得把状态增量写回存档属性，实得 %d", v)
 	}
 	if v, _ := fs.Attr(100001, "iQiangfeng"); v != 1982 {
 		t.Fatalf("改写返回 map 不应影响再次查询，实得 %d", v)
@@ -605,5 +604,68 @@ func TestSpendResourceWithoutTable(t *testing.T) {
 	}
 	if got := ctx.ResourceOf(100001, "skull"); got != 6 {
 		t.Fatalf("扣减后应剩 6，实得 %d", got)
+	}
+}
+
+// TestTickPerTurnDispelDataDriven 629/630 除秽：数据声明 dispel_per_turn trait，
+// 引擎每回合按 value_formula 概率驱散目标身上一枚负面状态（不驱散增益自身）。
+func TestTickPerTurnDispelDataDriven(t *testing.T) {
+	data, err := LoadSkillData()
+	if err != nil {
+		t.Fatalf("技能表加载失败: %v", err)
+	}
+	for _, k := range []string{"6295", "6305"} {
+		found := false
+		for _, d := range data.ByID[k].EffectDefs {
+			if st, _ := d.Params["state"].(string); st != "除秽" {
+				continue
+			}
+			if f, _ := d.Params["value_formula"].(string); f == "" {
+				t.Errorf("%s 除秽缺几率公式 value_formula", k)
+			}
+			if tr, ok := d.Params["traits"].([]any); ok {
+				for _, x := range tr {
+					if s, ok := x.(string); ok && s == "dispel_per_turn" {
+						found = true
+					}
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s 除秽状态缺 dispel_per_turn trait", k)
+		}
+	}
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := fightSession(t, srv)
+	srv.StartFight(sess, true)
+	drainFrames(ch, 50*time.Millisecond)
+	tables := mustFightTables(t)
+	uid := int32(sess.actor.State.UID)
+	ctx := sess.battle.Ctx
+	// 100% 概率公式（数值守卫已验证权威 desc 公式来自数据）
+	ctx.AddState(uid, &activeState{Key: "除秽", Turns: 3,
+		Traits: []string{"dispel_per_turn"}, Params: map[string]any{"value_formula": "100"}})
+	ctx.AddState(uid, &activeState{Key: "蝎子蛊", Turns: 3, Negative: true})
+	ctx.AddLinger(LingerTick{Target: uid, Key: "除秽", Rounds: 3, Scope: map[string]uint64{}})
+	plan := srv.tickLingers(sess, tables)
+	if plan == nil {
+		t.Fatal("tick 应产出计划")
+	}
+	if ctx.FindState(uid, "蝎子蛊") != nil {
+		t.Error("除秽每回合应驱散一个负面状态")
+	}
+	if ctx.FindState(uid, "除秽") == nil {
+		t.Error("除秽自身是增益，不应被驱散")
+	}
+	wire, _ := statusWireKey("蝎子蛊")
+	cleared := false
+	for _, a := range plan.Groups[0].Addons {
+		if a.Target == uid && a.Key == wire && a.Clear {
+			cleared = true
+		}
+	}
+	if !cleared {
+		t.Errorf("被驱散状态应发 51 清除行，实得 addons=%+v", plan.Groups[0].Addons)
 	}
 }

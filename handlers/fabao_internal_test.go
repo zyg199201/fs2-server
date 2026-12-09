@@ -51,6 +51,8 @@ func newFabaoFixture(t *testing.T) *fabaoFixture {
 	f2 := fs2server.NewFabaoInstance(102)
 	f2.FabaoID, f2.Pos = 2, 1
 	st.FabaoList = []fs2server.FabaoInstance{f1, f2}
+	// 祭炼前置：家园已建成法宝祭炼阵（B061）。
+	st.Home.Buildings = []fs2server.HomeBuilding{{ID: 1, Type: "B061", ZoneID: 1, State: 0}}
 
 	a := &fs2server.PlayerActor{
 		UID:   st.UID,
@@ -127,6 +129,40 @@ func (f *fabaoFixture) nextFrame(t *testing.T, wantFID int) *proto.FPacket {
 	}
 }
 
+// nextAfterItems 跳过本 handler 先下发的物品同步帧（365/366/367），并断言至少有一条，
+// 然后返回下一条目标帧（可能已随跳过过程读出）。
+func (f *fabaoFixture) nextAfterItems(t *testing.T, wantFID int) *proto.FPacket {
+	t.Helper()
+	n := 0
+	for {
+		select {
+		case b := <-f.actor.Out:
+			p, err := proto.ParseFPacket(b)
+			if err != nil {
+				t.Fatalf("解析物品同步帧: %v", err)
+			}
+			switch int(p.PID()) {
+			case 365, 366, 367:
+				n++
+				continue
+			default:
+				if n == 0 {
+					t.Fatalf("未下发物品同步帧（365/366/367）")
+				}
+				if int(p.PID()) != wantFID {
+					t.Fatalf("S2C 帧 fid=%d，期望 %d", p.PID(), wantFID)
+				}
+				return p
+			}
+		default:
+			if n == 0 {
+				t.Fatalf("未下发物品同步帧（365/366/367）")
+			}
+			return f.nextFrame(t, wantFID)
+		}
+	}
+}
+
 func (f *fabaoFixture) noMoreFrames(t *testing.T) {
 	t.Helper()
 	if len(f.actor.Out) != 0 {
@@ -182,8 +218,8 @@ func pairMap(t *testing.T, v interface{}) map[int32]map[string]interface{} {
 	return out
 }
 
-// TestFabaoExchangeMaterial 覆盖 1105：解析 (jingjie, 1, count)、扣 Cash、
-// 记材料、回 1098 fabao_info。
+// TestFabaoExchangeMaterial 覆盖 1105 停用：兑换界面已删除（2026-12-08 用户口径），
+// 旧客户端若仍发 1105，服务端静默忽略——不扣材料、不发物品、不回任何帧。
 func TestFabaoExchangeMaterial(t *testing.T) {
 	f := newFabaoFixture(t)
 	fid := f.fidOf("rpc_server_fabao_exchange_material")
@@ -191,24 +227,21 @@ func TestFabaoExchangeMaterial(t *testing.T) {
 		t.Fatalf("exchange_material fid=%d want=1105", fid)
 	}
 
-	// wire = [jingjie=2, 常量1, count=3]（arg_type:3 的 ctx 槽位不参与 PackCall）
-	args := f.call(t, fid, []interface{}{int32(2), int32(1), int32(3)})
-	if len(args) != 3 {
-		t.Fatalf("UnpackCall 产出 %d 参，期望 3", len(args))
+	f.st.Items["QC02201"] = 60
+	f.st.NormalizeBag() // 真实链路登录时已迁移；测试直接写 Items 需先同步背包堆
+	// 停用后静默忽略：不投递状态消息，因此不用 f.call（它要求必须入队）。
+	f.dispatch[fid].Handle(f.actor, []interface{}{int32(2), int32(1), int32(2)})
+	if len(f.actor.In) != 0 {
+		t.Fatalf("停用后不应投递状态消息，残留 %d 条", len(f.actor.In))
 	}
-	if want := uint64(100000 - 3*2*1000); f.st.Cash != want {
-		t.Fatalf("Cash=%d，期望 %d", f.st.Cash, want)
+	if got := f.st.Items["QC02201"]; got != 60 {
+		t.Fatalf("停用后不应扣材料：%d", got)
 	}
-	if got := f.st.Items[fabaoMaterialItemKey]; got != 3 {
-		t.Fatalf("材料数=%d，期望 3", got)
+	for _, id := range []string{"ZH00103", "ZH00297", "ZH00296"} {
+		if got := f.st.Items[id]; got != 0 {
+			t.Fatalf("停用后不应产出 %s：%d", id, got)
+		}
 	}
-
-	p := f.nextFrame(t, f.fidOf("rpc_client_fabao_info"))
-	info := f.frameArgs(t, 1098, p)
-	if len(info) != 1 {
-		t.Fatalf("1098 参数数=%d，期望 1（ctx 不上线）", len(info))
-	}
-	wantI32(t, info[0], 1, "1098 fabao_id")
 	f.noMoreFrames(t)
 }
 
@@ -232,8 +265,22 @@ func TestFabaoInit(t *testing.T) {
 		case 1099:
 			args := f.frameArgs(t, 1099, p)
 			wantI32(t, args[0], int32(i/3+1), "1099 fabao_id")
-			if len(pairMap(t, args[1])) != 0 {
-				t.Fatal("初始法宝 Props 应为空")
+			// 1099 必带 iPos/iJingjie/iFightPoint：列表靠 iPos 插行，面板靠另外两项显示。
+			pairs := pairMap(t, args[1])
+			for _, name := range []string{"iPos", "iJingjie", "iFightPoint"} {
+				key := fs2server.FabaoPropNameToID(name)
+				if key <= 0 {
+					t.Fatalf("fabao_prop_rule 缺少 %s", name)
+				}
+				if _, ok := pairs[key]; !ok {
+					t.Fatalf("iprop 应含 %s(key=%d)，实得 %v", name, key, pairs)
+				}
+			}
+			if v := pairs[fs2server.FabaoPropNameToID("iFightPoint")]["iValue"].(int32); v <= 0 {
+				t.Fatalf("实力值应大于 0，实得 %d", v)
+			}
+			if v := pairs[fs2server.FabaoPropNameToID("iPos")]["iValue"].(int32); v < 1 {
+				t.Fatalf("iPos=%d 应 >=1", v)
 			}
 		case 1097:
 			args := f.frameArgs(t, 1097, p)
@@ -274,70 +321,127 @@ func TestFabaoInitAllPos(t *testing.T) {
 	f.noMoreFrames(t)
 }
 
-// TestFabaoJilian 覆盖 1108：改 Fazhen.Props，lock_list 中的 key 保留旧值，回 1097。
-// #72 材料链路闭环：祭炼消耗 fabaoJilianCostPerCast 组材料（1105 兑换所得）。
+// TestFabaoJilian 覆盖 1108：按 fazhen_config 扣 stuff3 + cost，随机写入属性，
+// lock_list 中的 key 保留旧值，回 1097 + 618。
 func TestFabaoJilian(t *testing.T) {
 	f := newFabaoFixture(t)
 	fid := f.fidOf("rpc_server_fabao_jilian")
 	if fid != 1108 {
 		t.Fatalf("jilian fid=%d want=1108", fid)
 	}
-	f.st.Items[fabaoMaterialItemKey] = 5
-	args := f.call(t, fid, []interface{}{int32(1), int32(1), int32(3), []int32{propKeyAttack}})
+	// 第 1 条配置（境界 2）：stuff3 = ZH00103:50, ZH00297:5, ZH00296:5；cost=10。
+	f.st.Items["ZH00103"], f.st.Items["ZH00297"], f.st.Items["ZH00296"] = 50, 5, 5
+	f.st.Cash = 20
+	f.st.NormalizeBag() // 同步 BagStacks，祭炼走 ConsumeItem
+	// 清空预置属性，便于核对随机结果全部来自 fazhen_prop_range。
+	f.st.FabaoList[0].Fazhen[0].Props = map[int32]int32{}
+
+	args := f.call(t, fid, []interface{}{int32(1), int32(1), int32(3), []int32{}})
 	if len(args) != 4 {
 		t.Fatalf("UnpackCall 产出 %d 参，期望 4", len(args))
 	}
 	if _, ok := args[3].([]interface{}); !ok {
 		t.Fatalf("lock_list 解包类型=%T，期望 []interface{}", args[3])
 	}
-	if got := f.st.Items[fabaoMaterialItemKey]; got != 4 {
-		t.Fatalf("材料数=%d，期望 4（祭炼扣 1）", got)
+	for _, id := range []string{"ZH00103", "ZH00297", "ZH00296"} {
+		if got := f.st.Items[id]; got != 0 {
+			t.Fatalf("%s 未扣完：%d", id, got)
+		}
+	}
+	if f.st.Cash != 10 {
+		t.Fatalf("Cash=%d want=10（扣 cost）", f.st.Cash)
 	}
 
 	slot := f.st.FabaoList[0].Fazhen[0]
-	if slot.Props[propKeyAttack] != 7 {
-		t.Fatalf("被锁的 iAttack 被覆盖成 %d，期望 7", slot.Props[propKeyAttack])
+	// 3 级随机抽 3..5 项。
+	if n := len(slot.Props); n < 3 || n > 5 {
+		t.Fatalf("祭炼后属性项数=%d，期望 3..5：%v", n, slot.Props)
 	}
-	if want := 5 + 3; slot.Props[propKeyAgile] != int32(want) {
-		t.Fatalf("iAgile=%d，期望 %d", slot.Props[propKeyAgile], want)
+	ranges := fs2server.FazhenPropRange(2)
+	for key, val := range slot.Props {
+		name := fs2server.FabaoPropIDToName(key)
+		if want, ok := ranges[name]; !ok || val != want {
+			t.Fatalf("属性 key=%d(%s) 值=%d，不在 fazhen_prop_range：%v", key, name, val, ranges)
+		}
 	}
 
-	p := f.nextFrame(t, f.fidOf("rpc_client_fabao_fazhen_info"))
+	p := f.nextAfterItems(t, f.fidOf("rpc_client_fabao_fazhen_info"))
 	frame := f.frameArgs(t, 1097, p)
 	wantI32(t, frame[0], 1, "1097 fabao_id")
-	info, ok := frame[1].(map[string]interface{})
-	if !ok {
-		t.Fatalf("1097 第2参类型=%T", frame[1])
-	}
+	info := frame[1].(map[string]interface{})
 	wantI32(t, info["iFazhen"], 1, "1097 iFazhen")
-	pairs := pairMap(t, info["KeyValuePair"])
-	wantI32(t, pairs[propKeyAttack]["iValue"], 7, "锁定属性 iValue")
-	wantI32(t, pairs[propKeyAgile]["iValue"], 8, "祭炼属性 iValue")
+
+	// 618：消耗的三种材料余额归零。
+	p = f.nextFrame(t, 618)
+	list := f.frameArgs(t, 618, p)[0].([]interface{})
+	counts := map[string]int32{}
+	for _, item := range list {
+		row := item.(map[string]interface{})
+		counts[row["material"].(string)] = row["count"].(int32)
+	}
+	if len(counts) != 3 || counts["ZH00103"] != 0 || counts["ZH00297"] != 0 || counts["ZH00296"] != 0 {
+		t.Fatalf("618 内容不对：%v", counts)
+	}
 	f.noMoreFrames(t)
 }
 
-// TestFabaoJilianNoMaterial 覆盖 1108 拒绝路径（#72 材料链路闭环）：材料
-// 不足时拒绝且不写属性、不建空槽，回未修改的 fazhen 快照（面板恢复可操作）。
-// 旧实现祭炼零成本白嫖（1105 只产出材料、1108 不读不扣）。
+// TestFabaoJilianLockedCost 覆盖 3 级锁定祭炼的专属材料与金钱（stuff3_1 + lock_cash1）。
+func TestFabaoJilianLockedCost(t *testing.T) {
+	f := newFabaoFixture(t)
+	fid := f.fidOf("rpc_server_fabao_jilian")
+	f.st.Items["ZH00103"], f.st.Items["ZH00297"], f.st.Items["ZH00296"] = 50, 15, 15
+	f.st.Cash = 30
+	f.st.NormalizeBag()
+	// 锁第 1 个属性格（客户端 lock_list 是 0 基位置）：stuff3_1 + lock_cash1。
+	f.call(t, fid, []interface{}{int32(1), int32(1), int32(3), []int32{0}})
+	if f.st.Cash != 0 {
+		t.Fatalf("Cash=%d want=0（lock_cash1=30）", f.st.Cash)
+	}
+	for _, id := range []string{"ZH00103", "ZH00297", "ZH00296"} {
+		if got := f.st.Items[id]; got != 0 {
+			t.Fatalf("%s 未扣完：%d", id, got)
+		}
+	}
+	// 锁定项保留旧值：fixture 预置 iAttack=7。
+	if got := f.st.FabaoList[0].Fazhen[0].Props[propKeyAttack]; got != 7 {
+		t.Fatalf("被锁的 iAttack=%d want=7", got)
+	}
+	f.nextAfterItems(t, 1097)
+	f.nextFrame(t, 618)
+	f.noMoreFrames(t)
+}
+
+// TestFabaoJilianNoMaterial 覆盖 1108 拒绝路径：材料/金钱不足时不扣资源、
+// 不写属性、不建空槽，回当前快照（面板恢复可操作）。
 func TestFabaoJilianNoMaterial(t *testing.T) {
 	f := newFabaoFixture(t)
 	fid := f.fidOf("rpc_server_fabao_jilian")
-	// 材料为零（idx=2 无既有槽 → 拒绝路径回 1098 fabao_info）
-	f.call(t, fid, []interface{}{int32(1), int32(2), int32(3), []int32{}})
-	for _, s := range f.st.FabaoList[0].Fazhen {
-		if s.Index == 2 {
-			t.Fatal("拒绝路径建了 idx=2 空槽")
-		}
+
+	// 无材料、无铜钱：回当前 1097，状态不变。
+	f.st.Cash = 0
+	f.call(t, fid, []interface{}{int32(1), int32(1), int32(3), []int32{}})
+	if len(f.st.FabaoList[0].Fazhen[0].Props) != 1 {
+		t.Fatalf("拒绝路径不应写属性：%v", f.st.FabaoList[0].Fazhen[0].Props)
 	}
-	if p := f.nextFrame(t, f.fidOf("rpc_client_fabao_info")); p == nil {
-		t.Fatal("拒绝路径未回 fabao_info")
-	}
+	f.nextFrame(t, 1097)
 	f.noMoreFrames(t)
 
-	// 足额后可正常祭炼（idx=2 新建槽，回 1097）
-	f.st.Items[fabaoMaterialItemKey] = 1
+	// 配置不存在的 idx：无既有槽 → 回 1098（不建槽）。
+	f.call(t, fid, []interface{}{int32(1), int32(99), int32(1), []int32{}})
+	for _, s := range f.st.FabaoList[0].Fazhen {
+		if s.Index == 99 {
+			t.Fatal("拒绝路径建了 idx=99 空槽")
+		}
+	}
+	f.nextFrame(t, 1098)
+	f.noMoreFrames(t)
+
+	// 足额后可正常祭炼（idx=2 新建槽，回 1097 + 618）。
+	f.st.Items["ZH00103"], f.st.Items["ZH00297"], f.st.Items["ZH00296"] = 50, 5, 5
+	f.st.Cash = 10
+	f.st.NormalizeBag()
 	f.call(t, fid, []interface{}{int32(1), int32(2), int32(3), []int32{}})
-	if got := f.st.Items[fabaoMaterialItemKey]; got != 0 {
+	if got := f.st.Items["ZH00103"]; got != 0 {
 		t.Fatalf("材料数=%d，期望 0", got)
 	}
 	found := false
@@ -349,7 +453,8 @@ func TestFabaoJilianNoMaterial(t *testing.T) {
 	if !found {
 		t.Fatal("足额祭炼未落 idx=2 槽")
 	}
-	f.nextFrame(t, f.fidOf("rpc_client_fabao_fazhen_info"))
+	f.nextAfterItems(t, 1097)
+	f.nextFrame(t, 618)
 	f.noMoreFrames(t)
 }
 
@@ -392,7 +497,11 @@ func TestFabaoSetChant(t *testing.T) {
 	frame := f.frameArgs(t, 1096, p)
 	wantI32(t, frame[0], 1, "1096 fabao_id")
 	pairs := pairMap(t, frame[1])
-	wantString(t, pairs[propKeyFazhouName]["cValue"], name, "1096 cFazhou")
+	fazhouKey := fs2server.FabaoPropNameToID("cFazhou")
+	if fazhouKey <= 0 {
+		t.Fatal("fabao_prop_rule 缺少 cFazhou")
+	}
+	wantString(t, pairs[fazhouKey]["cValue"], name, "1096 cFazhou")
 	f.noMoreFrames(t)
 }
 

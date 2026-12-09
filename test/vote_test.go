@@ -359,8 +359,10 @@ func TestVoteHandlersRegister(t *testing.T) {
 	if vm.CopyID(team.ID) != 1 {
 		t.Fatalf("copyid=%d want=1", vm.CopyID(team.ID))
 	}
-	dispatch[confirm.ID].Handle(w.ByUID(1), []interface{}{int32(1), int32(0), int32(1)})
-	dispatch[confirm.ID].Handle(w.ByUID(2), []interface{}{int32(1), int32(0), int32(1)})
+	// fid 1000 线上只有 (is_use_item, is_confirm) 两参（UnpackCall 从 ArgList
+	// 第 2 项起解），vote 在 args[1]——别再按 arg_count=3 送三参。
+	dispatch[confirm.ID].Handle(w.ByUID(1), []interface{}{int32(0), int32(1)})
+	dispatch[confirm.ID].Handle(w.ByUID(2), []interface{}{int32(0), int32(1)})
 	if !vm.AllConfirmed(team.ID) {
 		t.Fatal("member_confirm handler did not confirm")
 	}
@@ -388,5 +390,67 @@ func TestVoteHandlersRegister(t *testing.T) {
 	}
 	if vm.EnterCopy(9999, 9999) {
 		t.Fatal("unknown leader must not enter copy")
+	}
+}
+
+// TestVoteRejectNotConfirm 钉住 S0-2：rpc_server_shajie_member_confirm(1000) 的
+// arg_count 虽写 3，UnpackCall 从 ArgList 第 2 项起解，线上只产出
+// (is_use_item, is_confirm) 两参，vote 在 args[1]。
+//
+// 旧实现读 args[2] 恒越界，拿到 ok=false 却不 return，继续落到 Confirm ——
+// 成员点"拒绝"(-1) 会把投票推进成"同意"。这里用两人队反证：uid1 拒绝后若被
+// 误记成确认，uid2 一确认就会出现"全员通过"。
+func TestVoteRejectNotConfirm(t *testing.T) {
+	w := fs2server.NewWorld()
+	vm := fs2server.NewVoteManager(w, nil)
+	tm := fs2server.NewTeamManager(w, nil)
+	w.Register(actorOf(1, "a"))
+	w.Register(actorOf(2, "b"))
+	w.Register(actorOf(3, "c"))
+	w.Register(actorOf(4, "d"))
+	tm.HandleCreate(1)
+	tm.HandleJoin(2, 1)
+	team := tm.ByUID(1)
+	if team == nil {
+		t.Fatal("team nil")
+	}
+	if !vm.StartVote(team.ID, team) {
+		t.Fatal("start vote failed")
+	}
+	h := handlers.MemberConfirm{VM: vm, TM: tm}
+
+	// 拒绝(-1)：不得进入 Confirm，状态仍停在 VoteInProgress
+	h.Handle(w.ByUID(1), []interface{}{int32(0), int32(-1)})
+	if st := vm.State(team.ID); st != fs2server.VoteInProgress {
+		t.Fatalf("reject must not advance vote, state=%d want VoteInProgress", st)
+	}
+
+	// 反证：uid2 确认后仍非全员 → uid1 的拒绝没被当成确认
+	if !vm.Confirm(2, team.ID) {
+		t.Fatal("member 2 confirm should succeed")
+	}
+	if vm.AllConfirmed(team.ID) {
+		t.Fatal("reject(-1) was treated as confirm: uid 1 must not count")
+	}
+
+	// 正向：uid1 送 +1 才真正确认，两人齐 → VoteConfirmed
+	h.Handle(w.ByUID(1), []interface{}{int32(0), int32(1)})
+	if !vm.AllConfirmed(team.ID) {
+		t.Fatal("confirm(+1) should complete the vote")
+	}
+	if st := vm.State(team.ID); st != fs2server.VoteConfirmed {
+		t.Fatalf("state=%d want VoteConfirmed", st)
+	}
+
+	// 缺参包（线上异常/旧客户端）同样只忽略、不误确认：新建队伍再验一次
+	tm.HandleCreate(3)
+	tm.HandleJoin(4, 3)
+	team2 := tm.ByUID(3)
+	if team2 == nil || !vm.StartVote(team2.ID, team2) {
+		t.Fatal("team2 start vote failed")
+	}
+	h.Handle(w.ByUID(3), []interface{}{int32(0)})
+	if vm.AllConfirmed(team2.ID) {
+		t.Fatal("missing vote arg must not confirm")
 	}
 }

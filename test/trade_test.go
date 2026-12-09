@@ -128,12 +128,16 @@ func readFrameAny(t *testing.T, a *fs2server.PlayerActor, timeout time.Duration)
 // 所以 Out 缓冲里的顺序是 [662, 662, …, 语义帧]。chat_test.go 的 readFrame 是
 // 非阻塞单次读，会先读到 662 而漏掉要验的那帧，因此这里循环读直到命中 want。
 // 上限 60 次 × 20ms ≈ 1.2s，足够覆盖一个用例的全部帧。
+//
+// 空轮询（actor goroutine 还没把帧投进 Out）必须 continue 而不是 return：
+// readFrameAny 是"抢跑判空"的非阻塞读，帧晚到几百微秒很常见，一次空读就
+// 放弃会让整个 1.2s 预算形同虚设（S0 门禁期间实测到的偶发 FAIL 根因）。
 func readFrameFID(t *testing.T, a *fs2server.PlayerActor, want int) ([]byte, bool) {
 	t.Helper()
 	for i := 0; i < 60; i++ {
 		f, ok := readFrameAny(t, a, 20*time.Millisecond)
 		if !ok {
-			return nil, false
+			continue // 帧未到：继续轮询（循环有界，不会死等）
 		}
 		if int(framePID(t, f)) == want {
 			return f, true

@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -115,13 +116,13 @@ func rowToState(cols []string, vals []interface{}) *PlayerState {
 		case "school":
 			st.School = int32(n)
 		case "hp":
-			st.HP = uint32(n)
+			st.HP = clampUint32(n)
 		case "hp_max":
-			st.HPMax = uint32(n)
+			st.HPMax = clampUint32(n)
 		case "mp":
-			st.MP = uint32(n)
+			st.MP = clampUint32(n)
 		case "mp_max":
-			st.MPMax = uint32(n)
+			st.MPMax = clampUint32(n)
 		case "exp":
 			st.Exp = uint32(n)
 		case "exp_next":
@@ -267,4 +268,15 @@ func toString(v interface{}) string {
 	default:
 		return fmt.Sprintf("%v", t)
 	}
+}
+
+// clampUint32 把外部导入的数值夹到 uint32 范围，避免负数/超大值静默回绕。
+func clampUint32(n int64) uint32 {
+	if n <= 0 {
+		return 0
+	}
+	if n > math.MaxUint32 {
+		return math.MaxUint32
+	}
+	return uint32(n)
 }

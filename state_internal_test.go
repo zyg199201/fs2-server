@@ -302,7 +302,7 @@ func TestBuildSummonStructMapClampsGrow(t *testing.T) {
 	for _, tc := range []struct{ in, want uint32 }{
 		{0, 1}, {100, 1}, {5, 1}, {1, 1}, {4, 4},
 	} {
-		m := buildSummonStructMap(&SummonInstance{Grow: tc.in})
+		m := BuildSummonStructMap(&SummonInstance{Grow: tc.in})
 		if got := m["grow"]; got != int32(tc.want) {
 			t.Errorf("Grow=%d 上线=%v want=%d", tc.in, got, tc.want)
 		}

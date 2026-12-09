@@ -1,0 +1,223 @@
+{
+  "version": 2,
+  "meta": {
+    "note": "成汤之乱 v2：难度跟等级走（锚点表×目标回合数）+ 爪牙海（2×人数，三类：伤害/控制/回复，一次性进场）+ 奖励重做（每人 2~5 件、无经验、每日 3 次全奖）。客户端权威表口径见 info_activity_view.lua.dec。2026-12-08 用户拍板。"
+  },
+  "min_level": 21,
+  "boss": {
+    "name": "妲己的妖仆",
+    "icon": 32061
+  },
+  "scaling": {
+    "target_rounds": 11,
+    "output_anchors": [
+      {
+        "level": 21,
+        "output": 1740
+      },
+      {
+        "level": 60,
+        "output": 4300
+      },
+      {
+        "level": 90,
+        "output": 5600
+      }
+    ],
+    "boss_hp_ratio": 0.6,
+    "minion_hp_ratio": 0.4,
+    "boss": {
+      "attack_per_level": 16.7,
+      "defence_per_level": 12.0,
+      "speed_per_level": 6.3
+    },
+    "minion": {
+      "count_per_player": 2,
+      "attack_per_level": 3.0,
+      "defence_per_level": 8.0,
+      "types": [
+        "damage",
+        "damage",
+        "control",
+        "support"
+      ],
+      "names": {
+        "damage": "噬魂爪牙",
+        "control": "缚魂爪牙",
+        "support": "愈魂爪牙"
+      },
+      "icons": {
+        "damage": 24001,
+        "control": 24003,
+        "support": 24004
+      },
+      "race_pool": {
+        "damage": [
+          2,
+          4
+        ],
+        "control": [
+          3
+        ],
+        "support": [
+          1
+        ]
+      }
+    },
+    "hp_multiplier": 2.8
+  },
+  "scenes": [
+    {
+      "scene_id": 1006,
+      "name": "金鸡岭",
+      "x": 220,
+      "y": 130
+    },
+    {
+      "scene_id": 1007,
+      "name": "首阳山",
+      "x": 250,
+      "y": 100
+    },
+    {
+      "scene_id": 1009,
+      "name": "黄花山",
+      "x": 120,
+      "y": 150
+    }
+  ],
+  "broadcast": {
+    "min_minutes": 30,
+    "max_minutes": 90,
+    "templates": {
+      "spot": "【成汤之乱】妲己的妖仆正在{scene}为祸，妖气冲天，侠士速去讨伐！",
+      "victory": "【成汤之乱】{team}在{scene}击败了妲己的妖仆！",
+      "login": "【成汤之乱】妲己的妖仆常驻{scenes}，全天可挑战，战胜可得经验与战利品！"
+    }
+  },
+  "rewards": {
+    "count_min": 2,
+    "count_max": 5,
+    "items": [
+      {
+        "ctype": "ZH00137",
+        "weight": 14,
+        "count": 1,
+        "tier": 2
+      },
+      {
+        "ctype": "ZH00138",
+        "weight": 14,
+        "count": 1,
+        "tier": 3
+      },
+      {
+        "ctype": "ZH00142",
+        "weight": 14,
+        "count": 1,
+        "tier": 4
+      },
+      {
+        "ctype": "ZH00393",
+        "weight": 14,
+        "count": 1,
+        "tier": 5
+      },
+      {
+        "ctype": "LS01021",
+        "weight": 4,
+        "count": 1,
+        "tier": 2,
+        "cTypes": [
+          "LS01021",
+          "LS01022",
+          "LS01023",
+          "LS01024",
+          "LS01025"
+        ]
+      },
+      {
+        "ctype": "LS01031",
+        "weight": 4,
+        "count": 1,
+        "tier": 3,
+        "cTypes": [
+          "LS01031",
+          "LS01032",
+          "LS01033",
+          "LS01034",
+          "LS01035"
+        ]
+      },
+      {
+        "ctype": "LS01041",
+        "weight": 4,
+        "count": 1,
+        "tier": 4,
+        "cTypes": [
+          "LS01041",
+          "LS01042",
+          "LS01043",
+          "LS01044",
+          "LS01045"
+        ]
+      },
+      {
+        "ctype": "LS01051",
+        "weight": 4,
+        "count": 1,
+        "tier": 5,
+        "cTypes": [
+          "LS01051",
+          "LS01052",
+          "LS01053",
+          "LS01054",
+          "LS01055"
+        ]
+      },
+      {
+        "ctype": "ZH00008",
+        "weight": 12,
+        "count": 1,
+        "count_max": 3,
+        "tier": 0
+      },
+      {
+        "ctype": "ZH00029",
+        "weight": 10,
+        "count": 2,
+        "tier": 0
+      },
+      {
+        "ctype": "ZH00146",
+        "weight": 4,
+        "count": 1,
+        "tier": 0,
+        "cTypes": [
+          "ZH00146",
+          "ZH00147"
+        ]
+      },
+      {
+        "ctype": "ZH00390",
+        "weight": 4,
+        "count": 1,
+        "tier": 0
+      },
+      {
+        "ctype": "ZH00658",
+        "weight": 3,
+        "count": 1,
+        "tier": 0
+      },
+      {
+        "ctype": "ZH00017",
+        "weight": 3,
+        "count": 2,
+        "tier": 0
+      }
+    ]
+  },
+  "daily_limit": 3,
+  "max_equip_level_delta": 8
+}

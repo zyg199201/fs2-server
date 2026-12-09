@@ -1,0 +1,10 @@
+{
+  "max_grade": 50,
+  "exp_per_level_base": 100,
+  "buildings": {
+    "B051": { "hour_exp": 500, "hour_lingqi": 10, "research": "F101" },
+    "B052": { "hour_exp": 650, "hour_lingqi": 12, "research": "F102" },
+    "B053": { "hour_exp": 800, "hour_lingqi": 14, "research": "F103" },
+    "B054": { "hour_exp": 1000, "hour_lingqi": 16, "research": "F104" }
+  }
+}

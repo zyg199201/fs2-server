@@ -294,10 +294,19 @@ func comparePlanDamageDiesEscapes(cmds []DecodedCmd, plan *CastPlan) error {
 	}
 	for gi, g := range plan.Groups {
 		got := dmgByGroup[gi+1]
-		if len(got) != len(g.Rows) {
-			return fmt.Errorf("回环: 第 %d 组 4/5 行 %d 条期望 %d 条", gi+1, len(got), len(g.Rows))
+		// 施法者自身扣蓝不显示飘字（composer 过滤，用户口径 2026-12-03）：
+		// 期望侧同步排除该行，否则回环会把"已过滤"误报成缺行。
+		wantRows := make([]EffectRow, 0, len(g.Rows))
+		for _, w := range g.Rows {
+			if w.Kind == "mp" && w.Value < 0 && w.Target == plan.CasterID {
+				continue
+			}
+			wantRows = append(wantRows, w)
 		}
-		for i, w := range g.Rows {
+		if len(got) != len(wantRows) {
+			return fmt.Errorf("回环: 第 %d 组 4/5 行 %d 条期望 %d 条", gi+1, len(got), len(wantRows))
+		}
+		for i, w := range wantRows {
 			wantCmd := 4
 			switch w.Kind {
 			case "mp":

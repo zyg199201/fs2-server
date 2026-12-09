@@ -33,13 +33,35 @@ type CastPlan struct {
 // ActionGroup 一个动作组（321 消息内部 1…2 一段）。
 // 行类型字段与 fightbuilder.WireBuilder 的方法签名一一对应（composer 直接映射）。
 type ActionGroup struct {
-	Hits     []int32      // 3 受击；派生字段（W3）：由 Rows(hit=true)/Dies 派生，不可独立成组
-	Rows     []EffectRow  // 4 加血/5 加法（负=伤害）
-	Percents []PercentRow // 15 属性（iHpPercent/iMpPercent/…）
-	Addons   []AddonRow   // 50/51/52（addon_id 必须在 fight_status 表）
-	Dies     []int32      // 50,die + 82（同组三条件由 composer 校验，W2）
-	Quits    []int32      // 82 死亡离场
-	Escapes  []int32      // 83 逃跑
+	Hits        []int32      // 3 受击；派生字段（W3）：由 Rows(hit=true)/Dies 派生，不可独立成组
+	Rows        []EffectRow  // 4 加血/5 加法（负=伤害）
+	Percents    []PercentRow // 15 属性（iHpPercent/iMpPercent/…）
+	Addons      []AddonRow   // 50/51/52（addon_id 必须在 fight_status 表）
+	Shapes      []ShapeRow   // 80 变身（战斗内换外形，杀劫副本「刽子手」用）
+	AddFighters []FighterRow // 40 即时添加战士（死亡分裂入场，杀劫副本「大宝」用）
+	Dies        []int32      // 50,die + 82（同组三条件由 composer 校验，W2）
+	Quits       []int32      // 82 死亡离场
+	Escapes     []int32      // 83 逃跑
+}
+
+// FighterRow 一条 40「即时添加战士」行。客户端消费点：
+// fight_protocol.lua.dec「即时添加战士」→ cur_action.add_fighter_list
+// → 战斗单位中途入场（大宝死亡分裂出小宝）。含中文名，整条组流须以 UTF-8 下发。
+type FighterRow struct {
+	FighterID int32
+	Name      string
+	Force     int32 // 2=敌方（62 添加战士同口径）
+	Order     int32 // 站位号（=速度排序键，enemyAttrs 口径）
+	ShapeID   int32
+	NameColor string // 可空
+}
+
+// ShapeRow 一条 80 变身行，映射 WireBuilder.ChangeShape(target, res_id)。
+// 客户端消费点：fight_protocol.lua.dec「变身」→ cur_action.change_shape_list
+// → do_skill.lua.dec:701 target.set_resid(res_id)。
+type ShapeRow struct {
+	Target int32
+	ResID  int32
 }
 
 // EffectRow 一条 4 加血/5 加法行，映射 WireBuilder.Damage(target, value, kind, crit, hit)。
@@ -73,10 +95,11 @@ type AddonRow struct {
 type UnitType int32
 
 const (
-	UnitHero   UnitType = iota // 玩家角色（skills_data.json，7 位 id）
-	UnitSummon                 // 灵兽（宠物技能目录，M5 接入）
-	UnitFabao                  // 法宝（法宝技能目录，M5 接入；客户端发包前 op 已换成法宝 id）
-	UnitEnemy                  // 敌方怪物
+	UnitHero      UnitType = iota // 玩家角色（skills_data.json，7 位 id）
+	UnitSummon                    // 灵兽（宠物技能目录，M5 接入）
+	UnitFabao                     // 法宝（法宝技能目录，M5 接入；客户端发包前 op 已换成法宝 id）
+	UnitEnemy                     // 敌方怪物
+	UnitProtected                 // 保护单位（杀劫副本「殿下」）：玩家单体不可选中、敌方 AI 不以其为目标、不出手；只有玩家范围技按格子波及；死亡判负
 )
 
 // TurnCtx.flags 的键值常量（设计 §3.2/§4.7③：控制标记统一定义在此，
@@ -112,6 +135,9 @@ type LingerTick struct {
 	Scope   map[string]uint64 // 公式变量快照（登记时冻结——基线 _xk_set 在施放时冻结 dmg 的同款口径，跳伤不受中途 buff 干扰）
 	Flag    string            // 到期要清的 Flags 键（如 FlagNoAct）；空 = 纯状态（到期只发 51）
 	Heal    bool              // true = 每回合发回血行（hot：雨泽咒/露华引/泥偶术），false = 扣血（dot）
+	// HealPctMax > 0：每回合按目标血量上限的该比例回血（玉虚 153070 请君入梦
+	// 「每回合回复目标血量的 10%」——不需要公式/施法者快照，取值 0.1）。
+	HealPctMax float64
 	// RestoreMP true = 每回合发回蓝行（镜天 desc「持续回复…法力」）；Formula 为
 	// 回蓝公式（by_id formulas[1]=(iQiangshui+N)/4）。与 Heal 互斥（hp/mp 两条行）。
 	RestoreMP bool
@@ -138,6 +164,10 @@ type LingerTick struct {
 	// 5 跳 vs 设计 4 跳），并把标记写回 false。restack 分支不结算 instant，
 	// 因此不置位。
 	InstantSettled bool
+	// LayerUp 每回合 +1 层（破甲 111040 desc「该状态每回合增加1层，最多增加
+	// 到5层」）：tickLingers 递增 activeState.Layers（max_layers 封顶）并按
+	// 破甲口径重算 iAttack 加成 + 发 15/52 行。Rounds 用 99 表示长期驻留。
+	LayerUp bool
 }
 
 // activeState 单位身上的一个活动状态（M5 服务端权威模型）：dispel/purge/
@@ -150,6 +180,9 @@ type activeState struct {
 	Attrs    map[string]int32 // 状态挂的属性行（attr→value，debuff 降攻/破甲加攻镜像）
 	Params   map[string]any   // 原始声明透传（reduce/absorb_cap_formula/transfer_to_caster 等伤害/治疗扣减读取）
 	Layers   int32            // 层数（祭剑/破甲/毒箭等层数驱动状态）
+	// Triggers 状态已触发次数（水镜 121020「最多 5 次」/迷惑 123070「最多 3 次」）。
+	// 由伤害咽喉在每次生效时 +1，达到声明上限后状态自动清除。
+	Triggers int32
 }
 
 // stateTraits 读取状态的原语标签集合（小数组线性查即可，状态数个位数）。
@@ -168,11 +201,14 @@ type shieldPool struct {
 	Key          string            // fight_status addon_id（即状态 key）
 	Members      map[int32]bool    // 参与成员（shared 池：范围内全部单位）
 	Amount       int64             // 剩余吸收量
+	Absorbed     int64             // 已累计吸收量（玉虚 152040：盾消失时按此 50% 回血）
+	HealPctOnEnd int64             // 盾终结（击爆/到期）时按已吸收量回血百分比（152040=50）
 	PhysicalOnly bool              // true = 只吸收物理伤害（蚩尤之力）
 	ReduceOnly   bool              // true = 减免型（苦行：减免量计入池耗）
 	OnBreakRain  bool              // 击爆时成员获得雨泽咒（同袍 _why）
 	formula      string            // 击爆雨泽咒的热式（同袍冻结快照）
 	scope        map[string]uint64 // 击爆雨泽咒的求值快照
+	caster       int32             // 施法者（同袍）：盾爆雨泽咒按施法者所学雨泽咒等级取公式（用户拍板）
 }
 
 // UnitStateSource 单位实时状态源（设计 §4.2 属性源的最小接口）。
@@ -215,9 +251,13 @@ type TurnCtx struct {
 	cdPending []cdNotice                 // 本回合待发 42 登记列表（SetCD 时记录，settleTurn 20 之后消费）
 	src       UnitStateSource            // 实时状态源（StartFight 注入；未注入时属性/血量查询返回 ok=false）
 	Lingers   []LingerTick               // dot/hot/控制注册口（回合尾由 tickLingers 消费）
+	// Mech 无极玄关机制运行时（设计 §7）：只对 FightModeXuanGuan 战斗非空，
+	// 供效果引擎在伤害/治疗咽喉处读取（阵眼减伤/禁疗/吸血/反击）。
+	Mech *xuanGuanMechRuntime
 
 	// —— M5 效果引擎基建 ——
 	states   map[int32][]*activeState   // fighter_id -> 活动状态表（dispel/purge/减伤查询的服务端权威源）
+	shapes   map[int32]fightShape       // fighter_id -> 变身登记（80 变身，见 fight_shape.go）
 	tauntBy  map[int32]int32            // 被嘲讽单位 -> 嘲讽者 fighter_id（enemyTurn 强制目标改向）
 	shields  map[string]*shieldPool     // 状态 key -> 吸收池（shared 池跨成员共享）
 	res      map[int32]map[string]int32 // fighter_id -> 资源名 -> 数值（rage/soul/skull，基线 skill_mechanics 同套）
@@ -228,6 +268,9 @@ type TurnCtx struct {
 	triggers     map[int32][]TriggerDef // fighter_id -> 触发声明（开战登记，fireTriggers 按 on 过滤）
 	enterFired   map[int32]bool         // enter 一次性语义（首回合触发后不再重复）
 	TriggerDepth int32                  // 触发链深度（防互递归：trigger→cast_skill→trigger 限深 2）
+	// triggerCount every_n「第 N 次触发」计数（key=来源|事件|持有者；灵兽潜踪
+	// 360「触发后的第 2 次未暴击法术伤害会再次触发」）。
+	triggerCount map[string]int32
 
 	// —— 蓄力延时（招差术 142060）——
 	// fighter_id -> 剩余延时回合数：>0 时 releasePendingCharges 跳过释放并保留
@@ -244,6 +287,52 @@ type TurnCtx struct {
 	// ReleasePhase true = 当前 Resolve 处于蓄力释放阶段：skillHandler 走完整
 	// 效果路径并在组末追加 51,self,xuli 清姿势。
 	ReleasePhase bool
+
+	// —— 九黎 131 巫毒系（掠骨 131060 / 重劫 131110 / 尸爆 131100）——
+	// turnDeaths 本回合死亡事件账本：castPlan 在 runOnDeath 前登记，回合末
+	// awardSkulls 统一入账。放回合末而非死亡当刻，是因为骷髅是跨动作资源、
+	// 同回合不可能再消费（一回合一次动作），统一发包可避免与 on_death 递归
+	// 抢包序。
+	turnDeaths []deathEvent
+	// chongjieDmg 重劫状态目标在本回合累计的直接伤害（emitDamage 咽喉写入）；
+	// chongjiePct 挂载时冻结的结算比例（20/25/30%），与状态是否已到期无关。
+	chongjieDmg map[int32]int64
+	chongjiePct map[int32]int32
+	// hitHeal 元清散（163040）受击回血本回合已发动次数（desc「受击回血效果
+	// 每回合最多发动 3 次」）：回合末由 ResetHitHealCounts 清零。
+	hitHeal map[int32]int32
+	// summonGrade 灵兽等级（StartFight 登记；宠物技能 per-level 结算按等级
+	// 选 base+level 配置）。
+	summonGrade map[int32]int32
+	// blockRevive 尸爆「无法复活」标记：死亡清场会移除尸爆状态，复活技
+	// （泥偶术/回魂咒）在清场之后才查，故标记必须独立于状态表存活。
+	blockRevive map[int32]bool
+	// skullDirty 骷髅数发生变化（获得/消耗）：castPlan 收尾时按该标记发 75。
+	skullDirty bool
+	// skullShownBy 上次按持有者（holder fighter_id）下发过的骷髅数：多玩家/多
+	// 持有者下每人各自记账，互不覆盖（S2-E S2-36）。force 重发时忽略。
+	skullShownBy map[int32]int32
+	// —— 九黎 132 圣巫系（化魄 132080）——
+	// soulDirty 灵魂数发生变化（获得/消耗）：castPlan 收尾时按该标记发 74。
+	soulDirty bool
+	// soulShownBy 上次按持有者下发过的灵魂数（回合末强制重发时忽略）。
+	soulShownBy map[int32]int32
+	// healAcc 化魄治疗累计账本（施法者 -> 有效治疗量，满 10000 发 1 灵魂）。
+	// 与 chongjieDmg 同款：独立于状态表，回合末 settleHealAcc 一次结算。
+	healAcc map[int32]int64
+	// lucky —— 玉虚 153090 幸运：听天由命/徐缓无常未命中的目标 -> 剩余记录回合。
+	// 纯服务端账本（无客户端图标），回合末 TickLucky 递减，153100 否极泰来消费。
+	lucky map[int32]int32
+}
+
+// deathEvent 一条死亡事件（掠骨 131060 结算用）：死者 + 致死归属。
+// killer 来自 CastPlan.CasterID（一个计划只有一个施法者），skill 为其技能 id；
+// dot 跳伤打死时 killer 是 tick 包占位，不代表真实施法者（只影响「本系技能
+// 击杀额外 +1」的额外奖励，基础 +1 不受影响）。
+type deathEvent struct {
+	fid    int32
+	killer int32
+	skill  string
 }
 
 // cdNotice 一条待发 42 技能CD 包的登记（T4.3）：SetCD 时记录本回合施放过的
@@ -269,6 +358,11 @@ func NewTurnCtx() *TurnCtx {
 		triggers:    map[int32][]TriggerDef{},
 		enterFired:  map[int32]bool{},
 		chargeDelay: map[int32]int32{},
+		chongjieDmg: map[int32]int64{},
+		chongjiePct: map[int32]int32{},
+		blockRevive: map[int32]bool{},
+		healAcc:     map[int32]int64{},
+		lucky:       map[int32]int32{},
 	}
 }
 
@@ -310,6 +404,199 @@ func (c *TurnCtx) ConsumeChargeDelay(fid int32) int32 {
 // ClearChargeDelay 清除延时残留（无蓄力计划的目标，回合末释放阶段收尾调用）。
 func (c *TurnCtx) ClearChargeDelay(fid int32) { delete(c.chargeDelay, fid) }
 
+// RecordLucky 记录一个幸运目标（玉虚 153090：未命中目标记录 5 回合）。
+func (c *TurnCtx) RecordLucky(fid int32, rounds int32) {
+	if fid == 0 || rounds <= 0 {
+		return
+	}
+	if c.lucky == nil {
+		c.lucky = map[int32]int32{}
+	}
+	c.lucky[fid] = rounds
+}
+
+// LuckyTargets 当前全部幸运记录目标（按 fighter_id 升序，供 153100 结算）。
+func (c *TurnCtx) LuckyTargets() []int32 {
+	if len(c.lucky) == 0 {
+		return nil
+	}
+	out := make([]int32, 0, len(c.lucky))
+	for id, rounds := range c.lucky {
+		if rounds > 0 {
+			out = append(out, id)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
+}
+
+// TickLucky 回合末递减幸运记录（5 回合到期后移除）。
+func (c *TurnCtx) TickLucky() {
+	for id, rounds := range c.lucky {
+		if rounds <= 1 {
+			delete(c.lucky, id)
+			continue
+		}
+		c.lucky[id] = rounds - 1
+	}
+}
+
+// NoteDeath 登记一条死亡事件（castPlan 判死后、runOnDeath 递归前调用）。
+func (c *TurnCtx) NoteDeath(fid, killer int32, skill string) {
+	c.turnDeaths = append(c.turnDeaths, deathEvent{fid: fid, killer: killer, skill: skill})
+}
+
+// TakeDeaths 取走并清空本回合死亡事件（awardSkulls 一次消费）。
+func (c *TurnCtx) TakeDeaths() []deathEvent {
+	out := c.turnDeaths
+	c.turnDeaths = nil
+	return out
+}
+
+// HoldersOfPassive 返回已学某被动组（6 位前缀）的全部单位，按 id 升序保证
+// 发包顺序稳定（测试可复现）。
+func (c *TurnCtx) HoldersOfPassive(group string) []int32 {
+	var out []int32
+	for fid, list := range c.passives {
+		for _, sid := range list {
+			if len(sid) >= 6 && sid[:6] == group {
+				out = append(out, fid)
+				break
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
+}
+
+// AddChongjieDmg 累计目标在重劫状态下受到的直接伤害（emitDamage 咽喉调用）。
+func (c *TurnCtx) AddChongjieDmg(fid int32, dmg int64) {
+	if dmg <= 0 {
+		return
+	}
+	if c.chongjieDmg == nil {
+		c.chongjieDmg = map[int32]int64{}
+	}
+	c.chongjieDmg[fid] += dmg
+}
+
+// SetChongjiePct 冻结某目标的重劫结算比例（挂载时按被动等级写入）。
+func (c *TurnCtx) SetChongjiePct(fid int32, pct int32) {
+	if c.chongjiePct == nil {
+		c.chongjiePct = map[int32]int32{}
+	}
+	c.chongjiePct[fid] = pct
+}
+
+// ChongjieAcc 取目标的重劫账本与结算比例（无账本返回 ok=false）。
+func (c *TurnCtx) ChongjieAcc(fid int32) (int64, int32, bool) {
+	acc, ok := c.chongjieDmg[fid]
+	if !ok || acc <= 0 {
+		return 0, 0, false
+	}
+	return acc, c.chongjiePct[fid], true
+}
+
+// ChongjieTargets 本回合有待结算重劫账本的单位（id 升序，发包稳定）。
+func (c *TurnCtx) ChongjieTargets() []int32 {
+	var out []int32
+	for fid, acc := range c.chongjieDmg {
+		if acc > 0 {
+			out = append(out, fid)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
+}
+
+// ClearChongjie 清空目标重劫账本与比例（结算后调用，防重复追加）。
+func (c *TurnCtx) ClearChongjie(fid int32) {
+	delete(c.chongjieDmg, fid)
+	delete(c.chongjiePct, fid)
+}
+
+// MarkBlockRevive 标记单位不可复活（尸爆 131100：死亡清场移除状态前打标）。
+func (c *TurnCtx) MarkBlockRevive(fid int32) {
+	if c.blockRevive == nil {
+		c.blockRevive = map[int32]bool{}
+	}
+	c.blockRevive[fid] = true
+}
+
+// BlockRevive 单位是否被尸爆锁定不可复活。
+func (c *TurnCtx) BlockRevive(fid int32) bool { return c.blockRevive[fid] }
+
+// MarkSkullDirty 标记本回合骷髅数已变化（实时包发出后调用，供回合末补发）。
+func (c *TurnCtx) MarkSkullDirty() { c.skullDirty = true }
+
+// TakeSkullDirty 取走并清除脏标记（回合末补发一次后清零）。
+func (c *TurnCtx) TakeSkullDirty() bool {
+	d := c.skullDirty
+	c.skullDirty = false
+	return d
+}
+
+// SkullShownBy 某持有者上次下发的骷髅数；SetSkullShownBy 记录本次下发值。
+// 按 holder fighter_id 记账（S2-36）：多玩家同时持掠骨时各自独立比较/更新。
+func (c *TurnCtx) SkullShownBy(holder int32) int32 { return c.skullShownBy[holder] }
+
+func (c *TurnCtx) SetSkullShownBy(holder, n int32) {
+	if c.skullShownBy == nil {
+		c.skullShownBy = map[int32]int32{}
+	}
+	c.skullShownBy[holder] = n
+}
+
+// MarkSoulDirty 标记本回合灵魂数已变化（获得/消耗）：仿 MarkSkullDirty。
+func (c *TurnCtx) MarkSoulDirty() { c.soulDirty = true }
+
+// TakeSoulDirty 取走并清除灵魂脏标记（回合末补发一次后清零）。
+func (c *TurnCtx) TakeSoulDirty() bool {
+	d := c.soulDirty
+	c.soulDirty = false
+	return d
+}
+
+// SoulShownBy 某持有者上次下发的灵魂数；SetSoulShownBy 记录本次下发值。
+func (c *TurnCtx) SoulShownBy(holder int32) int32 { return c.soulShownBy[holder] }
+
+func (c *TurnCtx) SetSoulShownBy(holder, n int32) {
+	if c.soulShownBy == nil {
+		c.soulShownBy = map[int32]int32{}
+	}
+	c.soulShownBy[holder] = n
+}
+
+// AddHealAcc 累计施法者的有效治疗量（化魄 132080：满 10000 +1 灵魂）。
+func (c *TurnCtx) AddHealAcc(fid int32, amount int64) {
+	if amount <= 0 {
+		return
+	}
+	if c.healAcc == nil {
+		c.healAcc = map[int32]int64{}
+	}
+	c.healAcc[fid] += amount
+}
+
+// TakeHealAcc 取走某施法者的治疗累计账本（回合末 settleHealAcc 调用，取走即清零）。
+func (c *TurnCtx) TakeHealAcc(fid int32) int64 {
+	acc := c.healAcc[fid]
+	delete(c.healAcc, fid)
+	return acc
+}
+
+// HealAccHolders 当前有治疗累计账本的单位（排序稳定，回合末结算用）。
+func (c *TurnCtx) HealAccHolders() []int32 {
+	ids := make([]int32, 0, len(c.healAcc))
+	for fid, acc := range c.healAcc {
+		if acc > 0 {
+			ids = append(ids, fid)
+		}
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	return ids
+}
+
 // Register 登记参战单位类型（64 添加法宝等无固定站位单位用；62 添加战士走 RegisterAt）。
 func (c *TurnCtx) Register(fighterID int32, ut UnitType) {
 	c.units[fighterID] = ut
@@ -333,6 +620,16 @@ func (c *TurnCtx) FighterAt(force, order int32) (fighterID int32, ok bool) {
 		}
 	}
 	return 0, false
+}
+
+// PositionOf 查询单位的阵营与站位号（敌方施法把 AI 选中目标设为技能中心用；
+// 未登记返回 ok=false）。
+func (c *TurnCtx) PositionOf(fighterID int32) (force, order int32, ok bool) {
+	p, ok := c.positions[fighterID]
+	if !ok {
+		return 0, 0, false
+	}
+	return p.force, p.order, true
 }
 
 // SetSource 注入实时状态源（StartFight 开战时调用；测试可注入桩）。
@@ -382,6 +679,11 @@ func (c *TurnCtx) SkillsOf(fighterID int32) ([]uint32, bool) {
 		return nil, false
 	}
 	return c.src.SkillList(fighterID)
+}
+
+// IsEnemyUnit 判断单位是否登记为敌方（玄关减伤只对这类单位生效）。
+func (c *TurnCtx) IsEnemyUnit(fighterID int32) bool {
+	return c.units[fighterID] == UnitEnemy
 }
 
 // UnitOf 查询单位类型；未登记返回 ok=false。
@@ -591,6 +893,9 @@ func (c *TurnCtx) AddState(fid int32, s *activeState) {
 			return
 		}
 	}
+	if c.states == nil {
+		c.states = map[int32][]*activeState{}
+	}
 	c.states[fid] = append(c.states[fid], s)
 }
 
@@ -650,6 +955,52 @@ func (c *TurnCtx) FindState(fid int32, key string) *activeState {
 func (c *TurnCtx) HasState(fid int32, key string) bool {
 	return c.FindState(fid, key) != nil
 }
+
+// StateLayers 单位某状态的叠加层数（无状态返回 0）。冲盈叠层驱动
+// 玄牝之门连击段数（desc「连击次数为冲盈叠加层数/2」）与下一个技能增伤
+// （desc「+15%*叠加次数」）。
+func (c *TurnCtx) StateLayers(fid int32, key string) int32 {
+	if s := c.FindState(fid, key); s != nil {
+		return s.Layers
+	}
+	return 0
+}
+
+// CountTrigger every_n 计数原语：key 计数 +1 并返回累计值（触发框架「第 N 次
+// 满足条件才触发」用；数据 trigger 声明 every_n）。
+func (c *TurnCtx) CountTrigger(key string) int32 {
+	if c.triggerCount == nil {
+		c.triggerCount = map[string]int32{}
+	}
+	c.triggerCount[key]++
+	return c.triggerCount[key]
+}
+
+// SetSummonGrade 登记灵兽等级（StartFight 调用；宠物技能 per-level 归一用）。
+func (c *TurnCtx) SetSummonGrade(fid, grade int32) {
+	if c.summonGrade == nil {
+		c.summonGrade = map[int32]int32{}
+	}
+	c.summonGrade[fid] = grade
+}
+
+// SummonGrade 灵兽等级（未登记返回 0）。
+func (c *TurnCtx) SummonGrade(fid int32) int32 { return c.summonGrade[fid] }
+
+// HitHealCount 元清散（163040）受击回血本回合已发动次数。
+func (c *TurnCtx) HitHealCount(fid int32) int32 { return c.hitHeal[fid] }
+
+// IncHitHealCount 受击回血发动一次，返回本回合累计次数。
+func (c *TurnCtx) IncHitHealCount(fid int32) int32 {
+	if c.hitHeal == nil {
+		c.hitHeal = map[int32]int32{}
+	}
+	c.hitHeal[fid]++
+	return c.hitHeal[fid]
+}
+
+// ResetHitHealCounts 回合末清零受击回血计数（desc 每回合最多 3 次）。
+func (c *TurnCtx) ResetHitHealCounts() { c.hitHeal = map[int32]int32{} }
 
 // RecomputeFlags 按（剩余状态 × 原语）重算控制标记——**状态表权威口径**：
 // 状态删除（到期/驱散/爆裂消耗）后调用，无存活同原语状态即清标记。
@@ -765,6 +1116,17 @@ func (c *TurnCtx) AddResource(fid int32, name string, n int32) int32 {
 	}
 	c.res[fid][name] = v
 	return v
+}
+
+// AddXurui 蓄锐入账（八景宫 161020 被动「每消耗 2 点法力则获得 5 点蓄锐值，
+// 最高为你的强水值」）：入参为本次消耗的法力量，上限由 SetResourceCap 登记
+// （=强水 iQiangshui）；未登记时走 ResourceCap 默认上限（不因缺属性键恒 0）。
+// 返回入账后的值（调用侧据此发 50/52 显示行）。
+func (c *TurnCtx) AddXurui(fid int32, mpSpent int64) int32 {
+	if mpSpent <= 0 {
+		return c.ResourceOf(fid, "蓄锐")
+	}
+	return c.AddResource(fid, "蓄锐", int32(mpSpent*5/2))
 }
 
 // SpendResource 扣资源；不足时返回 false 且不动数值（gating 技能"不够不能放"）。

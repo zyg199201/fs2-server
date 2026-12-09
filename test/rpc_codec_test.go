@@ -101,3 +101,56 @@ func TestUnpackNegativeLengthFails(t *testing.T) {
 		t.Fatalf("UnpackCall negative length: err=nil got=%v want error", got)
 	}
 }
+
+// TestCodecFirstArgIsCtxPlaceholder 锁死"丢首参"是两端对称的 ctx 占位设计，
+// 不是 bug：ArgList[0] 是 ctx 占位、ArgList[1] 是首参占位，PackCall/UnpackCall
+// 都从 ArgList[2] 开始，所以线上有效参数 = arg_count-1，两端一致不丢数据。
+// 任何人"修复"成从 ArgList[1] 开始，本测试会立刻红（客户端侧仍按旧约定发）。
+func TestCodecFirstArgIsCtxPlaceholder(t *testing.T) {
+	cfg := loadCfg(t)
+
+	// fid 1000 = rpc_server_shajie_member_confirm，arg_count=3 全 int32
+	// → 有效参数 2 枚（首参是 ctx 占位）
+	fi := cfg.ByID(1000)
+	if fi == nil {
+		t.Fatal("fid 1000 missing")
+	}
+	if got := len(fi.ArgList) - 2; got != 2 {
+		t.Fatalf("fid 1000 有效参数=%d want=2（arg_count=%d）", got, len(fi.ArgList)-1)
+	}
+	pak, err := proto.PackCall(cfg, 1000, []interface{}{int32(11), int32(22)})
+	if err != nil {
+		t.Fatalf("PackCall(1000): %v", err)
+	}
+	got, err := proto.UnpackCall(cfg, 1000, pak)
+	if err != nil {
+		t.Fatalf("UnpackCall(1000): %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("fid 1000 解出 %d 个值 want=2: %#v", len(got), got)
+	}
+	if got[0] != int32(11) || got[1] != int32(22) {
+		t.Fatalf("fid 1000 args=%#v want=[11 22]（首参被丢或串位）", got)
+	}
+
+	// fid 999 = rpc_server_shajie_leader_setting，arg_count=2（int32 + struct）
+	// → 有效参数 1 枚，且必须是 struct（map）
+	fi = cfg.ByID(999)
+	if fi == nil {
+		t.Fatal("fid 999 missing")
+	}
+	pak, err = proto.PackCall(cfg, 999, []interface{}{map[string]interface{}{}})
+	if err != nil {
+		t.Fatalf("PackCall(999): %v", err)
+	}
+	got, err = proto.UnpackCall(cfg, 999, pak)
+	if err != nil {
+		t.Fatalf("UnpackCall(999): %v", err)
+	}
+	if len(got) != 1 {
+		t.Fatalf("fid 999 解出 %d 个值 want=1: %#v", len(got), got)
+	}
+	if _, ok := got[0].(map[string]interface{}); !ok {
+		t.Fatalf("fid 999 唯一值应为 struct(map)，实得 %T", got[0])
+	}
+}

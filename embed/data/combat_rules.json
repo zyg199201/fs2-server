@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "crit": {
+    "baseRatePct": 5,
+    "rateDivisor": 1500,
+    "rateCapPct": 75,
+    "baseDamagePct": 150,
+    "enemyLevel": 0
+  },
+  "damageReduction": {
+    "basis": 20000,
+    "capPct": 75
+  }
+}

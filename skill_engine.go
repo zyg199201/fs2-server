@@ -84,7 +84,15 @@ func tokenize(s string, scope map[string]uint64) []token {
 				j++
 			}
 			word := s[i:j]
-			out = append(out, token{kind: 'n', val: word, num: resolveNumber(word, scope)})
+			// 柯里化极值函数 MAX4(a)(b)(c)(d) / MAX5(...) / MIN2(a)(b)（灵兽
+			// 通用/异物 desc 大量使用，如陪葬 MAX5(攻击,四系强法)、正脉
+			// MAX4(四抗)、技囊 MIN2(等级,120)）。按函数 token 记录，参数在
+			// parseFactor 里逐个括号求值，不走变量查表（否则恒 0）。
+			if isCurriedFunc(word) {
+				out = append(out, token{kind: 'f', val: word})
+			} else {
+				out = append(out, token{kind: 'n', val: word, num: resolveNumber(word, scope)})
+			}
 			i = j
 		}
 	}
@@ -242,6 +250,53 @@ func (p *parser) parsePow() (float64, error) {
 	return a, nil
 }
 
+// isCurriedFunc 客户端柯里化极值函数名（MAX2/MAX4/MAX5/MIN2/MIN3）。
+func isCurriedFunc(word string) bool {
+	if len(word) < 4 {
+		return false
+	}
+	pfx := word[:3]
+	if pfx != "MAX" && pfx != "MIN" {
+		return false
+	}
+	n := int(word[3] - '0')
+	return n >= 2 && n <= 6 && len(word) == 4
+}
+
+// evalCurriedFunc 依次消费 n 个 "(expr)" 参数并取极值。
+func (p *parser) evalCurriedFunc(name string, n int) (float64, error) {
+	vals := make([]float64, 0, n)
+	for i := 0; i < n; i++ {
+		t := p.next()
+		if t == nil || t.kind != '(' {
+			return 0, fmt.Errorf("函数 %s 缺第 %d 个参数括号", name, i+1)
+		}
+		v, err := p.parseExpr()
+		if err != nil {
+			return 0, err
+		}
+		if t := p.next(); t == nil || t.kind != ')' {
+			return 0, fmt.Errorf("函数 %s 第 %d 个参数缺右括号", name, i+1)
+		}
+		vals = append(vals, v)
+	}
+	out := vals[0]
+	if name[:3] == "MAX" {
+		for _, v := range vals[1:] {
+			if v > out {
+				out = v
+			}
+		}
+	} else {
+		for _, v := range vals[1:] {
+			if v < out {
+				out = v
+			}
+		}
+	}
+	return out, nil
+}
+
 // parseFactor 处理一元负号、括号、数字字面量。返回 float64。
 func (p *parser) parseFactor() (float64, error) {
 	t := p.next()
@@ -251,6 +306,8 @@ func (p *parser) parseFactor() (float64, error) {
 	switch t.kind {
 	case 'n':
 		return t.num, nil
+	case 'f':
+		return p.evalCurriedFunc(t.val, int(t.val[3]-'0'))
 	case '(':
 		v, err := p.parseExpr()
 		if err != nil {

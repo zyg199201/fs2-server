@@ -70,12 +70,13 @@ func TestAutoReplySameName(t *testing.T) {
 //
 //	print(AutoResponder(r'E:/封神2/fs2_server/embed/rpc.cfg').stats())"`
 //
-// 实测 stats = {'server_funcs': 793, 'client_funcs': 884, 'mapped': 309}。
+// 实测 stats = {'server_funcs': 794, 'client_funcs': 885, 'mapped': 310}。
+// 2026-12-08 排行榜修复新增 1900/1901（灵兽总榜），基线上调 1。
 // mapped 的口径是"去掉前缀同名配对 + 8 条手工映射"的去重后条数。
 func TestAutoReplyMappingParity(t *testing.T) {
 	cfg := loadAutoCfg(t)
-	if len(cfg.ServerFuncs) != 793 || len(cfg.ClientFuncs) != 884 {
-		t.Fatalf("rpc.cfg 解析口径与 Python 不符：server=%d client=%d（期望 793/884）",
+	if len(cfg.ServerFuncs) != 794 || len(cfg.ClientFuncs) != 885 {
+		t.Fatalf("rpc.cfg 解析口径与 Python 不符：server=%d client=%d（期望 794/885）",
 			len(cfg.ServerFuncs), len(cfg.ClientFuncs))
 	}
 	ar := proto.NewAutoResponder(cfg)
@@ -85,8 +86,8 @@ func TestAutoReplyMappingParity(t *testing.T) {
 			mapped++
 		}
 	}
-	if mapped != 309 {
-		t.Fatalf("已映射 %d 条，Python AutoResponder.stats()['mapped']=309", mapped)
+	if mapped != 310 {
+		t.Fatalf("已映射 %d 条，Python AutoResponder.stats()['mapped']=310", mapped)
 	}
 }
 

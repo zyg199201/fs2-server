@@ -106,7 +106,12 @@ func (w *World) RegisterScene(s *Scene) bool {
 	if _, dup := w.scenes[s.ID]; dup {
 		return false
 	}
-	s.World = w
+	// 显式指定过 World 的场景不覆盖；未指定则回填。
+	// Scene.Broadcast/sendToActor 靠它回 World.ByUID 找 actor，World 为 nil 时
+	// 所有场景广播都会被静默丢弃（S0-8 单向可见的根因类问题）。
+	if s.World == nil {
+		s.World = w
+	}
 	w.scenes[s.ID] = s
 	return true
 }
@@ -120,7 +125,12 @@ func (w *World) SceneOfID(sceneID int32) *Scene {
 
 // JoinScene 把 actor 加入指定场景，先落 uidScene 索引再调 Scene.Enter。
 // 索引键统一 State.UID（Task 12 I1 fix 后的权威键），不读冗余字段 a.UID。
-// 场景不存在或 actor 非法时静默返回。
+// actor 非法时静默返回。
+//
+// **懒创建（S0-8）**：生产启动流程从不调 RegisterScene，原实现里
+// `SceneOfID` 恒为 nil 直接 return —— 即"场景成员表根本不存在"，两个账号
+// 因此永远看不到彼此。这里在场景缺失时就地创建并注册，注册失败（并发下
+// 他人先建）则回查一次。这是让 Enter/Leave/移动广播真正生效的前提。
 //
 // Enter 在锁外调用：它内部会走广播路径，不能在 w.mu 临界区内做业务派发。
 func (w *World) JoinScene(sceneID int32, a *PlayerActor, x, y float32) {
@@ -129,7 +139,16 @@ func (w *World) JoinScene(sceneID int32, a *PlayerActor, x, y float32) {
 	}
 	s := w.SceneOfID(sceneID)
 	if s == nil {
-		return
+		// 懒创建：显式带上 World（不能只依赖 RegisterScene 回填，见其注释；
+		// S0-8 真机曾出现"先登录者看不到后登录者"——广播因 World 缺失被丢弃）。
+		s = &Scene{ID: sceneID, Members: map[uint32]*SceneMember{}, World: w}
+		if !w.RegisterScene(s) {
+			// 并发下别的 goroutine 先注册了：回查权威实例。
+			s = w.SceneOfID(sceneID)
+			if s == nil {
+				return
+			}
+		}
 	}
 	w.mu.Lock()
 	w.uidScene[a.State.UID] = sceneID

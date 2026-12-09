@@ -54,6 +54,16 @@ type VoteSession struct {
 	Confirmed map[uint32]bool
 	State     VoteState
 	CopyID    int32
+	// CopyName 是副本权威名（shajie_data.json 的 Name），供 995 vote_info_t.shajie_name
+	// 回传：客户端 task.lua.dec:172-181 用它拼 "新ui/loading/<name>_N.fsi" 预贴 loading 图，
+	// 空串会导致贴图缺失。由起票路径写入（RPC 999 的 class178 暂不带名字时留空，
+	// NPC 菜单 startShajieVoteFromMenu 有权威 copyName 时经 SetCopyName 落库）。
+	CopyName string
+	// Step / Difficulty 是 661 面板选中的关卡与难度（E4）。由 ShajieLeaderSetting
+	// 在 StartVote 后从 ShajieSelectionManager 快照写入；NPC 菜单起票未经过
+	// 661 时由调用方按权威数据回填默认值，998 进本用它查 Process/经验。
+	Step       int32
+	Difficulty string
 }
 
 // VoteManager 是投票注册表。
@@ -291,4 +301,65 @@ func (vm *VoteManager) CopyID(teamID uint32) int32 {
 		return s.CopyID
 	}
 	return 0
+}
+
+// SetCopyName 记录本次投票的副本权威名（供 995 shajie_name 预贴 loading 图）。
+// 与 SetCopyID 同款写入口，避免调用方拿 Session 活引用裸改字段（vm.mu 保护）。
+func (vm *VoteManager) SetCopyName(teamID uint32, name string) {
+	vm.mu.Lock()
+	defer vm.mu.Unlock()
+	if s := vm.Sessions[teamID]; s != nil {
+		s.CopyName = name
+	}
+}
+
+// CopyName 查副本权威名。未知队伍/未设置返回空串。
+func (vm *VoteManager) CopyName(teamID uint32) string {
+	vm.mu.Lock()
+	defer vm.mu.Unlock()
+	if s := vm.Sessions[teamID]; s != nil {
+		return s.CopyName
+	}
+	return ""
+}
+
+// SetSelection 把 661 选中的关卡/难度写进本次投票（E4）。
+// 同样只走 vm.mu 写入口，避免调用方拿 Session 活引用裸改字段。
+func (vm *VoteManager) SetSelection(teamID uint32, step int32, difficulty string) {
+	vm.mu.Lock()
+	defer vm.mu.Unlock()
+	if s := vm.Sessions[teamID]; s != nil {
+		s.Step = step
+		s.Difficulty = difficulty
+	}
+}
+
+// Selection 返回该队投票的副本名/关卡/难度快照（E4 进本取用）。
+// 返回的是值拷贝，不受后续写操作影响。
+func (vm *VoteManager) Selection(teamID uint32) (name string, step int32, difficulty string) {
+	vm.mu.Lock()
+	defer vm.mu.Unlock()
+	s := vm.Sessions[teamID]
+	if s == nil {
+		return "", 0, ""
+	}
+	return s.CopyName, s.Step, s.Difficulty
+}
+
+// ConfirmedSnapshot 返回该队已确认成员 uid 的快照（vm.mu 下拷贝），
+// 供 handler 封包只读。直接读 Session().Confirmed 是跨 goroutine 裸读 map——
+// Confirm 会在另一个 goroutine 写同一张 map，构成 data race（go test -race 会报）。
+// 返回的是新 map，调用方可任意读，不持有内部结构。
+func (vm *VoteManager) ConfirmedSnapshot(teamID uint32) map[uint32]bool {
+	vm.mu.Lock()
+	defer vm.mu.Unlock()
+	s := vm.Sessions[teamID]
+	if s == nil {
+		return nil
+	}
+	out := make(map[uint32]bool, len(s.Confirmed))
+	for uid := range s.Confirmed {
+		out[uid] = true
+	}
+	return out
 }

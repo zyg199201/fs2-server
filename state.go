@@ -9,6 +9,7 @@ import (
 type EquipCollectNotice struct {
 	SetID int32
 	Slot  int32
+	Dept  string // 新版装备的门派；为空时按真实 setid 下发
 }
 
 // PlayerState 对齐 fs2_emu/accounts.py 中 characters 表字段。
@@ -90,14 +91,30 @@ type PlayerState struct {
 	//   - CurFlyTool：当前选中的飞行器 cType，空串表示未选择；
 	//   - FlyGiftDone：一次性补发标记，口径同 FabaoGiftDone。
 	// msgpack 按字段名编码，老档缺字段读出来是 nil/零值，Normalize 惰性初始化。
-	FlyTools        []FlyTool
-	CurFlyTool      string
-	FlyGiftDone     bool
-	NeidanPack      []NeidanSlot
+	FlyTools   []FlyTool
+	CurFlyTool string
+	// FlySpeed 是本次飞行在 786 里下发给客户端的移速（格/秒，13/14）。
+	//
+	// 飞行中客户端仍会发 37 方向序列，但位移由 fchar.get_fly_speed() 决定；
+	// 服务端若按走路速度（6 格/秒）积分就会稳定落后一半以上（最快一次落后
+	// 70 格）。落地时 784 会把这份落后坐标发给客户端，客户端 do_landing 用
+	// char.force_to(x,y) 硬拉角色过去，落在不可走格上就会「卡在一个坐标不能动」。
+	// 0 表示未飞行。不落盘：重登/换图后一律视为未飞行。
+	FlySpeed    int32 `msgpack:"-"`
+	FlyGiftDone bool
+	NeidanPack  []NeidanSlot
+	// NeidanCap 是内丹收纳格已开数（零值按 8，上限 20）。
+	NeidanCap       int32
 	LongyuTimePast  uint32
 	LongyuTotalTime uint32
 	// 快捷栏（F1..F8）
 	Shortcuts string
+	// 心法（module/xinfa）：20 条心法等级 + 熟练度 + 声望 + 开关。
+	// msgpack 按字段名编码，老档缺字段读出来为零值，Normalize 惰性建表。
+	Xinfa XinfaState
+	// 家园（洞府）：等级/经验、灵气、妖仆、建筑与计时任务。
+	// msgpack 按字段名编码，老档缺字段读出来为零值，NormalizeHome 惰性初始化。
+	Home HomeData
 	// 进图坐标（对齐 characters 表 scene_id/pos_x/pos_y）。
 	// 旧档缺字段零值兜底：scene=1001 / pos=(100,100)，见 normalizeState。
 	SceneID int32
@@ -107,6 +124,36 @@ type PlayerState struct {
 	QuestID     string
 	ZhanmoKills int32
 	ZhanmoNeed  int32
+	// 灵隐护送（2026-12-09）：每日 2 次、四档对象、刷新/召唤、进行中任务。
+	// 与 QuestID 分开存，斩妖/杀劫任务可并存；msgpack 按字段名编码，老档零值兼容。
+	//   - EscortDate/EscortDone/EscortFreeRefresh：每日计数与免费刷新，跨天重置；
+	//   - EscortIndex：当前选中档位（0 橙 / 1 紫 / 2 蓝 / 3 绿）；
+	//   - EscortExtra：付费加开次数（本批恒 0，预留）；
+	//   - EscortTaskID/EscortKind/EscortEndScene：进行中的任务与目的地场景
+	//     （Kind 1=灵隐每日护送，2=星灵任务线）；
+	//   - LiliangTotal/LiliangDate/LiliangToday：赏金累计与今日赏金（887 用）。
+	EscortDate        string
+	EscortDone        int32
+	EscortIndex       int32
+	EscortFreeRefresh int32
+	EscortExtra       int32
+	EscortTaskID      string
+	EscortKind        int32
+	EscortEndScene    int32
+	// EscortInDest 表示已进入目的地场景、追踪已切到目的地坐标（走路阶段）。
+	// EscortArrived 表示已走到目的地坐标附近、等待玩家在 474 面板点「完成」提交。
+	// 到点不直接发奖励：先弹交任务对话框，玩家确认后 489 才结算。
+	EscortInDest  bool
+	EscortArrived bool
+	LiliangTotal  uint64
+	LiliangDate   string
+	LiliangToday  uint64
+	// 万兽鼎常规任务（灵兽仙子 cg_wszdM001–M004）：
+	// 当前阶段任务 id、本阶段击杀数、累计交付次数（供「完成 20 次」成长任务）。
+	// 不复用 QuestID，斩妖与万兽鼎任务可并存；msgpack 按字段名编码，老档零值兼容。
+	WanshouQuestID     string
+	WanshouKills       uint32
+	WanshouFinishCount uint32
 	// 杀劫副本上下文（重登恢复用）。零值等价于“不在副本中”：
 	//   - ShajieCopyName 为空 或 ShajieDifficulty 为空 ⇒ 不触发登录恢复；
 	//   - ShajieStep=0 表示权威主表所有关卡已清，仍保留 copyName/difficulty
@@ -159,6 +206,25 @@ type PlayerState struct {
 	ShajieBudRepaired bool
 	// ShajieHiddenCount：已罩护的幻化点数（M004，按人）。
 	ShajieHiddenCount int32
+	// —— 东海 M004 / 31036 / 31037 的按人状态 ——
+	// ShajiePearlCount：本局挖到的珍珠数（每颗一节点，最多 3）。
+	ShajiePearlCount int32
+	// ShajiePearlStartUnix：本局首次挖到珍珠的时刻（31037 的 45 秒起点）。
+	ShajiePearlStartUnix int64
+	// ShajiePearlFast：本局是否在窗口内完成「东海拾贝」收尾（31037 判定）。
+	ShajiePearlFast bool
+	// ShajieIceCrystal：冰晶持有数（M007 开战前置，按人）。
+	ShajieIceCrystal int32
+	// ShajieCountdownStart：M004 幻化倒计时起点（unix 秒；0 = 未启动）。
+	ShajieCountdownStart int64
+	// ShajieCountdownFired：本轮幻化倒计时是否已触发（避免重复刷敌对侍卫）。
+	ShajieCountdownFired bool
+	// ShajieRepairUnix：上次蚌精修复嫩芽的时刻（unix 秒）。
+	ShajieRepairUnix int64
+	// ShajieHazardHit：本轮入土是否已被掘土龟拉出（防止同一次入土反复提示）。
+	ShajieHazardHit bool
+	// ShajieRewardQuest：已领取奖励实体的任务 id（防重复领冰晶）。
+	ShajieRewardQuest string
 	// 成就与统计（杀劫副本，权威源 info_achievement / info_statics）：
 	//   - AchieveStats：stats id → 当前值。完成类（2007/2008/2009）按通关次数累加，
 	//     特殊类达成时写 1（客户端按 min(值, statslimit) 显示进度）；
@@ -166,6 +232,12 @@ type PlayerState struct {
 	// msgpack 按字段名编码，老档缺字段读出来是 nil，Normalize 惰性建表。
 	AchieveStats map[int32]int32
 	AchieveDone  map[int32]int64
+	// 活动面板每日完成次数：info_fs2_view_activity 的下标 → 当日已用次数，
+	// 由各玩法完成路径（无极玄关/斩妖/装备强化/灵兽炼妖）累加，897 读取。
+	// ActivityDailyDate 是上次重置日期（北京时间 YYYY-MM-DD），跨天清零。
+	// msgpack 按字段名编码，老档缺字段读出来是 nil，Normalize 惰性建表。
+	ActivityDaily     map[int32]int32
+	ActivityDailyDate string
 	// 无极玄关进度（单人挑战玩法）：
 	//   - XuanGuanLevel：当前挑战层（0=未开始，1-100）；
 	//   - XuanGuanBestLevel：历史最好成绩（用于排行榜和跳层限制）；
@@ -176,6 +248,12 @@ type PlayerState struct {
 	XuanGuanBestLevel int32
 	XuanGuanDailyCnt  int32
 	XuanGuanLastReset string
+	// 成汤之乱（妲己的妖仆）每日挑战次数：
+	//   - ChengtangDailyCnt 当日已消耗次数（开战时扣，失败也算）；
+	//   - ChengtangLastReset 上次重置日期（YYYY-MM-DD，补丁南时间）。
+	// msgpack 按字段名编码，老档缺字段读出零值，天然兼容。
+	ChengtangDailyCnt  int32
+	ChengtangLastReset string
 	// 阵营
 	Depart int32
 	// 时间戳
@@ -223,6 +301,10 @@ type PlayerState struct {
 	EquipGroupNames   map[int32]string
 	EquipCurrentGroup int32
 	EquipCollected    map[int32]map[int32]bool
+	// EquipCollectedByDept 按门派记录的收集点亮：setid → 门派 → 部位。
+	// 新版套装同一 setid 的 12 个部位各有 3 个门派版本，装备包裹面板按门派
+	// 分别统计；EquipCollected 仍是"所有门派并集"，供收集奖励与旧界面使用。
+	EquipCollectedByDept map[int32]map[string]map[int32]bool
 	// PendingEquipCollect 是本次会话待下发的 621（装备集部位点亮）通知，不持久化。
 	PendingEquipCollect []EquipCollectNotice `msgpack:"-"`
 	// EquipStrengthen 旧装备（GE/BE/...）的强化次数：装备 key → 次数。
@@ -333,6 +415,7 @@ type SummonInstance struct {
 	Qinmi      uint32 // 亲密值
 	OldTypeID  uint32 // old_type_id
 	Rarity     uint32 // 1 常见 / 2 稀有 / 3 珍品 / 4 连城
+	Usefeather uint32 // 涅槃进度：已投入材料数（面板 411 的 use_feather_count）
 
 	// 服务端扩展：struct66 summon_skill_t 三数组 + 内丹槽 + 资质
 	Skills       []string
@@ -344,8 +427,13 @@ type SummonInstance struct {
 	// Att = IniAtt + ZzAtt×(Grade-1)，其余同构。P2 的培养/洗练在此之上提升。
 	ZzHP, ZzMP, ZzAtt, ZzFangyu, ZzSpe, ZzQiangfa, ZzKangfa        uint32
 	IniHP, IniMP, IniAtt, IniFangyu, IniSpe, IniQiangfa, IniKangfa uint32
-	Lianyao    uint32
-	TalentInit bool // false = 旧口径档（Grade 曾是品质档），Normalize 时迁移
+	Lianyao                                                        uint32
+	TalentInit                                                     bool // false = 旧口径档（Grade 曾是品质档），Normalize 时迁移
+	// SkillVer 是技能形态版本（旧存档缺该 key → 读出 0 → 天然当"待迁移"标记）。
+	// 与 TalentInit 同型：Normalize 里独立分支判定，迁移函数内置当前版本。
+	// 1 = 把 SkillLib 误写成完整 id（已推翻）；2 = 归一回「SkillLib=base、
+	// Skills/TalentSkills=完整 id」的正确分工，跑过 v1 的存档靠它再迁一次。
+	SkillVer uint32
 }
 
 // FabaoInstance 法宝实例，必须用 NewFabaoInstance 创建（保证 Props/Fazhen 非 nil）。
@@ -356,6 +444,8 @@ type FabaoInstance struct {
 	Pos     int32  // 栏位下标
 	Name    string // 法阵名
 	Jingjie uint32
+	Grade   uint32 // 法宝等级（温养提升，默认 1；25 级开启法阵）
+	Exp     uint32 // 当前等级经验
 	Fazhen  []FazhenSlot
 	Props   map[int32]int32
 }
@@ -376,6 +466,7 @@ type FazhenSlot struct {
 }
 
 // NeidanSlot 内丹实例/槽位。OwnerID=-1 表示挂在英雄身上，否则为灵兽实例 id。
+// Pos 统一为客户端索引（1 起），灵兽格子数按境界派生。
 type NeidanSlot struct {
 	ID      uint32
 	TypeID  uint32
@@ -384,6 +475,149 @@ type NeidanSlot struct {
 	Exp     uint32
 	Level   uint32
 	SType   string // 内丹类型
+}
+
+const (
+	// NeidanDefaultCap 内丹收纳格默认已开数（旧档 NeidanCap 零值时使用）。
+	NeidanDefaultCap int32 = 8
+	// NeidanMaxCap 内丹收纳格上限。
+	NeidanMaxCap int32 = 20
+	// neidanMaxLevel 内丹等级上限（info_neidan_exp 只有 grade_1..grade_12）。
+	neidanMaxLevel uint32 = 12
+)
+
+// NeidanCapOf 返回内丹收纳格已开数（零值/越界兜底）。
+func NeidanCapOf(st *PlayerState) int32 {
+	if st == nil {
+		return NeidanDefaultCap
+	}
+	c := st.NeidanCap
+	if c <= 0 {
+		return NeidanDefaultCap
+	}
+	if c > NeidanMaxCap {
+		return NeidanMaxCap
+	}
+	return c
+}
+
+// NeidanSummonCap 灵兽内丹格数：min(5, 等级派生的境界)。
+// 与客户端「第 idx 格需第 idx 境界、第 6 格暂未开放」的文案一致。
+func NeidanSummonCap(s *SummonInstance) int32 {
+	if s == nil {
+		return 0
+	}
+	n := int32(SummonJingjieByGrade(s.Grade))
+	if n > 5 {
+		n = 5
+	}
+	if n < 0 {
+		n = 0
+	}
+	return n
+}
+
+// NeidanOwnerCap 某 owner 的内丹格数：英雄走 NeidanCap，灵兽走境界派生值。
+func NeidanOwnerCap(st *PlayerState, ownerID int32) int32 {
+	if ownerID == -1 {
+		return NeidanCapOf(st)
+	}
+	if st == nil {
+		return 0
+	}
+	for i := range st.Summons {
+		if int32(st.Summons[i].SummonID) == ownerID {
+			return NeidanSummonCap(&st.Summons[i])
+		}
+	}
+	return 0
+}
+
+// NeidanFreePos 返回 owner 名下第一个空槽位（1 起）；满格返回 cap+1，调用方判失败。
+func NeidanFreePos(st *PlayerState, ownerID int32) int32 {
+	cap := NeidanOwnerCap(st, ownerID)
+	for pos := int32(1); pos <= cap; pos++ {
+		taken := false
+		for i := range st.NeidanPack {
+			if st.NeidanPack[i].OwnerID == ownerID && st.NeidanPack[i].Pos == pos {
+				taken = true
+				break
+			}
+		}
+		if !taken {
+			return pos
+		}
+	}
+	return cap + 1
+}
+
+// NormalizeNeidan 迁移/钳制内丹存档（幂等）：
+//   - TypeID 按 SType 重算（老档占位 1 → 1001）；
+//   - Level 钳 1..12，12 级经验清零；
+//   - OwnerID 指向不存在的灵兽时退回英雄；
+//   - Pos 统一 1 起：0/越界/重复按 owner 重新落到空位。
+func (st *PlayerState) NormalizeNeidan() {
+	if st == nil {
+		return
+	}
+	if st.NeidanCap <= 0 {
+		st.NeidanCap = NeidanDefaultCap
+	}
+	if st.NeidanCap > NeidanMaxCap {
+		st.NeidanCap = NeidanMaxCap
+	}
+	if st.NeidanCap < 1 {
+		st.NeidanCap = 1
+	}
+
+	valid := map[int32]bool{-1: true}
+	for i := range st.Summons {
+		valid[int32(st.Summons[i].SummonID)] = true
+	}
+	for i := range st.NeidanPack {
+		s := &st.NeidanPack[i]
+		if s.SType != "" {
+			if id, ok := neidanTypeIDFromSType(s.SType); ok {
+				s.TypeID = id
+			}
+		}
+		if s.Level == 0 {
+			s.Level = 1
+		}
+		if s.Level > neidanMaxLevel {
+			s.Level = neidanMaxLevel
+		}
+		if s.Level >= neidanMaxLevel {
+			s.Exp = 0
+		}
+		if !valid[s.OwnerID] {
+			s.OwnerID = -1
+		}
+	}
+
+	// 按切片顺序落位：合法且未占用的 Pos 原样保留；0/越界/重复的槽位
+	// 从 1 起找空位（满格时顺延到 cap 之外，不丢存档）。
+	used := map[int32]map[int32]bool{}
+	for i := range st.NeidanPack {
+		s := &st.NeidanPack[i]
+		cap := NeidanOwnerCap(st, s.OwnerID)
+		if s.Pos >= 1 && s.Pos <= cap && !used[s.OwnerID][s.Pos] {
+			if used[s.OwnerID] == nil {
+				used[s.OwnerID] = map[int32]bool{}
+			}
+			used[s.OwnerID][s.Pos] = true
+			continue
+		}
+		if used[s.OwnerID] == nil {
+			used[s.OwnerID] = map[int32]bool{}
+		}
+		pos := int32(1)
+		for used[s.OwnerID][pos] {
+			pos++
+		}
+		s.Pos = pos
+		used[s.OwnerID][pos] = true
+	}
 }
 
 // 默认灵兽/法宝配置 id：info_summon_prop.lua.dec[11011]、
@@ -437,6 +671,8 @@ func NewSummonInstance(summonID, typeID uint32) SummonInstance {
 		Life:       summonInitLife,
 		Neidans:    []NeidanSlot{},
 		TalentInit: true,
+		// 新建灵兽直接置当前版本，不必再跑一次迁移（SummonSkillSet 已发完整 id）。
+		SkillVer: summonSkillVerCurrent,
 	}
 	randomizeSummonTalent(&s)
 	ApplySummonGrowth(&s)
@@ -500,6 +736,7 @@ func NewFabaoInstance(typeID uint32) FabaoInstance {
 	return FabaoInstance{
 		TypeID:  typeID,
 		Jingjie: 1,
+		Grade:   1,
 		Fazhen:  []FazhenSlot{},
 		Props:   make(map[int32]int32),
 	}
@@ -596,6 +833,16 @@ func (st *PlayerState) Normalize() {
 	if st.AchieveDone == nil {
 		st.AchieveDone = map[int32]int64{}
 	}
+	// 活动每日次数：惰性建表 + 跨天清零（北京时间）。
+	NormalizeActivityDaily(st)
+	// 灵隐护送：每日次数/免费刷新/进行中任务的跨天归一（北京时间）。
+	// 跨天清掉未完成任务后，登录 Post 的 restoreEscortOnLogin 不会重发 467，
+	// 客户端任务栏自然为空，不需要额外补 469。
+	NormalizeEscort(st)
+	// 家园：初始化/跨天恢复/离线任务结算（配置未加载时内部 no-op）。
+	st.NormalizeHome()
+	// 万兽鼎常规任务：清理非法任务 id / 越界击杀数（任务表未加载时跳过）。
+	NormalizeWanshou(st)
 	for _, id := range st.ItemInst {
 		if id > st.NextItemID {
 			st.NextItemID = id
@@ -650,6 +897,18 @@ func (st *PlayerState) Normalize() {
 		if _, ok := st.Attrs["iFashuKangxing"]; !ok {
 			st.Attrs["iFashuKangxing"] = tier.kangxing
 		}
+		// 战斗公式口径同步（属性加成审计第五轮 N-4 / §10.6）：
+		// 玩家 st.Attrs 原本永不含 iGrade/iHpMax/iMpMax（建号只写 levelGrowAttrKeys，
+		// 血蓝上限走 st.HPMax/st.MPMax 独立字段），导致 skills_data 里 509 处
+		// #k(iHpMax)、93 处 #k(iMpMax)、1867 处 #k(iGrade) 对玩家取不到等级成长值；
+		// 灵兽 summonAttrs 写的是完整值，两类单位口径不一致。
+		// 这里按当前等级/上限直接赋值（幂等），levelSyncedAttrKeys 保证
+		// growLevelAttrs 不会累加这三个键。面板不受影响：CharAttributes 的
+		// propIGrade/propIHpMax/propIMpMax 走独立字段，不读 st.Attrs。
+		// unitMaxHP 走 p.MaxHP + p.GearHPMax，不读 baseAttrs，故不会双算。
+		st.Attrs["iGrade"] = uint64(st.Level)
+		st.Attrs["iHpMax"] = uint64(st.HPMax)
+		st.Attrs["iMpMax"] = uint64(st.MPMax)
 	}
 
 	// 宠物实例 id 迁移（2026-12-03）：早期建号用 1/2/… 作 summid，而客户端
@@ -712,9 +971,13 @@ func (st *PlayerState) Normalize() {
 		if s.MP == 0 && s.MaxMP == 0 {
 			s.MP, s.MaxMP = summonInitMP, summonInitMP
 		}
-		// 老档 Pos 可能存过 0 基值（0 基时代落盘）：统一钳回 1 基，
-		// 防止 summon_main_panel 的 insert_item(pos-1) 拿到 -1。
-		if s.Pos <= 0 {
+		// Pos 语义：>0 = 携带栏位（1..N），==0 = 仓库（灵兽寄存）。
+		//
+		// 老档（TalentInit=false）可能存过 0 基值（0 基时代落盘）：
+		// 对它统一钳回 1 基，防止 summon_main_panel 的 insert_item(pos-1) 拿到 -1。
+		// 新档（TalentInit=true）的 Pos==0 是**合法的仓库态**，必须原样保留，
+		// 否则"存入仓库"每次登录都会被拉回携带列表。
+		if s.Pos < 0 || (s.Pos == 0 && !s.TalentInit) {
 			s.Pos = int32(i + 1)
 		}
 		// 成长档是客户端 GROW_TO_COLOR 的下标（1..4）。历史存档存在 grow=100
@@ -740,6 +1003,18 @@ func (st *PlayerState) Normalize() {
 		if s.Jingjie != SummonJingjieByGrade(s.Grade) {
 			s.Jingjie = SummonJingjieByGrade(s.Grade)
 		}
+		// 技能形态一次性迁移（旧存档 SkillLib/Skills 是 base 形态）。
+		//
+		// 为什么必须独立成一条分支、不能只靠下面的 ApplySummonGrowth：
+		// 那道门是 `Att==0 || Resid==0 || Name=="" || len(SkillLib)==0`，
+		// 而待迁移的老存档恰恰字段齐全、SkillLib 非空（只是形态错），
+		// 根本进不了那个门——只改 ApplySummonGrowth 等于迁移一次都不执行。
+		//
+		// 为什么必须放在 Jingjie 钳制之后：迁移按**当前境界**重算技能套装，
+		// 境界没钳好就会按旧值取错档。
+		if s.SkillVer != summonSkillVerCurrent {
+			migrateSummonSkillVer(s)
+		}
 		// 属性/形象/技能统一按配置与等级重建：resid 缺 → 头像白块；五维、
 		// rarity、old_type_id 缺 → 客户端面板查表异常、点击灵兽无响应。
 		if s.Att == 0 || s.Resid == 0 || s.Name == "" || len(s.SkillLib) == 0 {
@@ -749,19 +1024,30 @@ func (st *PlayerState) Normalize() {
 	// 栏位 pos 必须唯一且落在 1..N：历史存档出现过两只灵兽同为 pos=1，
 	// 客户端按 pos 排序/插行会导致列表错位。仅在检测到重复或越界时按
 	// 切片顺序整体重排，正常玩家的自定义排序不受影响。
+	// Pos 语义：>0 = 携带栏位（1..N 唯一），==0 = 仓库（灵兽寄存，可多只）。
+	// 重排只针对携带态 —— 早先 `p < 1` 会把 Pos==0 也判成脏值，
+	// 导致仓库里的灵兽每次登录都被拉回携带列表，仓储功能形同虚设。
 	posSeen := make(map[int32]bool, len(st.Summons))
 	posDirty := false
 	for i := range st.Summons {
 		p := st.Summons[i].Pos
-		if p < 1 || p > int32(len(st.Summons)) || posSeen[p] {
+		if p == 0 {
+			continue // 仓库态，合法，不参与重排
+		}
+		if p < 0 || p > int32(len(st.Summons)) || posSeen[p] {
 			posDirty = true
 			break
 		}
 		posSeen[p] = true
 	}
 	if posDirty {
+		next := int32(1)
 		for i := range st.Summons {
-			st.Summons[i].Pos = int32(i + 1)
+			if st.Summons[i].Pos == 0 {
+				continue // 仓库态保持 0
+			}
+			st.Summons[i].Pos = next
+			next++
 		}
 	}
 	// 刚完成老档起步的实例给一个默认出战位；已有存档尊重玩家的取消出战。
@@ -780,10 +1066,14 @@ func (st *PlayerState) Normalize() {
 	if st.GourdExp == nil {
 		st.GourdExp = map[string]uint64{}
 	}
+	st.normalizeXinfa()
 	st.normalizeEquipState()
 	// 背包栏位迁移必须放在装备迁移之后：新版装备已从 Items 拆成实例，
 	// 这里只处理剩余的普通堆叠与宝石/装备栏位。
 	st.NormalizeBag()
+	// 内丹槽位迁移放在灵兽实例迁移之后：OwnerID 合法性依赖 Summons，
+	// 灵兽格数依赖等级派生的境界。
+	st.NormalizeNeidan()
 }
 
 // petTypeID 从 parsePets 的 {"typeid": 11011} 项中取配置 id。

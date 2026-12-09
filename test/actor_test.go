@@ -71,9 +71,12 @@ func TestActorExitPath(t *testing.T) {
 	a.Close()
 	wg.Wait()
 
-	// Run 退出时 close(Out)；<-nil 会阻塞，<-closed 立即零值
-	if _, ok := <-a.Out; ok {
-		t.Fatal("Out should be closed after Run exits")
+	// P1-2 之后 Out **永不 close**（外部发送方仍可能在投递，close 会 panic），
+	// 退出信号走 done。这里用非阻塞读确认没有残留帧，而不是 `<-a.Out`（会永久阻塞）。
+	select {
+	case b := <-a.Out:
+		t.Fatalf("Run 退出后不应再有下行帧，收到 %d 字节", len(b))
+	default:
 	}
 }
 
