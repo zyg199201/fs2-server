@@ -45,10 +45,22 @@ type gmSendFail struct {
 
 // RegisterGmHTTP 把 GM 控制台的路由挂到 mux 上。
 func (s *Server) RegisterGmHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/", s.gmHandleRoot)
 	mux.HandleFunc("/api/items", s.gmHandleItems)
 	mux.HandleFunc("/api/players", s.gmHandlePlayers)
 	mux.HandleFunc("/api/send", s.gmHandleSend)
 	mux.HandleFunc("/api/mailbox", s.gmHandleMailbox)
+}
+
+// gmHandleRoot 返回内嵌的单页 GM 控制台。
+func (s *Server) gmHandleRoot(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/" {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(gmIndexHTML)
 }
 
 // StartGmHTTP 在 addr（默认 127.0.0.1:19810）起一个 GM HTTP 服务，阻塞调用。

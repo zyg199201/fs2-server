@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GM 邮件发放控制台</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", system-ui, sans-serif; background: #f4f5f7; color: #222; margin: 0; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  .card { background: #fff; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  label { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; }
+  input[type=text], input[type=number], textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; box-sizing: border-box;
+  }
+  textarea { height: 60px; resize: vertical; }
+  button { background: #2f6fed; color: #fff; border: none; border-radius: 6px; padding: 9px 18px; font-size: 14px; cursor: pointer; }
+  button:hover { background: #2359c9; }
+  button.ghost { background: #eee; color: #333; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
+  th { color: #777; font-weight: normal; }
+  tr.sel td { background: #e8f0ff; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 200px; }
+  #picked { font-size: 13px; color: #333; margin-top: 8px; }
+  #result { font-size: 13px; margin-top: 10px; white-space: pre-wrap; }
+  .ok { color: #1a8a3c; } .bad { color: #c62828; }
+  .hint { font-size: 12px; color: #999; }
+</style>
+</head>
+<body>
+<h1>GM 邮件发放控制台 <span class="hint">（不重启服务端，邮件投递）</span></h1>
+
+<div class="card">
+  <label>发放对象（角色 uid，逗号分隔多个）</label>
+  <input type="text" id="uids" placeholder="例如 100003,100005">
+  <div class="hint">离线角色也能发，下次登录收到；在线角色实时弹提醒。</div>
+</div>
+
+<div class="card">
+  <label>物品搜索（按名称 / cType，支持中文）</label>
+  <input type="text" id="q" placeholder="例如 宝盒 / RW01 / 装备">
+  <table id="itemTable">
+    <thead><tr><th>cType</th><th>名称</th><th>品质</th><th>可叠加</th><th>操作</th></tr></thead>
+    <tbody id="itemBody"></tbody>
+  </table>
+  <div id="picked">已选：<span class="hint">无（在上方搜索并点「选」）</span></div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div>
+      <label>数量</label>
+      <input type="number" id="amount" value="1" min="1">
+    </div>
+    <div>
+      <label>发件人</label>
+      <input type="text" id="from" value="系统">
+    </div>
+  </div>
+  <label>标题</label>
+  <input type="text" id="subject" value="物品发放">
+  <label>正文</label>
+  <textarea id="body" placeholder="测试用，请查收"></textarea>
+  <div style="margin-top:14px;">
+    <button id="send">发放</button>
+    <button class="ghost" id="reset">清空</button>
+  </div>
+  <div id="result"></div>
+</div>
+
+<script>
+let picked = null; // {cType, name}
+
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+async function search() {
+  const q = document.getElementById('q').value.trim();
+  const res = await fetch('/api/items?q=' + encodeURIComponent(q) + '&limit=50');
+  const items = await res.json();
+  const body = document.getElementById('itemBody');
+  body.innerHTML = '';
+  (items || []).forEach(it => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${esc(it.cType)}</td><td>${esc(it.name)}</td><td>${it.grow}</td><td>${it.maxAmount}</td>` +
+      `<td><button class="ghost" data-ct="${esc(it.cType)}" data-nm="${esc(it.name)}">选</button></td>`;
+    tr.querySelector('button').onclick = () => pick(it.cType, it.name, tr);
+    body.appendChild(tr);
+  });
+  if (!items || items.length === 0) {
+    body.innerHTML = '<tr><td colspan="5" class="hint">无匹配物品</td></tr>';
+  }
+}
+
+function pick(cType, name, tr) {
+  picked = {cType, name};
+  document.querySelectorAll('#itemTable tr').forEach(r => r.classList.remove('sel'));
+  if (tr) tr.classList.add('sel');
+  document.getElementById('picked').innerHTML = '已选：<b>' + esc(name) + '</b>（' + esc(cType) + '）';
+}
+
+async function send() {
+  const uidsRaw = document.getElementById('uids').value.trim();
+  const uids = uidsRaw.split(/[,，\s]+/).map(x => parseInt(x, 10)).filter(x => !isNaN(x) && x > 0);
+  const result = document.getElementById('result');
+  if (!uids.length) { result.innerHTML = '<span class="bad">请填写发放对象 uid</span>'; return; }
+  if (!picked) { result.innerHTML = '<span class="bad">请先搜索并选择一件物品</span>'; return; }
+  const payload = {
+    uids: uids,
+    cType: picked.cType,
+    amount: parseInt(document.getElementById('amount').value, 10) || 1,
+    from: document.getElementById('from').value.trim() || '系统',
+    subject: document.getElementById('subject').value.trim() || '物品发放',
+    body: document.getElementById('body').value
+  };
+  const res = await fetch('/api/send', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (data.error) { result.innerHTML = '<span class="bad">失败：' + esc(data.error) + '</span>'; return; }
+  let html = '<span class="ok">成功：' + (data.ok || []).join(', ') + '</span>';
+  if (data.fail && data.fail.length) {
+    html += '<br><span class="bad">失败：' + data.fail.map(f => f.uid + '(' + esc(f.reason) + ')').join(', ') + '</span>';
+  }
+  result.innerHTML = html;
+}
+
+document.getElementById('q').addEventListener('input', (() => {
+  let t; return () => { clearTimeout(t); t = setTimeout(search, 300); };
+})());
+document.getElementById('send').onclick = send;
+document.getElementById('reset').onclick = () => {
+  ['uids','q','body'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('amount').value = 1;
+  document.getElementById('from').value = '系统';
+  document.getElementById('subject').value = '物品发放';
+  picked = null;
+  document.getElementById('picked').innerHTML = '<span class="hint">无（在上方搜索并点「选」）</span>';
+  document.getElementById('itemBody').innerHTML = '';
+  document.getElementById('result').innerHTML = '';
+};
+</script>
+</body>
+</html>

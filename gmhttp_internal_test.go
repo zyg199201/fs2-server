@@ -109,6 +109,23 @@ func TestGmHTTPSendMissingRole(t *testing.T) {
 	}
 }
 
+// TestGmHTTPRoot 首页返回 HTML 控制台。
+func TestGmHTTPRoot(t *testing.T) {
+	_, mux, _ := gmHTTPFixture(t)
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Fatalf("Content-Type 应含 text/html，实得 %s", ct)
+	}
+	if !strings.Contains(rec.Body.String(), "GM") {
+		t.Fatal("首页应含 GM 控制台标记")
+	}
+}
+
 // TestGmHTTPSendBadRequest 缺 cType → 400。
 func TestGmHTTPSendBadRequest(t *testing.T) {
 	_, mux, _ := gmHTTPFixture(t)
