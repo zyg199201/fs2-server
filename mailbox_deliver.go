@@ -19,8 +19,13 @@ import (
 // MailID 由 NextMailID 进程内原子递增（GM 控制台与将来系统邮件共用一个计数器）。
 // 重启归零可接受：邮件随存档持久化带 MailID，进程内不重复即可。
 
-// mailIDSeq 进程内邮件 id 计数器（跨 goroutine，用 atomic）。
-var mailIDSeq atomic.Uint64
+// mailIDSeq / attachIDSeq 分别是邮件 id 与附件 id 的进程内计数器（跨 goroutine，用 atomic）。
+// 两者必须独立：领取附件是按 AttachID 在全邮箱里匹配的，若与 MailID 共用序列，
+// 某封邮件的 MailID 可能恰好等于另一封的 AttachID，造成误匹配。
+var (
+	mailIDSeq   atomic.Uint64
+	attachIDSeq atomic.Uint64
+)
 
 // NextMailID 分配下一个邮件 id（从 1 起）。
 func (s *Server) NextMailID() uint64 {
@@ -29,7 +34,7 @@ func (s *Server) NextMailID() uint64 {
 
 // nextAttachID 分配下一个附件 id（与 MailID 各自独立计数，领取时按 AttachID 全局查）。
 func (s *Server) nextAttachID() uint64 {
-	return mailIDSeq.Add(1)
+	return attachIDSeq.Add(1)
 }
 
 // deliverMailMsg 是投进目标 actor goroutine 的邮件写入命令。

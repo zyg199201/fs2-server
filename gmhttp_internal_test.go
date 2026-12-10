@@ -58,6 +58,7 @@ func TestGmHTTPSendOffline(t *testing.T) {
 	body := `{"uids":[100003],"cType":"ZH00594","amount":5,"from":"系统","subject":"补偿","body":"请查收"}`
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
@@ -91,6 +92,7 @@ func TestGmHTTPSendMissingRole(t *testing.T) {
 	body := `{"uids":[999999],"cType":"RW01001","amount":1,"from":"系统","subject":"s","body":"b"}`
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d", rec.Code)
@@ -126,12 +128,27 @@ func TestGmHTTPRoot(t *testing.T) {
 	}
 }
 
+// TestGmHTTPSendRejectsNonJSON 非 JSON Content-Type 的 POST 应被拒（挡跨站简单请求 CSRF）。
+func TestGmHTTPSendRejectsNonJSON(t *testing.T) {
+	_, mux, _ := gmHTTPFixture(t)
+	// text/plain 等简单请求不触发 CORS 预检，是 CSRF 的典型载体，必须拒。
+	body := `{"uids":[100003],"cType":"RW01001","amount":1}`
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req.Header.Set("Content-Type", "text/plain")
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnsupportedMediaType {
+		t.Fatalf("text/plain 应 415，实得 %d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
 // TestGmHTTPSendBadRequest 缺 cType → 400。
 func TestGmHTTPSendBadRequest(t *testing.T) {
 	_, mux, _ := gmHTTPFixture(t)
 	body := `{"uids":[100003],"amount":1}`
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("缺 cType 应 400，实得 %d body=%s", rec.Code, rec.Body.String())

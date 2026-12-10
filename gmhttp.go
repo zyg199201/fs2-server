@@ -145,6 +145,12 @@ func (s *Server) gmHandleSend(w http.ResponseWriter, r *http.Request) {
 		gmWriteJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "仅支持 POST"})
 		return
 	}
+	// 防 CSRF：只接受 application/json。跨站简单请求（text/plain 等免预检的
+	// Content-Type）无法伪造该头，会被这里挡下（本机 GM 工具，无鉴权，靠此收紧）。
+	if ct := r.Header.Get("Content-Type"); !strings.Contains(ct, "application/json") {
+		gmWriteJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "Content-Type 须为 application/json"})
+		return
+	}
 	var req gmSendRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		gmWriteJSON(w, http.StatusBadRequest, map[string]string{"error": "请求体非法: " + err.Error()})
