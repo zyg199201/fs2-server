@@ -82,16 +82,26 @@ func (s *Server) DeliverMail(uid uint32, subject, body, from string, attach []Ma
 		return nil
 	}
 
-	// 离线：LoadPlayer → append → SavePlayer。
+	// 离线：LoadPlayer → append → SavePlayer，**整个读-改-写周期持同一把
+	// atomicWriteLock**（与 logout / SaveMsg 走的 SavePlayer 同一把锁），
+	// 防止 GM 的旧档 SavePlayer 覆盖并发落档（丢玩家 HP/经验）——见
+	// TestDeliverMailOfflineNoLostUpdate。LoadPlayer 本身只读不加锁，但它在锁内
+	// 执行，配合 SavePlayerLocked 即可保证「读到→改→写回」期间无人插队落档。
+	path := PlayerPath(s.Cfg.PlayersDir, uid)
+	mu := atomicWriteLock(path)
+	mu.Lock()
 	st, err := LoadPlayer(s.Cfg.PlayersDir, uid)
 	if err != nil {
+		mu.Unlock()
 		return errMailNoTarget
 	}
 	st.EnsureMailbox()
 	st.Mailbox = append(st.Mailbox, mail)
-	if err := SavePlayer(s.Cfg.PlayersDir, uid, st); err != nil {
+	if err := SavePlayerLocked(s.Cfg.PlayersDir, uid, st); err != nil {
+		mu.Unlock()
 		return err
 	}
+	mu.Unlock()
 	return nil
 }
 

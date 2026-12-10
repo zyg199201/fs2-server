@@ -48,17 +48,22 @@ func atomicWriteLock(final string) *sync.Mutex {
 // tmpSeq 给 tmp 文件名提供进程内唯一后缀（与 pid 组合即可跨进程唯一）。
 var tmpSeq atomic.Uint64
 
-// writeFileAtomic 原子写：写唯一 tmp → rename 到 final。
-// 同一 final 的调用在进程内串行，保证并发写不会互相踩 tmp、也不会因
-// Windows 的 rename 语义失败。
+// writeFileAtomic 原子写：取「该目标」的锁后写入（内部加锁版）。
+// 大多数调用方用它；需要把「读-改-写」整个周期纳入同一把锁的调用方
+// （如离线邮件投递）改用 atomicWriteLock + writeFileAtomicLocked。
 func writeFileAtomic(final string, b []byte) error {
-	if err := os.MkdirAll(filepath.Dir(final), 0o755); err != nil {
-		return err
-	}
-
 	mu := atomicWriteLock(final)
 	mu.Lock()
 	defer mu.Unlock()
+	return writeFileAtomicLocked(final, b)
+}
+
+// writeFileAtomicLocked 原子写：**假定调用方已持有 atomicWriteLock(final)**，不加锁。
+// 供「Load→改→Save 整周期持同一把锁」的调用方使用，避免可重入死锁。
+func writeFileAtomicLocked(final string, b []byte) error {
+	if err := os.MkdirAll(filepath.Dir(final), 0o755); err != nil {
+		return err
+	}
 
 	tmp := fmt.Sprintf("%s.%d.%d.tmp", final, os.Getpid(), tmpSeq.Add(1))
 	if err := os.WriteFile(tmp, b, 0o644); err != nil {
@@ -106,6 +111,17 @@ func SavePlayer(dir string, uid uint32, st *PlayerState) error {
 		return err
 	}
 	return writeFileAtomic(PlayerPath(dir, uid), b)
+}
+
+// SavePlayerLocked 写存档，**假定调用方已持有该存档路径的 atomicWriteLock**。
+// 供「Load→改→Save 整周期持同一把锁」的调用方（离线邮件投递）使用，
+// 与 logout / SaveMsg 走的 SavePlayer（内部取同一把锁）天然串行，互不覆盖。
+func SavePlayerLocked(dir string, uid uint32, st *PlayerState) error {
+	b, err := msgpack.Marshal(st)
+	if err != nil {
+		return err
+	}
+	return writeFileAtomicLocked(PlayerPath(dir, uid), b)
 }
 
 func LoadPlayer(dir string, uid uint32) (*PlayerState, error) {
