@@ -341,6 +341,10 @@ type PlayerState struct {
 	EquipProps map[string]EquipPropSet
 	// EquipTempProps 旧装备熔炼后尚未替换的临时属性：装备 key → 属性集合。
 	EquipTempProps map[string]EquipPropSet
+	// Mailbox 玩家邮箱（GM 邮件发放控制台）：含未领取附件的邮件列表。
+	// msgpack 按字段名编码，老档缺字段读出来是 nil，EnsureMailbox 惰性初始化。
+	// 随 SavePlayer 落盘，在线/离线统一；详见 mailbox.go。
+	Mailbox []MailItem
 }
 
 // BagStack 普通可叠加物品的一堆；同一 cType 允许存在多堆（拆分产生）。
