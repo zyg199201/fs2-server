@@ -219,6 +219,7 @@ func main() {
 		World:   world,
 		Cfg:     rpcCfg,
 		Forbids: forbids,
+		Teams:   teams,
 	}
 	handlers.RegisterChatHandlers(dispatch, rpcCfg, chatSvc)
 	handlers.RegisterFriendHandlers(dispatch, &handlers.FriendService{

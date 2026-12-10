@@ -12,8 +12,8 @@ package fs2server
 //   每环完成：470/469 + 任务经验 + 下一环 467/482
 
 import (
+	"fmt"
 	"log"
-	"strings"
 )
 
 // NormalizeNewbie 夹紧序章状态。
@@ -131,9 +131,19 @@ func (s *Server) newbieSendTask(sess *session, st *PlayerState, add bool) {
 	if targetName == "" {
 		targetName = task.Name
 	}
+	// 目标行带 LookNpc 富文本：任务栏里可点击自动寻路到目标 NPC/地点。
+	// 官方唯一原生写法（cg_chiyou.lua）：
+	//   #cffdc6400#c(LookNpc,0,<scene>,<x>,<y>,<taskID>)<显示文字>#c()#n
+	// 结尾必须 #c()#n（闭合链接+复位颜色）；scene 填场景 id 即可（resid==id）。
+	// 没有 step 坐标的步骤（fight/count 类）保持纯文本。
+	targetLine := desc
+	if step.Scene != 0 && step.X != 0 {
+		targetLine = fmt.Sprintf("#cffdc6400#c(LookNpc,0,%d,%d,%d,%s)%s#c()#n",
+			step.Scene, step.X, step.Y, task.ID, desc)
+	}
 	lines := []string{
 		"任务：" + task.Name,
-		desc,
+		targetLine,
 	}
 	target := TrackTarget{step.Scene, step.X, step.Y, targetName}
 	if step.Scene == 0 {
@@ -294,16 +304,32 @@ func (s *Server) NewbieQuizAnswer(sess *session, choice int32) {
 	newbieSave(s, st)
 }
 
-// sendNewbieDialog 把一组对白合并成一页 327 下发。
-//
-// 客户端 327 只认单页 msg：多页字符串会让它按单页解码越界（真机 0xC0000005）。
-// 合并成一页后全量文本仍在，只是不再分页。
-func (s *Server) sendNewbieDialog(sess *session, npcName string, ids []int, playerName string) {
-	pages := newbieDialogPages(ids, playerName)
+// sendNewbieDialog 把当前步骤的对白按"每条一页 + 说话人标注"下发。
+// 每页独立 icon/char_name（NPCTalkPage），玩家台词用玩家名+玩家头像，
+// 客户端 talk_panel.add_message 逐条渲染，对话因此在 NPC/玩家间切换
+//（此前把全部台词合并单页，对话框一坨显示，用户实测反馈 2026-12-10）。
+func (s *Server) sendNewbieDialog(sess *session, npcName string, ids []int, playerName string, npcScene int32) {
+	st := sess.actor.State
+	// 步骤 NPC 头像优先级：动态 NPC 配置 icon（柏鉴之魂=32027，与 story 过场一致）→
+	// 静态 NPC 表 icon（M002 目标「轩辕」不在 spawn 表，用静态轩辕模型）→ 兜底 32027。
+	icon := int32(32027)
+	if found := newbieSpawnIconByName(npcName); found != 0 {
+		icon = found
+	} else if d, err := LoadNPCData(); err == nil {
+		if n, ok := d.NPCByNameAndScene(npcName, npcScene); ok && n.Icon != 0 {
+			icon = n.Icon
+		}
+	}
+	pages := make([]NPCTalkPage, 0, len(ids))
+	for _, id := range ids {
+		if pg, ok := newbieDialogPage(id, npcName, icon, npcScene, playerName, st.Icon); ok {
+			pages = append(pages, pg)
+		}
+	}
 	if len(pages) == 0 {
 		return
 	}
-	s.sendPacket(sess, BuildNPCTalk(32028, npcName, "", strings.Join(pages, "\n\n")))
+	s.sendPacket(sess, BuildNPCTalkPages(pages))
 }
 
 // NewbieTalk 处理点击序章目标 NPC：播全量对白并推进。
@@ -322,7 +348,7 @@ func (s *Server) NewbieTalk(sess *session, npcName string) bool {
 		s.newbieQuizAsk(sess, st)
 		return true
 	}
-	s.sendNewbieDialog(sess, npcName, step.Dialog, st.Name)
+	s.sendNewbieDialog(sess, npcName, step.Dialog, st.Name, step.Scene)
 	// M013：对白播完先进入答题，答满 step.Quiz 题才推进。
 	if step.Quiz > 0 {
 		st.NewbieCount = 1
@@ -358,7 +384,7 @@ func (s *Server) NewbieOnMove(st *PlayerState, sess *session) {
 	if absI32(st.PosX-step.X) > 5 || absI32(st.PosY-step.Y) > 5 {
 		return
 	}
-	s.sendNewbieDialog(sess, "汉文", step.Dialog, st.Name)
+	s.sendNewbieDialog(sess, "汉文", step.Dialog, st.Name, step.Scene)
 	s.newbieAdvance(sess, st)
 }
 
@@ -374,7 +400,9 @@ func (s *Server) NewbieOnSceneEntered(st *PlayerState, sess *session) {
 }
 
 // NewbieOnFightEnd 战斗结算钩子：胜利推进 fight/count 步骤。
-func (s *Server) NewbieOnFightEnd(st *PlayerState, sess *session, win bool) {
+// slot>0 表示这场战斗的敌人来自序章动态 NPC 实体 base+slot（抓蛇环）：
+// 胜利后把它记进 NewbieKillMask，重生成时不再刷出。
+func (s *Server) NewbieOnFightEnd(st *PlayerState, sess *session, win bool, slot int32) {
 	if s == nil || st == nil || sess == nil || !newbieActive(st) {
 		return
 	}
@@ -395,17 +423,23 @@ func (s *Server) NewbieOnFightEnd(st *PlayerState, sess *session, win bool) {
 		s.newbieAdvance(sess, st)
 	case "count":
 		st.NewbieCount++
+		if slot > 0 {
+			st.NewbieKillMask |= 1 << (slot - 1)
+		}
 		if st.NewbieCount >= step.Count {
 			s.newbieAdvance(sess, st)
 			return
 		}
 		s.newbieSendTask(sess, st, false)
+		// 同步动态 NPC：被这条打死的蛇（slot 位图）不再刷出。
+		s.newbieSyncSpawn(sess, st)
 		newbieSave(s, st)
 	}
 }
 
 // newbieStartFight 开一场序章战斗（抓宝宝 / 抓蛇）。
-func (s *Server) newbieStartFight(sess *session, st *PlayerState, step *NewbieStepCfg) {
+// slot>0：敌人来自动态 NPC 实体 base+slot（抓蛇环）——结算按它记账击杀位图。
+func (s *Server) newbieStartFight(sess *session, st *PlayerState, step *NewbieStepCfg, slot int32) {
 	if s == nil || sess == nil || st == nil || step == nil {
 		return
 	}
@@ -425,9 +459,9 @@ func (s *Server) newbieStartFight(sess *session, st *PlayerState, step *NewbieSt
 		HP: hp, MaxHP: hp, MP: hp / 2, MaxMP: hp / 2, Order: 13,
 	}}
 	s.StartPartyFight(sess, []int32{int32(st.UID)}, enemies,
-		FightOpts{Mode: FightModeNewbie, Step: st.NewbieStage})
-	log.Printf("newbie: uid=%d 开序章战斗 stage=%d step=%d enemy=%s hp=%d",
-		st.UID, st.NewbieStage, st.NewbieStep, name, hp)
+		FightOpts{Mode: FightModeNewbie, Step: st.NewbieStage, NewbieSlot: slot})
+	log.Printf("newbie: uid=%d 开序章战斗 stage=%d step=%d enemy=%s hp=%d slot=%d",
+		st.UID, st.NewbieStage, st.NewbieStep, name, hp, slot)
 }
 
 // ---- 动态 NPC ----
@@ -459,13 +493,22 @@ func (s *Server) newbieSpawnScene(sess *session, st *PlayerState) {
 		if n.Scene != st.SceneID {
 			continue
 		}
-		id := newbieNPCEntityBase + idx
-		idx++
+		// 击杀位图：该玩家已打死的蛇（slot 编号）不再刷出（重登/重进场景复验）。
+		if n.Slot > 0 && st.NewbieKillMask&(1<<(n.Slot-1)) != 0 {
+			continue
+		}
+		var id int32
+		if n.Slot > 0 {
+			id = newbieNPCEntityBase + n.Slot
+		} else {
+			id = newbieNPCEntityBase + idx
+			idx++
+		}
 		s.sendPacket(sess, BuildPlayerDetail(id, n.Icon, PlayerDetailVersion, 1, n.Name, "", "", 1, 1))
 		s.sendPacket(sess, BuildAddNPC(id, n.Icon, n.Name, n.X, n.Y, ""))
 		s.sendPacket(sess, BuildPlayerInfoFull(id, 0, "", n.Name, 0))
 		s.sendPacket(sess, BuildNameTitleColor(id, npcNameColorDefault))
-		menu := NPCMenu{NPCID: id, Name: n.Name}
+		menu := NPCMenu{NPCID: id, Name: n.Name, Icon: n.Icon}
 		label, kind := "交谈", "newbie_talk"
 		if step := newbieFightStep(st); step != nil && n.Name == step.FightName {
 			label, kind = "动手", "newbie_fight"

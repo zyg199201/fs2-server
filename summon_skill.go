@@ -45,6 +45,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"math/rand"
 	"sort"
 	"strconv"
 	"sync"
@@ -120,6 +121,8 @@ type summonSkillConfig struct {
 	// 按境界取档走 levelFor，不读这个字段。
 	full   map[string]string
 	levels map[string]map[uint32]string // base -> 档号 -> 完整 id
+	// baseJingjie: base -> 解锁境界。兽笼开宠按「境界 ≤ 兽笼境界」过滤激活池。
+	baseJingjie map[string]uint32
 }
 
 var (
@@ -236,6 +239,7 @@ func (c *summonSkillConfig) buildIndex() {
 	c.race = map[uint32]map[uint32][]string{}
 	c.full = map[string]string{}
 	c.levels = map[string]map[uint32]string{}
+	c.baseJingjie = map[string]uint32{}
 
 	for _, e := range c.Skills {
 		if e.Jingjie == 0 && !c.Policy.IncludeZeroJingjie {
@@ -252,6 +256,7 @@ func (c *summonSkillConfig) buildIndex() {
 			lvs[uint32(lv)] = full
 		}
 		c.levels[e.Base] = lvs
+		c.baseJingjie[e.Base] = e.Jingjie
 		// 默认档 = 最小档（重构前是"lua 文本第一条"，文本按档号升序写，二者一致）。
 		c.full[e.Base] = lvs[minLevel(lvs)]
 
@@ -344,10 +349,61 @@ var summonRaceClass = map[string]uint32{"仙灵": 1, "精怪": 2, "魔": 3, "魂
 //
 // 旧存档里形态不对的部分由 migrateSummonSkillVer 在 Normalize 里一次性转正。
 func SummonSkillSet(typeID, jingjie uint32) (skills, lib, talents []string) {
+	active, lib, talents, maxActive := summonSkillCollect(typeID, jingjie)
+	if len(active) > maxActive {
+		active = active[:maxActive]
+	}
+	return active, lib, talents
+}
+
+// SummonSkillSetRandom 按兽笼开宠规则生成技能（2026-12-10 用户指定）：
+//   - 技能库 SkillLib 收全量（境界 1..5），灵兽升级后仍可学习更高境界技能；
+//   - 激活只从「解锁境界 ≤ skillCap（兽笼境界）」的主动技能中随机挑选；
+//   - 激活数 = 可学习总数的一半，且不超过客户端已激活栏上限（max_active_skills=5）。
+//
+// 例：旋照(2)兽笼只会激活缘生/旋照技能，绝不会出现筑基技能；
+// 筑基(3)兽笼则可以随机激活缘生/旋照/筑基技能。
+func SummonSkillSetRandom(typeID, skillCap uint32) (skills, lib, talents []string) {
+	if skillCap == 0 {
+		skillCap = 1
+	}
 	cfg := LoadSummonSkillConfig()
 	if cfg == nil {
 		log.Printf("summon_skill: 配置不可用，返回空技能库: %v", summonSkillErr)
 		return nil, nil, nil
+	}
+	activeAll, libAll, talentsAll, maxActive := summonSkillCollect(typeID, 5)
+	pool := make([]string, 0, len(activeAll))
+	for _, full := range activeAll {
+		if len(full) < 2 {
+			continue
+		}
+		base := full[:len(full)-1]
+		if jj, ok := cfg.baseJingjie[base]; ok && jj <= skillCap {
+			pool = append(pool, full)
+		}
+	}
+	n := len(pool) / 2
+	if n > maxActive {
+		n = maxActive
+	}
+	if n == 0 && len(pool) > 0 {
+		n = 1 // 至少保留一个技能，避免开出的灵兽完全无技能
+	}
+	if n > len(pool) {
+		n = len(pool)
+	}
+	rand.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
+	return pool[:n], libAll, talentsAll
+}
+
+// summonSkillCollect 收集境界 ≤ jingjie 的全部主动技能（active 不截断，由调用方
+// 决定激活数）与技能库（lib/talents）。
+func summonSkillCollect(typeID, jingjie uint32) (active, lib, talents []string, maxActive int) {
+	cfg := LoadSummonSkillConfig()
+	if cfg == nil {
+		log.Printf("summon_skill: 配置不可用，返回空技能库: %v", summonSkillErr)
+		return nil, nil, nil, 0
 	}
 	prop := SummonProp(typeID)
 	if jingjie == 0 {
@@ -358,7 +414,7 @@ func SummonSkillSet(typeID, jingjie uint32) (skills, lib, talents []string) {
 	}
 	seen := map[string]bool{}
 	data, _ := LoadSkillData()
-	maxActive := cfg.Policy.MaxActiveSkills
+	maxActive = cfg.Policy.MaxActiveSkills
 
 	take := func(base string) {
 		if seen[base] {
@@ -381,9 +437,7 @@ func SummonSkillSet(typeID, jingjie uint32) (skills, lib, talents []string) {
 				return
 			}
 		}
-		if len(skills) < maxActive {
-			skills = append(skills, full)
-		}
+		active = append(active, full)
 		talents = append(talents, full)
 	}
 
@@ -409,7 +463,7 @@ func SummonSkillSet(typeID, jingjie uint32) (skills, lib, talents []string) {
 			take(b)
 		}
 	}
-	return skills, lib, talents
+	return active, lib, talents, maxActive
 }
 
 // SummonSkillFullID 返回某 base 的**默认档**完整 id（该族最小档）。

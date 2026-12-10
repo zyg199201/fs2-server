@@ -88,7 +88,7 @@ func TestShajieTempExitNPC_NoTeamReloginExit(t *testing.T) {
 		}
 	}
 
-	srv.sendEnterGame(sess, st)
+	srv.sendEnterGame(sess, st, false)
 	frames := drainFrames(ch, 100*time.Millisecond)
 	foundNPC, foundStub := false, false
 	idxNPC, idx472 := -1, -1

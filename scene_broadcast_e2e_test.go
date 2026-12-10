@@ -65,9 +65,9 @@ func TestSceneEnterBroadcastServerE2E(t *testing.T) {
 	stB := newState(1002, "B", 10002, 105, 100)
 
 	srv.spawnActor(sessA, stA)    // A 登录并在场景 1002
-	srv.sendEnterGame(sessA, stA) // A 完整进图（含 600ms）
+	srv.sendEnterGame(sessA, stA, false) // A 完整进图（含 600ms）
 	srv.spawnActor(sessB, stB)    // B 登录同场景：Enter 广播给 A
-	srv.sendEnterGame(sessB, stB) // B 完整进图：pushScenePlayers 把 A 推给 B
+	srv.sendEnterGame(sessB, stB, false) // B 完整进图：pushScenePlayers 把 A 推给 B
 
 	assertFrames := func(sink *[]frame, wantUID uint32, label string) {
 		t.Helper()

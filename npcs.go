@@ -602,22 +602,36 @@ func (s *Server) pushSceneNPCsImpl(sess *session, sceneID int32) {
 
 // BuildNPCTalk 构造 pid=327 npc_talk（单页）。
 func BuildNPCTalk(icon int32, name, title, msg string) []byte {
-	return BuildNPCTalkPages(icon, name, title, []string{msg})
+	return BuildNPCTalkPages([]NPCTalkPage{{Icon: icon, Name: name, Title: title, Msg: msg}})
 }
 
-// BuildNPCTalkPages 构造 pid=327 npc_talk（多页）。pages 是对白页数组，每页一条。
-func BuildNPCTalkPages(icon int32, name, title string, pages []string) []byte {
+// NPCTalkPage 是 327 的一页对白。协议要求每页独立携带说话人头像/名字/头衔
+//（msg_talk_page_s{icon:i32, char_name:str, char_title:str, msg:str}，
+// 见 stub_login.py build_npc_talk 与客户端 net/npc.lua.dec 的 add_message）——
+// 每页说话人可以不同，对话因此能逐条在"NPC 说 / 玩家说"之间切换。
+type NPCTalkPage struct {
+	Icon  int32
+	Name  string
+	Title string
+	Msg   string
+}
+
+// BuildNPCTalkPages 构造 pid=327 npc_talk（多页）。
+// 注意：icon/name/title 必须放在每页循环内。旧实现只发一份导致多页时
+// 客户端按页结构解码越界（真机 0xC0000005），当时被迫把全部台词合并单页，
+// 对话框才变成"所有台词一坨"。
+func BuildNPCTalkPages(pages []NPCTalkPage) []byte {
 	if len(pages) == 0 {
-		pages = []string{""}
+		pages = []NPCTalkPage{{}}
 	}
 	p := u32LE(327)
-	p = append(p, i32LE(1)...)              // talkid
+	p = append(p, i32LE(1)...)                  // talkid
 	p = append(p, u32LE(uint32(len(pages)))...) // pages
-	p = append(p, i32LE(icon)...)
-	p = append(p, strLE(name)...)
-	p = append(p, strLE(title)...)
-	for _, msg := range pages {
-		p = append(p, strLE(msg)...)
+	for _, pg := range pages {
+		p = append(p, i32LE(pg.Icon)...)
+		p = append(p, strLE(pg.Name)...)
+		p = append(p, strLE(pg.Title)...)
+		p = append(p, strLE(pg.Msg)...)
 	}
 	return p
 }
@@ -677,6 +691,13 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 	}
 	act := m.Actions[index-1]
 	st := sess.actor.State
+	// 序章拦截优先于通用动作：M002「拔出轩辕古剑」的目标是静态 NPC 轩辕，
+	// 通用菜单走 talk（普通台词），永远轮不到 newbie_talk。这里先按 NPC 名
+	// 试 NewbieTalk——匹配当前序章 talk 步骤目标就播剧情对白并推进；返回
+	// false（非序章目标）继续走通用动作，对普通 NPC 零影响。
+	if act.Kind == "talk" && s.NewbieTalk(sess, m.Name) {
+		return
+	}
 	switch act.Kind {
 	case "teleport":
 		if len(act.Args) < 3 {
@@ -818,6 +839,24 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 		if s.ShajieStageEntityAction == nil || !s.ShajieStageEntityAction(st.UID, entityID, action) {
 			s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, "", "现在还不能这样做。"))
 		}
+	case "newbie_fight":
+		// 序章动态 NPC「动手」：按当前 fight/count 步骤配置开战（M005 抓宝宝 / M006 抓蛇）。
+		// npcID - newbieNPCEntityBase = 实体 slot（抓蛇环逐条打死记账）；静态目标为 0。
+		slot := npcID - newbieNPCEntityBase
+		if slot < 0 {
+			slot = 0
+		}
+		// newbieFightStep 返回 nil 说明该步骤不允许开战——静默忽略（动手选项只挂在战斗目标上）。
+		if step := newbieFightStep(st); step != nil {
+			s.newbieStartFight(sess, st, step, slot)
+		} else {
+			s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, "", "现在还不是动手的时候。"))
+		}
+	case "newbie_talk":
+		// 序章动态 NPC「交谈」：播全量对白并推进步骤/环（M001 与伯鉴之魂交谈等）。
+		// NewbieTalk 返回 false 说明该 NPC 不是当前步骤目标——静默忽略，
+		// 不走普通对话（交谈选项只挂在序章目标 NPC 的菜单上）。
+		s.NewbieTalk(sess, m.Name)
 	case "nothing":
 		// 不做任何事
 	}

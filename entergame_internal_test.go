@@ -22,7 +22,7 @@ func TestEnterGameFrameOrder(t *testing.T) {
 		Skills: []uint32{1110103, 1110203},
 		Attrs:  map[string]uint64{"iAttack": 307},
 	}
-	srv.sendEnterGame(sess, st)
+	srv.sendEnterGame(sess, st, false)
 
 	// 收齐所有帧（无超时则读通道直到空）
 	got := []uint32{}
@@ -74,7 +74,7 @@ func TestEnterGameSendsSummonInfo406(t *testing.T) {
 		su.Skills = []string{"4625", "4645"}
 		st.Summons = append(st.Summons, su)
 	}
-	srv.sendEnterGame(sess, st)
+	srv.sendEnterGame(sess, st, false)
 	frames := drainFrames(ch, 80*time.Millisecond)
 
 	seq := []uint32{}
@@ -145,7 +145,7 @@ func TestEnterGameNoGoto(t *testing.T) {
 	srv.DisableNPCPush = true
 	sess, ch := captureSession(t, srv)
 	st := &PlayerState{UID: 1, Name: "n", Icon: 10001, SceneID: 1001, PosX: 100, PosY: 100}
-	srv.sendEnterGame(sess, st)
+	srv.sendEnterGame(sess, st, false)
 	for i := 0; i < 15; i++ {
 		select {
 		case p := <-ch:

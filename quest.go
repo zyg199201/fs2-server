@@ -846,6 +846,8 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 			}
 			s.saveCoord(st, "move_path")
 			s.sceneOnMove(st)
+			// 序章 travel 到达判定（37 积分落点；与 EscortAfterMove 同样挂移动钩子）。
+			s.NewbieOnMove(st, sess)
 			s.EscortAfterMove(st, sess, oldX, oldY)
 			if s.ShajieStageMove != nil {
 				s.ShajieStageMove(st.UID, st.SceneID, st.PosX, st.PosY)
@@ -942,6 +944,8 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 				s.saveCoord(st, "pos_report")
 			}
 			s.sceneOnMove(st)
+			// 序章 travel 到达判定（498 客户端坐标上报点，每 0.5s 校正）。
+			s.NewbieOnMove(st, sess)
 			s.EscortAfterMove(st, sess, oldX, oldY)
 			if s.ShajieStageMove != nil {
 				s.ShajieStageMove(st.UID, st.SceneID, st.PosX, st.PosY)

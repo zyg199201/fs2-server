@@ -31,9 +31,11 @@ type summonPropCfg struct {
 	Grow    summonGrowth // max_zz_*
 }
 
-// summonRarityText 把 info_summon_prop 的品级文案映射为客户端 server_rarity_index
-// 的前 4 档；未知/神兽/固定不在此表，回落 1（常见）。
-var summonRarityText = map[string]uint32{"常见": 1, "稀有": 2, "珍品": 3, "连城": 4}
+// summonRarityText 把 info_summon_prop 的品级文案映射为客户端 server_rarity_index。
+// 神兽=10（P4 特殊档）、固定=0（不参与普通/稀有/珍品筛选）。
+// 关键：未知文案不能归一成"常见"，否则神兽会混进普通兽笼的造型池
+// （2026-12-10 真机：普通笼开出小白素贞/夔牛）。
+var summonRarityText = map[string]uint32{"常见": 1, "稀有": 2, "珍品": 3, "连城": 4, "神兽": 10, "固定": 0}
 
 var (
 	summonPropOnce   sync.Once
@@ -92,10 +94,13 @@ func loadSummonProps() {
 			c.Type = tm[1]
 		}
 		if rm := summonRarityRe.FindStringSubmatch(body); rm != nil {
-			c.Rarity = summonRarityText[rm[1]]
-		}
-		if c.Rarity == 0 {
-			c.Rarity = 1
+			if v, ok := summonRarityText[rm[1]]; ok {
+				c.Rarity = v
+			} else {
+				c.Rarity = 1 // 未来新增文案兜底常见，不影响已知档
+			}
+		} else {
+			c.Rarity = 1 // 字段缺失按常见
 		}
 		summonPropCfgMap[uint32(id)] = c
 	}
@@ -133,16 +138,33 @@ func NextSummonShape(typeID uint32) (uint32, bool) {
 	return found, true
 }
 
-// SummonTypeIDsByRace 取某一种族可用的全部灵兽配置 typeid（升序）。
-// race 为空或「通用」时返回全部，用于兽笼随机开宠。
-func SummonTypeIDsByRace(race string) []uint32 {
+// SummonTypeIDs 按种族/境界/稀有度筛选可用的灵兽 typeid（升序）。
+// 任一条件为 0/空表示不限制；race 为「通用」等同不限制。
+//
+// 兽笼开宠必须三维同时约束：同一只笼子标注「灵虚境界的稀有异物」，
+// 若只按种族筛，会随机到其它境界/品质的造型（2026-12-10 用户报告的
+// "开出的宠物类型和造型不对"根因）。
+func SummonTypeIDs(race string, jingjie, rarity uint32) []uint32 {
 	summonPropOnce.Do(loadSummonProps)
 	ids := make([]uint32, 0, len(summonPropCfgMap))
 	for id, c := range summonPropCfgMap {
-		if race == "" || race == "通用" || c.Race == race {
-			ids = append(ids, id)
+		if race != "" && race != "通用" && c.Race != race {
+			continue
 		}
+		if jingjie != 0 && c.Jingjie != jingjie {
+			continue
+		}
+		if rarity != 0 && c.Rarity != rarity {
+			continue
+		}
+		ids = append(ids, id)
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	return ids
+}
+
+// SummonTypeIDsByRace 是旧口径（只按种族、不限境界/稀有度），保留给
+// 旧调用点与测试；新代码应优先用 SummonTypeIDs。
+func SummonTypeIDsByRace(race string) []uint32 {
+	return SummonTypeIDs(race, 0, 0)
 }

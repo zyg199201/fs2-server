@@ -203,6 +203,9 @@ type BattleState struct {
 	// XuanGuanLevel 无极玄关层号（FightModeXuanGuan 时由 FightOpts.Step 传入）：
 	// 机制抽签/喊话按层确定性生成。
 	XuanGuanLevel int32
+	// NewbieSlot 序章动态 NPC 实体槽位（FightModeNewbie 时由 FightOpts 传入）：
+	// 结算按它把该蛇记进玩家 NewbieKillMask，重生成时不再刷出。
+	NewbieSlot int32
 	// WinMode / Phases / PhaseDone / AllyDamage：杀劫 BOSS 战扩展（零值兼容）。
 	WinMode    string
 	Phases     []FightPhaseSpec
@@ -1497,6 +1500,8 @@ type FightOpts struct {
 	Zhanmo bool      // 是否斩妖战斗：决定 65 文案与胜利后的 ZhanmoKills 记功
 	// WanshouStage 万兽鼎任务阶段 id（FightModeWanshou 时结算按它记击杀）。
 	WanshouStage string
+	// NewbieSlot 序章动态 NPC 槽位（FightModeNewbie：抓蛇环逐条打死记账）。
+	NewbieSlot int32
 	// AllDefendWin 智取门槛（杀劫副本 M003「守卫的抉择」，官方 2011-05 玩法口径）：
 	// >0 时全队操作者主动防御连续该回合数 → 守卫放行判胜。0 = 不启用。
 	AllDefendWin int32
@@ -1587,6 +1592,7 @@ func (s *Server) StartPartyFight(leaderSess *session, participants []int32, enem
 	fs := &BattleState{
 		Active: true, Turn: 1,
 		Mode: opts.Mode, Zhado: opts.Zhanmo, CopyID: opts.CopyID, CD: map[string]int32{}, AllDefendWin: opts.AllDefendWin,
+		NewbieSlot:     opts.NewbieSlot,
 		WanshouStage:   opts.WanshouStage,
 		PendingCharges: map[int32]*CastPlan{},
 		FinishDelay:    s.FinishDelay,
@@ -2084,7 +2090,7 @@ func (s *Server) onFightEnd(fs *BattleState, uid uint32, r FightResult) {
 	if fs != nil && fs.Mode == FightModeNewbie {
 		if actor := s.World.ByUID(uid); actor != nil && actor.State != nil {
 			if sess := s.lookupSession(uid); sess != nil {
-				s.NewbieOnFightEnd(actor.State, sess, r.Win)
+				s.NewbieOnFightEnd(actor.State, sess, r.Win, fs.NewbieSlot)
 			}
 		}
 	}

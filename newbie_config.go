@@ -55,6 +55,10 @@ type NewbieSpawnNPC struct {
 	Icon  int32  `json:"icon"`
 	Stage int32  `json:"stage"` // 该 NPC 在哪些环出现
 	Step  int32  `json:"step"`  // -1 = 整环
+	// Slot >0 时实体 id 固定为 newbieNPCEntityBase+Slot，且 NewbieKillMask
+	// 按 bit(Slot-1) 记录击杀状态——已击杀的不再重生成（抓蛇环逐条打死）。
+	// Slot=0 走自动编号、无击杀记录（talk 类目标）。
+	Slot int32 `json:"slot"`
 }
 
 // newbieQuestFile 是 JSON 的顶层结构。
@@ -150,6 +154,18 @@ func NewbieStageCfgByNo(no int32) *NewbieStageCfg {
 	return nil
 }
 
+// newbieSpawnIconByName 按名字查动态 NPC 的头像 icon（全表查找，不限环/步骤）。
+// 查不到返回 0，调用方自行兜底。
+func newbieSpawnIconByName(name string) int32 {
+	_ = LoadNewbieConfig()
+	for _, n := range newbieSpawnNPCs {
+		if n.Name == name {
+			return n.Icon
+		}
+	}
+	return 0
+}
+
 // newbieSpawnForStep 返回当前环/步骤需要生成的动态 NPC。
 func newbieSpawnForStep(stage, step int32) []NewbieSpawnNPC {
 	_ = LoadNewbieConfig()
@@ -163,14 +179,7 @@ func newbieSpawnForStep(stage, step int32) []NewbieSpawnNPC {
 		}
 		out = append(out, n)
 	}
-	// 抓蛇环：在村外生成 N 条蛇。
-	if stage == 6 {
-		for i := int32(0); i < NewbieSnakeCount; i++ {
-			out = append(out, NewbieSpawnNPC{
-				Name: "小蛇", Scene: 1001, X: 116 + i*3, Y: 186 + (i%3)*2,
-				Icon: 24001, Stage: 6, Step: 0,
-			})
-		}
-	}
+	// 抓蛇环的蛇改为 JSON spawn_npcs 数据驱动（slot 1..3，击杀位图记账），
+	// 不再硬编码生成——2026-12-10 改版：村西 (45,125) 附近 30 格内刷 3 条蛇。
 	return out
 }

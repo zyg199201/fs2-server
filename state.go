@@ -132,6 +132,10 @@ type PlayerState struct {
 	NewbieStep      int32
 	NewbieCount     int32
 	NewbieQuizWrong int32
+	// NewbieKillMask count 步骤击杀位图：bit(Slot-1) = 序章动态 NPC（slot 编号）
+	// 已被该玩家打死——重生场景/换线时被击杀的蛇不再刷出。msgpack 按字段名
+	// 编码，老档零值兼容。2026-12-10 抓蛇改版（3 条蛇逐条打死）。
+	NewbieKillMask int32
 	// —— 主线 QuestEngine 10-20 级 ——
 	// ActiveQuestID 当前激活任务；CompletedQuests 已完成任务 id 集合。
 	// QuestStepIndex 当前任务步骤下标；QuestProgress 条件进度

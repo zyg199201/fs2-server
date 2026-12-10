@@ -11,8 +11,9 @@ import (
 	"fs2server/proto"
 )
 
-// TestChatBroadcastToScene 是两个真实 actor 进同一 Scene 后，A 发言 B 收到
-// rpc_client_chat(387) 的 chat_t、A 自己不收到（excludeUID 语义）的端到端验证。
+// TestChatBroadcastToScene 是两个真实 actor 进同一 Scene 后，A 在世界(WORLD)频道发言，
+// B 收到 rpc_client_chat(387) 的 chat_t、A 自己也收到回显的端到端验证。
+// （2026-12-10 起 WORLD 按全服在线投递，同场景的 B 自然在受众内。）
 //
 // 断言要点：帧头小端等于 387，且把帧解回 chat_t 后语义字段与 A 的原文一致 ——
 // 不只断言"收到 >=4 字节"，否则任何垃圾帧都会让测试假绿（Task 16 M6 记过同类缺陷）。
@@ -74,11 +75,24 @@ func TestChatBroadcastToScene(t *testing.T) {
 		t.Fatalf("chat_t.name = %q，期望 %q", name, "a")
 	}
 
-	// excludeUID：发言者自己不应收到
-	select {
-	case self := <-a.Out:
-		t.Fatalf("A 收到了给自己的帧（应被 excludeUID 排除）：% x", self)
-	default:
+	// 发言者回显：客户端不做本地回显，A 必须收到自己刚发的消息。
+	// 2026-12-10 频道分流修复后，WORLD(2) 按全服投递，发言者本人也在受众内。
+	frameA, hasA := readFrame(t, a)
+	if !hasA {
+		t.Fatal("A 未收到自己发送的回显帧（发言者必须能在自己的聊天框看到自己的话）")
+	}
+	t.Logf("A 收到的回显帧：% x", frameA)
+	if got := framePID(t, frameA); got != 387 {
+		t.Fatalf("A 回显帧头 %d，期望 387 (rpc_client_chat)", got)
+	}
+	ctA, ok := unpackChatFrame(t, cfg, frameA, 387)
+	if ok {
+		if msg := chatFieldString(ctA, "message"); msg != "hello world" {
+			t.Fatalf("A 回显 chat_t.message = %q，期望 %q", msg, "hello world")
+		}
+		if ch := chatFieldInt32(ctA, "channel"); ch != 2 {
+			t.Fatalf("A 回显 chat_t.channel = %d，期望 2 (CHANNEL_WORLD)", ch)
+		}
 	}
 }
 

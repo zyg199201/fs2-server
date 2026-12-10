@@ -52,6 +52,7 @@ const (
 	pidFightCmd         = 325  // rpc_server_fight_cmd
 	pidDrawDone         = 324  // rpc_server_draw_done（回合演绎完毕，推进下一回合的同步信号）
 	pidGroupCurrent     = 635  // rpc_server_group_current（切换装备/天赋系）
+	pidEndStory        = 485 // rpc_server_end_story（客户端开场动画播完的恢复信号）
 	pidPing             = 1040 // rpc_server_ping
 	// pidInitiativeLogout 是客户端主动登出（"退出游戏"）。
 	// 审查 P1-4：这条一直没有 handler，导致正常退出也不触发服务端清理，
@@ -315,7 +316,7 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 		pidClickNPC, pidMenuReturn, pidAcceptMission, pidFinishMission,
 		pidEscortAccept, pidEscortAddRefresh, pidEscortCallOrange, pidEscortRefresh,
 		pidMove, pidGoto, pidFightCmd, pidDrawDone, pidGroupCurrent, pidPing,
-		pidInitiativeLogout:
+		pidInitiativeLogout, pidEndStory:
 	default:
 		return false
 	}
@@ -379,7 +380,7 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 		// 后续 sendEnterGame 会弹接任务对话框 + 推进到第一步。
 		newbieFirstActivated := s.newbiePrepareLogin(st)
 		s.spawnActor(sess, st)
-		s.sendEnterGame(sess, st)
+		s.sendEnterGame(sess, st, newbieFirstActivated)
 		// 序章首次激活：sendEnterGame 已发完所有登录包，现在发 pid=481 触发客户端
 		// 播放开场过场。selfid 传 uid 字符串。
 		if newbieFirstActivated {
@@ -458,6 +459,46 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 	case pidGoto:
 		// 498 点地面：落库 + 回 494。
 		s.HandleMove(sess, payload, true)
+	case pidEndStory:
+		// 485 rpc_server_end_story(story_id)：开场动画播完/跳过后的恢复信号。
+		// story_nb1_1 里的 u_set_scene 会切场景且 clear() 清空客户端所有实体
+		// （玩家自己+NPC 全没），必须完整重建：enter_scene 切回存档坐标 →
+		// hero_prop 预载 → player_detail 写缓存 → add_player 建实体 →
+		// hero_prop rebind 控制角色 → 重推 NPC。缺玩家重推 = 人物都看不到、
+		// 控制角色丢失走不动（对齐 stub_login.py push_scene_npcs/push_self_player）。
+		storyID, _ := readStrLE(payload, 4)
+		if sess.actor != nil && sess.actor.State != nil {
+			st := sess.actor.State
+			log.Printf("story: uid=%d end_story %q，切回场景 scene=%d (%d,%d) 重建实体",
+				st.UID, storyID, st.SceneID, st.PosX, st.PosY)
+			uid := int32(st.UID)
+			icon := st.Icon
+			if icon == 0 {
+				icon = defaultIcon
+			}
+			grade := int32(st.Level)
+			if grade == 0 {
+				grade = 1
+			}
+			name := st.Name
+			if name == "" {
+				name = fmt.Sprintf("hero%d", st.UID)
+			}
+			heroProp := func() []byte {
+				return BuildHeroProp(uid, name, icon, icon, grade, st.Title, st.Faction,
+					int32(st.Cash), int32(st.Yuanbao), 0, EquipVersionValue())
+			}
+			s.sendPacket(sess, BuildEnterScene(st.SceneID, st.PosX*16, st.PosY*16))
+			s.sendPacket(sess, heroProp())
+			s.sendPlayerDetail(sess, st)
+			time.Sleep(600 * time.Millisecond)
+			s.sendPacket(sess, BuildAddPlayer(uid, icon, packPos(st.PosX, st.PosY), 1))
+			s.sendPacket(sess, heroProp())
+			s.pushSceneNPCs(sess, st.SceneID)
+			// 序章动态 NPC（伯鉴之魂等）不在静态 NPC 表里，动画 clear() 后
+			// 必须按当前序章步骤重新生成，否则任务一"与伯鉴之魂交谈"无目标可点。
+			s.newbieSyncSpawn(sess, st)
+		}
 	case pidFightCmd:
 		s.HandleFightCmd(sess, payload)
 	case pidDrawDone:
@@ -1023,6 +1064,10 @@ func (m reenterSceneMsg) Apply(st *PlayerState, a *PlayerActor) {
 	// 护送任务：场景重建完成（28/284/290 → 600ms → 17/284/82 + NPC）后再判定
 	// 是否到达目的地，避免 470/469 被重建序列冲掉。
 	m.s.EscortOnSceneEntered(st, m.sess)
+	// 序章：战斗回城/传送重建后重发当前环追踪（482）并按新步骤补推动态 NPC
+	//——战斗清空客户端场景实体，动态 NPC（小灵宠/小蛇等）不补推就会"消失"；
+	// 最后补一次 travel 到达判定（回城落点可能就在目标上）。
+	m.s.NewbieOnSceneEntered(st, m.sess)
 	if m.after != nil {
 		// 退本清状态与 ExitPos 坐标在**同一次 SavePlayer**里落盘。
 		m.after()
@@ -1233,8 +1278,7 @@ func (s *Server) pushMaterialCounts(sess *session, st *PlayerState) {
 	s.sendPacket(sess, pak.Bytes())
 }
 
-// sendEnterGame 是进图全量下发，顺序严格对齐 stub_login.py:7920-8250：
-//
+// sendEnterGame 是进图全量下发，顺序严格对齐 stub_login.py:7920-8250：//
 //	270 -> 28 enter_scene -> 284 hero_prop -> 290 player_detail
 //	    -> sleep(600ms) -> 17 add_player -> 284 rebind
 //	    -> [406 pets] -> 497 skill_list -> 293 shortcut
@@ -1245,7 +1289,7 @@ func (s *Server) pushMaterialCounts(sess *session, st *PlayerState) {
 // 坑（PROJECT.md §10）：不推 29（goto 会让角色漂移、名字消失）；
 // 284 必须发两次（第一次 add_player 前预加载，第二次 rebind 控制角色）；
 // 497/293 有技能才发（空表卡"正在进入游戏"）；472 必须补（否则任务追踪不生效）。
-func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
+func (s *Server) sendEnterGame(sess *session, st *PlayerState, newbieFirstActivated bool) {
 	uid := int32(st.UID)
 	icon := st.Icon
 	if icon == 0 {
@@ -1306,7 +1350,12 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 		case newbieActive(st):
 			// 在序章链里：序章任务必须补 471（客户端本地 newbie_jq.lua 有本地表，
 			// 471 下发服务端权威数据，确保追踪条和任务详情正确）。
-			s.newbieSendTask(sess, st, false)
+			// 467 每次登录都要发：客户端重登后任务列表是空的，471/482 是"更新"语义，
+			// 没有任务条目可挂——必须 467 入栏后任务栏/追踪栏才显示（2026-12-10 用户实测：
+			// 重登后点击 NPC 能交任务但任务栏看不见）。Python 原版登录序列就是
+			// 每次都发 471→467→482 三连（stub_login.py:8172 "定义->添加->追踪"）。
+			// 首次激活（newbieFirstActivated）另由外层触发 481 开场动画。
+			s.newbieSendTask(sess, st, true)
 		case st.ActiveQuestID != "":
 			// 主线 QuestEngine：不发 471，客户端本地任务表已有正确类别。
 			s.restoreMainQuest(sess, st)

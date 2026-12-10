@@ -43,7 +43,7 @@ func (f *ShajieFlow) OnItemUse(a *fs2server.PlayerActor, itemID int32) {
 			if f.Cfg != nil {
 				msg := rule.DisplayName
 				if sc, isShoulong := fs2server.ShoulongItem(cType); isShoulong {
-					msg = sc.Name + "：内含" + sc.Race + "灵兽宝宝，确定打开吗？"
+					msg = sc.Name + "：内含" + sc.ContentsLabel() + "，确定打开吗？"
 				}
 				if msg == "" {
 					msg = "确定打开吗？"

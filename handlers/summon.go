@@ -1331,9 +1331,22 @@ func openShoulong(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summon
 	if st.Items[cType] == 0 {
 		return
 	}
-	ids := fs2server.SummonTypeIDsByRace(sc.Race)
+	// 用户口径（2026-12-10）：种族固定、类型(攻/法/血/敏)随机、造型按兽笼品质档。
+	// 因此只按 race + rarity 筛选，**不限制境界**——否则同品质下 type/造型会被
+	// 锁死成单个 typeid，做不到"类型随机"。
+	ids := fs2server.SummonTypeIDs(sc.Race, 0, sc.Rarity)
 	if len(ids) == 0 {
-		log.Printf("summon: 开兽笼失败 uid=%d cType=%s race=%s 无可用灵兽配置", st.UID, cType, sc.Race)
+		// 该种族/品质缺配置时退回同种族任意品质（至少保证种族正确），
+		// 仍无结果才允许全图鉴兜底；两种情况都留日志便于补数据。
+		ids = fs2server.SummonTypeIDs(sc.Race, 0, 0)
+		if len(ids) > 0 {
+			log.Printf("summon: 兽笼组合缺配置 uid=%d cType=%s race=%s rarity=%d，退回同种族随机",
+				st.UID, cType, sc.Race, sc.Rarity)
+		}
+	}
+	if len(ids) == 0 {
+		log.Printf("summon: 开兽笼失败 uid=%d cType=%s race=%s rarity=%d 无可用灵兽配置",
+			st.UID, cType, sc.Race, sc.Rarity)
 		return
 	}
 	typeID := ids[rand.Intn(len(ids))]
@@ -1344,6 +1357,15 @@ func openShoulong(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summon
 		sum.Grow = sc.Grow
 	}
 	fs2server.ApplySummonGrowth(&sum)
+	// 技能（2026-12-10 用户规则）：境界只限制技能激活——
+	// 不到境界的技能不激活（旋照笼不会带筑基技能，筑基笼可带旋照+筑基），
+	// 所有可学技能随机激活，激活数 ≤ 可学习总数 50%，且不超过已激活栏 5 格。
+	// 技能库收全量（1..5），宝宝升级到更高境界后仍可继续学习。
+	skillCap := sc.Jingjie
+	if skillCap == 0 {
+		skillCap = fs2server.SummonProp(typeID).Jingjie
+	}
+	sum.Skills, sum.SkillLib, sum.TalentSkills = fs2server.SummonSkillSetRandom(sum.TypeID, skillCap)
 	sum.Pos = int32(len(st.Summons) + 1)
 	st.Summons = append(st.Summons, sum)
 
@@ -1361,7 +1383,8 @@ func openShoulong(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summon
 	if err := ConsumeItemPrefer(a, hh.Cfg, cType, 1, preferToUint(itemID)); err != nil {
 		log.Printf("summon: uid=%d 扣兽笼失败 cType=%s: %v", st.UID, cType, err)
 	}
-	log.Printf("summon: 开兽笼 uid=%d cType=%s race=%s typeid=%d grade=%d", st.UID, cType, sc.Race, typeID, sum.Grade)
+	log.Printf("summon: 开兽笼 uid=%d cType=%s race=%s rarity=%d typeid=%d grade=%d",
+		st.UID, cType, sc.Race, sc.Rarity, typeID, sum.Grade)
 }
 
 // skillBaseMatch 判断列表元素 v 是否属于 baseID：完全相同，或长度恰好多 1 且

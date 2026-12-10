@@ -74,13 +74,17 @@ func TestNewbieSnakeCount(t *testing.T) {
 	st.NewbieCount = 0
 	sess, _ := newEscortSession(t, st)
 	for i := int32(0); i < NewbieSnakeCount; i++ {
-		sess.s.NewbieOnFightEnd(st, sess, true)
+		// 逐条打死：slot=i+1（与 spawn_npcs 的蛇编号一致），胜利记入击杀位图。
+		sess.s.NewbieOnFightEnd(st, sess, true, i+1)
 	}
 	if st.NewbieStage != 7 {
 		t.Fatalf("抓满 %d 条应完成 M006，实得 stage=%d count=%d", NewbieSnakeCount, st.NewbieStage, st.NewbieCount)
 	}
 	if st.NewbieCount != 0 {
 		t.Fatalf("跨环后计数应清零，实得 %d", st.NewbieCount)
+	}
+	if st.NewbieKillMask != (1<<NewbieSnakeCount)-1 {
+		t.Fatalf("击杀位图错: %d want %d", st.NewbieKillMask, (1<<NewbieSnakeCount)-1)
 	}
 }
 
@@ -96,7 +100,11 @@ func TestNewbieDoesNotTouchQuestID(t *testing.T) {
 }
 
 func TestBuildNPCTalkPages(t *testing.T) {
-	p := BuildNPCTalkPages(32028, "柏鉴之魂", "", []string{"一", "二", "三"})
+	p := BuildNPCTalkPages([]NPCTalkPage{
+		{Icon: 32028, Name: "柏鉴之魂", Msg: "一"},
+		{Icon: 32028, Name: "柏鉴之魂", Msg: "二"},
+		{Icon: 32028, Name: "柏鉴之魂", Msg: "三"},
+	})
 	if payloadPID(p) != 327 {
 		t.Fatalf("pid=%d", payloadPID(p))
 	}
@@ -115,11 +123,14 @@ func TestNewbieConfigLoad(t *testing.T) {
 	if cfg == nil || len(cfg.Steps) != 1 {
 		t.Fatalf("M001 配置缺失: %+v", cfg)
 	}
-	if len(cfg.Steps[0].Dialog) != 7 || cfg.Steps[0].NPC != "柏鉴之魂" {
+	// M001 对白=jq2..jq7：jq1 是开发占位吐槽（"小耗子…花姐ps"），2026-12-10 用户
+	// 实测对话内容错误后从对白序列剔除，正式对白从 jq2"天地异象"起。
+	if len(cfg.Steps[0].Dialog) != 6 || cfg.Steps[0].NPC != "柏鉴之魂" ||
+		cfg.Steps[0].Dialog[0] != 2 {
 		t.Fatalf("M001 步骤错: %+v", cfg.Steps[0])
 	}
-	if NewbieSnakeCount != 5 {
-		t.Fatalf("蛇数量=%d want 5", NewbieSnakeCount)
+	if NewbieSnakeCount != 3 {
+		t.Fatalf("蛇数量=%d want 3（2026-12-10 改版：村西刷 3 条蛇逐条打死）", NewbieSnakeCount)
 	}
 	for no := int32(1); no <= 17; no++ {
 		if cfg := NewbieStageCfgByNo(no); cfg == nil || len(cfg.Steps) == 0 {
@@ -174,7 +185,7 @@ func TestNewbieFightLoseAdvanceM012(t *testing.T) {
 	st.NewbieStage = 12
 	st.NewbieStep = 1 // 御官战
 	sess, _ := newEscortSession(t, st)
-	sess.s.NewbieOnFightEnd(st, sess, false)
+	sess.s.NewbieOnFightEnd(st, sess, false, 0)
 	// M012 还有第 3 步（去宋异人家），失败后应推进到 step=2，环号仍是 12。
 	if st.NewbieStage != 12 || st.NewbieStep != 2 {
 		t.Fatalf("御官战失败应推进到宋异人步骤，实得 stage=%d step=%d", st.NewbieStage, st.NewbieStep)
