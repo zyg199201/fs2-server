@@ -237,6 +237,43 @@ func (st *PlayerState) HomeStartFabaoWarm(buildingID, fabaoID uint32, now int64)
 	return ""
 }
 
+// HomeFabaoInfuse 法宝灌注（1189）：一次性消耗 1 小时灵气、给法宝加 1 小时经验。
+// 复用温养炉 B051-B054 的 hour_exp/hour_lingqi 与 FabaoAddExp 口径，但不创建
+// 温养任务——灌注是即时操作，温养（1192）才是持续 1 小时的挂机。
+// 返回空串表示成功，否则为提示文本；拒绝路径不改动任何状态。
+func (st *PlayerState) HomeFabaoInfuse(buildingID, fabaoID uint32) string {
+	if st == nil {
+		return "家园系统未就绪"
+	}
+	b := st.homeBuilding(buildingID)
+	if b == nil || b.State != 0 {
+		return "温养炉不存在"
+	}
+	cfg, ok := HomeFabaoWarmBuildingOf(b.Type)
+	if !ok {
+		return "该建筑不是法宝温养炉"
+	}
+	var fabao *FabaoInstance
+	for i := range st.FabaoList {
+		if st.FabaoList[i].FabaoID == fabaoID {
+			fabao = &st.FabaoList[i]
+			break
+		}
+	}
+	if fabao == nil {
+		return "法宝不存在"
+	}
+	if max := FabaoMaxGrade(); max > 0 && fabao.Grade >= max {
+		return "法宝已达到最高等级"
+	}
+	if st.Home.Lingqi < cfg.HourLingqi {
+		return "灵气不足"
+	}
+	st.Home.Lingqi -= cfg.HourLingqi
+	FabaoAddExp(fabao, cfg.HourExp)
+	return ""
+}
+
 // HomeStopFabaoWarm 停止温养，返回是否确实移除了任务。
 func (st *PlayerState) HomeStopFabaoWarm(buildingID uint32) bool {
 	if st == nil {

@@ -121,3 +121,82 @@ func TestHomeFabaoWarmStopWhenNoLingqi(t *testing.T) {
 		t.Fatalf("灵气不足不应加经验: %d", st.FabaoList[0].Exp)
 	}
 }
+
+// ---- 法宝灌注 1189（§13）红测 ----
+// 口径：复用温养炉 B051-B054 的 hour_exp/hour_lingqi，一次性扣灵气 + 加经验。
+
+func TestHomeFabaoInfuse(t *testing.T) {
+	st := newWarmTestState(t) // B051: hour_exp=500, hour_lingqi=10；灵气 100
+	msg := st.HomeFabaoInfuse(1, 101)
+	if msg != "" {
+		t.Fatalf("灌注失败: %s", msg)
+	}
+	if st.Home.Lingqi != 90 {
+		t.Fatalf("灌注后灵气=%d want 90", st.Home.Lingqi)
+	}
+	if st.FabaoList[0].Grade != 3 || st.FabaoList[0].Exp != 200 {
+		// 500 exp：1→2 需 100、2→3 需 200，余 200 不足 3→4 的 300。
+		t.Fatalf("灌注后 grade=%d exp=%d want 3/200", st.FabaoList[0].Grade, st.FabaoList[0].Exp)
+	}
+	// 灌注是一次性操作，不应创建温养任务。
+	if st.HomeFabaoWarmTask(1) != nil {
+		t.Fatal("灌注不应创建温养任务")
+	}
+}
+
+func TestHomeFabaoInfuseReject(t *testing.T) {
+	cfgs := []struct {
+		name      string
+		prepare   func(st *PlayerState)
+		building  uint32
+		fabao     uint32
+		wantTip   string
+	}{
+		{
+			name:     "建筑不存在",
+			building: 999, fabao: 101, wantTip: "温养炉不存在",
+		},
+		{
+			name: "建筑不是温养炉",
+			prepare: func(st *PlayerState) {
+				st.Home.Buildings[0].Type = "B001"
+			},
+			building: 1, fabao: 101, wantTip: "该建筑不是法宝温养炉",
+		},
+		{
+			name:     "法宝不存在",
+			building: 1, fabao: 999, wantTip: "法宝不存在",
+		},
+		{
+			name: "灵气不足",
+			prepare: func(st *PlayerState) {
+				st.Home.Lingqi = 5
+			},
+			building: 1, fabao: 101, wantTip: "灵气不足",
+		},
+		{
+			name: "已满级",
+			prepare: func(st *PlayerState) {
+				st.FabaoList[0].Grade = FabaoMaxGrade()
+			},
+			building: 1, fabao: 101, wantTip: "法宝已达到最高等级",
+		},
+	}
+	for _, tc := range cfgs {
+		t.Run(tc.name, func(t *testing.T) {
+			st := newWarmTestState(t)
+			if tc.prepare != nil {
+				tc.prepare(st)
+			}
+			beforeLingqi, beforeExp := st.Home.Lingqi, st.FabaoList[0].Exp
+			if msg := st.HomeFabaoInfuse(tc.building, tc.fabao); msg != tc.wantTip {
+				t.Fatalf("拒绝提示=%q want %q", msg, tc.wantTip)
+			}
+			// 任何拒绝路径都不得扣灵气或改经验。
+			if st.Home.Lingqi != beforeLingqi || st.FabaoList[0].Exp != beforeExp {
+				t.Fatalf("拒绝路径改动了状态: lingqi=%d(exp=%d) exp=%d(before=%d)",
+					st.Home.Lingqi, beforeLingqi, st.FabaoList[0].Exp, beforeExp)
+			}
+		})
+	}
+}

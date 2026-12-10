@@ -36,6 +36,7 @@ const (
 	fnServerHomeJiasuOpt   = "rpc_server_home_dlg_jiasu_opt"
 	fnServerHomeJitiJiasu  = "rpc_server_home_dlg_jitijiasu_opt"
 
+	fnServerHomeFabaoExp         = "rpc_server_home_dlg_fabao_exp_opt"
 	fnServerHomeFabaoXiulian     = "rpc_server_home_dlg_fabao_xiulian_opt"
 	fnServerHomeStopFabaoXiulian = "rpc_server_home_dlg_stop_fabao_xiulian_opt"
 
@@ -121,6 +122,7 @@ func RegisterHomeHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, hooks 
 		{fnServerHomeJiasuPrice, homeJiasuPrice},
 		{fnServerHomeJiasuOpt, homeJiasuOpt},
 		{fnServerHomeJitiJiasu, homeJiasuAll},
+		{fnServerHomeFabaoExp, homeFabaoExpOpt},
 		{fnServerHomeFabaoXiulian, homeFabaoXiulianOpt},
 		{fnServerHomeStopFabaoXiulian, homeStopFabaoXiulianOpt},
 		{fnServerHomeSummonXiulian, homeSummonXiulianOpt},
@@ -676,6 +678,30 @@ func homeSendFabaoIProp(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2s
 			return
 		}
 	}
+}
+
+// homeFabaoExpOpt 处理 1189：法宝灌注——一次性扣 1 小时灵气、加 1 小时经验。
+// 面板（house_fabao_exp_panel）只有经验条，不显示消耗/进度；灌注是即时操作，
+// 与 1192 温养（持续 1 小时挂机）是两套。成功回法宝属性 + 灵气刷新。
+func homeFabaoExpOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+	st := a.State
+	id, _ := argInt32(args, 0)
+	fabaoID, _ := argInt32(args, 1)
+	now := time.Now().Unix()
+	st.SettleHome(now)
+	if msg := st.HomeFabaoInfuse(uint32(id), uint32(fabaoID)); msg != "" {
+		log.Printf("home: uid=%d 灌注失败 building=%d fabao=%d: %s", a.UID, id, fabaoID, msg)
+		SendSystemTip(a, cfg, msg)
+		return
+	}
+	log.Printf("home: uid=%d 灌注 building=%d fabao=%d", a.UID, id, fabaoID)
+	homeSendFabaoIProp(a, cfg, st, uint32(fabaoID))
+	if rules := fs2server.HomeRule(); rules != nil {
+		homeSend(a, cfg, fnClientHomeLingqiInfo, []interface{}{
+			int32(st.Home.Lingqi), int32(st.Home.LingqiMax), int32(rules.LingqiRecoverDay + st.HomeLingqiPerDay()),
+		})
+	}
+	SaveAfter(a)
 }
 
 // homeFabaoXiulianOpt 处理 1192：开始/切换温养。

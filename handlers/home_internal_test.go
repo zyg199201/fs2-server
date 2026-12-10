@@ -421,3 +421,51 @@ func TestHomeDianhuaOptRejectInOwnHome(t *testing.T) {
 		t.Fatal("自家点化不应改动被访者家园")
 	}
 }
+
+// ---- 法宝灌注 1189（§13）----
+
+func newInfuseFixture(t *testing.T) *homeFixture {
+	t.Helper()
+	f := newHomeFixture(t)
+	f.st.Home.Lingqi = 100
+	fabao := fs2server.NewFabaoInstance(101)
+	fabao.FabaoID, fabao.TypeID, fabao.Pos = 101, 101, 1
+	fabao.Grade, fabao.Exp = 1, 0
+	f.st.FabaoList = []fs2server.FabaoInstance{fabao}
+	f.st.Home.Buildings = append(f.st.Home.Buildings,
+		fs2server.HomeBuilding{ID: 1, Type: "B051", ZoneID: 1, State: 0})
+	return f
+}
+
+func TestHomeFabaoInfuseOpt(t *testing.T) {
+	f := newInfuseFixture(t)
+	pids := f.invoke(t, "rpc_server_home_dlg_fabao_exp_opt", []interface{}{int32(1), int32(101)})
+	if f.st.Home.Lingqi != 90 {
+		t.Fatalf("灌注后灵气=%d want 90", f.st.Home.Lingqi)
+	}
+	if f.st.FabaoList[0].Grade != 3 || f.st.FabaoList[0].Exp != 200 {
+		t.Fatalf("灌注后 grade=%d exp=%d want 3/200", f.st.FabaoList[0].Grade, f.st.FabaoList[0].Exp)
+	}
+	// 应回法宝属性（iProp）+ 灵气刷新。
+	if countBagPID(pids, uint32(f.fid(t, "rpc_client_fabao_iprop"))) == 0 {
+		t.Fatalf("灌注后应回法宝属性，实际 pid=%v", pids)
+	}
+	if countBagPID(pids, uint32(f.fid(t, "rpc_client_home_lingqi_info"))) == 0 {
+		t.Fatalf("灌注后应回灵气刷新，实际 pid=%v", pids)
+	}
+}
+
+func TestHomeFabaoInfuseOptReject(t *testing.T) {
+	f := newInfuseFixture(t)
+	before := f.st.Home.Lingqi
+	// 灵气不足时拒绝，不改状态。
+	f.st.Home.Lingqi = 5
+	pids := f.invoke(t, "rpc_server_home_dlg_fabao_exp_opt", []interface{}{int32(1), int32(101)})
+	if f.st.Home.Lingqi != 5 || f.st.FabaoList[0].Exp != 0 {
+		t.Fatalf("拒绝后状态被改: lingqi=%d exp=%d", f.st.Home.Lingqi, f.st.FabaoList[0].Exp)
+	}
+	if countBagPID(pids, uint32(f.fid(t, "rpc_client_fabao_iprop"))) != 0 {
+		t.Fatalf("拒绝不应回法宝属性，实际 pid=%v", pids)
+	}
+	_ = before
+}
