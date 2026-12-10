@@ -28,6 +28,8 @@ const (
 	defaultPlayersDir  = "players"
 	defaultAccountsDir = "accounts"
 	defaultLogDir      = "logs"
+	// defaultGmAddr 是 GM 邮件发放控制台的 HTTP 监听地址（仅本机访问，不做鉴权）。
+	defaultGmAddr = "127.0.0.1:19810"
 )
 
 // ServerConfig 是服务端的运行参数。
@@ -37,6 +39,9 @@ type ServerConfig struct {
 	PlayersDir  string // 角色存档目录，默认 "players"
 	AccountsDir string // 账号表目录，默认 "accounts"（与 PlayersDir 分开：后者会被测试/运维重定向）
 	LogDir      string // 日志目录，默认 "logs"
+	// GmAddr 是 GM 邮件发放控制台 HTTP 监听地址，默认 "127.0.0.1:19810"（仅本机）。
+	// 置空串 "off" 可关闭 GM 控制台。
+	GmAddr string
 }
 
 // LoadConfig 读一份 ini。
@@ -70,6 +75,9 @@ func LoadConfig(path string) (*ServerConfig, error) {
 	if v, ok := kv["log_dir"]; ok && v != "" {
 		cfg.LogDir = v
 	}
+	if v, ok := kv["gm_addr"]; ok {
+		cfg.GmAddr = v // 允许 "off" 关闭 GM 控制台
+	}
 	return cfg, nil
 }
 
@@ -81,6 +89,7 @@ func DefaultConfig() *ServerConfig {
 		PlayersDir:  defaultPlayersDir,
 		AccountsDir: defaultAccountsDir,
 		LogDir:      defaultLogDir,
+		GmAddr:      defaultGmAddr,
 	}
 }
 
@@ -104,6 +113,12 @@ func (c *ServerConfig) SaveDefault(path string) error {
 	b.WriteString(fmt.Sprintf("server_id=%d\n", cfg.ServerID))
 	b.WriteString(fmt.Sprintf("players_dir=%s\n", cfg.PlayersDir))
 	b.WriteString(fmt.Sprintf("log_dir=%s\n", cfg.LogDir))
+	gmAddr := cfg.GmAddr
+	if gmAddr == "" {
+		gmAddr = defaultGmAddr
+	}
+	b.WriteString("# GM 邮件发放控制台监听地址（仅本机访问；置 off 关闭）\n")
+	b.WriteString(fmt.Sprintf("gm_addr=%s\n", gmAddr))
 	return os.WriteFile(path, []byte(b.String()), 0o644)
 }
 

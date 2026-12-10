@@ -1,4 +1,4 @@
-﻿package fs2server
+package fs2server
 
 import (
 	"crypto/rand"
@@ -198,6 +198,11 @@ type Server struct {
 	// FlyReplay 登录后主动下发 785 飞行面板（cur_tool + tools）。
 	// 客户端飞行面板不读存档，只认 785；nil = 不回放（测试安全）。
 	FlyReplay func(a *PlayerActor)
+
+	// MailReplay 登录后补推玩家邮箱（逐封 mail_simple_info 727）。
+	// 客户端邮箱面板不读存档、只认 727，不补推会"登录后邮箱空白"。
+	// 由 main 注入为 handlers.ReplayMail 的包装；nil = 不补推（测试安全）。
+	MailReplay func(a *PlayerActor)
 
 	// ItemGrant 运行时给玩家发放一个物品并以 365/366 刷新客户端背包。
 	// 根包不能反向 import handlers，由 main 注入 handlers.GrantShajieItem 的包装。

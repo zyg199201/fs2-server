@@ -572,6 +572,10 @@ func main() {
 	handlers.RegisterShopHandlers(dispatch, rpcCfg)
 	// 背包协议：376/377/378/379/381/382/384/858（栏位移动、丢弃、拆分、出售等）。
 	handlers.RegisterBagHandlers(dispatch, rpcCfg)
+	// 客户端邮件：C2S 728 领取附件（真正入包复用 GrantShajieItem，背包满则不领取）。
+	handlers.RegisterMailHandlers(dispatch, rpcCfg, func(a *fs2server.PlayerActor, cType string, amount uint32) error {
+		return handlers.GrantShajieItem(a, rpcCfg, cType, amount)
+	})
 	// 登录补发成就全量（517 + 522）：客户端成就面板不读存档。
 	srv.AchievementReplay = func(a *fs2server.PlayerActor) {
 		if a == nil {
@@ -605,6 +609,11 @@ func main() {
 	// 飞行器登录回放（785）：放在背包回放之后，客户端飞行面板打开即有数据。
 	srv.FlyReplay = func(a *fs2server.PlayerActor) {
 		handlers.ReplayFlyTools(a, rpcCfg)
+	}
+	// 邮箱登录回放（727）：客户端邮箱面板不读存档，不补推会"登录后邮箱空白"。
+	// 放在背包回放之后，与 ItemReplay/FlyReplay 同口径。
+	srv.MailReplay = func(a *fs2server.PlayerActor) {
+		handlers.ReplayMail(a, rpcCfg)
 	}
 	// 飞行系统 6 条 C2S（789–794）。
 	// 第 4 参注入 TeamManager.SetFlying：起飞/落地时同步"飞行中"状态，
@@ -748,6 +757,15 @@ func main() {
 		log.Fatalf("读账号表: %v", err)
 	}
 	logger.Printf("accounts: %d 个", len(srv.Accounts))
+	// GM 邮件发放控制台（仅本机 127.0.0.1:19810，可在 server.ini 用 gm_addr 改/置 off 关闭）。
+	// 独立 goroutine：不阻塞主游戏端口启动；监听失败只记日志，不致命。
+	if gmAddr := cfg.GmAddr; gmAddr != "" && gmAddr != "off" {
+		go func() {
+			if err := srv.StartGmHTTP(gmAddr); err != nil {
+				logger.Printf("gmhttp: %v", err)
+			}
+		}()
+	}
 	if err := srv.Start(); err != nil {
 		log.Fatalf("server: %v", err)
 	}

@@ -1418,6 +1418,11 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState, newbieFirstActiva
 	if s.FlyReplay != nil {
 		s.FlyReplay(sess.actor)
 	}
+
+	// 12.9b) 邮箱补发：客户端邮箱面板不读存档，只认 727；不补推会"登录后邮箱空白"。
+	if s.MailReplay != nil {
+		s.MailReplay(sess.actor)
+	}
 	// 12.10) 成汤之乱活动提示：常驻玩法上线即知（妖仆位置与可挑战性），
 	// 不让玩家干等第一个随机播报点。钩子未接线时静默跳过。
 	s.sendChengtangLoginTip(sess.actor)
