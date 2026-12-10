@@ -1,0 +1,225 @@
+package fs2server
+
+import (
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+)
+
+// gmhttp.go —— GM 邮件发放控制台的内嵌 HTTP 端点。
+//
+// 只绑 127.0.0.1（见 StartGmHTTP 默认 addr），仅本机访问，本轮不做鉴权。
+// 四条路由：
+//	GET  /api/items?q=&limit=    物品搜索（遍历 item_meta 内存全表）
+//	GET  /api/players?q=         角色查询（在线取内存 / 离线读盘）
+//	POST /api/send               批量发放：多 uid × 一件物品 → 每人一封带附件邮件
+//	GET  /api/mailbox?uid=       查看某角色邮箱（排障用）
+//	GET  /                       单页网页控制台（Task 6 注入）
+//
+// 复用 DeliverMail（在线/离线分流）与 SearchItems（物品搜索），不另写发放逻辑。
+
+// gmSendRequest 是 POST /api/send 的请求体。
+type gmSendRequest struct {
+	UIDs    []uint32 `json:"uids"`
+	CType   string   `json:"cType"`
+	Amount  uint32   `json:"amount"`
+	From    string   `json:"from"`
+	Subject string   `json:"subject"`
+	Body    string   `json:"body"`
+}
+
+// gmSendResult 是 POST /api/send 的响应：成功与失败分列。
+type gmSendResult struct {
+	Ok   []uint32     `json:"ok"`
+	Fail []gmSendFail `json:"fail"`
+}
+
+// gmSendFail 一次失败的发放（uid + 原因）。
+type gmSendFail struct {
+	UID    uint32 `json:"uid"`
+	Reason string `json:"reason"`
+}
+
+// RegisterGmHTTP 把 GM 控制台的路由挂到 mux 上。
+func (s *Server) RegisterGmHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/api/items", s.gmHandleItems)
+	mux.HandleFunc("/api/players", s.gmHandlePlayers)
+	mux.HandleFunc("/api/send", s.gmHandleSend)
+	mux.HandleFunc("/api/mailbox", s.gmHandleMailbox)
+}
+
+// StartGmHTTP 在 addr（默认 127.0.0.1:19810）起一个 GM HTTP 服务，阻塞调用。
+// 生产由 main 在 goroutine 里调；仅本机可访问。
+func (s *Server) StartGmHTTP(addr string) error {
+	if addr == "" {
+		addr = "127.0.0.1:19810"
+	}
+	mux := http.NewServeMux()
+	s.RegisterGmHTTP(mux)
+	l, err := net.Listen("tcp", addr)
+	if err != nil {
+		return fmt.Errorf("gmhttp: 监听 %s 失败: %w", addr, err)
+	}
+	s.logf("gmhttp: GM 控制台监听 http://%s/", addr)
+	return http.Serve(l, mux)
+}
+
+// gmHandleItems GET /api/items?q=&limit=
+func (s *Server) gmHandleItems(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query().Get("q")
+	limit := gmSearchDefaultLimit
+	if v := r.URL.Query().Get("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			limit = n
+		}
+	}
+	items := SearchItems(q, limit)
+	gmWriteJSON(w, http.StatusOK, items)
+}
+
+// gmHandlePlayers GET /api/players?q= —— 按名字或 uid 模糊查角色（在线+离线）。
+func (s *Server) gmHandlePlayers(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	type gmPlayer struct {
+		UID    uint32 `json:"uid"`
+		Name   string `json:"name"`
+		Level  uint32 `json:"level"`
+		Online bool   `json:"online"`
+	}
+	var out []gmPlayer
+	seen := map[uint32]bool{}
+	add := func(uid uint32, st *PlayerState, online bool) {
+		if st == nil || seen[uid] {
+			return
+		}
+		seen[uid] = true
+		if q != "" &&
+			!strings.Contains(st.Name, q) &&
+			strconv.FormatUint(uint64(uid), 10) != q {
+			return
+		}
+		out = append(out, gmPlayer{UID: uid, Name: st.Name, Level: st.Level, Online: online})
+	}
+	// 在线优先（内存）。
+	s.RangePlayers(func(uid uint32, st *PlayerState) {
+		add(uid, st, s.lookupSession(uid) != nil)
+	})
+	// 离线（读盘），补齐未在线的角色。
+	if dir := s.playersDir(); dir != "" {
+		if all, err := ScanPlayers(dir); err == nil {
+			for uid, st := range all {
+				add(uid, st, false)
+			}
+		}
+	}
+	if out == nil {
+		out = []gmPlayer{}
+	}
+	gmWriteJSON(w, http.StatusOK, out)
+}
+
+// gmHandleSend POST /api/send —— 批量发放（多 uid × 一件物品）。
+func (s *Server) gmHandleSend(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		gmWriteJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "仅支持 POST"})
+		return
+	}
+	var req gmSendRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		gmWriteJSON(w, http.StatusBadRequest, map[string]string{"error": "请求体非法: " + err.Error()})
+		return
+	}
+	if len(req.UIDs) == 0 {
+		gmWriteJSON(w, http.StatusBadRequest, map[string]string{"error": "uids 不能为空"})
+		return
+	}
+	if req.CType == "" {
+		gmWriteJSON(w, http.StatusBadRequest, map[string]string{"error": "cType 不能为空"})
+		return
+	}
+	if req.Amount == 0 {
+		gmWriteJSON(w, http.StatusBadRequest, map[string]string{"error": "amount 必须 > 0"})
+		return
+	}
+	// 发件人/标题默认值。
+	from := req.From
+	if from == "" {
+		from = "系统"
+	}
+	subject := req.Subject
+	if subject == "" {
+		subject = "物品发放"
+	}
+
+	meta, _ := ItemMetaOf(req.CType)
+	attach := []MailAttach{{
+		AttachID: s.nextAttachID(),
+		Type:     "4",
+		CType:    req.CType,
+		Amount:   req.Amount,
+		Name:     meta.Name,
+	}}
+
+	res := gmSendResult{Ok: []uint32{}, Fail: []gmSendFail{}}
+	for _, uid := range req.UIDs {
+		if err := s.DeliverMail(uid, subject, req.Body, from, attach); err != nil {
+			res.Fail = append(res.Fail, gmSendFail{UID: uid, Reason: err.Error()})
+			continue
+		}
+		res.Ok = append(res.Ok, uid)
+	}
+	gmWriteJSON(w, http.StatusOK, res)
+}
+
+// gmHandleMailbox GET /api/mailbox?uid= —— 查看某角色邮箱（排障用）。
+func (s *Server) gmHandleMailbox(w http.ResponseWriter, r *http.Request) {
+	uidv := r.URL.Query().Get("uid")
+	uid, err := strconv.ParseUint(uidv, 10, 32)
+	if err != nil || uid == 0 {
+		gmWriteJSON(w, http.StatusBadRequest, map[string]string{"error": "uid 非法"})
+		return
+	}
+	st := s.playerStateOf(uint32(uid))
+	if st == nil {
+		gmWriteJSON(w, http.StatusNotFound, map[string]string{"error": "角色不存在"})
+		return
+	}
+	gmWriteJSON(w, http.StatusOK, st.Mailbox)
+}
+
+// playerStateOf 取角色档案：在线取内存，离线读盘；都没有返回 nil。
+func (s *Server) playerStateOf(uid uint32) *PlayerState {
+	if s == nil || uid == 0 {
+		return nil
+	}
+	if st := s.PlayerOf(uid); st != nil {
+		return st
+	}
+	dir := s.playersDir()
+	if dir == "" {
+		return nil
+	}
+	st, err := LoadPlayer(dir, uid)
+	if err != nil {
+		return nil
+	}
+	return st
+}
+
+// playersDir 取角色存档目录（Cfg 为空时回退默认）。
+func (s *Server) playersDir() string {
+	if s == nil || s.Cfg == nil || s.Cfg.PlayersDir == "" {
+		return defaultPlayersDir
+	}
+	return s.Cfg.PlayersDir
+}
+
+// gmWriteJSON 统一 JSON 响应出口。
+func gmWriteJSON(w http.ResponseWriter, code int, v interface{}) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
