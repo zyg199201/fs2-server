@@ -69,13 +69,19 @@ func (s *Server) StartGmHTTP(addr string) error {
 	if addr == "" {
 		addr = "127.0.0.1:19810"
 	}
-	mux := http.NewServeMux()
-	s.RegisterGmHTTP(mux)
 	l, err := net.Listen("tcp", addr)
 	if err != nil {
 		return fmt.Errorf("gmhttp: 监听 %s 失败: %w", addr, err)
 	}
 	s.logf("gmhttp: GM 控制台监听 http://%s/", addr)
+	return s.ServeGmHTTP(l)
+}
+
+// ServeGmHTTP 在已绑定的 listener 上服务 GM 控制台（阻塞）。
+// 拆出来供烟测注入随机端口的 listener，走与生产同一条 http.Serve 路径。
+func (s *Server) ServeGmHTTP(l net.Listener) error {
+	mux := http.NewServeMux()
+	s.RegisterGmHTTP(mux)
 	return http.Serve(l, mux)
 }
 
