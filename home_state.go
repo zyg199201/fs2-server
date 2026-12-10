@@ -75,6 +75,19 @@ type HomeData struct {
 	// 跨天惰性清零。msgpack 按字段名编码，老档缺字段读出来是 nil，NormalizeHome 惰性建表。
 	DianhuaCount map[uint32]int32
 	DianhuaDay   string
+	// Comments 是来访者给本家园的留言评分（庭院留言 1185/1204，§14）。
+	// 追加不覆盖、上限 home_comment_cap 条（超出挤最旧）；msgpack 按字段名编码，
+	// 老档缺字段读出来是 nil，HomeAddComment 直接 append 即可。
+	Comments []HomeComment
+}
+
+// HomeComment 庭院留言条目，字段与 rpc.cfg 的 home_comment_t 一一对应。
+type HomeComment struct {
+	Name    string
+	UID     uint32
+	Count   int32
+	Comment string
+	Time    int32
 }
 
 // HomeChange 一次结算产生的变化（供扫描器按类型推送）。

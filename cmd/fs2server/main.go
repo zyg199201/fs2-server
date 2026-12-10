@@ -186,6 +186,10 @@ func main() {
 	// 排行榜：扫描存档（30 秒缓存）+ 每日名次快照。快照按北京时间跨天重建。
 	rankSvc := fs2server.NewRankingService(cfg.PlayersDir)
 	rankSvc.SetOnline(func(uid uint32) bool { return world.ByUID(uid) != nil })
+	// 排行榜「查看灵兽」：客户端只带灵兽实例 id，从排行榜缓存里反查主人与灵兽。
+	handlers.LoadOtherSummon = func(summonID uint32) (*fs2server.PlayerState, *fs2server.SummonInstance) {
+		return rankSvc.PlayerBySummonID(summonID)
+	}
 	rankSvc.EnsureDailySnapshot()
 	go func() {
 		t := time.NewTicker(time.Minute)
@@ -335,9 +339,9 @@ func main() {
 		StartFight: func(leaderUID uint32, participants []int32, enemies []*fs2server.FightEnemy, opts fs2server.FightOpts) {
 			srv.StartPartyFightByUIDs(leaderUID, participants, enemies, opts)
 		},
-		GrantExp:   srv.GrantExpByUID,
+		GrantExp:       srv.GrantExpByUID,
 		GrantSummonExp: srv.GrantSummonExpByUID,
-		IsInBattle: srv.IsInBattle,
+		IsInBattle:     srv.IsInBattle,
 		SaveItems: func(uid uint32) {
 			if a := world.ByUID(uid); a != nil && a.State != nil {
 				if err := fs2server.SavePlayer(cfg.PlayersDir, uid, a.State); err != nil {
@@ -630,6 +634,25 @@ func main() {
 				return
 			}
 			_ = fs2server.SavePlayer(cfg.PlayersDir, targetUID, st)
+		},
+		// 留言写回：在线投递消息到其 actor 串行写入 Comments + 发 1150 + 存档；
+		// 离线直接读写存档。home_key 编码见 home_comment.go。
+		NotifyOwnerComment: func(ownerUID uint32, comment fs2server.HomeComment) {
+			if host := world.ByUID(ownerUID); host != nil {
+				host.Send(fs2server.HomeCommentApplyMsg{
+					Comment: comment, Dir: cfg.PlayersDir,
+					Push: func(rows []interface{}) {
+						_ = handlers.Send(host, rpcCfg, 1150, rows)
+					},
+				})
+				return
+			}
+			// 离线：读档 → 写入留言 → 存档（家园主上线后从存档读）。
+			if st, err := fs2server.LoadPlayer(cfg.PlayersDir, ownerUID); err == nil {
+				st.NormalizeHome()
+				_ = fs2server.HomeAddComment(st, comment.UID, comment.Name, comment.Count, comment.Comment, int64(comment.Time))
+				_ = fs2server.SavePlayer(cfg.PlayersDir, ownerUID, st)
+			}
 		},
 	})
 	// 运行时单物品发放（玄关等玩法奖励入包）：复用杀劫的 365/366 下发口径。

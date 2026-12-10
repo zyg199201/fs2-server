@@ -46,6 +46,13 @@ const (
 	// 他人家园灵物点化（§12）。
 	fnServerHomeDianhua = "rpc_server_home_dlg_dianhua_opt"
 	fnClientPopDianhua  = "rpc_client_home_pop_dianhua_dlg"
+
+	// 庭院留言评分（§14）。
+	fnServerHomeComment        = "rpc_server_comment_courtyard"
+	fnServerHomeCommentQuery   = "rpc_server_query_courtyard_comment"
+	fnClientHomeCommentBtnOpen = "rpc_client_home_comment_btn_open"
+	fnClientHomeCommentAdd     = "rpc_client_add_owner_home_comment"
+	fnClientHomeCommentHist    = "rpc_client_home_comment_history"
 )
 
 const (
@@ -85,6 +92,10 @@ type HomeHooks struct {
 	LoadHomeForVisit func(targetUID uint32) *fs2server.PlayerState
 	// SaveVisitedHome 点化后写回被访者家园（在线更新其 State，离线写存档）。
 	SaveVisitedHome func(targetUID uint32, st *fs2server.PlayerState)
+
+	// NotifyOwnerComment 留言写回后通知被评家园主（在线推 1150 + 存档，离线只存档）。
+	// comment 是新留言条目，由 hook 实现写入其 Comments 并发 S2C。
+	NotifyOwnerComment func(ownerUID uint32, comment fs2server.HomeComment)
 }
 
 type homeHandler struct {
@@ -151,6 +162,17 @@ func RegisterHomeHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, hooks 
 		}}
 	} else {
 		log.Printf("home: rpc.cfg 缺 %s", fnServerHomeDianhua)
+	}
+	// 庭院留言（1185 写 / 1204 读）：需要 hook 读写被评家园，单独注册。
+	for _, fn := range []string{fnServerHomeComment, fnServerHomeCommentQuery} {
+		if fi := cfg.ByName(fn); fi != nil {
+			name := fn
+			dispatch[fi.ID] = homeHandler{cfg: cfg, fn: func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+				homeCommentOpt(a, args, cfg, hook, name)
+			}}
+		} else {
+			log.Printf("home: rpc.cfg 缺 %s", fn)
+		}
 	}
 }
 
@@ -221,6 +243,11 @@ func homePushEnter(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server
 	homeSend(a, cfg, fnClientHomeScienceInfo, []interface{}{homeLearnedList(st)})
 	// 访问态不推目标的核心数据，只推访问者自己的（防覆盖本地存档）。
 	if visitMode {
+		// 1158：打开主界面留言按钮，home_key 用目标 uid 的十进制字符串。
+		// 客户端点击后弹 courtyard_comment_panel，1185 写留言 / 1204 查历史。
+		homeSend(a, cfg, fnClientHomeCommentBtnOpen, []interface{}{
+			fs2server.HomeCommentKey(st.UID), st.Home.Name,
+		})
 		homePushCore(a, cfg, a.State)
 		return
 	}
@@ -285,6 +312,58 @@ func homeVisit(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfi
 func homeLeave(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
 	log.Printf("home: uid=%d 离开家园", a.UID)
 	a.VisitingUID = 0
+}
+
+// homeCommentOpt 处理庭院留言（§14）：1185 写留言 / 1204 查留言历史。
+// home_key 是 uid 的十进制字符串，由 S2C 1158 下发、客户端原样回传。
+func homeCommentOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig, hooks HomeHooks, fn string) {
+	st := a.State
+	key, _ := argString(args, 0)
+	ownerUID, ok := fs2server.ParseHomeCommentKey(key)
+	if !ok {
+		SendSystemTip(a, cfg, "家园不存在")
+		return
+	}
+	if hooks.LoadHomeForVisit == nil {
+		SendSystemTip(a, cfg, "对方家园暂未开放")
+		return
+	}
+	host := hooks.LoadHomeForVisit(ownerUID)
+	if host == nil {
+		SendSystemTip(a, cfg, "对方家园暂未开放")
+		return
+	}
+
+	if fn == fnServerHomeCommentQuery {
+		// 1204：回 1159 历史（家园名 + home_comment_t[]）。
+		homeSend(a, cfg, fnClientHomeCommentHist, []interface{}{
+			host.Home.Name, fs2server.HomeCommentRows(host.Home.Comments),
+		})
+		return
+	}
+
+	// 1185：写留言。args = (home_key, comment_str, count)。
+	// 必须正在访问该家园（正常链路由 1158 弹按钮），防知道 uid 就刷留言。
+	if a.VisitingUID != ownerUID {
+		SendSystemTip(a, cfg, "请先访问该家园")
+		return
+	}
+	comment, _ := argString(args, 1)
+	count, _ := argInt32(args, 2)
+	if msg := fs2server.HomeAddComment(host, st.UID, st.Name, count, comment, time.Now().Unix()); msg != "" {
+		SendSystemTip(a, cfg, msg)
+		return
+	}
+	// 推送新留言给家园主（在线发 1150 + 写入其 Comments + 存档，离线只写存档）。
+	// 注意：留言只走 NotifyOwnerComment 写回，不复用 SaveVisitedHome（那是点化计数专用，
+	// 两者的写回语义不同，混用会导致在线玩家的留言丢失）。
+	if hooks.NotifyOwnerComment != nil {
+		hooks.NotifyOwnerComment(ownerUID, fs2server.HomeComment{
+			Name: st.Name, UID: st.UID, Count: count, Comment: comment,
+			Time: int32(time.Now().Unix()),
+		})
+	}
+	SendSystemTip(a, cfg, "留言成功")
 }
 
 // homeDianhuaOpt 处理 1188：点化他人家园的灵物地块（§12）。

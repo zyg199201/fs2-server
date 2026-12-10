@@ -352,6 +352,10 @@ func TestHomeVisitOtherSetsVisitingUID(t *testing.T) {
 	if countBagPID(pids, 1153) != 1 {
 		t.Fatalf("访问他人应下发目标家园布局 1153，实际=%v", pids)
 	}
+	// §14：访问他人家园应下发 1158 打开留言按钮（参数 home_key=目标 uid）。
+	if countBagPID(pids, 1158) != 1 {
+		t.Fatalf("访问他人应下发 1158 留言按钮，实际=%v", pids)
+	}
 	// 回访自家后清零（没有 C2S leave，客户端切场景，服务端靠下次 visit 重置）。
 	f.invoke(t, "rpc_server_visit_home", []interface{}{int32(f.st.UID)})
 	if f.actor.VisitingUID != 0 {
@@ -468,4 +472,97 @@ func TestHomeFabaoInfuseOptReject(t *testing.T) {
 		t.Fatalf("拒绝不应回法宝属性，实际 pid=%v", pids)
 	}
 	_ = before
+}
+
+// ---- 庭院留言评分 1185/1204（§14）----
+
+type commentFixture struct {
+	*homeFixture
+	host       *fs2server.PlayerState
+	notified   []interface{}
+	savedCount int
+}
+
+func newCommentFixture(t *testing.T) *commentFixture {
+	t.Helper()
+	base := newHomeFixture(t)
+	host := &fs2server.PlayerState{UID: 88001, Name: "被评家园主", Level: 60}
+	host.NormalizeHome()
+	host.Home.Name = "甲的家园"
+
+	cf := &commentFixture{homeFixture: base, host: host}
+	// 访客处于访问该家园的状态（正常链路：visit_home → 1158 弹留言按钮）。
+	base.actor.VisitingUID = host.UID
+	// 单独注册带 hook 的 dispatch（留言需要跨玩家读写）。
+	d := map[int]Handler{}
+	RegisterHomeHandlers(d, base.cfg, HomeHooks{
+		LoadHomeForVisit: func(uid uint32) *fs2server.PlayerState {
+			if uid == host.UID {
+				return host
+			}
+			return nil
+		},
+		SaveVisitedHome: func(uid uint32, st *fs2server.PlayerState) {
+			cf.savedCount++
+		},
+		NotifyOwnerComment: func(uid uint32, comment fs2server.HomeComment) {
+			cf.notified = fs2server.HomeCommentRows([]fs2server.HomeComment{comment})
+		},
+	})
+	base.dispatch = d
+	return cf
+}
+
+func TestHomeCommentOpt(t *testing.T) {
+	f := newCommentFixture(t)
+	// A(访客) 给 B(88001) 的家园留言：home_key 是 B 的 uid 十进制字符串。
+	key := fs2server.HomeCommentKey(88001)
+	pids := f.invoke(t, "rpc_server_comment_courtyard", []interface{}{key, "风景不错", int32(6)})
+	if len(f.host.Home.Comments) != 1 {
+		t.Fatalf("被评家园未收到留言: %+v", f.host.Home.Comments)
+	}
+	c := f.host.Home.Comments[0]
+	if c.UID != f.st.UID || c.Name != f.st.Name || c.Count != 6 || c.Comment != "风景不错" {
+		t.Fatalf("留言字段错: %+v", c)
+	}
+	if f.savedCount != 0 {
+		t.Fatalf("留言只走 NotifyOwnerComment，不应触发点化写回，实际 %d 次", f.savedCount)
+	}
+	if len(f.notified) != 1 {
+		t.Fatalf("应推送给家园主 1150，实际 %v", f.notified)
+	}
+	// 写留言回 success tip（系统提示）而非 S2C 刷新。
+	_ = pids
+}
+
+func TestHomeCommentQuery(t *testing.T) {
+	f := newCommentFixture(t)
+	// 先塞两条留言到被评家园。
+	_ = fs2server.HomeAddComment(f.host, 111, "甲", 5, "留言一", 1700000000)
+	_ = fs2server.HomeAddComment(f.host, 222, "乙", 7, "留言二", 1700000100)
+
+	pids := f.invoke(t, "rpc_server_query_courtyard_comment", []interface{}{fs2server.HomeCommentKey(88001)})
+	if countBagPID(pids, uint32(f.fid(t, "rpc_client_home_comment_history"))) != 1 {
+		t.Fatalf("查询应回 1159 历史，实际 pid=%v", pids)
+	}
+}
+
+func TestHomeCommentReject(t *testing.T) {
+	f := newCommentFixture(t)
+	// 非法 home_key 拒绝，不写入。
+	f.invoke(t, "rpc_server_comment_courtyard", []interface{}{"bad_key", "留言", int32(5)})
+	if len(f.host.Home.Comments) != 0 || f.savedCount != 0 {
+		t.Fatal("非法 home_key 不应写入留言")
+	}
+	// 目标家园不存在，拒绝。
+	f.invoke(t, "rpc_server_comment_courtyard", []interface{}{fs2server.HomeCommentKey(99999), "留言", int32(5)})
+	if len(f.host.Home.Comments) != 0 {
+		t.Fatal("目标家园不存在不应写入留言")
+	}
+	// §14：必须正在访问该家园才能留言（防知道 uid 就刷留言）。
+	f.actor.VisitingUID = 0
+	f.invoke(t, "rpc_server_comment_courtyard", []interface{}{fs2server.HomeCommentKey(88001), "留言", int32(5)})
+	if len(f.host.Home.Comments) != 0 || len(f.notified) != 0 {
+		t.Fatal("未访问目标家园不应能留言")
+	}
 }
