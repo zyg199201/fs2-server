@@ -1,0 +1,142 @@
+{
+  "_note": "序章任务链（newbie_jqM001-M017）的逐环步骤配置。任务名/经验/描述/对白文本从 embed/mission/newbie_jq.lua.dec 解析，本文件只描述每一步做什么。dialog 是 const_string_table 的 id；npc 必须与场景实体名一致（铁匠实体名是「默风」）。",
+  "snake_count": 5,
+  "stages": [
+    {
+      "no": 1,
+      "steps": [
+        {"kind": "talk", "npc": "柏鉴之魂", "scene": 1001, "x": 145, "y": 208, "dialog": [1,2,3,4,5,6,7], "hint": "与柏鉴之魂交谈"}
+      ]
+    },
+    {
+      "no": 2,
+      "steps": [
+        {"kind": "talk", "npc": "轩辕", "scene": 1001, "x": 147, "y": 211, "dialog": [8,9,10,11,12,13,14,15,16,17,18,19], "hint": "拔出轩辕古剑"}
+      ]
+    },
+    {
+      "no": 3,
+      "steps": [
+        {"kind": "talk", "npc": "柏鉴之魂", "scene": 1001, "x": 145, "y": 208, "dialog": [20,21,22,23,24,25], "hint": "与柏鉴之魂交谈"},
+        {"kind": "talk", "npc": "银月", "scene": 1001, "x": 100, "y": 60, "dialog": [26,27], "next_scene": 1001, "next_x": 128, "next_y": 116, "hint": "让银月带你下山"},
+        {"kind": "talk", "npc": "村长", "scene": 1001, "x": 128, "y": 110, "dialog": [28,29,30,31,32,33], "hint": "找村长问清真相"}
+      ]
+    },
+    {
+      "no": 4,
+      "steps": [
+        {"kind": "talk", "npc": "小颜", "scene": 1001, "x": 176, "y": 167, "dialog": [34,35,36,37,38,39], "hint": "问问小颜发生了什么事"},
+        {"kind": "talk", "npc": "小猫", "scene": 1001, "x": 176, "y": 170, "dialog": [40,41,42,43], "next_scene": 1001, "next_x": 136, "next_y": 155, "hint": "跟着小猫走"},
+        {"kind": "talk", "npc": "汉文", "scene": 1001, "x": 136, "y": 155, "dialog": [], "hint": "找到汉文"}
+      ]
+    },
+    {
+      "no": 5,
+      "steps": [
+        {"kind": "talk", "npc": "汉文", "scene": 1001, "x": 136, "y": 155, "dialog": [44,45,46,47,48,49,50,51], "hint": "跟汉文学习抓蛇"},
+        {"kind": "fight", "fight_name": "小灵宠", "fight_hp": 120, "dialog": [52,53,54,55,56,57], "hint": "收服一只灵宠"},
+        {"kind": "travel", "scene": 1001, "x": 120, "y": 190, "dialog": [58,59], "hint": "到村外去抓蛇"}
+      ]
+    },
+    {
+      "no": 6,
+      "steps": [
+        {"kind": "count", "count": 5, "fight_name": "小蛇", "fight_hp": 100, "dialog": [60,61,62,63], "hint": "抓 5 条蛇帮颜母交差"}
+      ]
+    },
+    {
+      "no": 7,
+      "steps": [
+        {"kind": "talk", "npc": "小白蛇", "scene": 1001, "x": 120, "y": 190, "dialog": [64,65,66,67,68,69,70,71,72,73,74], "hint": "听听小白蛇说什么"},
+        {"kind": "talk", "npc": "羽然", "scene": 1001, "x": 39, "y": 140, "dialog": [75,76,77,78,79], "hint": "找羽然仙子拿解药"},
+        {"kind": "talk", "npc": "颜母", "scene": 1001, "x": 107, "y": 88, "dialog": [80,81], "hint": "把解药拿给颜母"}
+      ]
+    },
+    {
+      "no": 8,
+      "steps": [
+        {"kind": "talk", "npc": "颜母", "scene": 1001, "x": 107, "y": 88, "dialog": [82,83,84,85,86,87,88], "hint": "帮颜母把蛇交给收蛇官"},
+        {"kind": "talk", "npc": "收蛇官", "scene": 1001, "x": 163, "y": 119, "dialog": [89,90,91,92,93,94], "hint": "把蛇交给收蛇官"},
+        {"kind": "talk", "npc": "朝廷钦官", "scene": 1001, "x": 218, "y": 115, "dialog": [95,96,97], "hint": "看看朝廷钦官是什么样子"}
+      ]
+    },
+    {
+      "no": 9,
+      "steps": [
+        {"kind": "talk", "npc": "朝廷钦官", "scene": 1001, "x": 218, "y": 115, "dialog": [98,99,100,101,102,103], "hint": "去打造一身工服"},
+        {"kind": "talk", "npc": "默风", "scene": 1001, "x": 179, "y": 80, "dialog": [104,105,106,107,108,109,110,111], "hint": "找铁匠打造工服"}
+      ]
+    },
+    {
+      "no": 10,
+      "steps": [
+        {"kind": "talk", "npc": "监工", "scene": 1001, "x": 197, "y": 31, "dialog": [112,113,114,115,116,117], "hint": "去河边采石料"},
+        {"kind": "count", "count": 10, "fight_name": "石精", "fight_hp": 120, "dialog": [118], "hint": "采 10 颗玉石（暗雷战斗）"},
+        {"kind": "talk", "npc": "监工", "scene": 1001, "x": 197, "y": 31, "dialog": [119], "hint": "回监工处交差"}
+      ]
+    },
+    {
+      "no": 11,
+      "steps": [
+        {"kind": "talk", "npc": "监工", "scene": 1001, "x": 197, "y": 31, "dialog": [120,121,122,123,124,125,126], "hint": "监工让你杀掉受伤的劳工"},
+        {"kind": "talk", "npc": "宋明", "scene": 1001, "x": 192, "y": 33, "dialog": [127,128,129,130,131,132,133,134,135,136], "hint": "先跟宋明问清真相"},
+        {"kind": "talk", "npc": "监工", "scene": 1001, "x": 197, "y": 31, "dialog": [137], "hint": "假意答应监工"},
+        {"kind": "fight", "npc": "石官", "fight_name": "石官", "fight_hp": 300, "dialog": [138,139], "hint": "反击石官"}
+      ]
+    },
+    {
+      "no": 12,
+      "steps": [
+        {"kind": "talk", "npc": "宋明", "scene": 1001, "x": 192, "y": 33, "dialog": [140,141], "hint": "跟宋明汇合逃出去"},
+        {"kind": "fight", "npc": "御官", "fight_name": "御官", "fight_hp": 500, "fight_lose_advance": true, "dialog": [142,143,144,145,146,147,148,149], "hint": "御官追了上来"},
+        {"kind": "talk", "npc": "宋异人", "scene": 1001, "x": 89, "y": 23, "dialog": [150], "hint": "去宋异人家"}
+      ]
+    },
+    {
+      "no": 13,
+      "steps": [
+        {"kind": "talk", "npc": "宋异人", "scene": 1001, "x": 89, "y": 23, "quiz": 10, "dialog": [151,152,153,154,155,156,157,158,159,160,161,162], "hint": "听宋异人教诲"}
+      ]
+    },
+    {
+      "no": 14,
+      "steps": [
+        {"kind": "talk", "npc": "马氏", "scene": 1001, "x": 17, "y": 22, "dialog": [163,164,165,166,167,168,169,170,171,172], "hint": "听听马氏唠叨"},
+        {"kind": "talk", "npc": "车夫", "scene": 1001, "x": 142, "y": 21, "dialog": [178,179,180,181], "next_scene": 1005, "next_x": 91, "next_y": 102, "hint": "找车夫去轩辕坟"}
+      ]
+    },
+    {
+      "no": 15,
+      "steps": [
+        {"kind": "travel", "scene": 1005, "x": 91, "y": 102, "dialog": [182,183,184], "hint": "到轩辕坟驿馆"},
+        {"kind": "talk", "npc": "哪吒", "scene": 1005, "x": 91, "y": 102, "dialog": [185,186], "hint": "找到哪吒"},
+        {"kind": "talk", "npc": "姜子牙", "scene": 1005, "x": 91, "y": 102, "dialog": [187], "hint": "找到姜子牙"}
+      ]
+    },
+    {
+      "no": 16,
+      "steps": [
+        {"kind": "talk", "npc": "姜子牙", "scene": 1005, "x": 91, "y": 102, "dialog": [188,189,190], "next_scene": 1002, "next_x": 483, "next_y": 330, "hint": "让姜子牙送你去西岐"}
+      ]
+    },
+    {
+      "no": 17,
+      "steps": [
+        {"kind": "count", "count": 1, "fight_name": "小蛇", "fight_hp": 100, "dialog": [], "hint": "抓住这条小蛇"}
+      ]
+    }
+  ],
+  "spawn_npcs": [
+    {"name": "柏鉴之魂", "scene": 1001, "x": 145, "y": 208, "icon": 32028, "stage": 1, "step": -1},
+    {"name": "柏鉴之魂", "scene": 1001, "x": 145, "y": 208, "icon": 32028, "stage": 2, "step": -1},
+    {"name": "柏鉴之魂", "scene": 1001, "x": 145, "y": 208, "icon": 32028, "stage": 3, "step": 0},
+    {"name": "银月", "scene": 1001, "x": 100, "y": 60, "icon": 21009, "stage": 3, "step": 1},
+    {"name": "小猫", "scene": 1001, "x": 176, "y": 170, "icon": 21009, "stage": 4, "step": 1},
+    {"name": "小白蛇", "scene": 1001, "x": 120, "y": 190, "icon": 24001, "stage": 7, "step": 0},
+    {"name": "御官", "scene": 1001, "x": 192, "y": 33, "icon": 32030, "stage": 12, "step": 1},
+    {"name": "哪吒", "scene": 1005, "x": 91, "y": 102, "icon": 31015, "stage": 15, "step": 1},
+    {"name": "姜子牙", "scene": 1005, "x": 91, "y": 102, "icon": 32001, "stage": 15, "step": 2},
+    {"name": "姜子牙", "scene": 1005, "x": 91, "y": 102, "icon": 32001, "stage": 16, "step": 0},
+    {"name": "小蛇", "scene": 1002, "x": 470, "y": 330, "icon": 24001, "stage": 17, "step": 0}
+  ]
+}

@@ -1078,9 +1078,17 @@ func itoaI32(v int32) string {
 		buf[i] = byte('0' + v%10)
 		v /= 10
 	}
-	if neg {
-		i--
-		buf[i] = '-'
-	}
 	return string(buf[i:])
+}
+
+// BuildStoryStart 构造 pid=481 rpc_client_start_story：
+//   [u32 pid=481][str story_id][str selfid][i32 story_args.id]
+// story_id 客户端必须存在对应的 data/story/<story_id>.lua 脚本；
+// selfid 传 uid 字符串（客户端 story_runner 用它定位玩家角色外观）。
+func BuildStoryStart(storyID string, selfID string, argsID int32) []byte {
+	p := u32LE(481)
+	p = append(p, strLE(storyID)...)
+	p = append(p, strLE(selfID)...)
+	p = append(p, i32LE(argsID)...)
+	return p
 }

@@ -1,0 +1,50 @@
+{
+  "_schema_version": 1,
+  "_source": "embed/data/quest_config.json",
+  "_note": "10-20级主线任务链最小可跑版本（序章完自动激活→链式推进）。NPC 引用必须与 npcs.json 真实存在一致。",
+
+  "quests": [
+    {
+      "id": "jq_newM015",
+      "name": "[主线]除暴安良",
+      "level_req": 10,
+      "jingjie_req": 2,
+      "prev": "",
+      "next": "jq_newM016",
+      "steps": [
+        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "听武王交代除暴任务"},
+        {"kind": "travel",  "scene": 1001, "x": 180, "y": 90, "hint": "前往安阳城"},
+        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "向武王汇报"}
+      ],
+      "reward": {"exp": 4500, "money": 1000, "items": []}
+    },
+    {
+      "id": "jq_newM016",
+      "name": "[主线]调查安阳",
+      "level_req": 10,
+      "jingjie_req": 2,
+      "prev": "jq_newM015",
+      "next": "jq_newM017",
+      "steps": [
+        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "接取调查委托"},
+        {"kind": "travel",  "scene": 1001, "x": 200, "y": 100, "hint": "安阳城走访"},
+        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "汇报调查结果"}
+      ],
+      "reward": {"exp": 4800, "money": 1000, "items": []}
+    },
+    {
+      "id": "jq_newM017",
+      "name": "[主线]初入轩辕坟",
+      "level_req": 12,
+      "jingjie_req": 2,
+      "prev": "jq_newM016",
+      "next": "",
+      "steps": [
+        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "听武王交代轩辕坟之行"},
+        {"kind": "travel",  "scene": 1003, "x": 150, "y": 150, "hint": "前往轩辕坟入口"},
+        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "向武王复命"}
+      ],
+      "reward": {"exp": 5000, "money": 1200, "items": ["nb073"]}
+    }
+  ]
+}

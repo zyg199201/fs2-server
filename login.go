@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -373,8 +374,20 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 			s.sendPacket(sess, BuildLoginReturn(-1, "背包物品超出容量，请联系GM处理"))
 			return true
 		}
+		// 序章引擎：1 级号首次登录自动激活序章并改坐标（必须在 spawnActor 之前，
+		// 否则 World.JoinScene 登记的场景是错的）。返回 true 表示首次激活，
+		// 后续 sendEnterGame 会弹接任务对话框 + 推进到第一步。
+		newbieFirstActivated := s.newbiePrepareLogin(st)
 		s.spawnActor(sess, st)
 		s.sendEnterGame(sess, st)
+		// 序章首次激活：sendEnterGame 已发完所有登录包，现在发 pid=481 触发客户端
+		// 播放开场过场。selfid 传 uid 字符串。
+		if newbieFirstActivated {
+			selfID := strconv.FormatUint(uint64(uid), 10)
+			// 先发 storyfs2_1（封神2世界观开场 CG），再发 story_nb1_0（序章柏鉴之魂对话）。
+			s.sendPacket(sess, BuildStoryStart("story_nb1_1", selfID, 0))
+			log.Printf("login: uid=%d 首次激活序章，发 story_nb1_1 过场", uid)
+		}
 		// 战斗内顶号/快速重连：spawnActor 已把 BattleState 的会话登记迁到新连接，
 		// 但客户端是新进程，只有收到 60 才会 create_fight。这里给新连接单独重放
 		// 一次完整开场快照（60/62/64/15/67/70/66/6 + 当前回合 18/19/16），
@@ -745,7 +758,10 @@ func sceneReenterPackets(st *PlayerState) (first, second [][]byte) {
 		name = fmt.Sprintf("hero%d", st.UID)
 	}
 	heroProp := func() []byte {
-		return BuildHeroProp(uid, name, icon, 0, grade, st.Title, st.Faction,
+		// layout 字段 → 客户端 iResid（login/net.lua.dec:240）：story 对话气泡
+		// photo_id="selfid" 时按它加载 photo_new/256/<iResid>.fsi。传 0 会拼出
+		// 256/0.fsi 不存在 → 头像白块。与 add_player 同源 icon，保证头像与场景形象一致。
+		return BuildHeroProp(uid, name, icon, icon, grade, st.Title, st.Faction,
 			int32(st.Cash), int32(st.Yuanbao), 0, EquipVersionValue())
 	}
 	first = [][]byte{
@@ -1235,6 +1251,7 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	if icon == 0 {
 		icon = defaultIcon
 	}
+	// BuildAddPlayer 用 icon（玩家模型），避免 NPC 模型卡 loading。
 	grade := int32(st.Level)
 	if grade == 0 {
 		grade = 1
@@ -1247,8 +1264,12 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 
 	// 1) enter_scene：坐标是像素 = 格坐标 * 16，取存档坐标
 	s.sendPacket(sess, BuildEnterScene(st.SceneID, st.PosX*16, st.PosY*16))
-	// 2) hero_prop 必须先于 290：客户端内部异步预加载角色动作资源
-	s.sendPacket(sess, BuildHeroProp(uid, name, icon, 0, grade, st.Title, st.Faction,
+	// hero_prop 的 icon 字段在客户端是 iPhoto（头像照，login/net.lua.dec:237），
+	// 必须推玩家真实头像（photo1|photo_new 全尺寸都有 10000 系基础头像）。
+	// 曾经用 storySelfIcon=32063 兜底——photo_new 的 60/113x124 小尺寸目录
+	// 没有 32063.fsi，导致全部账号小尺寸头像界面白块（2026-12-10 用户实测）。
+	// layout=icon（→ 客户端 iResid，story selfid 头像用它，见 sceneReenterPackets 内注释）。
+	s.sendPacket(sess, BuildHeroProp(uid, name, icon, icon, grade, st.Title, st.Faction,
 		int32(st.Cash), int32(st.Yuanbao), 0, EquipVersionValue()))
 	// 3) player_detail：先把 uid->icon 映射写进 player_prop_cache
 	s.sendPlayerDetail(sess, st)
@@ -1257,7 +1278,7 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	// 5) add_player：pos 是打包坐标，取存档坐标
 	s.sendPacket(sess, BuildAddPlayer(uid, icon, packPos(st.PosX, st.PosY), 1))
 	// 6) hero_prop rebind：让 set_control_char_id 真正生效（第一次时角色实体还不存在）
-	s.sendPacket(sess, BuildHeroProp(uid, name, icon, 0, grade, st.Title, st.Faction,
+	s.sendPacket(sess, BuildHeroProp(uid, name, icon, icon, grade, st.Title, st.Faction,
 		int32(st.Cash), int32(st.Yuanbao), 0, EquipVersionValue()))
 
 	// 6.5) 406 宠物栏 + 6.6) 395 出战标记：登录与回城共用（回城漏发会让
@@ -1274,16 +1295,23 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	// 7.1) 620 快捷栏两套（战斗/普通），恢复上次保存的布局。
 	s.sendShortcuts(sess, st)
 
-	// 8) 任务三连：存档仍在杀劫副本时由注入钩子回放真实任务链（467/482），
-	//    否则维持原来的固定 stub 任务。钩子在 spawnActor 之后调用，
-	//    lookupSession 已能找到本连接，QuestAdd 闭包可正常下发。
+	// 8) 任务三连：恢复优先级——杀劫 > 护送 > 序章 > 主线 QuestEngine > stub。
+	//    钩子在 spawnActor 之后调用，lookupSession 已能找到本连接。
 	restored := s.ShajieLoginRestore != nil && s.ShajieLoginRestore(st)
 	if !restored {
-		// 有未完成的护送任务时优先恢复护送（467+482），不再发占位 stub：
-		// 客户端任务栏只应看到玩家真正在做的那条。
-		if st.EscortTaskID != "" {
+		switch {
+		case st.EscortTaskID != "":
+			// 有未完成的护送任务：恢复护送（467+482）。
 			s.restoreEscortMission(sess, st)
-		} else {
+		case newbieActive(st):
+			// 在序章链里：序章任务必须补 471（客户端本地 newbie_jq.lua 有本地表，
+			// 471 下发服务端权威数据，确保追踪条和任务详情正确）。
+			s.newbieSendTask(sess, st, false)
+		case st.ActiveQuestID != "":
+			// 主线 QuestEngine：不发 471，客户端本地任务表已有正确类别。
+			s.restoreMainQuest(sess, st)
+		default:
+			// 占位 stub：只在没有任何真实任务时用。
 			s.sendPacket(sess, BuildMissionInfo("stub_test_mission_1", "初入封神", "【主线剧情】",
 				"来自本地 Go 服务端的测试任务。", [][2]interface{}{{0, "去找守卫聊聊"}}))
 			s.sendPacket(sess, BuildAddMission("stub_test_mission_1", 0))
@@ -1295,8 +1323,13 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState) {
 	// 9) player_info
 	s.sendPacket(sess, BuildPlayerInfo(uid, name))
 
-	// 10) 场景 NPC 推送（Task 6 实装，当前留空）
+	// 10) 场景 NPC 推送（静态 23 个）
 	s.pushSceneNPCs(sess, st.SceneID)
+	// 10.5) 序章动态 NPC：小蛇、抓蛇官等只在序章特定步骤出现。
+	//   必须在静态 NPC 之后，客户端能正确合并两张表。
+	if newbieActive(st) {
+		s.newbieSpawnScene(sess, st)
+	}
 
 	// 11) 属性
 	s.sendPacket(sess, BuildIAttribute(CharAttributes(st)))

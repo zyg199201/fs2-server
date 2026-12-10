@@ -1483,6 +1483,8 @@ const (
 	FightModeChengtang FightMode = 2
 	// FightModeWanshou 万兽鼎任务魔念战：胜利只给接了对应阶段任务的玩家计数。
 	FightModeWanshou FightMode = 3
+	// FightModeNewbie 序章任务链战斗（杀蛇/打怪等简单战）。
+	FightModeNewbie FightMode = 4
 )
 
 // FightOpts 战斗入口附加参数（S3-2 / S4 收口）。
@@ -2077,6 +2079,14 @@ func (s *Server) onFightEnd(fs *BattleState, uid uint32, r FightResult) {
 	// 成汤之乱按人结算：经验+物品（战报在 FinishFight 收场时一次性发出）。
 	if fs != nil && fs.Mode == FightModeChengtang {
 		s.onChengtangFightEnd(uid, r.Win)
+	}
+	// 序章引擎战斗结算：胜利推进 fight/count 步骤，失败时按 FightLoseAdvance 标记推进到下一个对话点。
+	if fs != nil && fs.Mode == FightModeNewbie {
+		if actor := s.World.ByUID(uid); actor != nil && actor.State != nil {
+			if sess := s.lookupSession(uid); sess != nil {
+				s.NewbieOnFightEnd(actor.State, sess, r.Win)
+			}
+		}
 	}
 }
 

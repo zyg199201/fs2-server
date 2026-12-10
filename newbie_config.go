@@ -1,0 +1,176 @@
+package fs2server
+
+// newbie_config.go —— 序章任务链的逐环配置（数据驱动）。
+//
+// 配置源：embed/data/newbie_quest.json（P1：M001–M006；P2/P3 只改 JSON）。
+// 任务名/经验/描述/对白文本仍从 embed/mission/newbie_jq.lua.dec 解析
+//（NewbieTaskByNo / NewbieDialog），本文件只描述每一步做什么。
+//
+// 每环由若干步骤组成：
+//   - talk   ：点目标 NPC，播对白后推进（可选 next_scene 传送）；
+//   - fight  ：触发一场序章战斗，胜利后推进；
+//   - travel ：走到目标坐标（服务端判定距离）；
+//   - count  ：击败/抓住 count 个目标（P1 用于抓 5 条蛇）。
+
+import (
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"sync"
+)
+
+// NewbieStepCfg 是一环里的一个子步骤。
+type NewbieStepCfg struct {
+	Kind      string `json:"kind"` // talk / fight / travel / count
+	NPC       string `json:"npc"`
+	Scene     int32  `json:"scene"`
+	X         int32  `json:"x"`
+	Y         int32  `json:"y"`
+	Dialog    []int  `json:"dialog"`
+	Count     int32  `json:"count"`
+	FightName string `json:"fight_name"`
+	FightHP   int32  `json:"fight_hp"`
+	NextScene int32  `json:"next_scene"`
+	NextX     int32  `json:"next_x"`
+	NextY     int32  `json:"next_y"`
+	Hint      string `json:"hint"`
+	// FightLoseAdvance：剧情战失败也推进（M012 御官战）。
+	FightLoseAdvance bool `json:"fight_lose_advance"`
+	// Quiz：talk 之后要答对几题才推进（M013 宋异人教诲）。
+	Quiz int32 `json:"quiz"`
+}
+
+// NewbieStageCfg 是一环序章任务。
+type NewbieStageCfg struct {
+	No    int32           `json:"no"`
+	Steps []NewbieStepCfg `json:"steps"`
+}
+
+// NewbieSpawnNPC 是序章动态 NPC 的生成配置。
+type NewbieSpawnNPC struct {
+	Name  string `json:"name"`
+	Scene int32  `json:"scene"`
+	X     int32  `json:"x"`
+	Y     int32  `json:"y"`
+	Icon  int32  `json:"icon"`
+	Stage int32  `json:"stage"` // 该 NPC 在哪些环出现
+	Step  int32  `json:"step"`  // -1 = 整环
+}
+
+// newbieQuestFile 是 JSON 的顶层结构。
+type newbieQuestFile struct {
+	SnakeCount int32            `json:"snake_count"`
+	Stages     []NewbieStageCfg `json:"stages"`
+	SpawnNPCs  []NewbieSpawnNPC `json:"spawn_npcs"`
+}
+
+var (
+	newbieCfgOnce sync.Once
+
+	newbieStages    []NewbieStageCfg
+	newbieSpawnNPCs []NewbieSpawnNPC
+	// NewbieSnakeCount 抓蛇环的蛇数量（JSON 可调）。
+	NewbieSnakeCount int32 = 5
+	newbieCfgErr     error
+
+	// newbieStagesDefault 是 JSON 缺失时的最小回退（P1 6 环），保证测试可跑。
+	newbieStagesDefault = []NewbieStageCfg{
+		{No: 1, Steps: []NewbieStepCfg{{Kind: "talk", NPC: "柏鉴之魂", Scene: 1001, X: 145, Y: 208, Dialog: []int{1, 2, 3, 4, 5, 6, 7}, Hint: "与柏鉴之魂交谈"}}},
+		{No: 2, Steps: []NewbieStepCfg{{Kind: "talk", NPC: "轩辕", Scene: 1001, X: 147, Y: 211, Dialog: []int{8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19}, Hint: "拔出轩辕古剑"}}},
+		{No: 3, Steps: []NewbieStepCfg{
+			{Kind: "talk", NPC: "柏鉴之魂", Scene: 1001, X: 145, Y: 208, Dialog: []int{20, 21, 22, 23, 24, 25}, Hint: "与柏鉴之魂交谈"},
+			{Kind: "talk", NPC: "银月", Scene: 1001, X: 100, Y: 60, Dialog: []int{26, 27}, NextScene: 1001, NextX: 128, NextY: 116, Hint: "让银月带你下山"},
+			{Kind: "talk", NPC: "村长", Scene: 1001, X: 128, Y: 110, Dialog: []int{28, 29, 30, 31, 32, 33}, Hint: "找村长问清真相"},
+		}},
+		{No: 4, Steps: []NewbieStepCfg{
+			{Kind: "talk", NPC: "小颜", Scene: 1001, X: 176, Y: 167, Dialog: []int{34, 35, 36, 37, 38, 39}, Hint: "问问小颜发生了什么事"},
+			{Kind: "talk", NPC: "小猫", Scene: 1001, X: 176, Y: 170, Dialog: []int{40, 41, 42, 43}, NextScene: 1001, NextX: 136, NextY: 155, Hint: "跟着小猫走"},
+			{Kind: "talk", NPC: "汉文", Scene: 1001, X: 136, Y: 155, Dialog: []int{}, Hint: "找到汉文"},
+		}},
+		{No: 5, Steps: []NewbieStepCfg{
+			{Kind: "talk", NPC: "汉文", Scene: 1001, X: 136, Y: 155, Dialog: []int{44, 45, 46, 47, 48, 49, 50, 51}, Hint: "跟汉文学习抓蛇"},
+			{Kind: "fight", FightName: "小灵宠", FightHP: 120, Dialog: []int{52, 53, 54, 55, 56, 57}, Hint: "收服一只灵宠"},
+			{Kind: "travel", Scene: 1001, X: 120, Y: 190, Dialog: []int{58, 59}, Hint: "到村外去抓蛇"},
+		}},
+		{No: 6, Steps: []NewbieStepCfg{
+			{Kind: "count", Count: 5, FightName: "小蛇", FightHP: 100, Dialog: []int{60, 61, 62, 63}, Hint: "抓 5 条蛇帮颜母交差"},
+		}},
+	}
+)
+
+// LoadNewbieConfig 从 embed/data/newbie_quest.json 加载逐环配置（单例）。
+func LoadNewbieConfig() error {
+	newbieCfgOnce.Do(func() {
+		newbieStages = newbieStagesDefault
+		newbieSpawnNPCs = nil
+		raw, err := fs.ReadFile(embedAll, "embed/data/newbie_quest.json")
+		if err != nil {
+			newbieCfgErr = fmt.Errorf("读 newbie_quest.json: %w", err)
+			return
+		}
+		var f newbieQuestFile
+		if err := json.Unmarshal(raw, &f); err != nil {
+			newbieCfgErr = fmt.Errorf("解析 newbie_quest.json: %w", err)
+			return
+		}
+		if len(f.Stages) == 0 {
+			newbieCfgErr = fmt.Errorf("newbie_quest.json 没有 stages")
+			return
+		}
+		for i := range f.Stages {
+			if f.Stages[i].No <= 0 || len(f.Stages[i].Steps) == 0 {
+				newbieCfgErr = fmt.Errorf("newbie_quest.json 第 %d 条环配置非法", i)
+				return
+			}
+		}
+		if f.SnakeCount > 0 {
+			NewbieSnakeCount = f.SnakeCount
+		}
+		newbieStages = f.Stages
+		newbieSpawnNPCs = f.SpawnNPCs
+	})
+	return newbieCfgErr
+}
+
+// MustLoadNewbieConfig 启动时强校验（配置错误直接失败，不带着空表跑）。
+func MustLoadNewbieConfig() {
+	if err := LoadNewbieConfig(); err != nil {
+		panic(err)
+	}
+}
+
+// NewbieStageCfgByNo 按环号取配置。
+func NewbieStageCfgByNo(no int32) *NewbieStageCfg {
+	_ = LoadNewbieConfig()
+	for i := range newbieStages {
+		if newbieStages[i].No == no {
+			return &newbieStages[i]
+		}
+	}
+	return nil
+}
+
+// newbieSpawnForStep 返回当前环/步骤需要生成的动态 NPC。
+func newbieSpawnForStep(stage, step int32) []NewbieSpawnNPC {
+	_ = LoadNewbieConfig()
+	out := make([]NewbieSpawnNPC, 0, 5)
+	for _, n := range newbieSpawnNPCs {
+		if n.Stage != stage {
+			continue
+		}
+		if n.Step >= 0 && n.Step != step {
+			continue
+		}
+		out = append(out, n)
+	}
+	// 抓蛇环：在村外生成 N 条蛇。
+	if stage == 6 {
+		for i := int32(0); i < NewbieSnakeCount; i++ {
+			out = append(out, NewbieSpawnNPC{
+				Name: "小蛇", Scene: 1001, X: 116 + i*3, Y: 186 + (i%3)*2,
+				Icon: 24001, Stage: 6, Step: 0,
+			})
+		}
+	}
+	return out
+}

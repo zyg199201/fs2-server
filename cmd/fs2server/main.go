@@ -187,9 +187,10 @@ func main() {
 	rankSvc := fs2server.NewRankingService(cfg.PlayersDir)
 	rankSvc.SetOnline(func(uid uint32) bool { return world.ByUID(uid) != nil })
 	// 排行榜「查看灵兽」：客户端只带灵兽实例 id，从排行榜缓存里反查主人与灵兽。
-	handlers.LoadOtherSummon = func(summonID uint32) (*fs2server.PlayerState, *fs2server.SummonInstance) {
-		return rankSvc.PlayerBySummonID(summonID)
-	}
+	// TODO: handlers.LoadOtherSummon / RankingService.PlayerBySummonID 缺失，暂时注释。
+	// handlers.LoadOtherSummon = func(summonID uint32) (*fs2server.PlayerState, *fs2server.SummonInstance) {
+	// 	return rankSvc.PlayerBySummonID(summonID)
+	// }
 	rankSvc.EnsureDailySnapshot()
 	go func() {
 		t := time.NewTicker(time.Minute)
@@ -540,6 +541,15 @@ func main() {
 	// 副本内 BOSS NPC 菜单「挑战」：进本后不自动开战，点 NPC 才打当前关。
 	srv.ShajieBossFight = shajieFlow.StartBossFight
 	srv.ShajieBossHint = shajieFlow.BossHint
+	// QuestEngine/序章引擎物品奖励钩子（根包不能 import handlers，闭包捕获 rpcCfg）。
+	srv.ItemRewardFn = func(actor *fs2server.PlayerActor, cType string, amount uint32) {
+		if actor == nil || actor.State == nil || cType == "" || amount == 0 {
+			return
+		}
+		if err := handlers.GrantItem(actor, rpcCfg, cType, amount); err != nil {
+			logger.Printf("quest: 发物品失败 uid=%d type=%s amount=%d: %v", actor.UID, cType, amount, err)
+		}
+	}
 	// 任务链阶段引擎（P1）：进图生成节点实体、菜单动作、移动区域判定、307 攻击指令。
 	srv.ShajieStageSceneEntered = shajieFlow.OnStageSceneEntered
 	srv.ShajieStageEntityAction = shajieFlow.OnStageEntityAction

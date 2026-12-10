@@ -139,6 +139,11 @@ type Server struct {
 	// 返回 false 表示不是当前目标/已在战斗中，调用方给 NPC 话术反馈。
 	ShajieBossFight func(uid uint32, bossName string) bool
 
+	// ItemRewardFn 是 QuestEngine/序章引擎发物品奖励的注入钩子。
+	// 根包不能反向 import handlers，由 main 注入为 handlers.GrantItem 的闭包
+	// （捕获 cfg）；nil 时物品奖励静默跳过，安全兜底。
+	ItemRewardFn func(actor *PlayerActor, cType string, amount uint32)
+
 	// ShajieBossHint 给副本内 BOSS NPC 的“不能挑战”提示补充当前任务信息。
 	// nil = 用默认话术；由 main 注入为 ShajieFlow.BossHint 的包装。
 	ShajieBossHint func(uid uint32, bossName string) string

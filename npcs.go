@@ -50,6 +50,59 @@ func (d *NPCData) NPCByID(id int32) (NPC, bool) {
 	return n, ok
 }
 
+// NPCByNameAndScene 按 NPC 名字 + 场景查 NPC（启动期校验 quest_config 引用的 NPC 是否真实存在）。
+func (d *NPCData) NPCByNameAndScene(name string, scene int32) (NPC, bool) {
+	if d == nil || name == "" {
+		return NPC{}, false
+	}
+	list, ok := d.Scenes[int32Str(scene)]
+	if !ok {
+		return NPC{}, false
+	}
+	for _, n := range list {
+		if n.Name == name && n.Scene == scene {
+			return n, true
+		}
+	}
+	return NPC{}, false
+}
+
+// NPCIconByNameAndScene 按名字+场景查 NPC icon，找不到返回 0。
+func NPCIconByNameAndScene(name string, scene int32) int32 {
+	d, err := LoadNPCData()
+	if err != nil {
+		return 0
+	}
+	if n, ok := d.NPCByNameAndScene(name, scene); ok {
+		return n.Icon
+	}
+	return 0
+}
+
+// int32Str 把 int32 → string（npcs.json 的 Scenes map key 是场景号字符串）。
+func int32Str(n int32) string {
+	if n == 0 {
+		return "0"
+	}
+	neg := false
+	if n < 0 {
+		neg = true
+		n = -n
+	}
+	var buf [20]byte
+	i := len(buf)
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	if neg {
+		i--
+		buf[i] = '-'
+	}
+	return string(buf[i:])
+}
+
 // MenuOption 是菜单里的一项（type, text, state）。
 type MenuOption struct {
 	Type  string
@@ -547,15 +600,26 @@ func (s *Server) pushSceneNPCsImpl(sess *session, sceneID int32) {
 	s.chengtangPushForScene(sess, sceneID)
 }
 
-// BuildNPCTalk 构造 pid=327 npc_talk。
+// BuildNPCTalk 构造 pid=327 npc_talk（单页）。
 func BuildNPCTalk(icon int32, name, title, msg string) []byte {
+	return BuildNPCTalkPages(icon, name, title, []string{msg})
+}
+
+// BuildNPCTalkPages 构造 pid=327 npc_talk（多页）。pages 是对白页数组，每页一条。
+func BuildNPCTalkPages(icon int32, name, title string, pages []string) []byte {
+	if len(pages) == 0 {
+		pages = []string{""}
+	}
 	p := u32LE(327)
-	p = append(p, i32LE(1)...) // talkid
-	p = append(p, u32LE(1)...) // pages
+	p = append(p, i32LE(1)...)              // talkid
+	p = append(p, u32LE(uint32(len(pages)))...) // pages
 	p = append(p, i32LE(icon)...)
 	p = append(p, strLE(name)...)
 	p = append(p, strLE(title)...)
-	return append(p, strLE(msg)...)
+	for _, msg := range pages {
+		p = append(p, strLE(msg)...)
+	}
+	return p
 }
 
 // HandleClickNPC 处理 pid=36：点击 NPC -> 326 菜单。

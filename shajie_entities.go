@@ -214,7 +214,9 @@ func (s *Server) RebuildShajiePlayerIcon(uid uint32, icon int32) {
 	if name == "" {
 		name = fmt.Sprintf("hero%d", st.UID)
 	}
-	heroProp := BuildHeroProp(int32(uid), name, icon, 0, grade, st.Title, st.Faction,
+	// layout=icon：客户端把 284 的 layout 存为 iResid，story selfid 头像按它取
+	// photo_new/256/<iResid>.fsi；传 0 → 256/0.fsi 不存在 → 头像白块。
+	heroProp := BuildHeroProp(int32(uid), name, icon, icon, grade, st.Title, st.Faction,
 		int32(st.Cash), int32(st.Yuanbao), 0, EquipVersionValue())
 	first := [][]byte{
 		buildDelCharPacketByID(int32(uid)),

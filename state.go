@@ -124,6 +124,26 @@ type PlayerState struct {
 	QuestID     string
 	ZhanmoKills int32
 	ZhanmoNeed  int32
+	// —— 序章任务链（newbie_quest.go）1-10 级 ——
+	// NewbieStage 当前环号（0=未激活，1-17=进行中，18=已完成）。
+	// NewbieStep 当前环内子步骤下标；NewbieCount 步骤计数（杀 N 个/抓 N 条）。
+	// NewbieQuizWrong 答题环节已错次数；msgpack 按字段名编码，老档零值兼容。
+	NewbieStage     int32
+	NewbieStep      int32
+	NewbieCount     int32
+	NewbieQuizWrong int32
+	// —— 主线 QuestEngine 10-20 级 ——
+	// ActiveQuestID 当前激活任务；CompletedQuests 已完成任务 id 集合。
+	// QuestStepIndex 当前任务步骤下标；QuestProgress 条件进度
+	//   （key = questID 或 questID+"__"+itemID，fight 用 questID，collect 用 questID+"__"+itemID）。
+	// QuestDoneFlags 任务内已完成 step 标记
+	//   （key = questID+"__"+stepIndex，value=true 表示该 step 已 done）。
+	// msgpack 按字段名编码，老档缺字段读出来为 nil，Normalize 惰性建表。
+	ActiveQuestID   string
+	CompletedQuests map[string]bool
+	QuestStepIndex  int32
+	QuestProgress   map[string]int32
+	QuestDoneFlags  map[string]bool
 	// 灵隐护送（2026-12-09）：每日 2 次、四档对象、刷新/召唤、进行中任务。
 	// 与 QuestID 分开存，斩妖/杀劫任务可并存；msgpack 按字段名编码，老档零值兼容。
 	//   - EscortDate/EscortDone/EscortFreeRefresh：每日计数与免费刷新，跨天重置；
@@ -843,6 +863,10 @@ func (st *PlayerState) Normalize() {
 	st.NormalizeHome()
 	// 万兽鼎常规任务：清理非法任务 id / 越界击杀数（任务表未加载时跳过）。
 	NormalizeWanshou(st)
+	// 序章引擎：状态夹紧（Stage/Step/Count/QuizWrong）。
+	NormalizeNewbie(st)
+	// 主线 QuestEngine：map 字段惰性建表 + 非法 ActiveQuestID 清理。
+	NormalizeQuest(st)
 	for _, id := range st.ItemInst {
 		if id > st.NextItemID {
 			st.NextItemID = id
