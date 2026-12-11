@@ -28,6 +28,7 @@ func gmOpsFixture(t *testing.T) (*Server, *http.ServeMux, string) {
 func gmOpsOnlineFixture(t *testing.T, uid uint32, st *PlayerState) (*Server, *http.ServeMux, string) {
 	t.Helper()
 	s, mux, dir := gmOpsFixture(t)
+	s.SetPlayer(uid, st)
 	a := NewPlayerActor(st, nil)
 	a.ensureChans()
 	go a.Run()
@@ -130,27 +131,83 @@ func TestGmOpsAddYuanbaoMissing(t *testing.T) {
 	}
 }
 
-// TestGmOpsAddExpOfflineRejected 离线加经验 → 拒绝并说明仅支持在线。
-func TestGmOpsAddExpOfflineRejected(t *testing.T) {
-	const uid = uint32(100003)
-	s, mux, dir := gmOpsFixture(t)
-	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "离线"}); err != nil {
+// TestGmOpsAddExpOffline 离线加经验：§5.5 起经验支持离线写（ApplyExpGain 纯运算）。
+func TestGmOpsAddExpOffline(t *testing.T) {
+	const uid = uint32(100011)
+	_, mux, dir := gmOpsFixture(t)
+	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "离线", Level: 5}); err != nil {
 		t.Fatal(err)
 	}
-	rec := gmOpsPost(t, mux, "/api/player/op", `{"uid":100003,"op":"add_exp","value":100}`, true)
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("应 400，实得 %d body=%s", rec.Code, rec.Body.String())
+	rec := gmOpsPost(t, mux, "/api/player/op", `{"uid":100011,"op":"add_exp","value":100}`, true)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "仅支持在线角色") {
-		t.Fatalf("文案应含「仅支持在线角色」: %s", rec.Body.String())
+	res := gmOpsDecode(t, rec)
+	if !res.OK {
+		t.Fatalf("应成功: %+v", res)
 	}
-	if st, _ := LoadPlayer(dir, uid); st.Exp != 0 {
-		t.Fatalf("离线加经验不应改档: Exp=%d", st.Exp)
+	if !strings.Contains(res.Detail, "offline") {
+		t.Fatalf("应标注离线路径: %+v", res)
+	}
+	st, err := LoadPlayer(dir, uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Exp != 100 {
+		t.Fatalf("离线加经验后 Exp 应为 100，实得 %d", st.Exp)
+	}
+}
+
+// TestGmOpsSetYuanbaoAndLevel 新 op：设元宝（可 0）与设等级（含降级的属性重算）。
+func TestGmOpsSetYuanbaoAndLevel(t *testing.T) {
+	const uid = uint32(100012)
+	s, mux, dir := gmOpsFixture(t)
+	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "离线", Level: 30, Yuanbao: 500}); err != nil {
+		t.Fatal(err)
+	}
+
+	// set_yuanbao 0（清零合法，不像加法类要求 >0）。
+	rec := gmOpsPost(t, mux, "/api/player/op", `{"uid":100012,"op":"set_yuanbao","value":0}`, true)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("set_yuanbao 0 应成功: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// set_level 升到 40：HP/MP 上限与门槛都要跟上。
+	rec = gmOpsPost(t, mux, "/api/player/op", `{"uid":100012,"op":"set_level","value":40}`, true)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("set_level 应成功: %d %s", rec.Code, rec.Body.String())
+	}
+	st, err := LoadPlayer(dir, uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Level != 40 {
+		t.Fatalf("Level=%d want 40", st.Level)
+	}
+	if st.HPMax != LevelHPMax(40) || st.MPMax != LevelMPMax(40) {
+		t.Fatalf("HPMax/MPMax 未按新等级重算: %d/%d", st.HPMax, st.MPMax)
+	}
+	if st.ExpNext != ExpNextForLevel(40) {
+		t.Fatalf("ExpNext=%d 与新等级不一致", st.ExpNext)
+	}
+	if st.Yuanbao != 0 {
+		t.Fatalf("Yuanbao 应为 0，实得 %d", st.Yuanbao)
 	}
 	_ = s
 }
 
-// TestGmOpsAddExpOnline 在线加经验：GrantExp 进 actor 流程，经验入账。
+// TestGmOpsSetLevelBounds 越界等级 → 400。
+func TestGmOpsSetLevelBounds(t *testing.T) {
+	_, mux, _ := gmOpsFixture(t)
+	for _, v := range []string{"0", "151"} {
+		rec := gmOpsPost(t, mux, "/api/player/op", `{"uid":100012,"op":"set_level","value":`+v+`}`, true)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("set_level value=%s 应 400，实得 %d %s", v, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// TestGmOpsAddExpOnline 在线加经验：走 gmApply 进 actor 流程，经验入账。
 func TestGmOpsAddExpOnline(t *testing.T) {
 	const uid = uint32(100007)
 	st := &PlayerState{UID: uid, Name: "在线", Level: 1}

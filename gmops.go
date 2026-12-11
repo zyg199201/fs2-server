@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -168,6 +169,10 @@ func (m gmAddExpMsg) Apply(st *PlayerState, a *PlayerActor) {
 }
 
 // gmHandlePlayerOp POST /api/player/op —— 加元宝 / 加经验。
+// gmHandlePlayerOp POST /api/player/op —— 属性写操作，统一走 gmApply（§5.1）。
+//
+// op ∈ {add_yuanbao, set_yuanbao, add_cash, set_cash, add_exp, set_exp, set_level}。
+// 在线/离线分流、战斗守卫、审计全部由 GmApply 兜住，这里只定义各 op 的改状态函数。
 func (s *Server) gmHandlePlayerOp(w http.ResponseWriter, r *http.Request) {
 	var req gmOpRequest
 	if !gmOpDecode(w, r, &req) {
@@ -177,59 +182,197 @@ func (s *Server) gmHandlePlayerOp(w http.ResponseWriter, r *http.Request) {
 		gmOpWriteJSON(w, http.StatusBadRequest, false, "uid 不能为空")
 		return
 	}
-	if req.Value == 0 {
+	// 加法类操作 value 必须 > 0；set 类允许 0（如 set_yuanbao 0 = 清零）。
+	isAdd := req.Op == "add_yuanbao" || req.Op == "add_cash" || req.Op == "add_exp"
+	if isAdd && req.Value == 0 {
 		gmOpWriteJSON(w, http.StatusBadRequest, false, "value 必须 > 0")
 		return
 	}
+	if req.Op == "set_level" && (req.Value == 0 || req.Value > uint64(MaxLevel)) {
+		gmOpWriteJSON(w, http.StatusBadRequest, false, fmt.Sprintf("set_level 取值 1..%d", MaxLevel))
+		return
+	}
+	if req.Op == "add_exp" && req.Value > 0xffffffff {
+		gmOpWriteJSON(w, http.StatusBadRequest, false, "经验单次上限 4294967295")
+		return
+	}
+	if req.Op == "add_yuanbao" && req.Value > 0x7fffffff {
+		gmOpWriteJSON(w, http.StatusBadRequest, false, "元宝单次上限 2147483647（客户端属性帧是 int32）")
+		return
+	}
 
-	dir := s.playersDir()
+	val := req.Value
+	// 在线改状态函数里推帧需要 session；入口先查好传进去（lookupSession 是并发安全读）。
+	sessForPush := s.lookupSession(req.UID)
 	switch req.Op {
 	case "add_yuanbao":
-		// 元宝 uint64 存储，但客户端属性帧是 int32，clamp 到 int32 正域
-		// 防止一次加爆（int32 最大 2147483647，对 GM 测试足够）。
-		if req.Value > 0x7fffffff {
-			gmOpWriteJSON(w, http.StatusBadRequest, false, "元宝单次上限 2147483647")
-			return
-		}
-		if sess := s.lookupSession(req.UID); sess != nil && sess.actor != nil {
-			msg := gmAddYuanbaoMsg{value: req.Value, s: s, sess: sess, dir: dir, done: make(chan error, 1)}
-			if err := gmOpSync(sess.actor, msg); err != nil {
-				gmOpWriteJSON(w, http.StatusInternalServerError, false, "在线加元宝失败: "+err.Error())
-				return
-			}
-			gmOpWriteJSON(w, http.StatusOK, true, fmt.Sprintf("已给在线角色加元宝 %d", req.Value))
-			return
-		}
-		if err := s.gmOfflineMutate(dir, req.UID, func(st *PlayerState) error {
-			st.Yuanbao += req.Value
-			log.Printf("gmops: uid=%d 加元宝 +%d→%d（离线）", req.UID, req.Value, st.Yuanbao)
-			return nil
-		}); err != nil {
-			gmOpWriteJSON(w, http.StatusInternalServerError, false, err.Error())
-			return
-		}
-		gmOpWriteJSON(w, http.StatusOK, true, fmt.Sprintf("已给离线角色加元宝 %d（存档已更新）", req.Value))
+		// 在线推 495 属性帧让元宝数字实时刷新（escort.go 同款）；离线下次登录自然生效。
+		res, err := s.GmApply(gmApply{
+			UID: req.UID, Op: "add_yuanbao", AllowOffline: true, Push: []string{"attr"},
+			Fn: func(_ *Server, a *PlayerActor, st *PlayerState) error {
+				before := st.Yuanbao
+				st.Yuanbao += val
+				if a != nil {
+					s.sendPacket(sessForPush, BuildIAttribute([][2]int32{{propIYuanBao, int32(st.Yuanbao)}}))
+					if s.SystemTip != nil {
+						s.SystemTip(a, fmt.Sprintf("GM 加元宝 %d（%d → %d）", val, before, st.Yuanbao))
+					}
+				}
+				return nil
+			},
+		})
+		s.gmOpRespond(w, res, err, fmt.Sprintf("已加元宝 %d", val))
+
+	case "set_yuanbao":
+		res, err := s.GmApply(gmApply{
+			UID: req.UID, Op: "set_yuanbao", AllowOffline: true, Push: []string{"attr"},
+			Fn: func(_ *Server, a *PlayerActor, st *PlayerState) error {
+				old := st.Yuanbao
+				st.Yuanbao = val
+				if a != nil {
+					s.sendPacket(sessForPush, BuildIAttribute([][2]int32{{propIYuanBao, int32(val)}}))
+					if s.SystemTip != nil {
+						s.SystemTip(a, fmt.Sprintf("GM 设元宝 %d（原 %d）", val, old))
+					}
+				}
+				return nil
+			},
+		})
+		s.gmOpRespond(w, res, err, fmt.Sprintf("已设元宝 %d", val))
+
+	case "add_cash", "set_cash":
+		setting := req.Op == "set_cash"
+		res, err := s.GmApply(gmApply{
+			UID: req.UID, Op: req.Op, AllowOffline: true, Push: []string{"attr"},
+			Fn: func(_ *Server, a *PlayerActor, st *PlayerState) error {
+				verb := "加"
+				if setting {
+					verb = "设"
+				}
+				if setting {
+					st.Cash = val
+				} else {
+					st.Cash += val
+				}
+				if a != nil {
+					s.sendPacket(sessForPush, BuildIAttribute(CharAttributes(st)))
+					if s.SystemTip != nil {
+						s.SystemTip(a, fmt.Sprintf("GM %s金币 %d（现 %d）", verb, val, st.Cash))
+					}
+				}
+				return nil
+			},
+		})
+		s.gmOpRespond(w, res, err, fmt.Sprintf("已%s金币 %d", "加", val))
 
 	case "add_exp":
-		// GrantExp 需要推帧，仅在线支持。
-		if req.Value > 0xffffffff {
-			gmOpWriteJSON(w, http.StatusBadRequest, false, "经验单次上限 4294967295")
-			return
-		}
-		sess := s.lookupSession(req.UID)
-		if sess == nil || sess.actor == nil {
-			gmOpWriteJSON(w, http.StatusBadRequest, false, "经验发放仅支持在线角色；离线角色请先上线")
-			return
-		}
-		if err := gmOpSync(sess.actor, gmAddExpMsg{value: uint32(req.Value), s: s, sess: sess, dir: dir, done: make(chan error, 1)}); err != nil {
-			gmOpWriteJSON(w, http.StatusInternalServerError, false, "在线加经验失败: "+err.Error())
-			return
-		}
-		gmOpWriteJSON(w, http.StatusOK, true, fmt.Sprintf("已给在线角色加经验 %d", req.Value))
+		// §5.5：经验离线写 ✅（ApplyExpGain 是纯运算，推帧部分在线才做）。
+		res, err := s.GmApply(gmApply{
+			UID: req.UID, Op: "add_exp", AllowOffline: true, Push: []string{"attr", "profile"},
+			Fn: func(_ *Server, a *PlayerActor, st *PlayerState) error {
+				levels := ApplyExpGain(st, uint32(val))
+				if a != nil {
+					if s.SystemTip != nil {
+						s.SystemTip(a, fmt.Sprintf("GM 加经验 %d（升 %d 级）", val, levels))
+					}
+					// 在线补推升级面板帧（与 GrantExp 同一口径，离线不需要）。
+					s.sendPacket(sessForPush, BuildIAttribute(CharAttributes(st)))
+				}
+				return nil
+			},
+		})
+		s.gmOpRespond(w, res, err, fmt.Sprintf("已加经验 %d", val))
+
+	case "set_exp":
+		res, err := s.GmApply(gmApply{
+			UID: req.UID, Op: "set_exp", AllowOffline: true, Push: []string{"attr", "profile"},
+			Fn: func(_ *Server, _ *PlayerActor, st *PlayerState) error {
+				// 直接设定经验值（不动等级）：先按当前等级校正门槛再写入，
+				// 若设得比门槛高，Normalize 后下次 GrantExp 时自然升级。
+				st.ExpNext = ExpNextForLevel(st.Level)
+				st.Exp = uint32(val)
+				return nil
+			},
+		})
+		s.gmOpRespond(w, res, err, fmt.Sprintf("已设经验 %d", val))
+
+	case "set_level":
+		res, err := s.GmApply(gmApply{
+			UID: req.UID, Op: "set_level", AllowOffline: true, Push: []string{"attr", "profile"},
+			Fn: func(_ *Server, a *PlayerActor, st *PlayerState) error {
+				if err := gmSetLevel(st, uint32(val)); err != nil {
+					return err
+				}
+				if a != nil {
+					s.sendPacket(sessForPush, BuildIAttribute(CharAttributes(st)))
+				}
+				return nil
+			},
+		})
+		s.gmOpRespond(w, res, err, fmt.Sprintf("已设等级 %d", val))
 
 	default:
-		gmOpWriteJSON(w, http.StatusBadRequest, false, "未知操作: "+req.Op+"（支持 add_yuanbao / add_exp）")
+		gmOpWriteJSON(w, http.StatusBadRequest, false,
+			"未知操作: "+req.Op+"（支持 add_yuanbao / set_yuanbao / add_cash / set_cash / add_exp / set_exp / set_level）")
 	}
+}
+
+// gmSetLevel 设定绝对等级：重算门槛/派生属性/HP/MP，清掉超额经验。
+// 只能降不能"跳级成长"——成长属性按等级差一次性补齐（与连升多级等价）。
+func gmSetLevel(st *PlayerState, newLevel uint32) error {
+	if newLevel < 1 {
+		return errors.New("等级至少 1")
+	}
+	if newLevel > MaxLevel {
+		return fmt.Errorf("等级上限 %d", MaxLevel)
+	}
+	if newLevel == st.Level {
+		return nil
+	}
+	// 先把当前等级成长补到"满"（若当前 Attrs 缺失则按 LevelAttrs 兜底）。
+	if st.Attrs == nil {
+		st.Attrs = map[string]uint64{}
+	}
+	if newLevel > st.Level {
+		for lvl := st.Level; lvl < newLevel; lvl++ {
+			growLevelAttrs(st)
+		}
+	} else {
+		// 降等级：属性按新等级档位整体重算（成长键直接覆盖，暴击键保留）。
+		for k, v := range LevelAttrs(newLevel) {
+			if !levelCritAttrKeys[k] && !levelSyncedAttrKeys[k] {
+				st.Attrs[k] = v
+			}
+		}
+	}
+	st.Level = newLevel
+	st.Exp = 0
+	st.ExpNext = ExpNextForLevel(newLevel)
+	st.HPMax = LevelHPMax(newLevel)
+	st.MPMax = LevelMPMax(newLevel)
+	st.HP = st.HPMax
+	st.MP = st.MPMax
+	return nil
+}
+
+// gmOpRespond 统一响应：成功带 mode，失败按错误语义给中文说明。
+func (s *Server) gmOpRespond(w http.ResponseWriter, res gmApplyResult, err error, okDetail string) {
+	if err != nil {
+		switch {
+		case errors.Is(err, errGmInBattle):
+			gmOpWriteJSON(w, http.StatusConflict, false, errGmInBattle.Error())
+		case errors.Is(err, errGmNeedOffline):
+			gmOpWriteJSON(w, http.StatusConflict, false, errGmNeedOffline.Error())
+		case errors.Is(err, errGmNeedOnline):
+			gmOpWriteJSON(w, http.StatusBadRequest, false, errGmNeedOnline.Error())
+		case errors.Is(err, errGmBusy):
+			gmOpWriteJSON(w, http.StatusServiceUnavailable, false, errGmBusy.Error())
+		default:
+			gmOpWriteJSON(w, http.StatusInternalServerError, false, err.Error())
+		}
+		return
+	}
+	gmOpWriteJSON(w, http.StatusOK, true, okDetail+"（"+res.Mode+"）")
 }
 
 // gmOfflineMutate 离线读-改-写：整个周期持 atomicWriteLock（与 SavePlayer 同

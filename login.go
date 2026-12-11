@@ -1027,10 +1027,23 @@ func (m reenterSceneMsg) Apply(st *PlayerState, a *PlayerActor) {
 	if st == nil || a == nil || m.s == nil || m.sess == nil || m.sess.actor == nil {
 		return
 	}
-	if m.clearBattle {
+	// 主体抽到 applySceneReenter：GM 传送（gmposition.go）在 actor goroutine 内
+	// **同步**复用同一套权威重建序列，避免各自维护一份（会漂移）。
+	m.s.applySceneReenter(m.sess, st, a, m.sceneID, m.x, m.y, m.clearBattle, m.after)
+}
+
+// applySceneReenter 在**当前 goroutine（必须是该玩家的 actor goroutine）**内
+// 执行"切场景 + 权威坐标 + 重建实体 + 落盘"的完整序列。
+//
+// 复用方：reenterSceneMsg.Apply（召回/退本，消息驱动）与 GM 传送（gmposition.go，
+// GmApply 的 Fn 在 actor 内同步调用）。之所以抽出来：GM 传送若再投一条
+// reenterSceneMsg 会向正在处理消息的同一个 actor 的 In 队列自投递，阻塞到 2s
+// 超时（自死锁）；在 actor goroutine 内直接同步调用即可。
+func (s *Server) applySceneReenter(sess *session, st *PlayerState, a *PlayerActor, sceneID, x, y int32, clearBattle bool, after func()) {
+	if clearBattle {
 		// 在 actor 内清战斗引用，且早于 28/284/290 重建设包：调用方收到任何回场帧
 		// 之前就已完成，便于测试/后续请求通过帧读取与这里形成 happens-before。
-		m.sess.setBattle(nil)
+		sess.setBattle(nil)
 	}
 	// 传送/切场景前先结束飞行：客户端在飞行状态下收到 28 会把它当成"场景切换"，
 	// 但角色的飞行轨迹仍在按旧坐标推进，结果既落不到新坐标、也飞不完。
@@ -1039,13 +1052,13 @@ func (m reenterSceneMsg) Apply(st *PlayerState, a *PlayerActor) {
 	// 先发 784 让客户端走 do_landing 落地，再重建场景。
 	// 无论是否登记在飞行态，切场景后都按未飞行处理：37 位移恢复走速积分。
 	st.FlySpeed = 0
-	if m.s.Teams != nil && m.s.Teams.IsFlying(st.UID) {
-		m.s.Teams.ClearFlying(st.UID)
-		if m.s.RpcCfg != nil {
-			if fi := m.s.RpcCfg.ByName("rpc_client_fly_end"); fi != nil {
-				if pak, err := proto.PackCall(m.s.RpcCfg, fi.ID,
+	if s.Teams != nil && s.Teams.IsFlying(st.UID) {
+		s.Teams.ClearFlying(st.UID)
+		if s.RpcCfg != nil {
+			if fi := s.RpcCfg.ByName("rpc_client_fly_end"); fi != nil {
+				if pak, err := proto.PackCall(s.RpcCfg, fi.ID,
 					[]interface{}{[]int32{int32(st.UID)}, st.PosX, st.PosY}); err == nil {
-					m.s.sendPacket(m.sess, pak.Bytes())
+					s.sendPacket(sess, pak.Bytes())
 					log.Printf("reenterScene: uid=%d 传送前先下发 784 结束飞行", st.UID)
 				}
 			}
@@ -1053,36 +1066,36 @@ func (m reenterSceneMsg) Apply(st *PlayerState, a *PlayerActor) {
 	}
 	// 收场/逃跑路径已在调用前写好回场坐标；仅当真值不同才写，避免无谓的
 	// 并发写竞争（H-7）。
-	if st.SceneID != m.sceneID || st.PosX != m.x || st.PosY != m.y {
-		st.SceneID, st.PosX, st.PosY = m.sceneID, m.x, m.y
+	if st.SceneID != sceneID || st.PosX != x || st.PosY != y {
+		st.SceneID, st.PosX, st.PosY = sceneID, x, y
 	}
-	if m.s.World != nil {
+	if s.World != nil {
 		// 先离开旧场景（向旧场景广播 41 del_char），再加入新场景
 		//（向新场景广播本人的 290/17/82——队长立即能看到被召唤者出现在身边）。
-		m.s.World.LeaveScene(st.UID)
-		m.s.World.JoinScene(m.sceneID, a, float32(m.x), float32(m.y))
+		s.World.LeaveScene(st.UID)
+		s.World.JoinScene(sceneID, a, float32(x), float32(y))
 	}
 	// 召唤切场景后必须同步队伍成员快照（S1-16 缺陷补丁）：UpdateMemberPos
 	// 只挂在移动落点（quest.go 的 37/498），本路径不经移动——不同步会让
 	// 362 的同场景过滤与 341 蓝点继续用旧场景/旧坐标（fullstack-dev 核实）。
-	if m.s.Teams != nil {
-		m.s.Teams.UpdateMemberPos(st.UID, m.sceneID, m.x, m.y)
+	if s.Teams != nil {
+		s.Teams.UpdateMemberPos(st.UID, sceneID, x, y)
 	}
 	// 复用战斗回城的重建序列（reenterScene 内含 pushScenePlayers 补推，
 	// 被召唤者进新场景后能看到已在场的其他队友）。
-	m.s.reenterScene(m.sess, st)
+	s.reenterScene(sess, st)
 	// 护送任务：场景重建完成（28/284/290 → 600ms → 17/284/82 + NPC）后再判定
 	// 是否到达目的地，避免 470/469 被重建序列冲掉。
-	m.s.EscortOnSceneEntered(st, m.sess)
+	s.EscortOnSceneEntered(st, sess)
 	// 序章：战斗回城/传送重建后重发当前环追踪（482）并按新步骤补推动态 NPC
 	//——战斗清空客户端场景实体，动态 NPC（小灵宠/小蛇等）不补推就会"消失"；
 	// 最后补一次 travel 到达判定（回城落点可能就在目标上）。
-	m.s.NewbieOnSceneEntered(st, m.sess)
-	if m.after != nil {
+	s.NewbieOnSceneEntered(st, sess)
+	if after != nil {
 		// 退本清状态与 ExitPos 坐标在**同一次 SavePlayer**里落盘。
-		m.after()
+		after()
 	}
-	m.s.saveCoord(st, "team_call_back")
+	s.saveCoord(st, "team_call_back")
 }
 
 // pushScenePlayers 把当前场景内**除自己外**的其他玩家推给 sess（进场补推）。
