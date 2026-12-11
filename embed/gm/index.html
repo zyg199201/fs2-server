@@ -358,8 +358,17 @@
 
       <section data-page="online">
         <h2 class="page-title">在线玩家</h2>
-        <p class="page-desc">当前在线角色，3 秒自动刷新。</p>
-        <div class="card"><div class="placeholder">待实现（Task 13）</div></div>
+        <p class="page-desc">当前在线角色，3 秒自动刷新。点行可跳到角色详情。</p>
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <span id="onlineRefresh" style="color:var(--tx2);font-size:12px">—</span>
+            <button class="btn ghost" id="onlineRefreshBtn" style="margin-left:auto">立即刷新</button>
+          </div>
+          <table class="gm">
+            <thead><tr><th>uid</th><th>名字</th><th>等级</th><th>场景</th><th>HP</th><th>状态</th></tr></thead>
+            <tbody id="onlineTable"></tbody>
+          </table>
+        </div>
       </section>
 
       <section data-page="account">
@@ -467,6 +476,8 @@ function showPage(name) {
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
   document.querySelectorAll('#view section[data-page]').forEach(s => s.classList.toggle('on', s.dataset.page === name));
   localStorage.setItem('gmPage', name);
+  // 在线页每 3 秒刷新；切走就停，避免后台空转。
+  if (name === 'online') { loadOnline(); startOnlineTimer(); } else { stopOnlineTimer(); }
 }
 document.getElementById('nav').addEventListener('click', e => {
   const a = e.target.closest('a[data-nav]');
@@ -861,6 +872,41 @@ async function loadPlayerDetail(uid) {
 }
 
 bindPlayerPicker('playerSearch', 'playerDrop', p => loadPlayerDetail(p.uid));
+
+// ════════════════════════════════════════════════════════════
+// 在线玩家页
+// ════════════════════════════════════════════════════════════
+let onlineTimer = null;
+
+function startOnlineTimer() {
+  stopOnlineTimer();
+  onlineTimer = setInterval(() => { if (gmToken) loadOnline(); }, 3000);
+}
+function stopOnlineTimer() {
+  if (onlineTimer) { clearInterval(onlineTimer); onlineTimer = null; }
+}
+
+async function loadOnline() {
+  let list = [];
+  try { list = await api('/api/online') || []; } catch (e) { return; }
+  document.getElementById('onlineRefresh').textContent = '更新于 ' + new Date().toLocaleTimeString();
+  const body = document.getElementById('onlineTable');
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="6" class="placeholder">当前无人在线</td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(p => `<tr data-uid="${p.uid}">
+    <td>${p.uid}</td><td>${esc(p.name)}</td><td>${p.level}</td>
+    <td>${p.scene}</td><td>${p.hp} / ${p.hpMax}</td>
+    <td>${p.inBattle ? '<span style="color:var(--warn)">战斗中</span>' : '空闲'}</td>
+  </tr>`).join('');
+  body.querySelectorAll('tr[data-uid]').forEach(tr => tr.onclick = () => {
+    loadPlayerDetail(tr.dataset.uid);
+    showPage('player');
+  });
+}
+
+document.getElementById('onlineRefreshBtn').onclick = loadOnline;
 
 // ── 启动 ────────────────────────────────────────────────
 (function init() {

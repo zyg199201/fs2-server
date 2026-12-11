@@ -58,6 +58,7 @@ func (s *Server) RegisterGmHTTP(mux *http.ServeMux) {
 	mux.HandleFunc("/api/items", s.gmAuthWrap(s.gmHandleItems))
 	mux.HandleFunc("/api/players", s.gmAuthWrap(s.gmHandlePlayers))
 	mux.HandleFunc("/api/player", s.gmAuthWrap(s.gmHandlePlayer))
+	mux.HandleFunc("/api/online", s.gmAuthWrap(s.gmHandleOnline))
 	mux.HandleFunc("/api/send", s.gmAuthWrap(s.gmHandleSend))
 	mux.HandleFunc("/api/mailbox", s.gmAuthWrap(s.gmHandleMailbox))
 	s.RegisterGmOpsHTTP(mux)
