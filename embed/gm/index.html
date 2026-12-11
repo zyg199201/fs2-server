@@ -300,8 +300,8 @@
               <input id="grantAmount" type="number" value="1" min="1" style="width:100px;flex:none">
               <span style="color:var(--tx2);font-size:12px">方式</span>
               <select id="grantMode" style="width:150px;flex:none">
-                <option value="bag">直发背包（仅在线）</option>
                 <option value="mail">邮件（在线/离线）</option>
+                <option value="bag">直发背包（仅在线）</option>
               </select>
               <button class="btn" id="grantSend" style="margin-left:auto">发放</button>
             </div>
@@ -429,7 +429,7 @@ document.getElementById('tokenBtn').onclick = () => {
   gmToken = v;
   localStorage.setItem(TOKEN_KEY, v);
   hideGate();
-  loadStatus();
+  loadAll();
 };
 document.getElementById('tokenInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') document.getElementById('tokenBtn').click();
@@ -441,7 +441,7 @@ document.getElementById('btnChangeToken').onclick = () => {
   showGate('');
 };
 
-// ── API 封装：自动带口令，401 回遮罩 ──────────────────────
+// ── API 封装：自动带口令，401 回遮罩，其它非 2xx 抛出后端错误 ──
 async function api(path, opts) {
   opts = opts || {};
   const headers = Object.assign({}, opts.headers || {});
@@ -452,7 +452,24 @@ async function api(path, opts) {
     showGate('口令无效或已变更，请重新输入');
     throw new Error('未授权');
   }
-  return resp.json();
+  // 只读一次 body：非 2xx 时把后端的 error 抬出来。否则 404/503 会被当成
+  // 正常数据渲染成 "Lv.undefined / uid undefined"，用户看不到任何错误。
+  let body = null;
+  try { body = await resp.json(); } catch (e) { body = null; }
+  if (!resp.ok) {
+    throw new Error((body && body.error) || ('HTTP ' + resp.status));
+  }
+  return body;
+}
+
+// 首次进入或换口令后拉全部数据：只拉状态的话，发放页分类树、浏览页列表都是空的，
+// 切页也不会自动加载（showPage 不拉数据），首用体验等于不可用。
+function loadAll() {
+  loadStatus();
+  loadGrantCategories();
+  searchGrantItems();
+  loadBrowseCategories();
+  loadBrowse();
 }
 
 // ── 状态条 ──────────────────────────────────────────────
@@ -489,13 +506,24 @@ document.getElementById('nav').addEventListener('click', e => {
 // ════════════════════════════════════════════════════════════
 const grantState = { targets: [], items: [], cat: '', q: '', quality: '' };
 
-// ── 角色搜索下拉（发放页用；无候选时显示"无匹配角色"）──
+// 角色搜索下拉：每次 bind 都挂 document 监听会累积泄漏，改为全局只挂一次，
+// 用 gmActiveDrop 记住当前打开的那个。
+let gmActiveDrop = null;
+document.addEventListener('click', e => {
+  if (!gmActiveDrop) return;
+  const input = document.getElementById(gmActiveDrop.dataset.input || '');
+  if (gmActiveDrop.contains(e.target) || (input && input.contains(e.target))) return;
+  gmActiveDrop.classList.remove('open');
+  gmActiveDrop = null;
+});
+
 function bindPlayerPicker(inputId, dropId, onPick) {
   const input = document.getElementById(inputId);
   const drop = document.getElementById(dropId);
+  drop.dataset.input = inputId;
   const run = debounce(async () => {
     const q = input.value.trim();
-    if (!q) { drop.classList.remove('open'); return; }
+    if (!q) { drop.classList.remove('open'); if (gmActiveDrop === drop) gmActiveDrop = null; return; }
     let list = [];
     try { list = await api('/api/players?q=' + encodeURIComponent(q)) || []; } catch (e) { return; }
     drop.innerHTML = list.length ? list.map(p => `
@@ -505,17 +533,16 @@ function bindPlayerPicker(inputId, dropId, onPick) {
         <span class="badge ${p.online ? 'on' : 'off'}">${p.online ? '在线' : '离线'}</span>
       </div>`).join('') : '<div class="empty">无匹配角色</div>';
     drop.classList.add('open');
+    gmActiveDrop = drop;
     drop.querySelectorAll('.cand').forEach(c => c.onclick = () => {
       const p = list.find(x => String(x.uid) === c.dataset.uid);
       if (p) onPick(p);
       drop.classList.remove('open');
+      gmActiveDrop = null;
       input.value = '';
     });
   }, 280);
   input.addEventListener('input', run);
-  document.addEventListener('click', e => {
-    if (!input.contains(e.target) && !drop.contains(e.target)) drop.classList.remove('open');
-  });
 }
 
 function renderGrantTargets() {
@@ -664,6 +691,9 @@ async function loadBrowseCategories() {
   const rows = [`<a data-cat="" class="on">全部 <span style="color:#5b6472">${total}</span></a>`];
   for (const c of cats) {
     rows.push(`<a data-cat="${esc(c.key)}">${esc(c.name)} <span style="color:#5b6472">${c.count}</span></a>`);
+    for (const ch of (c.children || [])) {
+      rows.push(`<a data-cat="${esc(ch.key)}" class="child">${esc(ch.name)} <span style="color:#5b6472">${ch.count}</span></a>`);
+    }
   }
   box.innerHTML = rows.join('');
   box.querySelectorAll('a').forEach(a => a.onclick = () => {
@@ -719,9 +749,18 @@ function renderBrowsePager() {
   box.innerHTML = `
     <button id="browsePrev" ${p <= 0 ? 'disabled' : ''}>上一页</button>
     <span>第 ${p + 1} / ${totalPages} 页</span>
-    <button id="browseNext" ${p >= totalPages - 1 ? 'disabled' : ''}>下一页</button>`;
+    <button id="browseNext" ${p >= totalPages - 1 ? 'disabled' : ''}>下一页</button>
+    <span style="margin-left:10px">跳到</span>
+    <input id="browseJump" type="number" min="1" max="${totalPages}" value="${p + 1}" style="width:62px;padding:4px 6px">
+    <button id="browseGo">跳转</button>`;
   document.getElementById('browsePrev').onclick = () => { if (p > 0) { browseState.page--; loadBrowse(); } };
   document.getElementById('browseNext').onclick = () => { if (p < totalPages - 1) { browseState.page++; loadBrowse(); } };
+  document.getElementById('browseGo').onclick = () => {
+    const v = parseInt(document.getElementById('browseJump').value, 10);
+    if (!v || v < 1 || v > totalPages) return;
+    browseState.page = v - 1;
+    loadBrowse();
+  };
 }
 
 document.getElementById('browseSearch').addEventListener('input', debounce(e => {
@@ -793,9 +832,11 @@ function renderPlayerBody() {
     return;
   }
   if (playerTab === 'bag') {
+    const KIND_NAME = { stack: '普通', gem: '宝石', equip: '装备' };
     box.innerHTML = (d.bag || []).length ? `<table class="gm">
-      <thead><tr><th>格</th><th>cType</th><th>名称</th><th>数量</th></tr></thead><tbody>
-      ${d.bag.map(b => `<tr><td>${b.slot}</td><td>${esc(b.cType)}</td><td>${esc(b.name)}</td><td>${b.amount}</td></tr>`).join('')}
+      <thead><tr><th>格</th><th>类型</th><th>cType</th><th>名称</th><th>数量</th></tr></thead><tbody>
+      ${d.bag.map(b => `<tr><td>${b.slot}</td><td>${esc(KIND_NAME[b.kind] || b.kind)}</td>
+        <td>${esc(b.cType)}</td><td>${esc(b.name)}</td><td>${b.amount}</td></tr>`).join('')}
       </tbody></table>` : '<div class="placeholder">背包为空</div>';
     return;
   }
@@ -914,11 +955,7 @@ document.getElementById('onlineRefreshBtn').onclick = loadOnline;
   if (saved) showPage(saved);
   if (!gmToken) { showGate(''); return; }
   hideGate();
-  loadStatus();
-  loadGrantCategories();
-  searchGrantItems();
-  loadBrowseCategories();
-  loadBrowse();
+  loadAll();
   setInterval(() => { if (gmToken) loadStatus(); }, 10000);
 })();
 </script>
