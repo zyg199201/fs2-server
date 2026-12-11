@@ -369,6 +369,10 @@ func (s *Server) gmOpRespond(w http.ResponseWriter, res gmApplyResult, err error
 			gmOpWriteJSON(w, http.StatusServiceUnavailable, false, errGmBusy.Error())
 		case errors.Is(err, errGmNoSummon):
 			gmOpWriteJSON(w, http.StatusBadRequest, false, errGmNoSummon.Error())
+		case errors.Is(err, errGmFabaoNotFound):
+			gmOpWriteJSON(w, http.StatusBadRequest, false, errGmFabaoNotFound.Error())
+		case errors.Is(err, errGmSkillNotLearned):
+			gmOpWriteJSON(w, http.StatusBadRequest, false, errGmSkillNotLearned.Error())
 		default:
 			gmOpWriteJSON(w, http.StatusInternalServerError, false, err.Error())
 		}

@@ -77,6 +77,7 @@ func (s *Server) RegisterGmHTTP(mux *http.ServeMux) {
 	s.RegisterGmMailHTTP(mux)
 	s.RegisterGmPetHTTP(mux)
 	s.RegisterGmSkillHTTP(mux)
+	s.RegisterGmFabaoHTTP(mux)
 }
 
 // gmHandleRoot 返回内嵌的单页 GM 控制台（-gmdev 时改读磁盘，便于开发期热改）。
