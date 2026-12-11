@@ -109,6 +109,9 @@ func TestPlayerPageAnchors(t *testing.T) {
 		// M4 可编辑分区（前端 JS 动态渲染，锚点定义在渲染函数里）。
 		`id="playerAttrEdit"`, `id="playerBagAdd"`, `id="playerTeleport"`, `id="playerMailSend"`,
 		`id="playerMsg"`,
+		// M5 可编辑分区（宠物/技能/法宝/内丹/家园/任务）。
+		`id="playerPetOps"`, `id="playerSkillOps"`, `id="playerFabaoOps"`,
+		`id="playerNeidanOps"`, `id="playerHomeOps"`, `id="playerTaskOps"`,
 	} {
 		if !strings.Contains(body, a) {
 			t.Fatalf("角色页缺锚点 %q", a)

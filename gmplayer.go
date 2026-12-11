@@ -47,6 +47,7 @@ type GmFabao struct {
 
 // GmNeidan 是一颗内丹。
 type GmNeidan struct {
+	ID     uint32 `json:"id"`
 	TypeID uint32 `json:"typeId"`
 	Level  uint32 `json:"level"`
 	Exp    uint32 `json:"exp"`
@@ -213,7 +214,7 @@ func BuildGmPlayerDetail(st *PlayerState, online bool) GmPlayerDetail {
 		d.Fabao = append(d.Fabao, GmFabao{FabaoID: f.FabaoID, TypeID: f.TypeID, Name: f.Name, Grade: f.Grade, Exp: f.Exp})
 	}
 	for _, n := range st.NeidanPack {
-		d.Neidan = append(d.Neidan, GmNeidan{TypeID: n.TypeID, Level: n.Level, Exp: n.Exp, Pos: n.Pos})
+		d.Neidan = append(d.Neidan, GmNeidan{ID: n.ID, TypeID: n.TypeID, Level: n.Level, Exp: n.Exp, Pos: n.Pos})
 	}
 	for _, ft := range st.FlyTools {
 		d.FlyTools = append(d.FlyTools, ft.Type)

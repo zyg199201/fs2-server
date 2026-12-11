@@ -973,48 +973,314 @@ function renderPlayerBody() {
     return;
   }
   if (playerTab === 'pets') {
-    box.innerHTML = (d.pets || []).length ? `<table class="gm">
-      <thead><tr><th>实例</th><th>类型</th><th>名字</th><th>等级</th><th>品质</th><th>经验</th></tr></thead><tbody>
-      ${d.pets.map(p => `<tr><td>${p.summonId}</td><td>${p.typeId}</td><td>${esc(p.name)}</td><td>${p.grade}</td><td>${p.grow}</td><td>${p.exp}</td></tr>`).join('')}
-      </tbody></table>` : '<div class="placeholder">没有灵兽</div>';
+    const uid = d.uid;
+    const rows = (d.pets || []).map(p => `<tr><td>${p.summonId}</td><td>${p.typeId}</td><td>${esc(p.name)}</td>
+      <td>${p.grade}</td><td>${p.grow}</td><td>${p.exp}</td>
+      <td><button class="btn sm" data-pet-lv="${p.summonId}">改等级</button></td></tr>`).join('');
+    box.innerHTML = `<div id="playerPetOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="petGrantType" placeholder="灵兽 typeId" style="width:130px">
+        <button class="btn" id="petGrantBtn">发放灵兽</button>
+        <span style="color:var(--tx2);font-size:11px">改等级/发灵兽；离线写存档，在线即时刷新</span>
+      </div>
+      ${(d.pets || []).length ? `<table class="gm">
+        <thead><tr><th>实例</th><th>类型</th><th>名字</th><th>等级</th><th>品质</th><th>经验</th><th>操作</th></tr></thead><tbody>
+        ${rows}</tbody></table>` : '<div class="placeholder">没有灵兽</div>'}
+    </div>`;
+    document.getElementById('petGrantBtn').onclick = async () => {
+      const typeId = parseInt(document.getElementById('petGrantType').value, 10) || 0;
+      if (!typeId) { showMsg(playerMsgEl(), 'bad', '请填灵兽 typeId'); return; }
+      const btn = document.getElementById('petGrantBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/pet', { uid, op: 'grant', typeId });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '发放失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    box.querySelectorAll('button[data-pet-lv]').forEach(b => b.onclick = () => {
+      const sid = Number(b.dataset.petLv);
+      const v = gmPromptValue('设定灵兽等级（1..120）', '');
+      if (v === null || v === '') return;
+      const num = Number(v);
+      if (!Number.isFinite(num) || num < 1 || num > 120) { showMsg(playerMsgEl(), 'bad', '等级取值 1..120'); return; }
+      b.disabled = true;
+      gmWrite('/api/player/pet', { uid, summonId: sid, op: 'set_level', value: num })
+        .then(res => { showMsg(playerMsgEl(), 'ok', gmWriteMsg(res)); loadPlayerDetail(uid); })
+        .catch(e => { showMsg(playerMsgEl(), 'bad', '修改失败：' + esc(e.message || e)); b.disabled = false; });
+    });
     return;
   }
   if (playerTab === 'skills') {
+    const uid = d.uid;
     const s = d.skills || [];
-    box.innerHTML = s.length ? `<div class="chips">${s.map(id => `<span class="chip">${id}</span>`).join('')}</div>`
-      : '<div class="placeholder">没有已学技能</div>';
+    box.innerHTML = `<div id="playerSkillOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="skillLearnId" placeholder="技能 id（7 位）" style="width:140px">
+        <button class="btn" id="skillLearnBtn">学习</button>
+        <button class="btn danger" id="skillResetBtn">清空全部</button>
+        <span style="color:var(--tx2);font-size:11px">清空全部是危险操作，在线角色需先下线</span>
+      </div>
+      ${s.length ? `<div class="chips">${s.map(id => `<span class="chip">${id}<button class="btn sm danger" data-skill-forget="${id}" style="margin-left:4px">忘</button></span>`).join('')}</div>`
+        : '<div class="placeholder">没有已学技能</div>'}
+    </div>`;
+    document.getElementById('skillLearnBtn').onclick = async () => {
+      const skillId = parseInt(document.getElementById('skillLearnId').value, 10) || 0;
+      if (!skillId) { showMsg(playerMsgEl(), 'bad', '请填技能 id'); return; }
+      const btn = document.getElementById('skillLearnBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/skill', { uid, op: 'learn', skillId });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '学习失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    document.getElementById('skillResetBtn').onclick = async () => {
+      if (!confirm('清空该角色全部已学技能？在线角色会被拒绝（需先下线），离线清空会先备份。')) return;
+      const btn = document.getElementById('skillResetBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/skill', { uid, op: 'reset' });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '清空失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    box.querySelectorAll('button[data-skill-forget]').forEach(b => b.onclick = async () => {
+      const skillId = Number(b.dataset.skillForget);
+      if (!confirm(`遗忘技能 ${skillId}？`)) return;
+      b.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/skill', { uid, op: 'forget', skillId });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '遗忘失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
     return;
   }
   if (playerTab === 'fabao') {
-    box.innerHTML = (d.fabao || []).length ? `<table class="gm">
-      <thead><tr><th>实例</th><th>类型</th><th>名字</th><th>等级</th><th>经验</th></tr></thead><tbody>
-      ${d.fabao.map(f => `<tr><td>${f.fabaoId}</td><td>${f.typeId}</td><td>${esc(f.name)}</td><td>${f.grade}</td><td>${f.exp}</td></tr>`).join('')}
-      </tbody></table>` : '<div class="placeholder">没有法宝</div>';
+    const uid = d.uid;
+    const rows = (d.fabao || []).map(f => `<tr><td>${f.fabaoId}</td><td>${f.typeId}</td><td>${esc(f.name)}</td>
+      <td>${f.grade}</td><td>${f.exp}</td>
+      <td><button class="btn sm" data-fabao-grade="${f.fabaoId}">改等级</button></td></tr>`).join('');
+    box.innerHTML = `<div id="playerFabaoOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="fabaoGrantType" placeholder="法宝 typeId" style="width:130px">
+        <button class="btn" id="fabaoGrantOneBtn">发放单个</button>
+        <button class="btn" id="fabaoGrantAllBtn">发全部</button>
+        <span style="color:var(--tx2);font-size:11px">已拥有的自动跳过（幂等）</span>
+      </div>
+      ${(d.fabao || []).length ? `<table class="gm">
+        <thead><tr><th>实例</th><th>类型</th><th>名字</th><th>等级</th><th>经验</th><th>操作</th></tr></thead><tbody>
+        ${rows}</tbody></table>` : '<div class="placeholder">没有法宝</div>'}
+    </div>`;
+    const grantOne = async (typeId) => {
+      try {
+        const res = await gmWrite('/api/player/fabao', { uid, op: 'grant_one', typeId });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '发放失败：' + esc(e.message || e));
+      }
+    };
+    document.getElementById('fabaoGrantOneBtn').onclick = () => {
+      const typeId = parseInt(document.getElementById('fabaoGrantType').value, 10) || 0;
+      if (!typeId) { showMsg(playerMsgEl(), 'bad', '请填法宝 typeId'); return; }
+      grantOne(typeId);
+    };
+    document.getElementById('fabaoGrantAllBtn').onclick = async () => {
+      const btn = document.getElementById('fabaoGrantAllBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/fabao', { uid, op: 'grant_all' });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '发放失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    box.querySelectorAll('button[data-fabao-grade]').forEach(b => b.onclick = () => {
+      const fid = Number(b.dataset.fabaoGrade);
+      const v = gmPromptValue('设定法宝等级', '');
+      if (v === null || v === '') return;
+      const num = Number(v);
+      if (!Number.isFinite(num) || num < 1) { showMsg(playerMsgEl(), 'bad', '等级须 > 0'); return; }
+      b.disabled = true;
+      gmWrite('/api/player/fabao', { uid, op: 'set_grade', typeId: fid, value: num })
+        .then(res => { showMsg(playerMsgEl(), 'ok', gmWriteMsg(res)); loadPlayerDetail(uid); })
+        .catch(e => { showMsg(playerMsgEl(), 'bad', '修改失败：' + esc(e.message || e)); b.disabled = false; });
+    });
     return;
   }
   if (playerTab === 'neidan') {
-    const nd = (d.neidan || []).length ? `<table class="gm">
-      <thead><tr><th>类型</th><th>等级</th><th>经验</th><th>位置</th></tr></thead><tbody>
-      ${d.neidan.map(n => `<tr><td>${n.typeId}</td><td>${n.level}</td><td>${n.exp}</td><td>${n.pos}</td></tr>`).join('')}
-      </tbody></table>` : '<div class="placeholder">没有内丹</div>';
-    const xf = Object.entries(d.xinfa || {}).map(([k, v]) => [k, v]);
-    box.innerHTML = nd + '<h3 style="margin:16px 0 8px">心法</h3>' + (xf.length ? kvRows(xf) : '<div class="placeholder">未学心法</div>');
+    const uid = d.uid;
+    const rows = (d.neidan || []).map(n => `<tr><td>${n.id}</td><td>${n.typeId}</td><td>${n.level}</td><td>${n.exp}</td><td>${n.pos}</td>
+      <td><button class="btn sm danger" data-neidan-del="${n.id}">移除</button></td></tr>`).join('');
+    const xf = Object.entries(d.xinfa || {});
+    box.innerHTML = `<div id="playerNeidanOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="neidanAddType" placeholder="内丹 typeId" style="width:130px">
+        <button class="btn" id="neidanAddBtn">加入内丹</button>
+        <input id="xinfaLevelId" placeholder="心法 id" style="width:100px">
+        <input id="xinfaLevelVal" type="number" min="1" placeholder="等级" style="width:70px">
+        <button class="btn" id="xinfaLevelBtn">设心法等级</button>
+      </div>
+      ${(d.neidan || []).length ? `<table class="gm">
+        <thead><tr><th>ID</th><th>类型</th><th>等级</th><th>经验</th><th>位置</th><th>操作</th></tr></thead><tbody>
+        ${rows}</tbody></table>` : '<div class="placeholder">没有内丹</div>'}
+      <h3 style="margin:16px 0 8px">心法</h3>
+      ${xf.length ? kvRows(xf) : '<div class="placeholder">未学心法</div>'}
+    </div>`;
+    document.getElementById('neidanAddBtn').onclick = async () => {
+      const typeId = parseInt(document.getElementById('neidanAddType').value, 10) || 0;
+      if (!typeId) { showMsg(playerMsgEl(), 'bad', '请填内丹 typeId'); return; }
+      const btn = document.getElementById('neidanAddBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/neidan', { uid, op: 'neidan_add', typeId });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '加入失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    document.getElementById('xinfaLevelBtn').onclick = async () => {
+      const xinfaId = parseInt(document.getElementById('xinfaLevelId').value, 10) || 0;
+      const value = parseInt(document.getElementById('xinfaLevelVal').value, 10) || 0;
+      if (!xinfaId || value < 1) { showMsg(playerMsgEl(), 'bad', '请填心法 id 与等级'); return; }
+      const btn = document.getElementById('xinfaLevelBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/neidan', { uid, op: 'set_xinfa_level', xinfaId, value });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '设置失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    box.querySelectorAll('button[data-neidan-del]').forEach(b => b.onclick = async () => {
+      const nid = Number(b.dataset.neidanDel);
+      if (!confirm(`移除内丹 ${nid}？`)) return;
+      b.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/neidan', { uid, op: 'neidan_remove', neidanId: nid });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '移除失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
     return;
   }
   if (playerTab === 'home') {
+    const uid = d.uid;
     const h = d.home || {};
-    box.innerHTML = kvRows([
-      ['家园等级', h.grade], ['家园经验', h.exp], ['灵气', `${h.lingqi} / ${h.lingqiMax}`], ['妖仆', h.servants],
-    ]);
+    box.innerHTML = `<div id="playerHomeOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <button class="btn" data-home-op="set_grade">设等级</button>
+        <button class="btn" data-home-op="set_lingqi">设灵气</button>
+        <button class="btn" data-home-op="set_servants">设妖仆</button>
+        <button class="btn danger" id="homeResetBtn">重置家园</button>
+        <span style="color:var(--tx2);font-size:11px">重置是危险操作，在线角色需先下线</span>
+      </div>
+      ${kvRows([
+        ['家园等级', h.grade], ['家园经验', h.exp], ['灵气', `${h.lingqi} / ${h.lingqiMax}`], ['妖仆', h.servants],
+      ])}
+    </div>`;
+    box.querySelectorAll('button[data-home-op]').forEach(b => b.onclick = async () => {
+      const op = b.dataset.homeOp;
+      const label = op === 'set_grade' ? '家园等级' : op === 'set_lingqi' ? '灵气' : '妖仆数';
+      const v = gmPromptValue('设定' + label, '');
+      if (v === null || v === '') return;
+      const num = Number(v);
+      if (!Number.isFinite(num) || num < 1) { showMsg(playerMsgEl(), 'bad', label + '须 > 0'); return; }
+      b.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/home', { uid, op, value: num });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '设置失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
+    document.getElementById('homeResetBtn').onclick = async () => {
+      if (!confirm('重置该角色家园到初始态？在线角色会被拒绝（需先下线），离线重置会先备份。')) return;
+      const btn = document.getElementById('homeResetBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/home', { uid, op: 'reset' });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '重置失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
     return;
   }
   if (playerTab === 'quest') {
+    const uid = d.uid;
     const q = d.quest || {};
-    box.innerHTML = kvRows([
-      ['当前任务', q.activeId || '（无）'], ['斩妖击杀', q.zhanmoKills], ['斩妖需杀', q.zhanmoNeed],
-      ['序章环号', q.newbieStage], ['序章步骤', q.newbieStep], ['序章计数', q.newbieCount],
-      ['序章击杀位图', q.newbieKillMask],
-    ]);
+    box.innerHTML = `<div id="playerTaskOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <button class="btn" id="taskSkipBtn">序章跳下一环</button>
+        <button class="btn" id="taskZhanmoBtn">设斩妖击杀数</button>
+        <button class="btn danger" id="taskResetNewbieBtn">重置序章</button>
+        <button class="btn danger" id="taskResetQuestBtn">清空斩妖任务</button>
+        <span style="color:var(--tx2);font-size:11px">重置类是危险操作，在线角色需先下线</span>
+      </div>
+      ${kvRows([
+        ['当前任务', q.activeId || '（无）'], ['斩妖击杀', q.zhanmoKills], ['斩妖需杀', q.zhanmoNeed],
+        ['序章环号', q.newbieStage], ['序章步骤', q.newbieStep], ['序章计数', q.newbieCount],
+        ['序章击杀位图', q.newbieKillMask],
+      ])}
+    </div>`;
+    document.getElementById('taskSkipBtn').onclick = async () => {
+      try {
+        const res = await gmWrite('/api/player/task', { uid, op: 'skip_newbie' });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) { showMsg(playerMsgEl(), 'bad', '失败：' + esc(e.message || e)); }
+    };
+    document.getElementById('taskZhanmoBtn').onclick = async () => {
+      const v = gmPromptValue('设定斩妖击杀数', q.zhanmoKills);
+      if (v === null || v === '') return;
+      const num = Number(v);
+      if (!Number.isFinite(num) || num < 0) { showMsg(playerMsgEl(), 'bad', '击杀数须 ≥ 0'); return; }
+      try {
+        const res = await gmWrite('/api/player/task', { uid, op: 'set_zhanmo', value: num });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) { showMsg(playerMsgEl(), 'bad', '失败：' + esc(e.message || e)); }
+    };
+    const dangerOp = async (op, confirmTxt) => {
+      if (!confirm(confirmTxt)) return;
+      try {
+        const res = await gmWrite('/api/player/task', { uid, op });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) { showMsg(playerMsgEl(), 'bad', '失败：' + esc(e.message || e)); }
+    };
+    document.getElementById('taskResetNewbieBtn').onclick = () =>
+      dangerOp('reset_newbie', '重置序章到第 0 环并回初始场景？在线角色会被拒绝（需先下线）。');
+    document.getElementById('taskResetQuestBtn').onclick = () =>
+      dangerOp('reset_quest', '清空当前斩妖任务？在线角色会被拒绝（需先下线）。');
     return;
   }
   if (playerTab === 'mail') {
