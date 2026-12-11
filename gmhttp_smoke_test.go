@@ -85,13 +85,16 @@ func TestGmHTTPSmokeRealListen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET items: %v", err)
 	}
-	var items []GmItem
-	_ = json.NewDecoder(resp.Body).Decode(&items)
+	var listing struct {
+		Items []GmItem `json:"items"`
+		Total int      `json:"total"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&listing)
 	resp.Body.Close()
-	if len(items) == 0 {
+	if len(listing.Items) == 0 {
 		t.Fatal("搜索宝盒应命中")
 	}
-	pick := items[0]
+	pick := listing.Items[0]
 
 	// ③ 批量发放给离线角色。
 	body := fmt.Sprintf(`{"uids":[%d],"cType":"%s","amount":3,"from":"系统","subject":"烟测","body":"smoke"}`, uid, pick.CType)

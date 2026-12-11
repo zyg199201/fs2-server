@@ -2,20 +2,40 @@ package fs2server
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 )
 
 // gm_search.go —— GM 控制台的物品搜索。
 //
-// 数据源是 item_meta.go 启动时从客户端 info_*_item.lua.dec（普通/其它/任务/
-// 旧装备/新装备/宝石六类）解析进内存的全表 itemMetaByType，不另建索引，
-// 保证与背包/发放口径一致（同源，不漂移）。
+// 数据源是 item_meta.go 启动时从客户端 info_*_item.lua.dec（16 张表）解析进内存的
+// 全表 itemMetaByType，不另建索引，保证与背包/发放口径一致（同源，不漂移）。
 //
-// 搜索口径：对 cType / Name / Desc 做不区分大小写的子串匹配；空关键字返回
-// 前 limit 条（按 Kind 再 CType 稳定排序），供 GM 浏览。limit<=0 用默认 50。
+// 搜索口径（2026-12-11 扩展）：
+//   - q：按空白切词，**每个词都要命中**（AND）；词对 cType/Name/Desc 做不区分大小写子串匹配；
+//   - 功能词别名：记不住物品名时搜「回血」「蓝药」「礼包」等，直接落到对应分类；
+//   - cat：功能分类（Cat* 常量），支持 "equip:PE" 这种「大类:前缀」二级键；
+//   - quality：品质档（"0".."4"，对应 grow）；
+//   - limit/offset：分页，返回 total（过滤后总数）供前端翻页。
 
-// gmSearchDefaultLimit 是空关键字/未指定 limit 时的返回上限。
+// gmSearchDefaultLimit 是未指定 limit 时的返回上限。
 const gmSearchDefaultLimit = 50
+
+// gmSearchAliases 是"记不住物品名"时的功能词别名 → 分类键。
+// 只在整个关键字与别名完全相等时生效（避免把「内丹」当成普通关键词时行为怪异）。
+var gmSearchAliases = map[string]string{
+	"回血": CatDrug, "加血": CatDrug, "血药": CatDrug, "补血": CatDrug,
+	"回蓝": CatDrug, "加蓝": CatDrug, "蓝药": CatDrug, "补蓝": CatDrug,
+	"药": CatDrug,
+	"礼包": CatGift, "首充": CatGift,
+	"内丹": CatNeidan,
+	"飞行器": CatFly, "坐骑": CatFly,
+	"图饰": CatTattoo,
+	"升级材料": CatUpgrade, "制作图纸": CatUpgrade,
+	"灵材": CatMaterial,
+	"任务": CatTask,
+	"宝石": CatGem,
+}
 
 // GmItem 是搜索结果里一件物品的展示字段。
 type GmItem struct {
@@ -25,38 +45,78 @@ type GmItem struct {
 	Kind      uint8  `json:"kind"`
 	Grow      int32  `json:"grow"`
 	MaxAmount uint32 `json:"maxAmount"`
+	Cat       string `json:"cat"`
+	Quality   string `json:"quality"` // 中文品质名（无/精良/稀有/紫色/橙色）
+	Source    string `json:"source"`  // 来源表，排障用
+	// Usable 表示该物品"右键使用"在服务端有没有落地；false 时界面要提示，
+	// 避免 GM 发出去才发现玩家点了没反应。
+	Usable     bool   `json:"usable"`
+	UsableNote string `json:"usableNote"`
 }
 
-// SearchItems 按关键字模糊搜索全物品表。
-// q 匹配 cType / Name / Desc（不区分大小写子串）；空 q 返回前 limit 条。
-// 结果按 Kind 升序、再 CType 升序稳定排序；最多返回 limit 条。
-func SearchItems(q string, limit int) []GmItem {
+// GmItemQuery 是一次物品查询的参数。
+type GmItemQuery struct {
+	Q       string
+	Cat     string // 大类键，或 "equip:PE" 形式的二级键
+	Quality string // "0".."4"，空 = 全部
+	Limit   int
+	Offset  int
+}
+
+// gmItemOf 把内存元数据转成展示结构。
+func gmItemOf(m ItemMeta) GmItem {
+	usable, note := ItemUsable(m.CType)
+	return GmItem{
+		CType:      m.CType,
+		Name:       m.Name,
+		Desc:       m.Desc,
+		Kind:       m.Kind,
+		Grow:       m.Grow,
+		MaxAmount:  m.MaxAmount,
+		Cat:        m.Cat,
+		Quality:    ItemQualityName(m.Grow),
+		Source:     m.Source,
+		Usable:     usable,
+		UsableNote: note,
+	}
+}
+
+// SearchItemsQuery 按分类/品质/关键字过滤全物品表，返回当页结果与过滤后总数。
+//
+// 与旧 SearchItems 的区别：先收集全部命中再排序分页（因为要报 total），
+// 10719 条规模下开销可忽略。offset 越界返回空切片但 total 正确。
+func SearchItemsQuery(q GmItemQuery) ([]GmItem, int) {
 	itemMetaOnce.Do(loadItemMeta)
 	if itemMetaErr != nil || len(itemMetaByType) == 0 {
-		return []GmItem{}
-	}
-	if limit <= 0 {
-		limit = gmSearchDefaultLimit
+		return []GmItem{}, 0
 	}
 
-	needle := strings.ToLower(strings.TrimSpace(q))
-	out := make([]GmItem, 0, limit)
+	// 别名：整个关键字命中别名时，把意图翻译成分类，关键字不再参与词面匹配。
+	needleRaw := strings.TrimSpace(q.Q)
+	catFilter, prefixFilter := gmSplitCatKey(q.Cat)
+	if len(needleRaw) > 0 {
+		if aliasCat, ok := gmSearchAliases[needleRaw]; ok && catFilter == "" {
+			catFilter = aliasCat
+			needleRaw = ""
+		}
+	}
+	needles := strings.Fields(strings.ToLower(needleRaw))
+
+	out := make([]GmItem, 0, 128)
 	for cType, m := range itemMetaByType {
-		if needle != "" && !gmMatchItem(needle, cType, m) {
+		if catFilter != "" && m.Cat != catFilter {
 			continue
 		}
-		out = append(out, GmItem{
-			CType:     m.CType,
-			Name:      m.Name,
-			Desc:      m.Desc,
-			Kind:      m.Kind,
-			Grow:      m.Grow,
-			MaxAmount: m.MaxAmount,
-		})
-		if len(out) >= limit && needle == "" {
-			// 空关键字时尽早截断，避免遍历全表再排（数据量小，但保持稳定行为）。
-			break
+		if prefixFilter != "" && !strings.HasPrefix(cType, prefixFilter) {
+			continue
 		}
+		if q.Quality != "" && strconv.Itoa(int(m.Grow)) != q.Quality {
+			continue
+		}
+		if len(needles) > 0 && !gmMatchAll(needles, cType, m) {
+			continue
+		}
+		out = append(out, gmItemOf(m))
 	}
 
 	sort.Slice(out, func(i, j int) bool {
@@ -65,22 +125,111 @@ func SearchItems(q string, limit int) []GmItem {
 		}
 		return out[i].CType < out[j].CType
 	})
-	if len(out) > limit {
-		out = out[:limit]
+
+	total := len(out)
+	limit := q.Limit
+	if limit <= 0 {
+		limit = gmSearchDefaultLimit
 	}
-	return out
+	if q.Offset >= total {
+		return []GmItem{}, total
+	}
+	end := q.Offset + limit
+	if end > total {
+		end = total
+	}
+	return out[q.Offset:end], total
 }
 
-// gmMatchItem 判断一件物品是否命中关键字（cType/Name/Desc 子串，忽略大小写）。
-func gmMatchItem(needle, cType string, m ItemMeta) bool {
-	if strings.Contains(strings.ToLower(cType), needle) {
-		return true
+// gmSplitCatKey 把 "equip:PE" 拆成 ("equip","PE")；无冒号时前缀为空。
+func gmSplitCatKey(cat string) (kind, prefix string) {
+	if i := strings.IndexByte(cat, ':'); i >= 0 {
+		return cat[:i], cat[i+1:]
 	}
-	if strings.Contains(strings.ToLower(m.Name), needle) {
-		return true
+	return cat, ""
+}
+
+// gmMatchAll 判断物品是否同时命中所有关键词（AND）。
+func gmMatchAll(needles []string, cType string, m ItemMeta) bool {
+	blob := strings.ToLower(cType + "\x00" + m.Name + "\x00" + m.Desc)
+	for _, n := range needles {
+		if !strings.Contains(blob, n) {
+			return false
+		}
 	}
-	if strings.Contains(strings.ToLower(m.Desc), needle) {
-		return true
+	return true
+}
+
+// SearchItems 是旧接口的兼容包装（无分类/品质过滤，按 limit 截断）。
+func SearchItems(q string, limit int) []GmItem {
+	items, _ := SearchItemsQuery(GmItemQuery{Q: q, Limit: limit})
+	return items
+}
+
+// GmCategory 是分类树的一个节点。
+type GmCategory struct {
+	Key      string       `json:"key"`
+	Name     string       `json:"name"`
+	Count    int          `json:"count"`
+	Children []GmCategory `json:"children,omitempty"`
+}
+
+// 装备二级分类的 cType 前缀（旧版装备按前缀分系；新版装备不细分）。
+var gmEquipPrefixes = []struct {
+	key  string
+	name string
+}{
+	{"GE", "通用装备 GE"},
+	{"PE", "PE 系列"},
+	{"BE", "BE 系列"},
+	{"PT", "PT 系列"},
+	{"BT", "BT 系列"},
+	{"OE", "OE 系列"},
+}
+
+// GmCategories 返回分类树：14 个顶层大类，装备带 6 个前缀子项。
+// 计数按 itemMetaByType 实时统计；顶层合计等于物品总数（子项只是装备内部的再切分，
+// 不重复计入合计）。
+func GmCategories() []GmCategory {
+	itemMetaOnce.Do(loadItemMeta)
+	if itemMetaErr != nil {
+		return []GmCategory{}
 	}
-	return false
+	byCat := map[string]int{}
+	byPrefix := map[string]int{}
+	for cType, m := range itemMetaByType {
+		byCat[m.Cat]++
+		if m.Cat == CatEquip {
+			if len(cType) >= 2 {
+				byPrefix[cType[:2]]++
+			}
+		}
+	}
+
+	equipChildren := make([]GmCategory, 0, len(gmEquipPrefixes))
+	for _, p := range gmEquipPrefixes {
+		equipChildren = append(equipChildren, GmCategory{
+			Key:   CatEquip + ":" + p.key,
+			Name:  p.name,
+			Count: byPrefix[p.key],
+		})
+	}
+
+	// 顺序固定（前端按此顺序渲染）。
+	return []GmCategory{
+		{Key: CatEquip, Name: "装备", Count: byCat[CatEquip], Children: equipChildren},
+		{Key: CatNormal, Name: "普通物品", Count: byCat[CatNormal]},
+		{Key: CatTreasure, Name: "宝物", Count: byCat[CatTreasure]},
+		{Key: CatGem, Name: "宝石", Count: byCat[CatGem]},
+		{Key: CatTask, Name: "任务物品", Count: byCat[CatTask]},
+		{Key: CatDrug, Name: "药品", Count: byCat[CatDrug]},
+		{Key: CatGift, Name: "礼包", Count: byCat[CatGift]},
+		{Key: CatNeidan, Name: "内丹", Count: byCat[CatNeidan]},
+		{Key: CatBuff, Name: "修行增益", Count: byCat[CatBuff]},
+		{Key: CatFly, Name: "飞行器", Count: byCat[CatFly]},
+		{Key: CatTattoo, Name: "图饰", Count: byCat[CatTattoo]},
+		{Key: CatUpgrade, Name: "升级材料", Count: byCat[CatUpgrade]},
+		{Key: CatExchange, Name: "兑换材料", Count: byCat[CatExchange]},
+		{Key: CatMaterial, Name: "灵材", Count: byCat[CatMaterial]},
+	}
 }

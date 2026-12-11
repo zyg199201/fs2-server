@@ -54,6 +54,7 @@ type gmSendFail struct {
 func (s *Server) RegisterGmHTTP(mux *http.ServeMux) {
 	mux.HandleFunc("/", s.gmHandleRoot)
 	mux.HandleFunc("/api/status", s.gmAuthWrap(s.gmHandleStatus))
+	mux.HandleFunc("/api/categories", s.gmAuthWrap(s.gmHandleCategories))
 	mux.HandleFunc("/api/items", s.gmAuthWrap(s.gmHandleItems))
 	mux.HandleFunc("/api/players", s.gmAuthWrap(s.gmHandlePlayers))
 	mux.HandleFunc("/api/send", s.gmAuthWrap(s.gmHandleSend))
@@ -94,17 +95,39 @@ func (s *Server) ServeGmHTTP(l net.Listener) error {
 	return http.Serve(l, mux)
 }
 
-// gmHandleItems GET /api/items?q=&limit=
+// gmHandleItems GET /api/items?q=&cat=&quality=&limit=&offset=
+//
+// 响应从裸数组改为 {items, total}：前端要显示"共 N 条"并翻页，裸数组给不出总数。
 func (s *Server) gmHandleItems(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query().Get("q")
+	qv := r.URL.Query()
 	limit := gmSearchDefaultLimit
-	if v := r.URL.Query().Get("limit"); v != "" {
+	if v := qv.Get("limit"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			limit = n
 		}
 	}
-	items := SearchItems(q, limit)
-	gmWriteJSON(w, http.StatusOK, items)
+	offset := 0
+	if v := qv.Get("offset"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
+			offset = n
+		}
+	}
+	items, total := SearchItemsQuery(GmItemQuery{
+		Q:       qv.Get("q"),
+		Cat:     qv.Get("cat"),
+		Quality: qv.Get("quality"),
+		Limit:   limit,
+		Offset:  offset,
+	})
+	gmWriteJSON(w, http.StatusOK, map[string]interface{}{
+		"items": items,
+		"total": total,
+	})
+}
+
+// gmHandleCategories GET /api/categories —— 分类树与各类数量。
+func (s *Server) gmHandleCategories(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, http.StatusOK, GmCategories())
 }
 
 // gmHandlePlayers GET /api/players?q= —— 按名字或 uid 模糊查角色（在线+离线）。
