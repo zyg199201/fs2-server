@@ -57,6 +57,9 @@ func main() {
 
 	// -addr 覆盖监听地址（压测用）。默认空串 = 不覆盖，行为与改动前一致。
 	addrFlag := flag.String("addr", "", "覆盖监听地址（压测用，默认读 server.ini 的 addr）")
+	// -gmdev 让 GM 页面从磁盘读（开发期热改，改一行 CSS 不用重编二进制重启）。
+	// 默认空 = 用 //go:embed 的内嵌版本，生产行为不变。
+	gmDevFlag := flag.String("gmdev", "", "开发期从磁盘读 GM 页面（默认关闭，发布仍用内嵌版本）")
 	flag.Parse()
 
 	// 1) 配置：不存在则自动生成默认值（计划文档 §7 的"首次启动自动生成"）。
@@ -777,6 +780,10 @@ func main() {
 		if cfg.GmToken == "" {
 			cfg.GmToken = fs2server.GenerateGmToken()
 			logger.Printf("gmhttp: GM 口令未配置，已生成 %s（写入 server.ini 的 gm_token= 可固定）", cfg.GmToken)
+		}
+		if *gmDevFlag != "" {
+			fs2server.SetGmDevHTMLPath(*gmDevFlag)
+			logger.Printf("gmhttp: 开发期页面从磁盘读 %s", *gmDevFlag)
 		}
 		// 独立 goroutine：不阻塞主游戏端口启动；监听失败只记日志，不致命。
 		go func() {

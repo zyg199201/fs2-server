@@ -53,6 +53,7 @@ type gmSendFail struct {
 // 其余 /api/* 全部经 gmAuthWrap 校验 X-GM-Token，不符返回 401。
 func (s *Server) RegisterGmHTTP(mux *http.ServeMux) {
 	mux.HandleFunc("/", s.gmHandleRoot)
+	mux.HandleFunc("/api/status", s.gmAuthWrap(s.gmHandleStatus))
 	mux.HandleFunc("/api/items", s.gmAuthWrap(s.gmHandleItems))
 	mux.HandleFunc("/api/players", s.gmAuthWrap(s.gmHandlePlayers))
 	mux.HandleFunc("/api/send", s.gmAuthWrap(s.gmHandleSend))
@@ -60,7 +61,7 @@ func (s *Server) RegisterGmHTTP(mux *http.ServeMux) {
 	s.RegisterGmOpsHTTP(mux)
 }
 
-// gmHandleRoot 返回内嵌的单页 GM 控制台。
+// gmHandleRoot 返回内嵌的单页 GM 控制台（-gmdev 时改读磁盘，便于开发期热改）。
 func (s *Server) gmHandleRoot(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
 		http.NotFound(w, r)
@@ -68,7 +69,7 @@ func (s *Server) gmHandleRoot(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(gmIndexHTML)
+	_, _ = w.Write(gmPageHTML())
 }
 
 // StartGmHTTP 在 addr（默认 127.0.0.1:19810）起一个 GM HTTP 服务，阻塞调用。
