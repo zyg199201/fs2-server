@@ -100,6 +100,19 @@ func TestGmPageHasDarkConsoleShell(t *testing.T) {
 	}
 }
 
+// TestGrantPageAnchors 发放页：分类树 / 品质 / 列表 / 已选 / 发放按钮。
+func TestGrantPageAnchors(t *testing.T) {
+	body := string(gmPageHTML())
+	for _, a := range []string{
+		`id="grantTree"`, `id="grantQuality"`, `id="grantList"`,
+		`id="grantSelected"`, `id="grantSend"`, `id="grantTargets"`,
+	} {
+		if !strings.Contains(body, a) {
+			t.Fatalf("发放页缺锚点 %q", a)
+		}
+	}
+}
+
 // TestGmHTTPItems 搜索端点：命中返回非空数组，每项含 cType/name。
 func TestGmHTTPItems(t *testing.T) {
 	s, mux, _ := gmHTTPFixture(t)
@@ -110,15 +123,21 @@ func TestGmHTTPItems(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	var items []GmItem
-	if err := json.Unmarshal(rec.Body.Bytes(), &items); err != nil {
+	var resp struct {
+		Items []GmItem `json:"items"`
+		Total int      `json:"total"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("json: %v body=%s", err, rec.Body.String())
 	}
-	if len(items) == 0 {
+	if len(resp.Items) == 0 || resp.Total == 0 {
 		t.Fatal("搜宝盒应命中")
 	}
-	if items[0].CType == "" || items[0].Name == "" {
-		t.Fatalf("结果缺 cType/name: %+v", items[0])
+	if resp.Items[0].CType == "" || resp.Items[0].Name == "" {
+		t.Fatalf("结果缺 cType/name: %+v", resp.Items[0])
+	}
+	if resp.Items[0].Cat == "" || resp.Items[0].Quality == "" {
+		t.Fatalf("结果缺 cat/quality: %+v", resp.Items[0])
 	}
 }
 
