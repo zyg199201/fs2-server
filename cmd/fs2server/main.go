@@ -226,6 +226,8 @@ func main() {
 		Teams:   teams,
 	}
 	handlers.RegisterChatHandlers(dispatch, rpcCfg, chatSvc)
+	// 角色技能学习 645（2026-12-11：此前未注册，点击学习无反应）。
+	handlers.RegisterSkillLearnHandler(dispatch, rpcCfg)
 	handlers.RegisterFriendHandlers(dispatch, &handlers.FriendService{
 		World:      world,
 		Cfg:        rpcCfg,
@@ -635,6 +637,20 @@ func main() {
 	// 放在背包回放之后，与 ItemReplay/FlyReplay 同口径。
 	srv.MailReplay = func(a *fs2server.PlayerActor) {
 		handlers.ReplayMail(a, rpcCfg)
+	}
+	// ── GM 一站式后台推帧钩子（M4）：GmApply 在 actor 内改完状态后回调，
+	// 让在线角色不重登即看到变化。M4 只接 attr/bag/mail 三个关键域；
+	// profile/pet/skill/fabao/home 待 M5 各域端点落地时一并接（nil 时安全跳过）。
+	// 这些回调都已在目标 actor goroutine 内执行（GmApply 保证），handlers 原语
+	// 只做封包 + SendOut，不再投递消息（避免自死锁）。
+	srv.GmPushAttrFn = func(a *fs2server.PlayerActor) {
+		handlers.PushAttr(a, rpcCfg)
+	}
+	srv.GmPushBagFn = func(a *fs2server.PlayerActor, d fs2server.GmBagDelta) {
+		handlers.PushBagDelta(a, rpcCfg, d)
+	}
+	srv.GmPushMailFn = func(a *fs2server.PlayerActor) {
+		handlers.PushMail(a, rpcCfg)
 	}
 	// 飞行系统 6 条 C2S（789–794）。
 	// 第 4 参注入 TeamManager.SetFlying：起飞/落地时同步"飞行中"状态，
