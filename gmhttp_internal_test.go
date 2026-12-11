@@ -13,13 +13,16 @@ type errBagGrantStub string
 
 func (e errBagGrantStub) Error() string { return string(e) }
 
+// gmTestToken 是测试 fixture 统一使用的 GM 口令。
+const gmTestToken = "test-token-1234"
+
 // gmHTTPFixture 起一个绑定路由的 GM HTTP 测试服务，players 指向临时目录。
 func gmHTTPFixture(t *testing.T) (*Server, *http.ServeMux, string) {
 	t.Helper()
 	ensureItemMetaForTest(t)
 	dir := t.TempDir()
 	s := &Server{
-		Cfg:     &ServerConfig{PlayersDir: dir},
+		Cfg:     &ServerConfig{PlayersDir: dir, GmToken: gmTestToken},
 		RpcCfg:  mailTestCfg(t),
 		Players: map[uint32]*PlayerState{},
 		byUID:   map[uint32]*session{},
@@ -29,13 +32,24 @@ func gmHTTPFixture(t *testing.T) (*Server, *http.ServeMux, string) {
 	return s, mux, dir
 }
 
+// gmAuthedReq 构造一个带 GM 口令的请求，供各测试统一使用。
+func gmAuthedReq(method, target, body string) *http.Request {
+	var req *http.Request
+	if body == "" {
+		req = httptest.NewRequest(method, target, nil)
+	} else {
+		req = httptest.NewRequest(method, target, strings.NewReader(body))
+	}
+	req.Header.Set(gmTokenHeader, gmTestToken)
+	return req
+}
+
 // TestGmHTTPItems 搜索端点：命中返回非空数组，每项含 cType/name。
 func TestGmHTTPItems(t *testing.T) {
 	s, mux, _ := gmHTTPFixture(t)
 	_ = s
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/api/items?q="+strings.ReplaceAll("宝盒", "", "%20"), nil)
-	req.URL.RawQuery = "q=%E5%AE%9D%E7%9B%92&limit=20" // 宝盒
+	req := gmAuthedReq(http.MethodGet, "/api/items?q=%E5%AE%9D%E7%9B%92&limit=20", "")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
@@ -62,7 +76,7 @@ func TestGmHTTPSendOffline(t *testing.T) {
 	}
 	body := `{"uids":[100003],"cType":"ZH00594","amount":5,"from":"系统","subject":"补偿","body":"请查收"}`
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req := gmAuthedReq(http.MethodPost, "/api/send", body)
 	req.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -96,7 +110,7 @@ func TestGmHTTPSendMissingRole(t *testing.T) {
 	_, mux, _ := gmHTTPFixture(t)
 	body := `{"uids":[999999],"cType":"RW01001","amount":1,"from":"系统","subject":"s","body":"b"}`
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req := gmAuthedReq(http.MethodPost, "/api/send", body)
 	req.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -120,7 +134,7 @@ func TestGmHTTPSendMissingRole(t *testing.T) {
 func TestGmHTTPRoot(t *testing.T) {
 	_, mux, _ := gmHTTPFixture(t)
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req := gmAuthedReq(http.MethodGet, "/", "")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d", rec.Code)
@@ -139,7 +153,7 @@ func TestGmHTTPSendRejectsNonJSON(t *testing.T) {
 	// text/plain 等简单请求不触发 CORS 预检，是 CSRF 的典型载体，必须拒。
 	body := `{"uids":[100003],"cType":"RW01001","amount":1}`
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req := gmAuthedReq(http.MethodPost, "/api/send", body)
 	req.Header.Set("Content-Type", "text/plain")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusUnsupportedMediaType {
@@ -152,7 +166,7 @@ func TestGmHTTPSendBadRequest(t *testing.T) {
 	_, mux, _ := gmHTTPFixture(t)
 	body := `{"uids":[100003],"amount":1}`
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req := gmAuthedReq(http.MethodPost, "/api/send", body)
 	req.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
@@ -171,7 +185,7 @@ func TestGmHTTPSendBagMode(t *testing.T) {
 	}
 	body := `{"uids":[100003],"cType":"RW01001","amount":7,"mode":"bag"}`
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req := gmAuthedReq(http.MethodPost, "/api/send", body)
 	req.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -202,7 +216,7 @@ func TestGmHTTPSendBagModeFail(t *testing.T) {
 	}
 	body := `{"uids":[100004],"cType":"RW01001","amount":1,"mode":"bag"}`
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req := gmAuthedReq(http.MethodPost, "/api/send", body)
 	req.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -230,7 +244,7 @@ func TestGmHTTPSendBagNilHook(t *testing.T) {
 	// GrantBagItemFn 保持 nil。
 	body := `{"uids":[100003],"cType":"RW01001","amount":1,"mode":"bag"}`
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req := gmAuthedReq(http.MethodPost, "/api/send", body)
 	req.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusServiceUnavailable {
@@ -243,7 +257,7 @@ func TestGmHTTPSendBagNilHook(t *testing.T) {
 	}
 	mailBody := `{"uids":[100005],"cType":"ZH00594","amount":1}`
 	rec2 := httptest.NewRecorder()
-	req2 := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(mailBody))
+	req2 := gmAuthedReq(http.MethodPost, "/api/send", mailBody)
 	req2.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec2, req2)
 	if rec2.Code != http.StatusOK {

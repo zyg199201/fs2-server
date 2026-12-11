@@ -48,12 +48,15 @@ type gmSendFail struct {
 }
 
 // RegisterGmHTTP 把 GM 控制台的路由挂到 mux 上。
+//
+// 鉴权口径（gm_auth.go）：页面壳 GET / 不校验口令，否则连输入口令的界面都打不开；
+// 其余 /api/* 全部经 gmAuthWrap 校验 X-GM-Token，不符返回 401。
 func (s *Server) RegisterGmHTTP(mux *http.ServeMux) {
 	mux.HandleFunc("/", s.gmHandleRoot)
-	mux.HandleFunc("/api/items", s.gmHandleItems)
-	mux.HandleFunc("/api/players", s.gmHandlePlayers)
-	mux.HandleFunc("/api/send", s.gmHandleSend)
-	mux.HandleFunc("/api/mailbox", s.gmHandleMailbox)
+	mux.HandleFunc("/api/items", s.gmAuthWrap(s.gmHandleItems))
+	mux.HandleFunc("/api/players", s.gmAuthWrap(s.gmHandlePlayers))
+	mux.HandleFunc("/api/send", s.gmAuthWrap(s.gmHandleSend))
+	mux.HandleFunc("/api/mailbox", s.gmAuthWrap(s.gmHandleMailbox))
 	s.RegisterGmOpsHTTP(mux)
 }
 

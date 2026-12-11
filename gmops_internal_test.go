@@ -15,7 +15,7 @@ func gmOpsFixture(t *testing.T) (*Server, *http.ServeMux, string) {
 	t.Helper()
 	dir := t.TempDir()
 	s := &Server{
-		Cfg:     &ServerConfig{PlayersDir: dir},
+		Cfg:     &ServerConfig{PlayersDir: dir, GmToken: gmTestToken},
 		byUID:   map[uint32]*session{},
 		Players: map[uint32]*PlayerState{},
 	}
@@ -40,6 +40,7 @@ func gmOpsOnlineFixture(t *testing.T, uid uint32, st *PlayerState) (*Server, *ht
 func gmOpsPost(t *testing.T, mux *http.ServeMux, path, body string, jsonCT bool) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	req.Header.Set(gmTokenHeader, gmTestToken)
 	if jsonCT {
 		req.Header.Set("Content-Type", "application/json")
 	}

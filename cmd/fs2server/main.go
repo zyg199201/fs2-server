@@ -770,9 +770,15 @@ func main() {
 		log.Fatalf("读账号表: %v", err)
 	}
 	logger.Printf("accounts: %d 个", len(srv.Accounts))
-	// GM 邮件发放控制台（仅本机 127.0.0.1:19810，可在 server.ini 用 gm_addr 改/置 off 关闭）。
-	// 独立 goroutine：不阻塞主游戏端口启动；监听失败只记日志，不致命。
+	// GM 控制台（监听地址见 server.ini 的 gm_addr，口令见 gm_token）。
+	// 口令缺省时生成随机值并打印一次——运行期必须非空，否则所有 /api 都会 401。
+	// srv.Cfg 与 cfg 是同一指针，这里赋值后 StartGmHTTP 内的校验立即生效。
 	if gmAddr := cfg.GmAddr; gmAddr != "" && gmAddr != "off" {
+		if cfg.GmToken == "" {
+			cfg.GmToken = fs2server.GenerateGmToken()
+			logger.Printf("gmhttp: GM 口令未配置，已生成 %s（写入 server.ini 的 gm_token= 可固定）", cfg.GmToken)
+		}
+		// 独立 goroutine：不阻塞主游戏端口启动；监听失败只记日志，不致命。
 		go func() {
 			if err := srv.StartGmHTTP(gmAddr); err != nil {
 				logger.Printf("gmhttp: %v", err)

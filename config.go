@@ -42,6 +42,9 @@ type ServerConfig struct {
 	// GmAddr 是 GM 邮件发放控制台 HTTP 监听地址，默认 "127.0.0.1:19810"（仅本机）。
 	// 置空串 "off" 可关闭 GM 控制台。
 	GmAddr string
+	// GmToken 是 GM 后台口令（请求头 X-GM-Token）。为空表示未配置，启动时生成随机值
+	// 并写入日志/ini。若 GmAddr 对外监听（非 127.0.0.1），口令必填，否则接口一律 401。
+	GmToken string
 }
 
 // LoadConfig 读一份 ini。
@@ -77,6 +80,9 @@ func LoadConfig(path string) (*ServerConfig, error) {
 	}
 	if v, ok := kv["gm_addr"]; ok {
 		cfg.GmAddr = v // 允许 "off" 关闭 GM 控制台
+	}
+	if v, ok := kv["gm_token"]; ok {
+		cfg.GmToken = v // 空串表示未配置，由启动流程生成
 	}
 	return cfg, nil
 }
@@ -117,8 +123,14 @@ func (c *ServerConfig) SaveDefault(path string) error {
 	if gmAddr == "" {
 		gmAddr = defaultGmAddr
 	}
-	b.WriteString("# GM 邮件发放控制台监听地址（仅本机访问；置 off 关闭）\n")
+	b.WriteString("# GM 后台监听地址（默认仅本机 127.0.0.1；置 off 关闭）\n")
 	b.WriteString(fmt.Sprintf("gm_addr=%s\n", gmAddr))
+	if cfg.GmToken != "" {
+		b.WriteString("# GM 后台口令（请求头 X-GM-Token；留空则每次启动随机生成）\n")
+		b.WriteString(fmt.Sprintf("gm_token=%s\n", cfg.GmToken))
+	} else {
+		b.WriteString("# GM 后台口令（留空则每次启动随机生成，日志里可见）\n# gm_token=\n")
+	}
 	return os.WriteFile(path, []byte(b.String()), 0o644)
 }
 

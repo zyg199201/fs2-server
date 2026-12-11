@@ -49,9 +49,10 @@ type gmOpResult struct {
 }
 
 // RegisterGmOpsHTTP 把角色操作/重置端点挂到 mux 上（由 RegisterGmHTTP 调用）。
+// 与其余 /api 一样经 gmAuthWrap 校验口令。
 func (s *Server) RegisterGmOpsHTTP(mux *http.ServeMux) {
-	mux.HandleFunc("/api/player/op", s.gmHandlePlayerOp)
-	mux.HandleFunc("/api/player/reset", s.gmHandlePlayerReset)
+	mux.HandleFunc("/api/player/op", s.gmAuthWrap(s.gmHandlePlayerOp))
+	mux.HandleFunc("/api/player/reset", s.gmAuthWrap(s.gmHandlePlayerReset))
 }
 
 // gmOpWriteJSON 统一响应写出。
