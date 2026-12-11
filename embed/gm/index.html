@@ -159,6 +159,13 @@
   .btn:hover { background: #5ee8f7; }
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   .usable-warn { color: var(--warn); cursor: help; margin-right: 4px; }
+  .pager { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--tx2); }
+  .pager button {
+    background: transparent; border: 1px solid var(--line); color: var(--tx2);
+    border-radius: 6px; padding: 5px 12px; font-size: 12px;
+  }
+  .pager button:hover:not(:disabled) { color: var(--tx); border-color: #3a404a; }
+  .pager button:disabled { opacity: .4; cursor: not-allowed; }
 
   /* 角色搜索下拉 */
   .dropdown {
@@ -283,8 +290,31 @@
 
       <section data-page="browse">
         <h2 class="page-title">物品浏览</h2>
-        <p class="page-desc">全部物品只读浏览，可加入发放清单。</p>
-        <div class="card"><div class="placeholder">待实现（Task 9）</div></div>
+        <p class="page-desc">全部物品只读浏览，按分类/品质筛选，每页 100 条。点行可加入发放清单。</p>
+        <div class="grant-grid">
+          <div class="card grant-side">
+            <h3>分类</h3>
+            <div id="browseTree"></div>
+          </div>
+          <div class="card grant-main">
+            <div class="row2">
+              <input id="browseSearch" placeholder="搜物品名 / cType / 描述">
+              <select id="browseQuality">
+                <option value="">全部品质</option>
+                <option value="1">精良</option>
+                <option value="2">稀有</option>
+                <option value="3">紫色</option>
+                <option value="4">橙色</option>
+              </select>
+            </div>
+            <div style="margin-bottom:8px"><span id="browseTotal" style="color:var(--tx2);font-size:12px">加载中…</span></div>
+            <table class="gm">
+              <thead><tr><th>cType</th><th>名称</th><th>品质</th><th>上限</th><th>来源</th></tr></thead>
+              <tbody id="browseTable"></tbody>
+            </table>
+            <div id="browsePager" class="pager"></div>
+          </div>
+        </div>
       </section>
 
       <section data-page="player">
@@ -577,6 +607,90 @@ bindPlayerPicker('grantPlayerSearch', 'grantPlayerDrop', p => {
   renderGrantTargets();
 });
 
+// ════════════════════════════════════════════════════════════
+// 物品浏览页
+// ════════════════════════════════════════════════════════════
+const browseState = { cat: '', q: '', quality: '', page: 0, limit: 100, total: 0 };
+
+async function loadBrowseCategories() {
+  let cats = [];
+  try { cats = await api('/api/categories') || []; } catch (e) { return; }
+  const total = cats.reduce((s, c) => s + c.count, 0);
+  const box = document.getElementById('browseTree');
+  const rows = [`<a data-cat="" class="on">全部 <span style="color:#5b6472">${total}</span></a>`];
+  for (const c of cats) {
+    rows.push(`<a data-cat="${esc(c.key)}">${esc(c.name)} <span style="color:#5b6472">${c.count}</span></a>`);
+  }
+  box.innerHTML = rows.join('');
+  box.querySelectorAll('a').forEach(a => a.onclick = () => {
+    box.querySelectorAll('a').forEach(x => x.classList.remove('on'));
+    a.classList.add('on');
+    browseState.cat = a.dataset.cat;
+    browseState.page = 0;
+    loadBrowse();
+  });
+}
+
+async function loadBrowse() {
+  const params = new URLSearchParams({
+    limit: String(browseState.limit),
+    offset: String(browseState.page * browseState.limit),
+  });
+  if (browseState.q) params.set('q', browseState.q);
+  if (browseState.cat) params.set('cat', browseState.cat);
+  if (browseState.quality) params.set('quality', browseState.quality);
+  let r;
+  try { r = await api('/api/items?' + params.toString()); } catch (e) { return; }
+  browseState.total = r.total;
+  const from = r.total ? browseState.page * browseState.limit + 1 : 0;
+  const to = Math.min(r.total, (browseState.page + 1) * browseState.limit);
+  document.getElementById('browseTotal').textContent = `共 ${r.total} 条，当前 ${from}-${to}`;
+
+  const body = document.getElementById('browseTable');
+  const items = r.items || [];
+  body.innerHTML = items.length ? items.map(it => {
+    const warn = it.usable ? '' : `<span class="usable-warn" title="${esc(it.usableNote)}">⚠</span>`;
+    const src = (it.source || '').replace('embed/info/info_', '').replace('.lua.dec', '');
+    return `<tr data-ct="${esc(it.cType)}">
+      <td>${esc(it.cType)}</td><td>${warn}${esc(it.name)}</td>
+      <td>${esc(it.quality)}</td><td>${it.maxAmount}</td><td>${esc(src)}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="5" class="placeholder">无匹配物品</td></tr>';
+
+  body.querySelectorAll('tr[data-ct]').forEach(tr => tr.onclick = () => {
+    const it = items.find(x => x.cType === tr.dataset.ct);
+    if (!it) return;
+    if (!grantState.items.some(x => x.cType === it.cType)) grantState.items.push(it);
+    renderGrantSelected();
+    showPage('grant');
+    showMsg(document.getElementById('grantMsg'), 'ok', `已加入发放清单：${esc(it.name)}`);
+  });
+  renderBrowsePager();
+}
+
+function renderBrowsePager() {
+  const box = document.getElementById('browsePager');
+  const totalPages = Math.max(1, Math.ceil(browseState.total / browseState.limit));
+  const p = browseState.page;
+  box.innerHTML = `
+    <button id="browsePrev" ${p <= 0 ? 'disabled' : ''}>上一页</button>
+    <span>第 ${p + 1} / ${totalPages} 页</span>
+    <button id="browseNext" ${p >= totalPages - 1 ? 'disabled' : ''}>下一页</button>`;
+  document.getElementById('browsePrev').onclick = () => { if (p > 0) { browseState.page--; loadBrowse(); } };
+  document.getElementById('browseNext').onclick = () => { if (p < totalPages - 1) { browseState.page++; loadBrowse(); } };
+}
+
+document.getElementById('browseSearch').addEventListener('input', debounce(e => {
+  browseState.q = e.target.value.trim();
+  browseState.page = 0;
+  loadBrowse();
+}, 300));
+document.getElementById('browseQuality').addEventListener('change', e => {
+  browseState.quality = e.target.value;
+  browseState.page = 0;
+  loadBrowse();
+});
+
 // ── 启动 ────────────────────────────────────────────────
 (function init() {
   const saved = localStorage.getItem('gmPage');
@@ -586,6 +700,8 @@ bindPlayerPicker('grantPlayerSearch', 'grantPlayerDrop', p => {
   loadStatus();
   loadGrantCategories();
   searchGrantItems();
+  loadBrowseCategories();
+  loadBrowse();
   setInterval(() => { if (gmToken) loadStatus(); }, 10000);
 })();
 </script>

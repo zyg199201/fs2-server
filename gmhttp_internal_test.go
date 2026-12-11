@@ -100,6 +100,18 @@ func TestGmPageHasDarkConsoleShell(t *testing.T) {
 	}
 }
 
+// TestBrowsePageAnchors 浏览页：分类树 / 分页 / 总数 / 表格。
+func TestBrowsePageAnchors(t *testing.T) {
+	body := string(gmPageHTML())
+	for _, a := range []string{
+		`id="browseTree"`, `id="browsePager"`, `id="browseTotal"`, `id="browseTable"`,
+	} {
+		if !strings.Contains(body, a) {
+			t.Fatalf("浏览页缺锚点 %q", a)
+		}
+	}
+}
+
 // TestGrantPageAnchors 发放页：分类树 / 品质 / 列表 / 已选 / 发放按钮。
 func TestGrantPageAnchors(t *testing.T) {
 	body := string(gmPageHTML())
