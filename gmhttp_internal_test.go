@@ -100,11 +100,15 @@ func TestGmPageHasDarkConsoleShell(t *testing.T) {
 	}
 }
 
-// TestPlayerPageAnchors 角色页：搜索框 / 摘要卡 / 分区 tab / 内容区。
+// TestPlayerPageAnchors 角色页：搜索框 / 摘要卡 / 分区 tab / 内容区，
+// 以及 M4 可编辑分区锚点（属性编辑 / 背包添加 / 传送 / 邮件发送）。
 func TestPlayerPageAnchors(t *testing.T) {
 	body := string(gmPageHTML())
 	for _, a := range []string{
 		`id="playerSearch"`, `id="playerSummary"`, `id="playerTabs"`, `id="playerBody"`,
+		// M4 可编辑分区（前端 JS 动态渲染，锚点定义在渲染函数里）。
+		`id="playerAttrEdit"`, `id="playerBagAdd"`, `id="playerTeleport"`, `id="playerMailSend"`,
+		`id="playerMsg"`,
 	} {
 		if !strings.Contains(body, a) {
 			t.Fatalf("角色页缺锚点 %q", a)

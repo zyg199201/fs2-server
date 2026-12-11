@@ -341,7 +341,7 @@
 
       <section data-page="player">
         <h2 class="page-title">角色</h2>
-        <p class="page-desc">搜索角色查看全部数据。本页只读；写操作在下一个版本。</p>
+        <p class="page-desc">搜索角色查看全部数据。属性/背包/坐标/邮件可写：在线改完即时生效，离线写存档（上线生效）。战斗中整页只读。</p>
         <div class="card">
           <h3>目标角色</h3>
           <div style="position:relative">
@@ -349,6 +349,7 @@
             <div id="playerDrop" class="dropdown"></div>
           </div>
           <div id="playerSummary" style="margin-top:12px;color:var(--tx2);font-size:12px">未选择角色</div>
+          <div id="playerMsg" class="msg"></div>
         </div>
         <div class="card">
           <div id="playerTabs" class="subtabs"></div>
@@ -460,6 +461,35 @@ async function api(path, opts) {
     throw new Error((body && body.error) || ('HTTP ' + resp.status));
   }
   return body;
+}
+
+// gmWrite 是角色页所有写操作的统一入口：POST JSON，成功后把后端的 mode
+//（online=已在线生效 / offline=已写存档上线生效）和 backup 回显给操作者，
+// 失败抛错由调用方 catch 后 showMsg。写完由调用方决定是否 loadPlayerDetail 刷新。
+async function gmWrite(path, body) {
+  const res = await api(path, { method: 'POST', body: JSON.stringify(body) });
+  if (res && res.ok === false) throw new Error(res.detail || '操作失败');
+  return res || {};
+}
+
+// gmWriteMsg 把 gmWrite 的结果格式化成一行提示（含 mode / backup）。
+function gmWriteMsg(res) {
+  const modeTxt = res.mode === 'online' ? '已在线生效'
+    : res.mode === 'offline' ? '已写存档，上线生效' : '';
+  let t = esc(res.detail || '已完成');
+  if (modeTxt) t += ' <span style="color:var(--tx2)">（' + modeTxt + '）</span>';
+  if (res.backup) t += '<br><span style="color:var(--tx2);font-size:11px">备份：' + esc(res.backup) + '</span>';
+  return t;
+}
+
+// playerMsgEl 角色页统一提示条（摘要卡下方那条）。
+function playerMsgEl() { return document.getElementById('playerMsg'); }
+
+// gmPromptValue 弹一个小输入框取值（避免为了改一个数字上整套模态框）。
+// 返回 null 表示取消。
+function gmPromptValue(label, cur) {
+  const v = prompt(label, cur === undefined || cur === null ? '' : String(cur));
+  return v;
 }
 
 // 首次进入或换口令后拉全部数据：只拉状态的话，发放页分类树、浏览页列表都是空的，
@@ -787,6 +817,9 @@ const PLAYER_TABS = [
 
 function renderPlayerSummary(d) {
   const el = document.getElementById('playerSummary');
+  const tpBtn = d.online
+    ? `<button class="btn sm" id="playerTeleport" data-uid="${d.uid}" data-scene="${d.scene}" data-x="${d.posX}" data-y="${d.posY}">传送</button>`
+    : `<button class="btn sm" id="playerTeleport" disabled title="离线角色没有场景概念，无法传送（§5.5）">传送</button>`;
   el.innerHTML = `<div class="summary-card">
     <div class="avatar">${esc((d.name || '?').slice(0, 1))}</div>
     <div>
@@ -796,7 +829,34 @@ function renderPlayerSummary(d) {
     <span class="tag ${d.online ? 'on' : ''}">${d.online ? '在线' : '离线'}</span>
     <span class="tag">元宝 ${d.yuanbao}</span>
     <span class="tag">${d.mailCount} 封邮件</span>
+    ${tpBtn}
   </div>`;
+  bindTeleport();
+}
+
+// bindTeleport 传送控件：点「传送」弹输入框依次取场景/x/y，调 /api/player/position。
+// 离线角色按钮已置灰（renderPlayerSummary 里 disabled）。
+function bindTeleport() {
+  const btn = document.getElementById('playerTeleport');
+  if (!btn || btn.disabled) return;
+  btn.onclick = async () => {
+    const uid = Number(btn.dataset.uid);
+    const sc = gmPromptValue('目标场景 id', btn.dataset.scene);
+    if (sc === null) return;
+    const x = gmPromptValue('目标 x（格坐标）', btn.dataset.x);
+    if (x === null) return;
+    const y = gmPromptValue('目标 y（格坐标）', btn.dataset.y);
+    if (y === null) return;
+    btn.disabled = true;
+    try {
+      const res = await gmWrite('/api/player/position', { uid, scene: Number(sc), x: Number(x), y: Number(y) });
+      showMsg(document.getElementById('playerMsg'), 'ok', gmWriteMsg(res));
+      loadPlayerDetail(uid);
+    } catch (e) {
+      showMsg(document.getElementById('playerMsg'), 'bad', '传送失败：' + esc(e.message || e));
+      btn.disabled = false;
+    }
+  };
 }
 
 function renderPlayerTabs() {
@@ -821,23 +881,95 @@ function renderPlayerBody() {
   if (!d) { box.innerHTML = '<div class="placeholder">先搜索并选择一个角色</div>'; return; }
 
   if (playerTab === 'attrs') {
-    const base = [
+    const uid = d.uid;
+    // 可编辑标量：op → 当前值。HP/MP 用 set_cash 之外没有专用 op，这里只暴露
+    // 后端 /api/player/op 已实现的：元宝/金币/经验/等级。HP/MP 由等级/装备派生，
+    // 不直接写（写会被 Normalize 重算覆盖）。
+    const editable = [
+      ['元宝', d.yuanbao, 'set_yuanbao'], ['金币', d.cash, 'set_cash'],
+      ['经验', d.exp, 'set_exp'], ['等级', d.level, 'set_level'],
+    ];
+    const editRow = ([label, val, op]) => `
+      <div><span>${esc(label)}</span><span>
+        ${esc(val)}
+        <button class="btn sm" data-op="${op}" data-label="${esc(label)}" data-cur="${esc(val)}">改</button>
+      </span></div>`;
+    const readOnly = [
       ['HP', `${d.hp} / ${d.hpMax}`], ['MP', `${d.mp} / ${d.mpMax}`],
-      ['经验', `${d.exp} / ${d.expNext}`], ['元宝', d.yuanbao], ['金币', d.cash],
-      ['等级', d.level], ['境界', d.jingjie], ['门派', d.school],
+      ['经验上限', d.expNext], ['境界', d.jingjie], ['门派', d.school],
       ['背包格数', d.bagSize],
     ];
     const attrs = Object.entries(d.attrs || {}).sort(([a], [b]) => a.localeCompare(b));
-    box.innerHTML = kvRows(base) + (attrs.length ? '<h3 style="margin:16px 0 8px">战斗属性</h3>' + kvRows(attrs) : '');
+    box.innerHTML = `<div id="playerAttrEdit">
+      <h3 style="margin:0 0 8px">可编辑</h3>
+      <div class="kv-grid">${editable.map(editRow).join('')}</div>
+      <h3 style="margin:16px 0 8px">只读（派生）</h3>
+      ${kvRows(readOnly)}
+      ${attrs.length ? '<h3 style="margin:16px 0 8px">战斗属性（派生，只读）</h3>' + kvRows(attrs) : ''}
+    </div>`;
+    box.querySelectorAll('#playerAttrEdit button[data-op]').forEach(b => b.onclick = () => {
+      const op = b.dataset.op, label = b.dataset.label;
+      const v = gmPromptValue(`设定${label}（绝对值）`, b.dataset.cur);
+      if (v === null || v === '') return;
+      const num = Number(v);
+      if (!Number.isFinite(num) || num < 0) { showMsg(playerMsgEl(), 'bad', '请输入非负数字'); return; }
+      b.disabled = true;
+      gmWrite('/api/player/op', { uid, op, value: num })
+        .then(res => { showMsg(playerMsgEl(), 'ok', gmWriteMsg(res)); loadPlayerDetail(uid); })
+        .catch(e => { showMsg(playerMsgEl(), 'bad', '修改失败：' + esc(e.message || e)); b.disabled = false; });
+    });
     return;
   }
   if (playerTab === 'bag') {
+    const uid = d.uid;
     const KIND_NAME = { stack: '普通', gem: '宝石', equip: '装备' };
-    box.innerHTML = (d.bag || []).length ? `<table class="gm">
-      <thead><tr><th>格</th><th>类型</th><th>cType</th><th>名称</th><th>数量</th></tr></thead><tbody>
-      ${d.bag.map(b => `<tr><td>${b.slot}</td><td>${esc(KIND_NAME[b.kind] || b.kind)}</td>
-        <td>${esc(b.cType)}</td><td>${esc(b.name)}</td><td>${b.amount}</td></tr>`).join('')}
-      </tbody></table>` : '<div class="placeholder">背包为空</div>';
+    const rows = (d.bag || []).map(b => `<tr>
+      <td>${b.slot}</td><td>${esc(KIND_NAME[b.kind] || b.kind)}</td>
+      <td>${esc(b.cType)}</td><td>${esc(b.name)}</td><td>${b.amount}</td>
+      <td>${b.kind === 'stack'
+        ? `<button class="btn sm danger" data-del-inst="${b.instId}" data-name="${esc(b.name)}">删</button>`
+        : '<span style="color:var(--tx2);font-size:11px">实例不可删</span>'}</td>
+    </tr>`).join('');
+    box.innerHTML = `<div id="playerBagAdd">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="bagAddCType" placeholder="物品 cType（如 RW01001）" style="width:200px">
+        <input id="bagAddAmount" type="number" min="1" value="1" style="width:80px">
+        <button class="btn" id="bagAddBtn">添加物品</button>
+        <span style="color:var(--tx2);font-size:11px">在线改完即时推增量；离线写存档</span>
+      </div>
+      ${(d.bag || []).length ? `<table class="gm">
+        <thead><tr><th>格</th><th>类型</th><th>cType</th><th>名称</th><th>数量</th><th>操作</th></tr></thead><tbody>
+        ${rows}</tbody></table>` : '<div class="placeholder">背包为空</div>'}
+    </div>`;
+    // 添加物品。
+    document.getElementById('bagAddBtn').onclick = async () => {
+      const cType = document.getElementById('bagAddCType').value.trim();
+      const amount = parseInt(document.getElementById('bagAddAmount').value, 10) || 0;
+      if (!cType || amount <= 0) { showMsg(playerMsgEl(), 'bad', '请填 cType 与数量 > 0'); return; }
+      const btn = document.getElementById('bagAddBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/bag', { uid, op: 'add', cType, amount });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '添加失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    // 删除物品：数量设 0（= 删除该堆）。
+    box.querySelectorAll('button[data-del-inst]').forEach(b => b.onclick = async () => {
+      if (!confirm(`删除「${b.dataset.name}」整堆？`)) return;
+      b.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/bag', { uid, op: 'set', instId: Number(b.dataset.delInst), amount: 0 });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '删除失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
     return;
   }
   if (playerTab === 'pets') {
@@ -886,13 +1018,58 @@ function renderPlayerBody() {
     return;
   }
   if (playerTab === 'mail') {
+    const uid = d.uid;
     const m = d.mail || [];
-    box.innerHTML = m.length ? `<table class="gm">
+    const table = m.length ? `<table class="gm">
       <thead><tr><th>ID</th><th>标题</th><th>发件人</th><th>附件</th><th>已领</th></tr></thead><tbody>
       ${m.map(x => `<tr><td>${x.mailId}</td><td>${esc(x.subject)}</td><td>${esc(x.from)}</td>
         <td>${(x.attach || []).map(a => `${esc(a.name)}×${a.amount}`).join('、') || '—'}</td>
         <td>${x.claimed ? '是' : '否'}</td></tr>`).join('')}
       </tbody></table>` : '<div class="placeholder">邮箱为空</div>';
+    box.innerHTML = `<div id="playerMailSend">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="mailSubject" placeholder="标题" style="width:160px">
+        <input id="mailBody" placeholder="正文（可空）" style="width:200px">
+        <input id="mailCType" placeholder="附件 cType（可空）" style="width:150px">
+        <input id="mailAmount" type="number" min="1" value="1" style="width:70px">
+        <button class="btn" id="mailSendBtn">发送邮件</button>
+        <button class="btn danger" id="mailClearBtn" ${d.online ? '' : ''}>清空邮箱</button>
+        <span style="color:var(--tx2);font-size:11px">清空邮箱是危险操作，在线角色需先下线</span>
+      </div>
+      ${table}
+    </div>`;
+    // 发送邮件（在线/离线都能发；离线写存档）。
+    document.getElementById('mailSendBtn').onclick = async () => {
+      const subject = document.getElementById('mailSubject').value.trim();
+      if (!subject) { showMsg(playerMsgEl(), 'bad', '请填标题'); return; }
+      const cType = document.getElementById('mailCType').value.trim();
+      const amount = parseInt(document.getElementById('mailAmount').value, 10) || 1;
+      const attach = cType ? [{ cType, amount }] : [];
+      const btn = document.getElementById('mailSendBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/mail', { uid, op: 'send', from: 'GM', subject, body: document.getElementById('mailBody').value, attach });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '发送失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    // 清空邮箱（危险：在线 409，需先下线）。
+    document.getElementById('mailClearBtn').onclick = async () => {
+      if (!confirm('清空该角色全部邮件？此操作在线角色会被拒绝（需先下线），离线清空会先备份。')) return;
+      const btn = document.getElementById('mailClearBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/mail', { uid, op: 'clear' });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '清空失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
     return;
   }
   box.innerHTML = '<div class="placeholder">该分区暂无数据</div>';
