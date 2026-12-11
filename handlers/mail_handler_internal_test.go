@@ -127,6 +127,42 @@ type mailTestError struct{ msg string }
 
 func (e *mailTestError) Error() string { return e.msg }
 
+// TestMailPadReturnsList 客户端打开邮箱（pid730）→ 回 pid725 mail_id 列表 + pid727 摘要。
+func TestMailPadReturnsList(t *testing.T) {
+	a, cfg := newMailFixture(t) // 1 封邮件
+	dispatch := map[int]Handler{}
+	RegisterMailHandlers(dispatch, cfg, nil)
+	h := dispatch[730]
+	if h == nil {
+		t.Fatal("pid730 未注册")
+	}
+	h.Handle(a, []interface{}{})
+	pids := drainBagPIDs(a)
+	// 725 的 wire 是 mail_id 的 int32 数组（客户端 rpc_client_mail_pad ipairs mail_id）。
+	if countBagPID(pids, 725) != 1 {
+		t.Fatalf("打开邮箱应回 1 帧 725(mail_id 列表): %v", pids)
+	}
+	if countBagPID(pids, 727) != 1 {
+		t.Fatalf("725 后应逐封推 727 摘要: %v", pids)
+	}
+}
+
+// TestMailInfoReturnsDetail 点单封（pid729）→ 回 pid724 详情，含 attach 串。
+func TestMailInfoReturnsDetail(t *testing.T) {
+	a, cfg := newMailFixture(t) // MailID=1, 附件 AttachID=100 / RW01001 x5
+	dispatch := map[int]Handler{}
+	RegisterMailHandlers(dispatch, cfg, nil)
+	h := dispatch[729]
+	if h == nil {
+		t.Fatal("pid729 未注册")
+	}
+	h.Handle(a, []interface{}{uint64(1)}) // mail_id=1
+	pids := drainBagPIDs(a)
+	if countBagPID(pids, 724) != 1 {
+		t.Fatalf("点单封应回 1 帧 724(邮件详情): %v", pids)
+	}
+}
+
 // TestReplayMail 登录补推：每封邮件各发一帧 727。
 func TestReplayMail(t *testing.T) {
 	a, cfg := newMailFixture(t)

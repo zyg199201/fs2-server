@@ -8,6 +8,11 @@ import (
 	"testing"
 )
 
+// errBagGrantStub 是测试里模拟 GrantBagItemFn 失败用的错误类型。
+type errBagGrantStub string
+
+func (e errBagGrantStub) Error() string { return string(e) }
+
 // gmHTTPFixture 起一个绑定路由的 GM HTTP 测试服务，players 指向临时目录。
 func gmHTTPFixture(t *testing.T) (*Server, *http.ServeMux, string) {
 	t.Helper()
@@ -152,5 +157,103 @@ func TestGmHTTPSendBadRequest(t *testing.T) {
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("缺 cType 应 400，实得 %d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+// TestGmHTTPSendBagMode mode=bag 直发背包：钩子收到正确参数，uid 进 ok 列表。
+func TestGmHTTPSendBagMode(t *testing.T) {
+	s, mux, _ := gmHTTPFixture(t)
+	var gotUID, gotAmount uint32
+	var gotCType string
+	s.GrantBagItemFn = func(uid uint32, cType string, amount uint32) error {
+		gotUID, gotCType, gotAmount = uid, cType, amount
+		return nil
+	}
+	body := `{"uids":[100003],"cType":"RW01001","amount":7,"mode":"bag"}`
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Ok   []uint32 `json:"ok"`
+		Fail []struct {
+			UID uint32 `json:"uid"`
+		} `json:"fail"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Ok) != 1 || resp.Ok[0] != 100003 || len(resp.Fail) != 0 {
+		t.Fatalf("ok 应含 100003: %+v", resp)
+	}
+	if gotUID != 100003 || gotCType != "RW01001" || gotAmount != 7 {
+		t.Fatalf("钩子参数不符: uid=%d cType=%s amount=%d", gotUID, gotCType, gotAmount)
+	}
+}
+
+// TestGmHTTPSendBagModeFail mode=bag 钩子报错（离线/背包满）→ fail 列表带原因。
+func TestGmHTTPSendBagModeFail(t *testing.T) {
+	s, mux, _ := gmHTTPFixture(t)
+	s.GrantBagItemFn = func(uid uint32, cType string, amount uint32) error {
+		return errBagGrantStub("角色离线，直发背包仅支持在线角色，请改用邮件")
+	}
+	body := `{"uids":[100004],"cType":"RW01001","amount":1,"mode":"bag"}`
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Ok   []uint32 `json:"ok"`
+		Fail []struct {
+			UID    uint32 `json:"uid"`
+			Reason string `json:"reason"`
+		} `json:"fail"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Ok) != 0 || len(resp.Fail) != 1 || resp.Fail[0].UID != 100004 || resp.Fail[0].Reason == "" {
+		t.Fatalf("fail 应含 100004 及原因: %+v", resp)
+	}
+}
+
+// TestGmHTTPSendBagNilHook mode=bag 但钩子未接线 → 503，邮件模式不受影响。
+func TestGmHTTPSendBagNilHook(t *testing.T) {
+	s, mux, dir := gmHTTPFixture(t)
+	_ = s
+	// GrantBagItemFn 保持 nil。
+	body := `{"uids":[100003],"cType":"RW01001","amount":1,"mode":"bag"}`
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("钩子未接线应 503，实得 %d body=%s", rec.Code, rec.Body.String())
+	}
+	// 不带 mode 的旧调用仍走邮件（回归）。
+	const uid = uint32(100005)
+	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "离线"}); err != nil {
+		t.Fatal(err)
+	}
+	mailBody := `{"uids":[100005],"cType":"ZH00594","amount":1}`
+	rec2 := httptest.NewRecorder()
+	req2 := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(mailBody))
+	req2.Header.Set("Content-Type", "application/json")
+	mux.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("缺省 mode 邮件回归失败: status=%d body=%s", rec2.Code, rec2.Body.String())
+	}
+	st, err := LoadPlayer(dir, uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(st.Mailbox) != 1 {
+		t.Fatalf("缺省 mode 应落盘一封邮件: %+v", st.Mailbox)
 	}
 }

@@ -356,13 +356,15 @@ func SummonSkillSet(typeID, jingjie uint32) (skills, lib, talents []string) {
 	return active, lib, talents
 }
 
-// SummonSkillSetRandom 按兽笼开宠规则生成技能（2026-12-10 用户指定）：
-//   - 技能库 SkillLib 收全量（境界 1..5），灵兽升级后仍可学习更高境界技能；
-//   - 激活只从「解锁境界 ≤ skillCap（兽笼境界）」的主动技能中随机挑选；
-//   - 激活数 = 可学习总数的一半，且不超过客户端已激活栏上限（max_active_skills=5）。
+// SummonSkillSetRandom 按兽笼开宠规则生成技能（2026-12-10 用户澄清）：
+//   - "点亮" = 上方公共/专精技能列表里已学会（SkillLib），学会不等于可使用；
+//   - 点亮只从「解锁境界 ≤ skillCap（兽笼境界）」的技能里随机选，数量 ≤ 可点亮总数 50%；
+//   - 下方技能孔（Skills）与专精栏（TalentSkills）初始为空——玩家按境界/品质
+//     自行把已点亮技能拖入孔位后才生效（主动战斗可用、被动/专精面板生效、
+//     涅槃技能需精良/珍稀品质）。
 //
-// 例：旋照(2)兽笼只会激活缘生/旋照技能，绝不会出现筑基技能；
-// 筑基(3)兽笼则可以随机激活缘生/旋照/筑基技能。
+// 例：旋照(2)兽笼只会点亮缘生/旋照技能，绝不会出现筑基技能；
+// 筑基(3)兽笼可以随机点亮缘生/旋照/筑基技能。
 func SummonSkillSetRandom(typeID, skillCap uint32) (skills, lib, talents []string) {
 	if skillCap == 0 {
 		skillCap = 1
@@ -372,29 +374,64 @@ func SummonSkillSetRandom(typeID, skillCap uint32) (skills, lib, talents []strin
 		log.Printf("summon_skill: 配置不可用，返回空技能库: %v", summonSkillErr)
 		return nil, nil, nil
 	}
-	activeAll, libAll, talentsAll, maxActive := summonSkillCollect(typeID, 5)
-	pool := make([]string, 0, len(activeAll))
-	for _, full := range activeAll {
-		if len(full) < 2 {
+	// 只收集「当前境界可点亮」的技能 base（公共 + 种族/专精）。
+	_, litPool, _, _ := summonSkillCollect(typeID, skillCap)
+	if len(litPool) == 0 {
+		return nil, nil, nil
+	}
+	// 按解锁境界分组：每个境界至少点亮 1 个，客户端才会解锁该境界的技能孔。
+	// 纯随机可能一个高境界技能都点不到，面板孔位只开到低境界
+	//（2026-12-11 用户报告"灵虚境界只有旋照技能分类"）。
+	groups := map[uint32][]string{}
+	for _, base := range litPool {
+		groups[cfg.baseJingjie[base]] = append(groups[cfg.baseJingjie[base]], base)
+	}
+	n := len(litPool) / 2
+	if n == 0 {
+		n = 1 // 至少点亮 1 个，避免开出的灵兽上方列表全黑
+	}
+	if n > len(litPool) {
+		n = len(litPool)
+	}
+	picked := make([]string, 0, n)
+	selected := map[string]bool{}
+	// 先每个有技能的境界保底 1 个。
+	for jj := uint32(1); jj <= skillCap && len(picked) < n; jj++ {
+		g := groups[jj]
+		if len(g) == 0 {
 			continue
 		}
-		base := full[:len(full)-1]
-		if jj, ok := cfg.baseJingjie[base]; ok && jj <= skillCap {
-			pool = append(pool, full)
+		rand.Shuffle(len(g), func(i, j int) { g[i], g[j] = g[j], g[i] })
+		picked = append(picked, g[0])
+		selected[g[0]] = true
+	}
+	// 剩余名额从全部未选技能里随机补足。
+	rest := make([]string, 0, len(litPool))
+	for _, base := range litPool {
+		if !selected[base] {
+			rest = append(rest, base)
 		}
 	}
-	n := len(pool) / 2
-	if n > maxActive {
-		n = maxActive
+	rand.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
+	for _, base := range rest {
+		if len(picked) >= n {
+			break
+		}
+		picked = append(picked, base)
 	}
-	if n == 0 && len(pool) > 0 {
-		n = 1 // 至少保留一个技能，避免开出的灵兽完全无技能
+	rand.Shuffle(len(picked), func(i, j int) { picked[i], picked[j] = picked[j], picked[i] })
+	// 点亮 ≠ 装孔：Skills/TalentSkills 留空，由玩家自行放入。
+	return nil, picked, nil
+}
+
+// SummonSkillJingjie 返回技能 base 的解锁境界（客户端技能孔位按它解锁）。
+func SummonSkillJingjie(base string) (uint32, bool) {
+	cfg := LoadSummonSkillConfig()
+	if cfg == nil {
+		return 0, false
 	}
-	if n > len(pool) {
-		n = len(pool)
-	}
-	rand.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
-	return pool[:n], libAll, talentsAll
+	jj, ok := cfg.baseJingjie[base]
+	return jj, ok
 }
 
 // summonSkillCollect 收集境界 ≤ jingjie 的全部主动技能（active 不截断，由调用方

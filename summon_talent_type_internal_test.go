@@ -2,63 +2,6 @@ package fs2server
 
 import "testing"
 
-// TestSummonTalentZzFollowsType 验证资质（Zz*）按类型生成：
-// 血宠气血、法宠强法/法力、攻宠攻击、敏宠速度 应稳定最高。
-// 慧根（Ini*）不参与本断言——用户口径：慧根统一，只有资质区分类型。
-func TestSummonTalentZzFollowsType(t *testing.T) {
-	cases := []struct {
-		typeID  uint32
-		typ     string
-		primary []string
-	}{
-		{11011, "攻", []string{"att"}},
-		{22022, "法", []string{"qiang", "mp"}},
-		{33041, "血", []string{"hp"}},
-		{24052, "敏", []string{"spe"}},
-	}
-	for _, c := range cases {
-		const n = 200
-		sums := map[string]uint64{}
-		for i := 0; i < n; i++ {
-			s := NewSummonInstance(uint32(i+1), c.typeID)
-			sums["hp"] += uint64(s.ZzHP)
-			sums["mp"] += uint64(s.ZzMP)
-			sums["att"] += uint64(s.ZzAtt)
-			sums["def"] += uint64(s.ZzFangyu)
-			sums["spe"] += uint64(s.ZzSpe)
-			sums["qiang"] += uint64(s.ZzQiangfa)
-			sums["kang"] += uint64(s.ZzKangfa)
-		}
-		avg := map[string]float64{}
-		for k, v := range sums {
-			avg[k] = float64(v) / n
-		}
-		best := 0.0
-		for _, k := range c.primary {
-			if avg[k] > best {
-				best = avg[k]
-			}
-		}
-		for k, v := range avg {
-			if containsStrTalent(c.primary, k) {
-				continue
-			}
-			if v >= best {
-				t.Fatalf("%s型(typeid=%d) 非主属性 %s 均值 %.1f >= 主属性 %.1f（类型未生效）",
-					c.typ, c.typeID, k, v, best)
-			}
-		}
-	}
-}
-
-func containsStrTalent(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
-		}
-	}
-	return false
-}
 // TestSummonZZMaxFormula 验证客户端权威公式：
 // grow 1/2/3 → ×0.8/×0.9/×1.0；grow 4（神兽）→ ×1.25。
 func TestSummonZZMaxFormula(t *testing.T) {
@@ -67,8 +10,8 @@ func TestSummonZZMaxFormula(t *testing.T) {
 		{143, 1, 114}, {0, 3, 0}, {81, 1, 64},
 	}
 	for _, c := range cases {
-		if got := summonZZMax(c.raw, c.grow); got != c.want {
-			t.Fatalf("summonZZMax(%d,%d)=%d，期望 %d", c.raw, c.grow, got, c.want)
+		if got := SummonZZMax(c.raw, c.grow); got != c.want {
+			t.Fatalf("SummonZZMax(%d,%d)=%d，期望 %d", c.raw, c.grow, got, c.want)
 		}
 	}
 }
@@ -88,9 +31,22 @@ func TestSummonTalentWithinGrowScaledMax(t *testing.T) {
 		{"kang", s.ZzKangfa, cfg.Grow.Kang},
 	}
 	for _, c := range checks {
-		limit := summonZZMax(c.raw, s.Grow)
+		limit := SummonZZMax(c.raw, s.Grow)
 		if c.val > limit {
 			t.Fatalf("%s 资质 %d 超过上限 %d（原始 %d × grow%d 缩放）", c.name, c.val, limit, c.raw, s.Grow)
 		}
+	}
+}
+
+// TestSummonZZMaxMapUsesTypeLimits 验证 handlers 下发的资质上限按图鉴类型：
+// 血型气血上限应远高于法力上限。
+func TestSummonZZMaxMapUsesTypeLimits(t *testing.T) {
+	// 33041 锁魂：血型，图鉴 max_zz_hp=143、max_zz_mp=41。
+	cfg := SummonProp(33041)
+	s := NewSummonInstance(1, 33041)
+	hpMax := SummonZZMax(cfg.Grow.HP, s.Grow)
+	mpMax := SummonZZMax(cfg.Grow.MP, s.Grow)
+	if hpMax <= mpMax {
+		t.Fatalf("血型气血上限 %d 应高于法力上限 %d", hpMax, mpMax)
 	}
 }

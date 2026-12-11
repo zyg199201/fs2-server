@@ -39,6 +39,7 @@ const (
 	pidFastRegister    = 71  // rpc_server_fast_register
 	pidUpdatePlayer    = 80  // rpc_server_update_player
 	pidClickNPC        = 36  // rpc_server_click_npc
+	pidClickSysNPC     = 780 // rpc_server_click_sysnpc（点击 world NPC，LookNpc 寻路到达后自动触发）
 	pidMenuReturn      = 331 // rpc_server_menu_return
 	pidAcceptMission   = 488 // rpc_server_try_accept_mission
 	pidFinishMission   = 489 // rpc_server_try_finish_mission
@@ -438,6 +439,14 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 	case pidClickNPC:
 		// [i32 npcnum] -> 326 菜单
 		s.HandleClickNPC(sess, readI32(payload, 4))
+	case pidClickSysNPC:
+		// 780 rpc_server_click_sysnpc(ctx, npc_id)：客户端 look_npc 寻路到达/
+		// 近距直达（<16 格）后对 world NPC（id<1000）的自动点击。序章任务追踪
+		// 链接 LookNpc 带真实 NPC id，到达即弹菜单，形成「点任务 → 自动寻路 →
+		// 自动对话」闭环。id<=0 是纯寻路链接（官方 cg_chiyou 传 0），忽略不弹兜底。
+		if id := readI32(payload, 4); id > 0 {
+			s.HandleClickNPC(sess, id)
+		}
 	case pidMenuReturn:
 		// [i32 menuid(=npcid)][i32 index]
 		s.HandleMenuReturn(sess, readI32(payload, 4), readI32(payload, 8))
@@ -498,6 +507,7 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 			// 序章动态 NPC（伯鉴之魂等）不在静态 NPC 表里，动画 clear() 后
 			// 必须按当前序章步骤重新生成，否则任务一"与伯鉴之魂交谈"无目标可点。
 			s.newbieSyncSpawn(sess, st)
+			sess.newbieSpawnConfirm = true // 进图推蛇与场景重建帧同步，必达
 		}
 	case pidFightCmd:
 		s.HandleFightCmd(sess, payload)
@@ -1378,6 +1388,7 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState, newbieFirstActiva
 	//   必须在静态 NPC 之后，客户端能正确合并两张表。
 	if newbieActive(st) {
 		s.newbieSpawnScene(sess, st)
+		sess.newbieSpawnConfirm = true // 登录推蛇与场景重建帧同步，必达
 	}
 
 	// 11) 属性

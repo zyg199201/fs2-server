@@ -83,8 +83,9 @@ func TestNewbieSnakeCount(t *testing.T) {
 	if st.NewbieCount != 0 {
 		t.Fatalf("跨环后计数应清零，实得 %d", st.NewbieCount)
 	}
-	if st.NewbieKillMask != (1<<NewbieSnakeCount)-1 {
-		t.Fatalf("击杀位图错: %d want %d", st.NewbieKillMask, (1<<NewbieSnakeCount)-1)
+	if st.NewbieKillMask != 0 {
+		// 2026-12-11 改版：跨环即清击杀位图（M017 复用 slot 编号，残留会误滤）。
+		t.Fatalf("跨环后击杀位图应清零，实得 %d", st.NewbieKillMask)
 	}
 }
 

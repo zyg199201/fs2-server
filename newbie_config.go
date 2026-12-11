@@ -30,10 +30,25 @@ type NewbieStepCfg struct {
 	Count     int32  `json:"count"`
 	FightName string `json:"fight_name"`
 	FightHP   int32  `json:"fight_hp"`
-	NextScene int32  `json:"next_scene"`
-	NextX     int32  `json:"next_x"`
-	NextY     int32  `json:"next_y"`
-	Hint      string `json:"hint"`
+	// FightShape 战斗内敌人形象（角色模型 id，如蛇妖 32033）；0 = 用旧默认 24001。
+	FightShape int32 `json:"fight_shape"`
+	// FightKillCount 每场战斗胜利计入的进度数（0/1 = 打一场算一个）。
+	// M010 忍怒捡石暗雷：每场 5 只石精、共采 10 颗玉石 → 5，打两场完成。
+	FightKillCount int32 `json:"fight_kill_count"`
+	// FightAttack 敌人普攻强度快照（0 = 引擎默认 fightEnemyATK=500）。
+	// 序章 6 级角色只有 1200 血，5 只石精按 500 攻击力一回合就打空——
+	// 暗雷多怪必须显式压到低攻（M010 用 30，5 只合计约 150/回合）。
+	FightAttack int32 `json:"fight_attack"`
+	// Ambush 暗雷步骤（M010 忍怒捡石）：不点 NPC，玩家在暗雷区（Scene 内以
+	// X/Y 为圆心、AmbushRadius 为半径）走动，累计走 AmbushStep 格触发一场战斗。
+	// 触发后计数清零，必须再走够步数才会遇到下一场（不会原地连开）。
+	Ambush       bool   `json:"ambush"`
+	AmbushRadius int32  `json:"ambush_radius"` // 暗雷区半径（切比雪夫距离，格）；0 = 默认 24
+	AmbushStep   int32  `json:"ambush_step"`   // 触发一场战斗需在区内累计走动的格数；0 = 默认 12
+	NextScene    int32  `json:"next_scene"`
+	NextX        int32  `json:"next_x"`
+	NextY        int32  `json:"next_y"`
+	Hint         string `json:"hint"`
 	// FightLoseAdvance：剧情战失败也推进（M012 御官战）。
 	FightLoseAdvance bool `json:"fight_lose_advance"`
 	// Quiz：talk 之后要答对几题才推进（M013 宋异人教诲）。
@@ -83,12 +98,12 @@ var (
 		{No: 2, Steps: []NewbieStepCfg{{Kind: "talk", NPC: "轩辕", Scene: 1001, X: 147, Y: 211, Dialog: []int{8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19}, Hint: "拔出轩辕古剑"}}},
 		{No: 3, Steps: []NewbieStepCfg{
 			{Kind: "talk", NPC: "柏鉴之魂", Scene: 1001, X: 145, Y: 208, Dialog: []int{20, 21, 22, 23, 24, 25}, Hint: "与柏鉴之魂交谈"},
-			{Kind: "talk", NPC: "银月", Scene: 1001, X: 100, Y: 60, Dialog: []int{26, 27}, NextScene: 1001, NextX: 128, NextY: 116, Hint: "让银月带你下山"},
+			{Kind: "talk", NPC: "银月", Scene: 1001, X: 179, Y: 217, Dialog: []int{26, 27}, NextScene: 1001, NextX: 128, NextY: 116, Hint: "让银月带你下山"},
 			{Kind: "talk", NPC: "村长", Scene: 1001, X: 128, Y: 110, Dialog: []int{28, 29, 30, 31, 32, 33}, Hint: "找村长问清真相"},
 		}},
 		{No: 4, Steps: []NewbieStepCfg{
 			{Kind: "talk", NPC: "小颜", Scene: 1001, X: 176, Y: 167, Dialog: []int{34, 35, 36, 37, 38, 39}, Hint: "问问小颜发生了什么事"},
-			{Kind: "talk", NPC: "小猫", Scene: 1001, X: 176, Y: 170, Dialog: []int{40, 41, 42, 43}, NextScene: 1001, NextX: 136, NextY: 155, Hint: "跟着小猫走"},
+			{Kind: "talk", NPC: "小猫", Scene: 1001, X: 186, Y: 165, Dialog: []int{40, 41, 42, 43}, NextScene: 1001, NextX: 136, NextY: 155, Hint: "跟着小猫走"},
 			{Kind: "talk", NPC: "汉文", Scene: 1001, X: 136, Y: 155, Dialog: []int{}, Hint: "找到汉文"},
 		}},
 		{No: 5, Steps: []NewbieStepCfg{
@@ -182,4 +197,26 @@ func newbieSpawnForStep(stage, step int32) []NewbieSpawnNPC {
 	// 抓蛇环的蛇改为 JSON spawn_npcs 数据驱动（slot 1..3，击杀位图记账），
 	// 不再硬编码生成——2026-12-10 改版：村西 (45,125) 附近 30 格内刷 3 条蛇。
 	return out
+}
+
+// 暗雷步骤（M010 忍怒捡石）的默认参数：JSON 未填时生效。
+const (
+	newbieAmbushRadiusDefault int32 = 24 // 暗雷区半径（切比雪夫距离，格）
+	newbieAmbushStepDefault   int32 = 12 // 触发一场暗雷需累计走动的格数
+)
+
+// newbieAmbushRadius 返回暗雷步骤的暗雷区半径（0 = 用默认 24 格）。
+func newbieAmbushRadius(step *NewbieStepCfg) int32 {
+	if step != nil && step.AmbushRadius > 0 {
+		return step.AmbushRadius
+	}
+	return newbieAmbushRadiusDefault
+}
+
+// newbieAmbushStepLen 返回触发一场暗雷战斗所需的累计走动格数（0 = 默认 12）。
+func newbieAmbushStepLen(step *NewbieStepCfg) int32 {
+	if step != nil && step.AmbushStep > 0 {
+		return step.AmbushStep
+	}
+	return newbieAmbushStepDefault
 }

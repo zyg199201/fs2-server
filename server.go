@@ -144,6 +144,12 @@ type Server struct {
 	// （捕获 cfg）；nil 时物品奖励静默跳过，安全兜底。
 	ItemRewardFn func(actor *PlayerActor, cType string, amount uint32)
 
+	// GrantBagItemFn 是 GM 控制台「直发背包」的注入钩子（mode=bag 的 POST /api/send）。
+	// 根包不能反向 import handlers，由 main 注入：在线取 actor 调 handlers.GrantItem，
+	// 离线返回错误（直发仅支持在线角色）。返回 error 表示发放失败（背包满等），
+	// 会进 GM 响应的 fail 列表；nil 时 bag 模式报"未接线"错误，邮件模式不受影响。
+	GrantBagItemFn func(uid uint32, cType string, amount uint32) error
+
 	// ShajieBossHint 给副本内 BOSS NPC 的“不能挑战”提示补充当前任务信息。
 	// nil = 用默认话术；由 main 注入为 ShajieFlow.BossHint 的包装。
 	ShajieBossHint func(uid uint32, bossName string) string
@@ -682,6 +688,13 @@ type session struct {
 	// lastRecv 是最后一次读到字节的时刻，用于 established 阶段的空闲超时（P1-4）。
 	// 客户端进程被杀/断网不会发 FIN，没有这个判定服务端会永远留着 session+actor。
 	lastRecv time.Time
+
+	// newbieSpawnConfirm 序章动态 NPC 的"客户端已收到"确认标记。
+	// newbieAdvance 跨环推蛇时可能撞上战斗回城收场演绎等客户端过场，
+	// AddNPC 帧会被丢弃（实测 2026-12-11 M006 蛇不显示）——此时置 false，
+	// 玩家下一次移动上报（能发移动=客户端已恢复游戏状态）时补推一次。
+	// 登录/进场景路径的推蛇与场景重建帧同步，必然到达，推后直接置 true。
+	newbieSpawnConfirm bool
 }
 
 // getBattle 并发安全地读取当前战斗状态（nil = 不在战斗中）。

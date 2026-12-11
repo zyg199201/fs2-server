@@ -43,8 +43,10 @@ var (
 	itemMetaByType map[string]ItemMeta
 	itemMetaErr    error
 
-	// 物品块：键为 2~3 位字母 + 4~5 位数字（CL01017 / RW01001 / GEA1101 / BS01010）。
-	itemMetaBlockRe = regexp.MustCompile(`(?s)\n\t([A-Z]{2,3}\d{4,5})\s*=\s*\{(.*?)\n\t\},`)
+	// 物品块：键为 2~3 位字母 + 4~5 位数字，可带 1 位字母后缀
+	// （CL01017 / RW01001 / GEA1101 / BS01010；兽笼表有 LS01052A/B/S 变体，
+	// B=绑定版 iCanTrade=0、S=境界/稀有度组合变体——不带后缀会漏 141 条）。
+	itemMetaBlockRe = regexp.MustCompile(`(?s)\n\t([A-Z]{2,3}\d{4,5}[A-Z]?)\s*=\s*\{(.*?)\n\t\},`)
 	itemMetaNameRe  = regexp.MustCompile(`name\s*=\s*TEXT\("(.*?)"\)`)
 	itemMetaDescRe  = regexp.MustCompile(`desc\s*=\s*TEXT\("(.*?)"\)`)
 	// 字段名含大写字母（iMaxAmount / is_important），不能用 equip2_config 的小写正则。
@@ -59,6 +61,9 @@ type itemMetaSource struct {
 var itemMetaSources = []itemMetaSource{
 	{"embed/info/info_normal_item.lua.dec", ItemKindNormal},
 	{"embed/info/info_other_item.lua.dec", ItemKindNormal},
+	// 兽笼表（LS 键，225 条）：抓宠/灵兽相关物品，此前漏配导致 GM 搜"兽笼"
+	// 只能命中 info_other_item 里的 1 条小狐狸精兽笼。
+	{"embed/info/info_shoulong_item.lua.dec", ItemKindNormal},
 	{"embed/info/info_task_item.lua.dec", ItemKindTask},
 	{"embed/info/info_equip_item.lua.dec", ItemKindOldEquip},
 	{"embed/info/info_newequip_item.lua.dec", ItemKindEquip},

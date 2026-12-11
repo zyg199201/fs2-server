@@ -652,10 +652,13 @@ func TestOpenShoulongKeepsGrow(t *testing.T) {
 		t.Fatalf("应开出一只灵兽，实得 %d", len(f.st.Summons))
 	}
 	s := &f.st.Summons[0]
-	if s.Grow != 3 || s.Grade != 1 || s.Jingjie != 1 {
-		t.Fatalf("兽笼档位/等级错误: grow=%d grade=%d jingjie=%d", s.Grow, s.Grade, s.Jingjie)
+	prop := fs2server.SummonProp(s.TypeID)
+	wantGrade := fs2server.SummonGradeByJingjie(prop.Jingjie)
+	if s.Grow != 3 || s.Grade != wantGrade || s.Jingjie != prop.Jingjie {
+		t.Fatalf("兽笼档位/境界等级错误: grow=%d grade=%d(jingjie=%d) 期望 grade=%d jingjie=%d",
+			s.Grow, s.Grade, s.Jingjie, wantGrade, prop.Jingjie)
 	}
-	cfg := fs2server.SummonProp(s.TypeID)
+	cfg := prop
 	if s.Rarity != cfg.Rarity {
 		t.Fatalf("品级应来自配置 %d，实得 %d", cfg.Rarity, s.Rarity)
 	}
@@ -1257,8 +1260,8 @@ func TestNiepanPreviewDiffers(t *testing.T) {
 		IniKangfa: 10, ZzKangfa: 5,
 	}
 	fs2server.ApplySummonGrowth(s)
-	cur := summonNiepanMap(s)
-	next := summonNiepanMapPreview(s)
+	cur := summonZZMaxMap(s)
+	next := summonZZMaxMapPreview(s)
 
 	if cur["att"] == next["att"] {
 		t.Fatalf("涅槃预览的 att 应与当前不同：cur=%v next=%v", cur["att"], next["att"])

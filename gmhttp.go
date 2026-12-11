@@ -15,7 +15,8 @@ import (
 // 四条路由：
 //	GET  /api/items?q=&limit=    物品搜索（遍历 item_meta 内存全表）
 //	GET  /api/players?q=         角色查询（在线取内存 / 离线读盘）
-//	POST /api/send               批量发放：多 uid × 一件物品 → 每人一封带附件邮件
+//	POST /api/send               批量发放：mode=mail 多 uid × 一件物品 → 每人一封带附件邮件；
+//	                             mode=bag 在线角色直发背包（GrantBagItemFn，离线报错）
 //	GET  /api/mailbox?uid=       查看某角色邮箱（排障用）
 //	GET  /                       单页网页控制台（Task 6 注入）
 //
@@ -29,6 +30,9 @@ type gmSendRequest struct {
 	From    string   `json:"from"`
 	Subject string   `json:"subject"`
 	Body    string   `json:"body"`
+	// Mode 发放方式："mail"（默认，走邮件附件）或 "bag"（在线角色直发背包，
+	// 走 GrantBagItemFn 注入钩子）。空值与未知值一律按 mail 处理，旧调用兼容。
+	Mode string `json:"mode"`
 }
 
 // gmSendResult 是 POST /api/send 的响应：成功与失败分列。
@@ -50,6 +54,7 @@ func (s *Server) RegisterGmHTTP(mux *http.ServeMux) {
 	mux.HandleFunc("/api/players", s.gmHandlePlayers)
 	mux.HandleFunc("/api/send", s.gmHandleSend)
 	mux.HandleFunc("/api/mailbox", s.gmHandleMailbox)
+	s.RegisterGmOpsHTTP(mux)
 }
 
 // gmHandleRoot 返回内嵌的单页 GM 控制台。
@@ -168,7 +173,7 @@ func (s *Server) gmHandleSend(w http.ResponseWriter, r *http.Request) {
 		gmWriteJSON(w, http.StatusBadRequest, map[string]string{"error": "amount 必须 > 0"})
 		return
 	}
-	// 发件人/标题默认值。
+	// 发件人/标题默认值（仅邮件模式使用）。
 	from := req.From
 	if from == "" {
 		from = "系统"
@@ -176,6 +181,24 @@ func (s *Server) gmHandleSend(w http.ResponseWriter, r *http.Request) {
 	subject := req.Subject
 	if subject == "" {
 		subject = "物品发放"
+	}
+
+	res := gmSendResult{Ok: []uint32{}, Fail: []gmSendFail{}}
+	if req.Mode == "bag" {
+		// 直发背包：逐 uid 调注入钩子（在线 GrantItem，离线报错）。邮件字段全部忽略。
+		if s.GrantBagItemFn == nil {
+			gmWriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "直发背包钩子未接线（GrantBagItemFn 为 nil）"})
+			return
+		}
+		for _, uid := range req.UIDs {
+			if err := s.GrantBagItemFn(uid, req.CType, req.Amount); err != nil {
+				res.Fail = append(res.Fail, gmSendFail{UID: uid, Reason: err.Error()})
+				continue
+			}
+			res.Ok = append(res.Ok, uid)
+		}
+		gmWriteJSON(w, http.StatusOK, res)
+		return
 	}
 
 	meta, _ := ItemMetaOf(req.CType)
@@ -187,7 +210,6 @@ func (s *Server) gmHandleSend(w http.ResponseWriter, r *http.Request) {
 		Name:     meta.Name,
 	}}
 
-	res := gmSendResult{Ok: []uint32{}, Fail: []gmSendFail{}}
 	for _, uid := range req.UIDs {
 		if err := s.DeliverMail(uid, subject, req.Body, from, attach); err != nil {
 			res.Fail = append(res.Fail, gmSendFail{UID: uid, Reason: err.Error()})

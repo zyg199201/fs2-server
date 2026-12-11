@@ -136,6 +136,18 @@ type PlayerState struct {
 	// 已被该玩家打死——重生场景/换线时被击杀的蛇不再刷出。msgpack 按字段名
 	// 编码，老档零值兼容。2026-12-10 抓蛇改版（3 条蛇逐条打死）。
 	NewbieKillMask int32
+	// NewbieFightSummon 序章 M005 收服灵宠：本次随机选定的灵兽 typeid
+	// （11011 刺灵 / 22011 小狐狸精）。NPC 形象、战斗形象、胜利发放三处
+	// 共用同一值——玩家看到什么就收什么。msgpack 按字段名编码，老档零值兼容。
+	NewbieFightSummon uint32
+	// NewbieAmbushAcc 暗雷步骤（M010 忍怒捡石）在暗雷区内已累计的走动格数：
+	// 走够配置阈值触发一场暗雷战斗，开战/跨步骤/跨环即清零。
+	// NewbieAmbushX/Y 是上一次判定的坐标，用来算位移（两者同时为 0 表示
+	// 尚未初始化，首次进入暗雷判定时直接对齐当前位置、不累计）。
+	// msgpack 按字段名编码，老档零值兼容。
+	NewbieAmbushAcc int32
+	NewbieAmbushX   int32
+	NewbieAmbushY   int32
 	// —— 主线 QuestEngine 10-20 级 ——
 	// ActiveQuestID 当前激活任务；CompletedQuests 已完成任务 id 集合。
 	// QuestStepIndex 当前任务步骤下标；QuestProgress 条件进度
@@ -685,6 +697,24 @@ func SummonJingjieByGrade(grade uint32) uint32 {
 	}
 }
 
+// SummonGradeByJingjie 返回境界对应的起始等级（与 SummonJingjieByGrade 互逆）：
+// 缘生1 / 旋照21 / 筑基41 / 开光61 / 灵虚91。
+// 兽笼按境界发放等级时用它（2026-12-11 用户指定）。
+func SummonGradeByJingjie(jingjie uint32) uint32 {
+	switch jingjie {
+	case 2:
+		return 21
+	case 3:
+		return 41
+	case 4:
+		return 61
+	case 5:
+		return 91
+	default:
+		return 1
+	}
+}
+
 // NewSummonInstance 是灵兽实例的唯一创建入口：等级/境界、属性、技能与内丹槽
 // 在此初始化。属性与技能走 ApplySummonGrowth（Python pet_stats 同款公式），
 // 避免建号与补档两套口径。
@@ -707,25 +737,127 @@ func NewSummonInstance(summonID, typeID uint32) SummonInstance {
 	return s
 }
 
-// randomizeSummonTalent 按 info_summon_prop 的 max_zz_*/max_init_* 上限
-// 均匀随机生成 15 项资质（用户拍板：1..max）。P2 的培养/洗练再向上提升。
+// summonTalentRange 一项资质的随机区间（相对图鉴上限的百分比）。
+type summonTalentRange struct{ min, max float64 }
+
+// summonTalentWeights 按灵兽类型（攻/法/血/敏）分配七项资质的随机区间：
+// 主属性 85%-100%、次属性 55%-80%、弱属性 25%-60%。
+//
+// 图鉴 max_init_*/max_zz_* 本身已按类型区分上限（血型气血 143、法型强法 81、
+// 敏型速度 142…），但旧实现是「均匀随机 1..上限」——血宠气血可能只随到 8、
+// 法力随到 40，于是出现"血灵兽法力资质最高"。这里让类型主导分布，
+// 保证主属性稳定最高、弱属性稳定偏低。
+var summonTalentWeights = map[string]map[string]summonTalentRange{
+	"攻": {
+		"att": {0.85, 1.00}, "hp": {0.55, 0.80}, "spe": {0.55, 0.80},
+		"def": {0.45, 0.70}, "mp": {0.25, 0.55}, "qiang": {0.25, 0.55}, "kang": {0.30, 0.60},
+	},
+	"法": {
+		"qiang": {0.85, 1.00}, "mp": {0.80, 1.00}, "kang": {0.55, 0.80},
+		"hp": {0.45, 0.70}, "spe": {0.45, 0.70}, "def": {0.30, 0.60}, "att": {0.25, 0.55},
+	},
+	"血": {
+		"hp": {0.85, 1.00}, "def": {0.70, 0.95}, "kang": {0.55, 0.80},
+		"spe": {0.35, 0.65}, "att": {0.30, 0.60}, "mp": {0.30, 0.60}, "qiang": {0.25, 0.55},
+	},
+	"敏": {
+		"spe": {0.85, 1.00}, "att": {0.55, 0.80}, "hp": {0.50, 0.75},
+		"def": {0.40, 0.65}, "mp": {0.25, 0.55}, "qiang": {0.25, 0.55}, "kang": {0.30, 0.60},
+	},
+}
+
+// talentRangeFor 取某类型某属性的随机区间；未知类型回落到中高区间。
+func talentRangeFor(typ, key string) summonTalentRange {
+	if m, ok := summonTalentWeights[typ]; ok {
+		if r, ok := m[key]; ok {
+			return r
+		}
+	}
+	return summonTalentRange{min: 0.35, max: 1.00}
+}
+
+// rollTalent 在上限内按区间取随机值（至少 1，且不超过上限）。
+func rollTalent(max uint32, r summonTalentRange) uint32 {
+	if max == 0 {
+		return 1
+	}
+	p := r.min + rand.Float64()*(r.max-r.min)
+	v := uint32(float64(max) * p)
+	if v < 1 {
+		v = 1
+	}
+	if v > max {
+		v = max
+	}
+	return v
+}
+
+// supperSummonZZFactor 是神兽（grow=4）资质上限的放大系数，取自客户端
+// logic_const.lua.dec:556（SUPPER_SUMMON_ZZ_FACTOR = 1.25）。
+const supperSummonZZFactor = 1.25
+
+// summonZZMax 按客户端 get_max_summon_zz（summon_refine_panel_2.lua.dec:3）
+// 的口径换算资质上限：
+//
+//	grow 1/2/3 → max_zz_* × (grow×0.1 + 0.7)  = ×0.8 / ×0.9 / ×1.0
+//	grow 4（神兽） → max_zz_* × 1.25
+//
+// 图鉴 max_zz_* 本身已按类型区分（血型气血 143、法型强法 81…），所以缩放后的
+// 上限就是"按灵兽类型生成的合理资质上限"；慧根仍用 max_init_*（统一 140）。
+func SummonZZMax(raw, grow uint32) uint32 {
+	if raw == 0 {
+		return 0
+	}
+	g := grow
+	if g < 1 {
+		g = 1
+	}
+	if g > 4 {
+		g = 4
+	}
+	if g == 4 {
+		return uint32(math.Floor(float64(raw)*supperSummonZZFactor + 0.1))
+	}
+	return uint32(math.Floor(float64(raw)*(float64(g)*0.1+0.7) + 0.1))
+}
+
+// RerollSummonTalent 按当前成长档重新随机全部资质（开宠设置 Grow 后调用）。
+// 慧根统一走 max_init_*；资质上限走 summonZZMax（按类型图鉴上限 × 成长档缩放）。
+func RerollSummonTalent(s *SummonInstance) {
+	if s == nil {
+		return
+	}
+	randomizeSummonTalent(s)
+	ApplySummonGrowth(s)
+}
+
+// randomizeSummonTalent 生成 15 项资质：
+//   - 慧根 Ini*：所有类型统一口径（均匀随机 1..max_init_*，上限 140）；
+//   - 资质 Zz*：均匀随机 1..资质上限；上限 = summonZZMax(图鉴 max_zz_*, Grow)，
+//     即客户端 get_max_summon_zz 的公式（图鉴上限已按类型区分 × 成长档缩放）。
+//     资质上限决定炼妖时能随机出的最大值，数值本身不做类型加权（2026-12-10 用户澄清）。
 func randomizeSummonTalent(s *SummonInstance) {
 	if s == nil {
 		return
 	}
 	cfg := SummonProp(s.TypeID)
-	roll := func(max uint32) uint32 {
+
+	// 慧根：与类型无关的统一随机，上限 max_init_*（统一 140）。
+	rollIni := func(max uint32) uint32 {
 		if max == 0 {
 			return 1
 		}
 		return uint32(rand.Intn(int(max))) + 1
 	}
-	s.ZzHP, s.ZzMP, s.ZzAtt = roll(cfg.Grow.HP), roll(cfg.Grow.MP), roll(cfg.Grow.Attack)
-	s.ZzFangyu, s.ZzSpe = roll(cfg.Grow.Def), roll(cfg.Grow.Speed)
-	s.ZzQiangfa, s.ZzKangfa = roll(cfg.Grow.Qiang), roll(cfg.Grow.Kang)
-	s.IniHP, s.IniMP, s.IniAtt = roll(cfg.Init.HP), roll(cfg.Init.MP), roll(cfg.Init.Attack)
-	s.IniFangyu, s.IniSpe = roll(cfg.Init.Def), roll(cfg.Init.Speed)
-	s.IniQiangfa, s.IniKangfa = roll(cfg.Init.Qiang), roll(cfg.Init.Kang)
+	s.IniHP, s.IniMP, s.IniAtt = rollIni(cfg.Init.HP), rollIni(cfg.Init.MP), rollIni(cfg.Init.Attack)
+	s.IniFangyu, s.IniSpe = rollIni(cfg.Init.Def), rollIni(cfg.Init.Speed)
+	s.IniQiangfa, s.IniKangfa = rollIni(cfg.Init.Qiang), rollIni(cfg.Init.Kang)
+
+	// 资质：上限按成长档缩放（客户端权威公式），数值在 1..上限内均匀随机。
+	rollZz := func(rawMax uint32) uint32 { return rollIni(SummonZZMax(rawMax, s.Grow)) }
+	s.ZzHP, s.ZzMP, s.ZzAtt = rollZz(cfg.Grow.HP), rollZz(cfg.Grow.MP), rollZz(cfg.Grow.Attack)
+	s.ZzFangyu, s.ZzSpe = rollZz(cfg.Grow.Def), rollZz(cfg.Grow.Speed)
+	s.ZzQiangfa, s.ZzKangfa = rollZz(cfg.Grow.Qiang), rollZz(cfg.Grow.Kang)
 	s.Lianyao = 0
 }
 

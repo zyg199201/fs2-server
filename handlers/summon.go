@@ -361,15 +361,26 @@ func summonTalentMap(s *fs2server.SummonInstance) map[string]interface{} {
 	}
 }
 
-// summonNiepanMap 打包 struct69 niepan_section_t（7 个 int32）。
-func summonNiepanMap(s *fs2server.SummonInstance) map[string]interface{} {
-	if s == nil {
-		s = &fs2server.SummonInstance{}
+// summonZZMaxMap 打包"资质上限"7 项（字段形状沿用 struct69 niepan_section_t）：
+// 客户端把 394/411 的 cur_ex_prop_set 直接当作资质上限显示、也是炼妖随机范围，
+// 因此这里必须下发「图鉴 max_zz_* × 成长档缩放」的上限值，不能下发当前属性/资质数值。
+// 图鉴 max_zz_* 已按灵兽类型区分（血型气血 143、法型强法 81…），缩放公式与客户端
+// get_max_summon_zz 完全一致。
+func summonZZMaxMap(s *fs2server.SummonInstance) map[string]interface{} {
+	cfg := fs2server.SummonProp(0)
+	grow := uint32(1)
+	if s != nil {
+		cfg = fs2server.SummonProp(s.TypeID)
+		grow = s.Grow
 	}
 	return map[string]interface{}{
-		"hp": int32(s.HP), "mp": int32(s.MP), "att": int32(s.Att),
-		"fangyu": int32(s.Def), "spe": int32(s.Spe),
-		"qiangfa": int32(s.QiangHuo), "kangfa": int32(s.KangHuo),
+		"hp":      int32(fs2server.SummonZZMax(cfg.Grow.HP, grow)),
+		"mp":      int32(fs2server.SummonZZMax(cfg.Grow.MP, grow)),
+		"att":     int32(fs2server.SummonZZMax(cfg.Grow.Attack, grow)),
+		"fangyu":  int32(fs2server.SummonZZMax(cfg.Grow.Def, grow)),
+		"spe":     int32(fs2server.SummonZZMax(cfg.Grow.Speed, grow)),
+		"qiangfa": int32(fs2server.SummonZZMax(cfg.Grow.Qiang, grow)),
+		"kangfa":  int32(fs2server.SummonZZMax(cfg.Grow.Kang, grow)),
 	}
 }
 
@@ -398,7 +409,7 @@ func otherSummonInfoValues(st *fs2server.PlayerState, otherUID uint32, s *fs2ser
 		[]interface{}{},    // 服务端属性 kv（array:-1，暂无权威表）
 		[]interface{}{},    // 内丹 struct70 数组
 		[]interface{}{},    // 扩展 int32 数组
-		summonNiepanMap(s), // 涅槃段位
+		summonZZMaxMap(s), // 资质上限（炼妖随机最大值）
 	}
 }
 
@@ -748,7 +759,7 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 					// 411 刷新涅槃进度条（use_feather_count）与下一次预览。
 					hh.reply(a, fnClientSummonNiepanSectionInfo, []interface{}{
 						int32(id), fs2server.SummonNiepanUsed(s),
-						summonNiepanMap(s), summonNiepanMapPreview(s),
+						summonZZMaxMap(s), summonZZMaxMapPreview(s),
 					})
 				}
 			}
@@ -801,11 +812,10 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
 			s := summonOrPrimary(st, id)
-			// cur 是当前 7 项属性；next 是「涅槃一次之后」的属性快照
-			//（品质 +1 且 14 项资质各 +10），客户端用两者对比画进度/预览。
-			// 旧实现 cur 与 next 塞同一份数据，差值为 0 → 面板显示"可涅槃 0"。
-			cur := summonNiepanMap(s)
-			next := summonNiepanMapPreview(s)
+			// cur 是当前资质上限（图鉴 max_zz_* × 成长档缩放），next 是成长档 +1
+			// 后的上限；客户端把 cur 直接作为面板资质上限显示，并用两者对比画涅槃进度。
+			cur := summonZZMaxMap(s)
+			next := summonZZMaxMapPreview(s)
 			used := fs2server.SummonNiepanUsed(s)
 			hh.reply(a, fnClientSummonNiepanSectionInfo, []interface{}{
 				int32(id), used, cur, next,
@@ -1351,20 +1361,28 @@ func openShoulong(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summon
 	}
 	typeID := ids[rand.Intn(len(ids))]
 	sum := fs2server.NewSummonInstance(nextSummonID(st), typeID)
-	// 兽笼只决定品质档 Grow；等级从 1 起，资质随机、品级按 typeid 配置，
-	// 均由 NewSummonInstance/ApplySummonGrowth 负责（P1 修正旧口径覆盖）。
 	if sc.Grow >= 1 && sc.Grow <= fs2server.SummonGrowMax {
 		sum.Grow = sc.Grow
 	}
-	fs2server.ApplySummonGrowth(&sum)
+	// 等级/技能上限一律按灵兽自身境界（图鉴 jingjie）：
+	// 兽笼编号的境界位只是笼子档位，随机池不限境界，物种境界可能更高
+	//（例如旋照笼开出灵虚雪人）。物种/等级/技能三者必须同源，
+	// 否则会出现"91 级灵虚灵兽只有旋照技能分类"（2026-12-11 用户报告）。
+	skillCap := fs2server.SummonProp(typeID).Jingjie
+	if skillCap == 0 {
+		skillCap = sc.Jingjie
+	}
+	if skillCap == 0 {
+		skillCap = 1
+	}
+	sum.Grade = fs2server.SummonGradeByJingjie(skillCap)
+	// 兽笼成长档确定后重洗资质：客户端资质上限 = max_zz_* × (grow×0.1+0.7)，
+	// 默认 Grow=1 的上限（×0.8）不能套到珍品（×1.0）灵兽上。
+	fs2server.RerollSummonTalent(&sum)
 	// 技能（2026-12-10 用户规则）：境界只限制技能激活——
 	// 不到境界的技能不激活（旋照笼不会带筑基技能，筑基笼可带旋照+筑基），
 	// 所有可学技能随机激活，激活数 ≤ 可学习总数 50%，且不超过已激活栏 5 格。
 	// 技能库收全量（1..5），宝宝升级到更高境界后仍可继续学习。
-	skillCap := sc.Jingjie
-	if skillCap == 0 {
-		skillCap = fs2server.SummonProp(typeID).Jingjie
-	}
 	sum.Skills, sum.SkillLib, sum.TalentSkills = fs2server.SummonSkillSetRandom(sum.TypeID, skillCap)
 	sum.Pos = int32(len(st.Summons) + 1)
 	st.Summons = append(st.Summons, sum)
@@ -1570,17 +1588,16 @@ func nextFreeSummonPos(st *fs2server.PlayerState, self uint32) int32 {
 	return maxPos + 1
 }
 
-// summonNiepanMapPreview 返回「涅槃一次之后」的 7 项属性快照，**不修改原实例**。
-func summonNiepanMapPreview(s *fs2server.SummonInstance) map[string]interface{} {
+// summonZZMaxMapPreview 返回「成长档 +1」后的资质上限快照（涅槃预览用），不修改原实例。
+func summonZZMaxMapPreview(s *fs2server.SummonInstance) map[string]interface{} {
 	if s == nil {
-		return summonNiepanMap(nil)
+		return summonZZMaxMap(nil)
 	}
 	cp := *s
 	if cp.Grow < fs2server.SummonGrowMax {
 		cp.Grow++
 	}
-	fs2server.SummonNiepanTalents(&cp)
-	return summonNiepanMap(&cp)
+	return summonZZMaxMap(&cp)
 }
 
 // summonFuseLearnable 返回「副宠有、主宠没有」的技能（主宠融合后可领悟的集合）。

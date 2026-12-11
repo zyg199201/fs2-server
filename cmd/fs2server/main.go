@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"io/fs"
 	"log"
@@ -550,6 +551,18 @@ func main() {
 		if err := handlers.GrantItem(actor, rpcCfg, cType, amount); err != nil {
 			logger.Printf("quest: 发物品失败 uid=%d type=%s amount=%d: %v", actor.UID, cType, amount, err)
 		}
+	}
+	// GM 控制台「直发背包」（POST /api/send mode=bag）：在线取 actor 走 GrantItem，
+	// 离线明确报错引导改用邮件。error 原样透给 GM 响应的 fail 列表（背包满等）。
+	srv.GrantBagItemFn = func(uid uint32, cType string, amount uint32) error {
+		if cType == "" || amount == 0 {
+			return fmt.Errorf("cType/amount 非法")
+		}
+		a := world.ByUID(uid)
+		if a == nil || a.State == nil {
+			return fmt.Errorf("角色离线，直发背包仅支持在线角色，请改用邮件")
+		}
+		return handlers.GrantItem(a, rpcCfg, cType, amount)
 	}
 	// 任务链阶段引擎（P1）：进图生成节点实体、菜单动作、移动区域判定、307 攻击指令。
 	srv.ShajieStageSceneEntered = shajieFlow.OnStageSceneEntered
