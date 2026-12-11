@@ -46,7 +46,11 @@ var (
 	// 物品块：键为 2~3 位字母 + 4~5 位数字，可带 1 位字母后缀
 	// （CL01017 / RW01001 / GEA1101 / BS01010；兽笼表有 LS01052A/B/S 变体，
 	// B=绑定版 iCanTrade=0、S=境界/稀有度组合变体——不带后缀会漏 141 条）。
-	itemMetaBlockRe = regexp.MustCompile(`(?s)\n\t([A-Z]{2,3}\d{4,5}[A-Z]?)\s*=\s*\{(.*?)\n\t\},`)
+	//
+	// 块尾 `\},?` 的 `,?` 不能省：每张表**最后一条**没有尾逗号，旧正则（`,` 必选）
+	// 会把每张表的最后一件物品漏掉（2026-12-11 实测：7 表少 6 条、16 表少 15 条，
+	// 如回生散 YP02022 / 钻石公会礼包 LH00682 / 龙腾四海 FX00033）。
+	itemMetaBlockRe = regexp.MustCompile(`(?s)\n\t([A-Z]{2,3}\d{4,5}[A-Z]?)\s*=\s*\{(.*?)\n\t\},?`)
 	itemMetaNameRe  = regexp.MustCompile(`name\s*=\s*TEXT\("(.*?)"\)`)
 	itemMetaDescRe  = regexp.MustCompile(`desc\s*=\s*TEXT\("(.*?)"\)`)
 	// 字段名含大写字母（iMaxAmount / is_important），不能用 equip2_config 的小写正则。
@@ -68,6 +72,23 @@ var itemMetaSources = []itemMetaSource{
 	{"embed/info/info_equip_item.lua.dec", ItemKindOldEquip},
 	{"embed/info/info_newequip_item.lua.dec", ItemKindEquip},
 	{"embed/info/info_gem_item.lua.dec", ItemKindGem},
+	// ── 2026-12-11 补全：以下 9 张表此前完全没进索引，GM 搜不到 ──
+	// 药品（YP 键，谷神丸/活血丹…）、礼包（LH 键，首充礼包…）、内丹（ND 键）、
+	// 修行增益道具（BF 键）、飞行器（FX 键）、图饰（TS 键）、装备升级材料（TZ 键）、
+	// 装备兑换（DH 键）、灵材（MS 键）。字段与键格式与上面 7 张一致，同一条正则可解析。
+	// 注：共享同一 map，同名 cType 后加载的覆盖先加载的（本文档范围内不存在重复键）。
+	{"embed/info/info_drug_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_gift_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_neidan_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_buff_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_fly_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_tattoo_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_equip_upgrade_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_equip_exchange_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_client_item.lua.dec", ItemKindNormal},
+	// 明确不加载 info_item_exchange_ticket / info_paypoint_exchange_item /
+	// info_ticket_exchange_item：它们的键是别处物品的 cType，本身只记兑换点数，没有 name，
+	// 当物品源加载会得到一批无名条目（详见设计 §9）。
 }
 
 func loadItemMeta() {
