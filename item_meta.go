@@ -36,6 +36,10 @@ type ItemMeta struct {
 	Grow        int32  // 品质档
 	Icon        int32  // 客户端图标 id（宝盒识别等 UI 用途）
 	Kind        uint8
+	// Cat 是功能分类（见 item_cat.go 的 Cat* 常量），GM 分类树按它筛选。
+	Cat string
+	// Source 是来源表路径（如 embed/info/info_drug_item.lua.dec），排障时看物品从哪张表来。
+	Source string
 }
 
 var (
@@ -60,32 +64,35 @@ var (
 type itemMetaSource struct {
 	path string
 	kind uint8
+	// cat 是默认功能分类；"other" 表示按 cType 前缀细分（info_other_item：
+	// ZH=宝物、其余=普通），见 item_cat.go 的 itemCatFor。
+	cat string
 }
 
 var itemMetaSources = []itemMetaSource{
-	{"embed/info/info_normal_item.lua.dec", ItemKindNormal},
-	{"embed/info/info_other_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_normal_item.lua.dec", ItemKindNormal, CatNormal},
+	{"embed/info/info_other_item.lua.dec", ItemKindNormal, "other"},
 	// 兽笼表（LS 键，225 条）：抓宠/灵兽相关物品，此前漏配导致 GM 搜"兽笼"
 	// 只能命中 info_other_item 里的 1 条小狐狸精兽笼。
-	{"embed/info/info_shoulong_item.lua.dec", ItemKindNormal},
-	{"embed/info/info_task_item.lua.dec", ItemKindTask},
-	{"embed/info/info_equip_item.lua.dec", ItemKindOldEquip},
-	{"embed/info/info_newequip_item.lua.dec", ItemKindEquip},
-	{"embed/info/info_gem_item.lua.dec", ItemKindGem},
+	{"embed/info/info_shoulong_item.lua.dec", ItemKindNormal, CatNormal},
+	{"embed/info/info_task_item.lua.dec", ItemKindTask, CatTask},
+	{"embed/info/info_equip_item.lua.dec", ItemKindOldEquip, CatEquip},
+	{"embed/info/info_newequip_item.lua.dec", ItemKindEquip, CatEquip},
+	{"embed/info/info_gem_item.lua.dec", ItemKindGem, CatGem},
 	// ── 2026-12-11 补全：以下 9 张表此前完全没进索引，GM 搜不到 ──
 	// 药品（YP 键，谷神丸/活血丹…）、礼包（LH 键，首充礼包…）、内丹（ND 键）、
 	// 修行增益道具（BF 键）、飞行器（FX 键）、图饰（TS 键）、装备升级材料（TZ 键）、
 	// 装备兑换（DH 键）、灵材（MS 键）。字段与键格式与上面 7 张一致，同一条正则可解析。
 	// 注：共享同一 map，同名 cType 后加载的覆盖先加载的（本文档范围内不存在重复键）。
-	{"embed/info/info_drug_item.lua.dec", ItemKindNormal},
-	{"embed/info/info_gift_item.lua.dec", ItemKindNormal},
-	{"embed/info/info_neidan_item.lua.dec", ItemKindNormal},
-	{"embed/info/info_buff_item.lua.dec", ItemKindNormal},
-	{"embed/info/info_fly_item.lua.dec", ItemKindNormal},
-	{"embed/info/info_tattoo_item.lua.dec", ItemKindNormal},
-	{"embed/info/info_equip_upgrade_item.lua.dec", ItemKindNormal},
-	{"embed/info/info_equip_exchange_item.lua.dec", ItemKindNormal},
-	{"embed/info/info_client_item.lua.dec", ItemKindNormal},
+	{"embed/info/info_drug_item.lua.dec", ItemKindNormal, CatDrug},
+	{"embed/info/info_gift_item.lua.dec", ItemKindNormal, CatGift},
+	{"embed/info/info_neidan_item.lua.dec", ItemKindNormal, CatNeidan},
+	{"embed/info/info_buff_item.lua.dec", ItemKindNormal, CatBuff},
+	{"embed/info/info_fly_item.lua.dec", ItemKindNormal, CatFly},
+	{"embed/info/info_tattoo_item.lua.dec", ItemKindNormal, CatTattoo},
+	{"embed/info/info_equip_upgrade_item.lua.dec", ItemKindNormal, CatUpgrade},
+	{"embed/info/info_equip_exchange_item.lua.dec", ItemKindNormal, CatExchange},
+	{"embed/info/info_client_item.lua.dec", ItemKindNormal, CatMaterial},
 	// 明确不加载 info_item_exchange_ticket / info_paypoint_exchange_item /
 	// info_ticket_exchange_item：它们的键是别处物品的 cType，本身只记兑换点数，没有 name，
 	// 当物品源加载会得到一批无名条目（详见设计 §9）。
@@ -108,7 +115,7 @@ func loadItemMeta() {
 		for _, m := range itemMetaBlockRe.FindAllStringSubmatch(string(raw), -1) {
 			key := m[1]
 			body := m[2]
-			meta := ItemMeta{CType: key, Kind: src.kind}
+			meta := ItemMeta{CType: key, Kind: src.kind, Cat: itemCatFor(src, key), Source: src.path}
 			if nm := itemMetaNameRe.FindStringSubmatch(body); nm != nil {
 				meta.Name = nm[1]
 			}
