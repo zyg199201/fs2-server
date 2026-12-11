@@ -367,6 +367,8 @@ func (s *Server) gmOpRespond(w http.ResponseWriter, res gmApplyResult, err error
 			gmOpWriteJSON(w, http.StatusBadRequest, false, errGmNeedOnline.Error())
 		case errors.Is(err, errGmBusy):
 			gmOpWriteJSON(w, http.StatusServiceUnavailable, false, errGmBusy.Error())
+		case errors.Is(err, errGmNoSummon):
+			gmOpWriteJSON(w, http.StatusBadRequest, false, errGmNoSummon.Error())
 		default:
 			gmOpWriteJSON(w, http.StatusInternalServerError, false, err.Error())
 		}
