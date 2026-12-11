@@ -565,6 +565,11 @@ func main() {
 		if a == nil || a.State == nil {
 			return fmt.Errorf("角色离线，直发背包仅支持在线角色，请改用邮件")
 		}
+		// 设计 §16.1 已定「战斗中完全只读，包括背包增删」——这条是既有的写路径，
+		// 不走 gmApply，守卫必须在这里单独加，否则战斗中被改背包客户端结算会对不上。
+		if srv.IsInBattle(uid) {
+			return fmt.Errorf("角色在战斗中，请战后操作")
+		}
 		return handlers.GrantItem(a, rpcCfg, cType, amount)
 	}
 	// 任务链阶段引擎（P1）：进图生成节点实体、菜单动作、移动区域判定、307 攻击指令。
@@ -780,6 +785,10 @@ func main() {
 		if cfg.GmToken == "" {
 			cfg.GmToken = fs2server.GenerateGmToken()
 			logger.Printf("gmhttp: GM 口令未配置，已生成 %s（写入 server.ini 的 gm_token= 可固定）", cfg.GmToken)
+			// 写回 ini：否则每次重启都换口令，浏览器里的旧 token 全失效。
+			if err := cfg.PersistGmToken(iniPath); err != nil {
+				logger.Printf("gmhttp: 口令写回 %s 失败（下次启动会再生成）: %v", iniPath, err)
+			}
 		}
 		if *gmDevFlag != "" {
 			fs2server.SetGmDevHTMLPath(*gmDevFlag)

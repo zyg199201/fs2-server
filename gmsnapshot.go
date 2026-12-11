@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/vmihailenco/msgpack/v5"
@@ -31,10 +32,12 @@ func DeepCopyPlayerState(st *PlayerState) *PlayerState {
 	}
 	b, err := msgpack.Marshal(st)
 	if err != nil {
+		log.Printf("gm snapshot: 深拷贝序列化失败 uid=%d: %v", st.UID, err)
 		return nil
 	}
 	var cp PlayerState
 	if err := msgpack.Unmarshal(b, &cp); err != nil {
+		log.Printf("gm snapshot: 深拷贝反序列化失败 uid=%d: %v", st.UID, err)
 		return nil
 	}
 	return &cp
@@ -62,16 +65,18 @@ func (s *Server) GmSnapshot(uid uint32, timeout time.Duration) (*PlayerState, er
 	if sess := s.lookupSession(uid); sess != nil && sess.actor != nil {
 		m := gmSnapshotMsg{done: make(chan *PlayerState, 1)}
 		if !sess.actor.Send(m) {
-			return nil, fmt.Errorf("角色处理队列不可用（可能刚下线），请重试")
-		}
-		select {
-		case cp := <-m.done:
-			if cp == nil {
-				return nil, fmt.Errorf("角色快照失败（状态序列化出错）")
+			// actor 已关闭/队列满：此时角色多半正在下线，回落到读存档比直接报错有用。
+			log.Printf("gm snapshot: uid=%d 的 actor 队列不可用，回落读存档", uid)
+		} else {
+			select {
+			case cp := <-m.done:
+				if cp == nil {
+					return nil, fmt.Errorf("角色快照失败（状态序列化出错）")
+				}
+				return cp, nil
+			case <-time.After(timeout):
+				return nil, fmt.Errorf("角色繁忙，请重试")
 			}
-			return cp, nil
-		case <-time.After(timeout):
-			return nil, fmt.Errorf("角色繁忙，请重试")
 		}
 	}
 	dir := s.playersDir()

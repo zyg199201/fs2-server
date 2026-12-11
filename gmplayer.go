@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"net/http"
+	"sort"
 	"strconv"
 )
 
@@ -12,8 +13,12 @@ import (
 // Attrs/BagStacks/Mailbox 会与 actor 写入并发、触发 fatal error。
 
 // GmBagSlot 是背包里的一堆/一件。
+//
+// Kind：stack=普通可叠加物品、gem=宝石实例、equip=装备实例。三者都占格，
+// 详情页必须都展出来，否则 GM 会误判"物品丢了"。
 type GmBagSlot struct {
 	Slot   int32  `json:"slot"`
+	Kind   string `json:"kind"`
 	CType  string `json:"cType"`
 	Name   string `json:"name"`
 	Amount uint32 `json:"amount"`
@@ -127,7 +132,22 @@ type GmPlayerDetail struct {
 // gmMailDetailLimit 是详情里回带的最大邮件数（邮箱可能很长）。
 const gmMailDetailLimit = 50
 
-// BuildGmPlayerDetail 把角色状态摊平成详情结构。只读，不改入参。
+// gmItemName 查物品名；未知 cType 回原值（详情页不因一条元数据缺失而空着）。
+func gmItemName(cType string) string {
+	if cType == "" {
+		return ""
+	}
+	if m, ok := ItemMetaOf(cType); ok && m.Name != "" {
+		return m.Name
+	}
+	return cType
+}
+
+// BuildGmPlayerDetail 把角色状态摊平成详情结构。
+//
+// 前提：入参必须是**快照独占副本**（GmSnapshot 的产物）。在线角色的原件由 actor
+// goroutine 独占，直接传进来会在调用方读 map/slice 时与 actor 写入并发。函数是
+// 导出的，复用时必须自己保证这条。
 func BuildGmPlayerDetail(st *PlayerState, online bool) GmPlayerDetail {
 	if st == nil {
 		return GmPlayerDetail{}
@@ -161,14 +181,30 @@ func BuildGmPlayerDetail(st *PlayerState, online bool) GmPlayerDetail {
 		FlyTools: []string{},
 	}
 
-	// 背包：普通堆 + 宝石 + 散在背包里的装备实例（只展普通堆，装备实例走法宝/装备面板）。
+	// 背包：普通堆 + 宝石实例 + 装备实例。三者都占格（早先只展普通堆，
+	// 宝石/装备在页面上完全不可见，GM 会误判物品丢失）。
 	for _, b := range st.BagStacks {
-		name := b.CType
-		if m, ok := ItemMetaOf(b.CType); ok {
-			name = m.Name
-		}
-		d.Bag = append(d.Bag, GmBagSlot{Slot: b.Slot, CType: b.CType, Name: name, Amount: b.Amount, InstID: b.InstID})
+		d.Bag = append(d.Bag, GmBagSlot{
+			Slot: b.Slot, Kind: "stack", CType: b.CType, Name: gmItemName(b.CType),
+			Amount: b.Amount, InstID: b.InstID,
+		})
 	}
+	for instID, cType := range st.GemItems {
+		d.Bag = append(d.Bag, GmBagSlot{
+			Slot: st.GemSlots[instID], Kind: "gem", CType: cType, Name: gmItemName(cType),
+			Amount: 1, InstID: instID,
+		})
+	}
+	for instID, inst := range st.EquipInstances {
+		if inst.Bag <= 0 {
+			continue // 穿戴中，不在背包
+		}
+		d.Bag = append(d.Bag, GmBagSlot{
+			Slot: st.BagSlotOfPos(inst.Bag, inst.Pos), Kind: "equip", CType: inst.Type,
+			Name: gmItemName(inst.Type), Amount: 1, InstID: instID,
+		})
+	}
+	sort.Slice(d.Bag, func(i, j int) bool { return d.Bag[i].Slot < d.Bag[j].Slot })
 
 	for _, s := range st.Summons {
 		d.Pets = append(d.Pets, GmPet{SummonID: s.SummonID, TypeID: s.TypeID, Name: s.Name, Grade: s.Grade, Grow: s.Grow, Exp: s.Exp, Pos: s.Pos})
@@ -226,17 +262,17 @@ func (s *Server) gmHandlePlayer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uid := uint32(uid64)
-	online := s.lookupSession(uid) != nil
-
 	st, err := s.GmSnapshot(uid, gmSnapshotTimeoutDefault)
 	if err != nil {
 		// 区分"不存在"(404) 与"繁忙"(503)：前者 GM 应改 uid，后者该重试。
-		if online {
+		if s.lookupSession(uid) != nil {
 			gmWriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error()})
 			return
 		}
 		gmWriteJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
 		return
 	}
-	gmWriteJSON(w, http.StatusOK, BuildGmPlayerDetail(st, online))
+	// 以数据实际来源为准：快照可能来自 actor（在线）或磁盘（离线）。先查在线再取快照
+	// 两步之间角色可能上下线，用快照后的 session 状态回填才不会出现"标记在线但数据是旧档"。
+	gmWriteJSON(w, http.StatusOK, BuildGmPlayerDetail(st, s.lookupSession(uid) != nil))
 }

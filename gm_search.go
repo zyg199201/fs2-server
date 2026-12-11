@@ -22,18 +22,20 @@ import (
 const gmSearchDefaultLimit = 50
 
 // gmSearchAliases 是"记不住物品名"时的功能词别名 → 分类键。
-// 只在整个关键字与别名完全相等时生效（避免把「内丹」当成普通关键词时行为怪异）。
+// 只在整个关键字与别名完全相等时生效（避免把「内丹」当普通关键词搜时行为怪异）。
+//
+// 注意别放单字词（如「药」「任务」）：整串命中会把分类直接劫持，GM 搜「药王鼎」
+// 时只会看到药品列表，反而找不到东西。别名一律 ≥2 字且不是高频物品名。
 var gmSearchAliases = map[string]string{
 	"回血": CatDrug, "加血": CatDrug, "血药": CatDrug, "补血": CatDrug,
 	"回蓝": CatDrug, "加蓝": CatDrug, "蓝药": CatDrug, "补蓝": CatDrug,
-	"药": CatDrug,
 	"礼包": CatGift, "首充": CatGift,
 	"内丹": CatNeidan,
 	"飞行器": CatFly, "坐骑": CatFly,
 	"图饰": CatTattoo,
 	"升级材料": CatUpgrade, "制作图纸": CatUpgrade,
 	"灵材": CatMaterial,
-	"任务": CatTask,
+	"任务物品": CatTask,
 	"宝石": CatGem,
 }
 

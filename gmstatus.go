@@ -38,7 +38,9 @@ func (s *Server) gmHandleStatus(w http.ResponseWriter, r *http.Request) {
 	if s.Cfg != nil {
 		addr = s.Cfg.GmAddr
 	}
-	if addr == "" || addr == "off" {
+	if addr == "" {
+		// 注：这里不需要处理 "off"——后台关闭时 gm_addr=off，服务根本不监听，
+		// 该端点不可达。GmAddr 为空只发生在配置缺项，用默认值兜底。
 		addr = defaultGmAddr
 	}
 	gmWriteJSON(w, http.StatusOK, gmStatus{

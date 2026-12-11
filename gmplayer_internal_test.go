@@ -24,13 +24,17 @@ func TestBuildGmPlayerDetailFillsSections(t *testing.T) {
 		Attrs:     map[string]uint64{"iAttack": 812},
 		BagSize:   36,
 		BagStacks: []BagStack{{InstID: 1, CType: "YP01003", Amount: 2, Slot: 1}},
-		Skills:    []uint32{11101},
-		Summons:   []SummonInstance{{SummonID: 1, TypeID: 11011, Grade: 10, Name: "刺灵", Exp: 30}},
-		FabaoList: []FabaoInstance{{FabaoID: 2, TypeID: 1001, Name: "乾坤圈", Grade: 3}},
-		NeidanPack: []NeidanSlot{{ID: 5, TypeID: 2001, Level: 2}},
-		Xinfa:     XinfaState{Levels: map[uint32]uint32{10001: 3}},
-		Home:      HomeData{Grade: 5, Lingqi: 88},
-		Mailbox:   []MailItem{{MailID: 9, Subject: "补偿", Attach: []MailAttach{{CType: "YP01003", Name: "谷神丸", Amount: 1}}}},
+		// 宝石与装备实例同样占背包格，详情页必须一并列出（早先漏了会误判物品丢失）。
+		GemItems:       map[uint32]string{3: "BS01010"},
+		GemSlots:       map[uint32]int32{3: 5},
+		EquipInstances: map[uint32]EquipInst{4: {ID: 4, Type: "GEA1101", Bag: 1, Pos: 7}},
+		Skills:         []uint32{11101},
+		Summons:        []SummonInstance{{SummonID: 1, TypeID: 11011, Grade: 10, Name: "刺灵", Exp: 30}},
+		FabaoList:      []FabaoInstance{{FabaoID: 2, TypeID: 1001, Name: "乾坤圈", Grade: 3}},
+		NeidanPack:     []NeidanSlot{{ID: 5, TypeID: 2001, Level: 2}},
+		Xinfa:          XinfaState{Levels: map[uint32]uint32{10001: 3}},
+		Home:           HomeData{Grade: 5, Lingqi: 88},
+		Mailbox:        []MailItem{{MailID: 9, Subject: "补偿", Attach: []MailAttach{{CType: "YP01003", Name: "谷神丸", Amount: 1}}}},
 	}
 	d := BuildGmPlayerDetail(st, true)
 	if d.UID != 100003 || d.Name != "重明" || !d.Online {
@@ -39,8 +43,20 @@ func TestBuildGmPlayerDetailFillsSections(t *testing.T) {
 	if d.Attrs["iAttack"] != 812 {
 		t.Fatalf("attrs 不符: %+v", d.Attrs)
 	}
-	if len(d.Bag) != 1 || d.Bag[0].CType != "YP01003" || d.Bag[0].Name != "谷神丸" {
-		t.Fatalf("背包不符: %+v", d.Bag)
+	// 背包 3 项：普通堆(格1) + 宝石(格5) + 装备(格7)，按格升序。
+	if len(d.Bag) != 3 {
+		t.Fatalf("背包应含普通堆+宝石+装备共 3 项，实得 %d: %+v", len(d.Bag), d.Bag)
+	}
+	for i, want := range []struct {
+		slot int32
+		kind string
+	}{{1, "stack"}, {5, "gem"}, {7, "equip"}} {
+		if d.Bag[i].Slot != want.slot || d.Bag[i].Kind != want.kind {
+			t.Fatalf("第 %d 项应为 slot=%d kind=%s，实得 %+v", i, want.slot, want.kind, d.Bag[i])
+		}
+		if d.Bag[i].Name == "" {
+			t.Fatalf("第 %d 项缺名字: %+v", i, d.Bag[i])
+		}
 	}
 	if len(d.Pets) != 1 || d.Pets[0].Name != "刺灵" {
 		t.Fatalf("宠物不符: %+v", d.Pets)

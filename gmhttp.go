@@ -9,18 +9,28 @@ import (
 	"strings"
 )
 
-// gmhttp.go —— GM 邮件发放控制台的内嵌 HTTP 端点。
+// gmhttp.go —— GM 一站式后台的内嵌 HTTP 端点。
 //
-// 只绑 127.0.0.1（见 StartGmHTTP 默认 addr），仅本机访问，本轮不做鉴权。
-// 四条路由：
-//	GET  /api/items?q=&limit=    物品搜索（遍历 item_meta 内存全表）
+// 鉴权：除 `/`（只回页面壳）外，所有 /api/* 与 /api/player/* 路由都包在
+// gmAuthWrap 里，必须带 X-GM-Token（见 gm_auth.go）。默认只绑 127.0.0.1。
+// 路由：
+//	GET  /api/status             服务状态（在线数/存档数/版本/是否已设口令）
+//	GET  /api/categories         分类树 + 各类数量
+//	GET  /api/items?q=&cat=&quality=&limit=&offset=   物品查询（{items,total}）
 //	GET  /api/players?q=         角色查询（在线取内存 / 离线读盘）
-//	POST /api/send               批量发放：mode=mail 多 uid × 一件物品 → 每人一封带附件邮件；
-//	                             mode=bag 在线角色直发背包（GrantBagItemFn，离线报错）
-//	GET  /api/mailbox?uid=       查看某角色邮箱（排障用）
-//	GET  /                       单页网页控制台（Task 6 注入）
+//	GET  /api/player?uid=        角色全字段详情（在线走 actor 快照）
+//	GET  /api/online             在线玩家列表（只读标量）
+//	POST /api/send               批量发放：mode=mail 每人一封带附件邮件；
+//	                             mode=bag 在线角色直发背包（GrantBagItemFn）
+//	GET  /api/mailbox?uid=       查看某角色邮箱（走快照）
+//	POST /api/player/op          写操作（gmops.go）
+//	POST /api/player/reset       重置类危险操作（gmops.go，要求离线）
+//	GET  /                       单页网页控制台
 //
-// 复用 DeliverMail（在线/离线分流）与 SearchItems（物品搜索），不另写发放逻辑。
+// 注：审计已经写入（GmAuditAppend，环形缓冲 + JSONL），但查看用的 GET /api/audit
+// 与审计页排在下一个计划（M6），本轮未注册。
+//
+// 复用 DeliverMail（在线/离线分流）与 SearchItemsQuery（物品查询），不另写发放逻辑。
 
 // gmSendRequest 是 POST /api/send 的请求体。
 type gmSendRequest struct {
@@ -271,6 +281,9 @@ func (s *Server) gmAuditSendOK(action string, ok []uint32, cType string, amount 
 }
 
 // gmHandleMailbox GET /api/mailbox?uid= —— 查看某角色邮箱（排障用）。
+//
+// 走 GmSnapshot 取深拷贝：Mailbox 是 actor 独占的 slice，HTTP goroutine 直接读
+// 它的 slice header 与 actor append 并发是数据竞争（race detector 会报）。
 func (s *Server) gmHandleMailbox(w http.ResponseWriter, r *http.Request) {
 	uidv := r.URL.Query().Get("uid")
 	uid, err := strconv.ParseUint(uidv, 10, 32)
@@ -278,8 +291,12 @@ func (s *Server) gmHandleMailbox(w http.ResponseWriter, r *http.Request) {
 		gmWriteJSON(w, http.StatusBadRequest, map[string]string{"error": "uid 非法"})
 		return
 	}
-	st := s.playerStateOf(uint32(uid))
-	if st == nil {
+	st, err := s.GmSnapshot(uint32(uid), gmSnapshotTimeoutDefault)
+	if err != nil {
+		if s.lookupSession(uint32(uid)) != nil {
+			gmWriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error()})
+			return
+		}
 		gmWriteJSON(w, http.StatusNotFound, map[string]string{"error": "角色不存在"})
 		return
 	}

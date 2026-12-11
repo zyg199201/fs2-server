@@ -42,7 +42,9 @@ func (s *Server) GmAuditAppend(e GmAuditEntry) {
 	s.gmAuditMu.Lock()
 	s.gmAuditRing = append(s.gmAuditRing, e)
 	if len(s.gmAuditRing) > gmAuditCapacity {
-		// 保留末尾 capacity 条（切片复用底层数组，旧头随 GC 释放）。
+		// 每超一条就裁到正好 capacity：单次拷贝 500 个结构体（~50KB），
+		// GM 操作频率极低（人工点击），实际开销可忽略；换取"缓冲长度恒 ≤500"
+		// 这个简单不变量。若将来审计写入变成高频路径，再改成写游标环形缓冲。
 		s.gmAuditRing = append([]GmAuditEntry(nil), s.gmAuditRing[len(s.gmAuditRing)-gmAuditCapacity:]...)
 	}
 	s.gmAuditMu.Unlock()

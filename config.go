@@ -134,6 +134,42 @@ func (c *ServerConfig) SaveDefault(path string) error {
 	return os.WriteFile(path, []byte(b.String()), 0o644)
 }
 
+// PersistGmToken 把已生成的口令写回 ini，避免每次重启都换口令（浏览器 localStorage
+// 里的旧 token 会全部失效，GM 每次都要去日志里抄）。
+//
+// 行为：文件里已有非注释的 `gm_token=<值>` 就不动（尊重用户手配）；有 SaveDefault
+// 写的占位注释 `# gm_token=` 就替换它；都没有就追加一行。写失败由调用方记日志。
+func (c *ServerConfig) PersistGmToken(path string) error {
+	if c == nil || c.GmToken == "" || path == "" {
+		return nil
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	txt := string(raw)
+	line := "gm_token=" + c.GmToken
+	// 已有实值：逐行判断，忽略注释行。
+	for _, ln := range strings.Split(txt, "\n") {
+		t := strings.TrimSpace(ln)
+		if strings.HasPrefix(t, "#") || t == "" {
+			continue
+		}
+		if strings.HasPrefix(t, "gm_token=") && strings.TrimSpace(strings.TrimPrefix(t, "gm_token=")) != "" {
+			return nil
+		}
+	}
+	if strings.Contains(txt, "# gm_token=") {
+		txt = strings.Replace(txt, "# gm_token=", line, 1)
+	} else {
+		if !strings.HasSuffix(txt, "\n") {
+			txt += "\n"
+		}
+		txt += line + "\n"
+	}
+	return os.WriteFile(path, []byte(txt), 0o644)
+}
+
 // parseIni 解析 ini 文本：`#` / `;` 开头的行是注释，`=` / `:` 两种分隔都接受。
 func parseIni(raw []byte) (map[string]string, error) {
 	out := map[string]string{}

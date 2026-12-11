@@ -370,3 +370,55 @@ func TestGmHTTPSendBagNilHook(t *testing.T) {
 		t.Fatalf("缺省 mode 应落盘一封邮件: %+v", st.Mailbox)
 	}
 }
+
+// TestAllAPIRoutesRequireToken 表驱动守住鉴权收口：新增 /api 路由忘了包
+// gmAuthWrap 时，这里必须红。查的是"没路由能绕过口令"这一个不变量。
+func TestAllAPIRoutesRequireToken(t *testing.T) {
+	_, mux, _ := gmHTTPFixture(t)
+	routes := []struct{ method, path string }{
+		{http.MethodGet, "/api/status"},
+		{http.MethodGet, "/api/categories"},
+		{http.MethodGet, "/api/items?q=x"},
+		{http.MethodGet, "/api/players?q=x"},
+		{http.MethodGet, "/api/player?uid=1"},
+		{http.MethodGet, "/api/online"},
+		{http.MethodGet, "/api/mailbox?uid=1"},
+		{http.MethodPost, "/api/send"},
+		{http.MethodPost, "/api/player/op"},
+		{http.MethodPost, "/api/player/reset"},
+	}
+	for _, rt := range routes {
+		// 不带口令
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(rt.method, rt.path, strings.NewReader("{}")))
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s %s 无 token 应 401，实得 %d", rt.method, rt.path, rec.Code)
+		}
+		// 错口令
+		rec = httptest.NewRecorder()
+		req := httptest.NewRequest(rt.method, rt.path, strings.NewReader("{}"))
+		req.Header.Set(gmTokenHeader, "wrong-token")
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s %s 错 token 应 401，实得 %d", rt.method, rt.path, rec.Code)
+		}
+	}
+}
+
+// TestGmPlayerDetailBusyReturns503 在线角色 actor 不消费消息时，详情接口应 503 而不是卡死。
+func TestGmPlayerDetailBusyReturns503(t *testing.T) {
+	s, mux, _ := gmHTTPFixture(t)
+	const uid = uint32(100003)
+	// 只登记 session、不 go Run()：消息入队无人处理，GmSnapshot 必须超时。
+	a := NewPlayerActor(&PlayerState{UID: uid, Name: "忙"}, nil)
+	s.registerSession(uid, &session{s: s, actor: a})
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, gmAuthedReq(http.MethodGet, "/api/player?uid=100003", ""))
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status=%d want 503 body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "繁忙") {
+		t.Fatalf("应提示角色繁忙: %s", rec.Body.String())
+	}
+}

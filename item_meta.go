@@ -54,7 +54,10 @@ var (
 	// 块尾 `\},?` 的 `,?` 不能省：每张表**最后一条**没有尾逗号，旧正则（`,` 必选）
 	// 会把每张表的最后一件物品漏掉（2026-12-11 实测：7 表少 6 条、16 表少 15 条，
 	// 如回生散 YP02022 / 钻石公会礼包 LH00682 / 龙腾四海 FX00033）。
-	itemMetaBlockRe = regexp.MustCompile(`(?s)\n\t([A-Z]{2,3}\d{4,5}[A-Z]?)\s*=\s*\{(.*?)\n\t\},?`)
+	// 块体用 [^{}]*?（不含花括号）：块内若出现 `\n\t},` 这样的字面量（嵌套表或
+	// 字符串里恰好有），(.*?) 会把它当成块尾静默截断，且解析结果看起来"正常"。
+	// 物品块本身没有嵌套花括号，限制在 "非花括号字符" 更安全。
+	itemMetaBlockRe = regexp.MustCompile(`(?s)\n\t([A-Z]{2,3}\d{4,5}[A-Z]?)\s*=\s*\{([^{}]*?)\n\t\},?`)
 	itemMetaNameRe  = regexp.MustCompile(`name\s*=\s*TEXT\("(.*?)"\)`)
 	itemMetaDescRe  = regexp.MustCompile(`desc\s*=\s*TEXT\("(.*?)"\)`)
 	// 字段名含大写字母（iMaxAmount / is_important），不能用 equip2_config 的小写正则。
