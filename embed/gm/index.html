@@ -167,6 +167,28 @@
   .pager button:hover:not(:disabled) { color: var(--tx); border-color: #3a404a; }
   .pager button:disabled { opacity: .4; cursor: not-allowed; }
 
+  /* 角色页 */
+  .subtabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  .subtabs a { padding: 6px 12px; border-radius: 6px; color: var(--tx2); cursor: pointer; font-size: 12px; }
+  .subtabs a:hover { background: var(--panel2); color: var(--tx); }
+  .subtabs a.on { background: var(--pri-bg); color: var(--pri); font-weight: 600; }
+  .kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 18px; font-size: 12px; }
+  .kv-grid div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed #22262d; padding: 4px 0; }
+  .kv-grid span:first-child { color: var(--tx2); }
+  .kv-grid span:last-child { color: var(--tx); font-weight: 600; }
+  .summary-card { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .summary-card .avatar {
+    width: 40px; height: 40px; border-radius: 10px; flex: none;
+    background: linear-gradient(135deg, #2f6fed, #22d3ee);
+    color: #04252a; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  }
+  .summary-card .big { font-size: 16px; font-weight: 700; }
+  .summary-card .tag {
+    font-size: 11px; border-radius: 999px; padding: 2px 9px;
+    background: #242830; color: var(--tx2);
+  }
+  .summary-card .tag.on { background: var(--ok-bg); color: var(--ok); }
+
   /* 角色搜索下拉 */
   .dropdown {
     position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px);
@@ -319,8 +341,19 @@
 
       <section data-page="player">
         <h2 class="page-title">角色</h2>
-        <p class="page-desc">搜索角色，查看全部数据。</p>
-        <div class="card"><div class="placeholder">待实现（Task 12）</div></div>
+        <p class="page-desc">搜索角色查看全部数据。本页只读；写操作在下一个版本。</p>
+        <div class="card">
+          <h3>目标角色</h3>
+          <div style="position:relative">
+            <input id="playerSearch" placeholder="搜索角色：名字或 uid" style="width:100%">
+            <div id="playerDrop" class="dropdown"></div>
+          </div>
+          <div id="playerSummary" style="margin-top:12px;color:var(--tx2);font-size:12px">未选择角色</div>
+        </div>
+        <div class="card">
+          <div id="playerTabs" class="subtabs"></div>
+          <div id="playerBody" style="margin-top:12px"><div class="placeholder">先搜索并选择一个角色</div></div>
+        </div>
       </section>
 
       <section data-page="online">
@@ -690,6 +723,144 @@ document.getElementById('browseQuality').addEventListener('change', e => {
   browseState.page = 0;
   loadBrowse();
 });
+
+// ════════════════════════════════════════════════════════════
+// 角色页（只读）
+// ════════════════════════════════════════════════════════════
+let currentPlayer = null;
+let playerTab = 'attrs';
+const PLAYER_TABS = [
+  ['attrs', '属性'], ['bag', '背包'], ['pets', '宠物'], ['skills', '技能'],
+  ['fabao', '法宝'], ['neidan', '内丹/心法'], ['home', '家园'],
+  ['quest', '任务序章'], ['mail', '邮件'],
+];
+
+function renderPlayerSummary(d) {
+  const el = document.getElementById('playerSummary');
+  el.innerHTML = `<div class="summary-card">
+    <div class="avatar">${esc((d.name || '?').slice(0, 1))}</div>
+    <div>
+      <div class="big">${esc(d.name)} <span style="color:var(--tx2);font-size:12px">uid ${d.uid}</span></div>
+      <div style="color:var(--tx2);margin-top:3px">Lv.${d.level} · 境界 ${d.jingjie} · 门派 ${d.school} · 场景 ${d.scene} (${d.posX},${d.posY})</div>
+    </div>
+    <span class="tag ${d.online ? 'on' : ''}">${d.online ? '在线' : '离线'}</span>
+    <span class="tag">元宝 ${d.yuanbao}</span>
+    <span class="tag">${d.mailCount} 封邮件</span>
+  </div>`;
+}
+
+function renderPlayerTabs() {
+  const box = document.getElementById('playerTabs');
+  box.innerHTML = PLAYER_TABS.map(([k, n]) =>
+    `<a data-tab="${k}" class="${k === playerTab ? 'on' : ''}">${n}</a>`).join('');
+  box.querySelectorAll('a').forEach(a => a.onclick = () => {
+    playerTab = a.dataset.tab;
+    renderPlayerTabs();
+    renderPlayerBody();
+  });
+}
+
+function kvRows(pairs) {
+  return `<div class="kv-grid">${pairs.map(([k, v]) =>
+    `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>`;
+}
+
+function renderPlayerBody() {
+  const d = currentPlayer;
+  const box = document.getElementById('playerBody');
+  if (!d) { box.innerHTML = '<div class="placeholder">先搜索并选择一个角色</div>'; return; }
+
+  if (playerTab === 'attrs') {
+    const base = [
+      ['HP', `${d.hp} / ${d.hpMax}`], ['MP', `${d.mp} / ${d.mpMax}`],
+      ['经验', `${d.exp} / ${d.expNext}`], ['元宝', d.yuanbao], ['金币', d.cash],
+      ['等级', d.level], ['境界', d.jingjie], ['门派', d.school],
+      ['背包格数', d.bagSize],
+    ];
+    const attrs = Object.entries(d.attrs || {}).sort(([a], [b]) => a.localeCompare(b));
+    box.innerHTML = kvRows(base) + (attrs.length ? '<h3 style="margin:16px 0 8px">战斗属性</h3>' + kvRows(attrs) : '');
+    return;
+  }
+  if (playerTab === 'bag') {
+    box.innerHTML = (d.bag || []).length ? `<table class="gm">
+      <thead><tr><th>格</th><th>cType</th><th>名称</th><th>数量</th></tr></thead><tbody>
+      ${d.bag.map(b => `<tr><td>${b.slot}</td><td>${esc(b.cType)}</td><td>${esc(b.name)}</td><td>${b.amount}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="placeholder">背包为空</div>';
+    return;
+  }
+  if (playerTab === 'pets') {
+    box.innerHTML = (d.pets || []).length ? `<table class="gm">
+      <thead><tr><th>实例</th><th>类型</th><th>名字</th><th>等级</th><th>品质</th><th>经验</th></tr></thead><tbody>
+      ${d.pets.map(p => `<tr><td>${p.summonId}</td><td>${p.typeId}</td><td>${esc(p.name)}</td><td>${p.grade}</td><td>${p.grow}</td><td>${p.exp}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="placeholder">没有灵兽</div>';
+    return;
+  }
+  if (playerTab === 'skills') {
+    const s = d.skills || [];
+    box.innerHTML = s.length ? `<div class="chips">${s.map(id => `<span class="chip">${id}</span>`).join('')}</div>`
+      : '<div class="placeholder">没有已学技能</div>';
+    return;
+  }
+  if (playerTab === 'fabao') {
+    box.innerHTML = (d.fabao || []).length ? `<table class="gm">
+      <thead><tr><th>实例</th><th>类型</th><th>名字</th><th>等级</th><th>经验</th></tr></thead><tbody>
+      ${d.fabao.map(f => `<tr><td>${f.fabaoId}</td><td>${f.typeId}</td><td>${esc(f.name)}</td><td>${f.grade}</td><td>${f.exp}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="placeholder">没有法宝</div>';
+    return;
+  }
+  if (playerTab === 'neidan') {
+    const nd = (d.neidan || []).length ? `<table class="gm">
+      <thead><tr><th>类型</th><th>等级</th><th>经验</th><th>位置</th></tr></thead><tbody>
+      ${d.neidan.map(n => `<tr><td>${n.typeId}</td><td>${n.level}</td><td>${n.exp}</td><td>${n.pos}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="placeholder">没有内丹</div>';
+    const xf = Object.entries(d.xinfa || {}).map(([k, v]) => [k, v]);
+    box.innerHTML = nd + '<h3 style="margin:16px 0 8px">心法</h3>' + (xf.length ? kvRows(xf) : '<div class="placeholder">未学心法</div>');
+    return;
+  }
+  if (playerTab === 'home') {
+    const h = d.home || {};
+    box.innerHTML = kvRows([
+      ['家园等级', h.grade], ['家园经验', h.exp], ['灵气', `${h.lingqi} / ${h.lingqiMax}`], ['妖仆', h.servants],
+    ]);
+    return;
+  }
+  if (playerTab === 'quest') {
+    const q = d.quest || {};
+    box.innerHTML = kvRows([
+      ['当前任务', q.activeId || '（无）'], ['斩妖击杀', q.zhanmoKills], ['斩妖需杀', q.zhanmoNeed],
+      ['序章环号', q.newbieStage], ['序章步骤', q.newbieStep], ['序章计数', q.newbieCount],
+      ['序章击杀位图', q.newbieKillMask],
+    ]);
+    return;
+  }
+  if (playerTab === 'mail') {
+    const m = d.mail || [];
+    box.innerHTML = m.length ? `<table class="gm">
+      <thead><tr><th>ID</th><th>标题</th><th>发件人</th><th>附件</th><th>已领</th></tr></thead><tbody>
+      ${m.map(x => `<tr><td>${x.mailId}</td><td>${esc(x.subject)}</td><td>${esc(x.from)}</td>
+        <td>${(x.attach || []).map(a => `${esc(a.name)}×${a.amount}`).join('、') || '—'}</td>
+        <td>${x.claimed ? '是' : '否'}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="placeholder">邮箱为空</div>';
+    return;
+  }
+  box.innerHTML = '<div class="placeholder">该分区暂无数据</div>';
+}
+
+async function loadPlayerDetail(uid) {
+  const box = document.getElementById('playerBody');
+  box.innerHTML = '<div class="placeholder">加载中…</div>';
+  try {
+    currentPlayer = await api('/api/player?uid=' + encodeURIComponent(uid));
+  } catch (e) {
+    box.innerHTML = `<div class="placeholder">加载失败：${esc(e.message || e)}</div>`;
+    return;
+  }
+  renderPlayerSummary(currentPlayer);
+  renderPlayerTabs();
+  renderPlayerBody();
+}
+
+bindPlayerPicker('playerSearch', 'playerDrop', p => loadPlayerDetail(p.uid));
 
 // ── 启动 ────────────────────────────────────────────────
 (function init() {

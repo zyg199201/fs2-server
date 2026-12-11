@@ -100,6 +100,18 @@ func TestGmPageHasDarkConsoleShell(t *testing.T) {
 	}
 }
 
+// TestPlayerPageAnchors 角色页：搜索框 / 摘要卡 / 分区 tab / 内容区。
+func TestPlayerPageAnchors(t *testing.T) {
+	body := string(gmPageHTML())
+	for _, a := range []string{
+		`id="playerSearch"`, `id="playerSummary"`, `id="playerTabs"`, `id="playerBody"`,
+	} {
+		if !strings.Contains(body, a) {
+			t.Fatalf("角色页缺锚点 %q", a)
+		}
+	}
+}
+
 // TestBrowsePageAnchors 浏览页：分类树 / 分页 / 总数 / 表格。
 func TestBrowsePageAnchors(t *testing.T) {
 	body := string(gmPageHTML())
