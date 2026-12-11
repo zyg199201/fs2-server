@@ -271,6 +271,8 @@ func main() {
 	// 灵兽技能库配置（数据驱动，取代旧的正则解析 lua）：缺失/非法直接退出，
 	// 不带着空技能库跑起来（玩家会看到孔位全部「未开启」且无任何提示）。
 	fs2server.MustLoadSummonSkillConfig()
+	// 主线任务链配置：序章完成后 QuestAutoAcceptAfterNewbie 依赖它
+	fs2server.MustLoadQuestConfig()
 	// 实力值权重配置（人物/灵兽/法宝三套）：缺失/非法直接退出，
 	// 不带着零权重跑起来（三处面板的实力会全 0 且无提示）。
 	fs2server.MustLoadAbilityConfig()
@@ -651,6 +653,24 @@ func main() {
 	}
 	srv.GmPushMailFn = func(a *fs2server.PlayerActor) {
 		handlers.PushMail(a, rpcCfg)
+	}
+	// ── GM 推帧钩子（M5）：接剩余各数据域，在线改完不重登即刷新对应面板。
+	// 这些走 fs2server 侧的导出包装（actor→内部 lookupSession→推送），
+	// 只封包+发帧，不投递消息（避免自死锁）；角色已下线（无会话）时安全跳过。
+	srv.GmPushProfileFn = func(a *fs2server.PlayerActor) {
+		srv.GmPushProfile(a)
+	}
+	srv.GmPushPetFn = func(a *fs2server.PlayerActor) {
+		srv.GmPushSummonBar(a)
+	}
+	srv.GmPushSkillFn = func(a *fs2server.PlayerActor) {
+		srv.GmPushSkillList(a)
+	}
+	srv.GmPushFabaoFn = func(a *fs2server.PlayerActor) {
+		srv.GmPushFabaoBar(a)
+	}
+	srv.GmPushHomeFn = func(a *fs2server.PlayerActor) {
+		srv.GmPushHomeBar(a)
 	}
 	// 飞行系统 6 条 C2S（789–794）。
 	// 第 4 参注入 TeamManager.SetFlying：起飞/落地时同步"飞行中"状态，
