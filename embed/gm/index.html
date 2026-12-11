@@ -3,558 +3,315 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GM 管理后台</title>
+<title>GM 控制台</title>
 <style>
   :root {
-    --bg: #f5f6f8;
-    --card: #ffffff;
-    --border: #e5e7eb;
-    --text: #1f2329;
-    --text2: #6b7280;
-    --text3: #9ca3af;
-    --primary: #2f6fed;
-    --primary-deep: #2359c9;
-    --primary-bg: #eef4ff;
-    --ok: #16a34a;
-    --ok-bg: #f0fdf4;
-    --ok-border: #bbf7d0;
-    --bad: #dc2626;
-    --bad-bg: #fef2f2;
-    --bad-border: #fecaca;
-    --warn: #b45309;
-    --warn-bg: #fffbeb;
-    --warn-border: #fde68a;
-    --radius: 12px;
+    --bg: #0f1115;
+    --panel: #181b21;
+    --panel2: #1d2128;
+    --line: #2a2f37;
+    --tx: #e6e8eb;
+    --tx2: #8b94a3;
+    --pri: #22d3ee;
+    --pri-bg: #10323a;
+    --ok: #34d399;
+    --ok-bg: #0f2f26;
+    --bad: #f87171;
+    --bad-bg: #33191a;
+    --warn: #fbbf24;
+    --warn-bg: #33270f;
+    --radius: 8px;
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
+    margin: 0; background: var(--bg); color: var(--tx);
     font-family: "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-    background: var(--bg); color: var(--text);
-    margin: 0; padding: 0 16px 40px;
+    font-size: 13px;
   }
-  .wrap { max-width: 820px; margin: 0 auto; }
+  button { font-family: inherit; cursor: pointer; }
+  input, textarea, select {
+    font-family: inherit; font-size: 13px; color: var(--tx);
+    background: var(--bg); border: 1px solid var(--line);
+    border-radius: 6px; padding: 7px 10px; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--pri); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #2f353f; border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
 
-  /* ── 品牌栏 ─────────────────────────────── */
-  .brand {
-    display: flex; align-items: center; gap: 10px;
-    padding: 20px 0 14px;
-  }
-  .brand .logo {
-    width: 34px; height: 34px; border-radius: 9px;
-    background: linear-gradient(135deg, var(--primary), #6d9aff);
-    color: #fff; font-weight: 700; font-size: 15px;
+  /* ── 口令遮罩 ─────────────────────────────── */
+  #tokenGate {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(8, 10, 13, .97);
     display: flex; align-items: center; justify-content: center;
   }
-  .brand h1 { font-size: 19px; margin: 0; font-weight: 600; }
-  .brand .sub { font-size: 12px; color: var(--text3); }
-  .status-badge {
-    margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; color: var(--text2);
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 999px; padding: 4px 12px;
+  #tokenGate.hidden { display: none; }
+  .gate-card {
+    width: 340px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 24px;
   }
-  .status-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
-  .status-badge.down .dot { background: var(--bad); }
+  .gate-card h2 { margin: 0 0 6px; font-size: 18px; }
+  .gate-card p { margin: 0 0 16px; color: var(--tx2); font-size: 12px; line-height: 1.6; }
+  .gate-card input { width: 100%; margin-bottom: 12px; }
+  .gate-card button {
+    width: 100%; padding: 9px; border: none; border-radius: 6px;
+    background: var(--pri); color: #05262b; font-weight: 700;
+  }
+  #tokenErr { color: var(--bad); font-size: 12px; margin-top: 10px; min-height: 16px; }
 
-  /* ── tab 条 ─────────────────────────────── */
-  .tabs {
-    display: flex; gap: 4px;
-    background: #eceef1; border-radius: 999px; padding: 4px;
-    margin-bottom: 18px;
+  /* ── 骨架：左导航 + 主区 ───────────────────── */
+  .app { display: flex; height: 100vh; }
+  #nav {
+    width: 176px; flex: none; background: var(--panel);
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; padding: 14px 10px;
   }
-  .tabs button {
-    flex: 1; border: none; background: transparent; cursor: pointer;
-    font-size: 14px; color: var(--text2); padding: 8px 0;
-    border-radius: 999px; transition: all .15s;
+  #nav .brand { display: flex; align-items: center; gap: 9px; padding: 0 6px 16px; }
+  #nav .brand .logo {
+    width: 26px; height: 26px; border-radius: 7px; flex: none;
+    background: linear-gradient(135deg, var(--pri), #3b82f6);
+    color: #04252a; font-weight: 800; font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
   }
-  .tabs button:hover { color: var(--text); }
-  .tabs button.on {
-    background: var(--card); color: var(--text); font-weight: 600;
-    box-shadow: 0 1px 3px rgba(0,0,0,.10);
+  #nav .brand .t { font-size: 15px; font-weight: 700; }
+  #nav .brand .s { font-size: 11px; color: var(--tx2); }
+  #nav a {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 10px; margin-bottom: 2px; border-radius: 6px;
+    color: var(--tx2); text-decoration: none; font-size: 13px;
+    cursor: pointer; user-select: none;
   }
-  .pane { display: none; }
-  .pane.on { display: block; }
+  #nav a:hover { background: var(--panel2); color: var(--tx); }
+  #nav a.on { background: var(--pri-bg); color: var(--pri); font-weight: 600; }
+  #nav .spacer { flex: 1; }
+  #nav .foot { font-size: 11px; color: #5b6472; padding: 0 6px; line-height: 1.6; }
 
-  /* ── 卡片与表单 ─────────────────────────── */
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #statusbar {
+    height: 46px; flex: none; display: flex; align-items: center; gap: 14px;
+    padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--panel);
+    font-size: 12px; color: var(--tx2);
+  }
+  #statusbar .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tx2); display: inline-block; }
+  #statusbar .dot.ok { background: var(--ok); }
+  #statusbar .dot.bad { background: var(--bad); }
+  #statusbar .sep { color: #3a404a; }
+  #statusbar .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  #statusbar button {
+    background: transparent; border: 1px solid var(--line); color: var(--tx2);
+    border-radius: 6px; padding: 4px 10px; font-size: 12px;
+  }
+  #statusbar button:hover { color: var(--tx); border-color: #3a404a; }
+
+  #view { flex: 1; overflow: auto; padding: 18px; }
+  section[data-page] { display: none; }
+  section[data-page].on { display: block; }
+  .page-title { font-size: 17px; font-weight: 700; margin: 0 0 4px; }
+  .page-desc { color: var(--tx2); font-size: 12px; margin: 0 0 16px; }
+
   .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px;
   }
-  .card h2 { font-size: 14px; margin: 0 0 10px; font-weight: 600; }
-  .card h2 .hint { font-weight: normal; }
-  label { display: block; font-size: 13px; color: var(--text2); margin: 10px 0 4px; }
-  input[type=text], input[type=number], textarea {
-    width: 100%; padding: 8px 11px; border: 1px solid var(--border);
-    border-radius: 8px; font-size: 13px; color: var(--text); background: #fff;
-    outline: none; transition: border-color .15s, box-shadow .15s;
-  }
-  input:focus, textarea:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(47,111,237,.12);
-  }
-  input:disabled { background: #f3f4f6; color: var(--text3); }
-  textarea { height: 60px; resize: vertical; }
-  button.btn {
-    background: var(--primary); color: #fff; border: none;
-    border-radius: 8px; padding: 9px 20px; font-size: 13px; cursor: pointer;
-    transition: background .15s;
-  }
-  button.btn:hover { background: var(--primary-deep); }
-  button.btn:disabled { background: #a9c4f5; cursor: not-allowed; }
-  button.btn.ghost { background: #eef0f3; color: var(--text); }
-  button.btn.ghost:hover { background: #e2e5ea; }
-  button.btn.danger { background: var(--bad); }
-  button.btn.danger:hover { background: #b91c1c; }
-  .row { display: flex; gap: 12px; flex-wrap: wrap; }
-  .row > div { flex: 1; min-width: 180px; }
-  .hint { font-size: 12px; color: var(--text3); }
-
-  /* ── 角色搜索 picker ────────────────────── */
-  .picker { position: relative; }
-  .picker .dropdown {
-    position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px);
-    background: #fff; border: 1px solid var(--border); border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 240px; overflow: auto;
-    display: none;
-  }
-  .picker .dropdown.open { display: block; }
-  .picker .cand {
-    display: flex; align-items: center; gap: 10px;
-    padding: 9px 12px; cursor: pointer; font-size: 13px;
-  }
-  .picker .cand:hover { background: var(--primary-bg); }
-  .picker .cand .nm { font-weight: 600; }
-  .picker .cand .uid { color: var(--text3); font-size: 12px; }
-  .badge {
-    font-size: 11px; border-radius: 999px; padding: 1px 8px; margin-left: auto;
-  }
-  .badge.on  { background: var(--ok-bg); color: var(--ok); }
-  .badge.off { background: #f3f4f6; color: var(--text3); }
-  .picked-chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: var(--primary-bg); color: var(--primary-deep);
-    border: 1px solid #c9dbfa; border-radius: 999px;
-    font-size: 13px; padding: 4px 6px 4px 12px; margin: 8px 8px 0 0;
-  }
-  .picked-chip button {
-    border: none; background: transparent; color: var(--primary-deep);
-    cursor: pointer; font-size: 14px; padding: 0 4px; line-height: 1;
-  }
-  .empty-dd { padding: 10px 12px; font-size: 12px; color: var(--text3); }
-
-  /* ── 物品表格 ───────────────────────────── */
-  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #f0f1f3; }
-  th { color: var(--text3); font-weight: 500; background: #fafbfc; }
-  tr.sel td { background: var(--primary-bg); }
-  .sel-mark { color: var(--primary); font-weight: 600; }
-  tbody tr { cursor: pointer; }
-  tbody tr:hover { background: #f6f8ff; }
-
-  /* ── 提示条 ─────────────────────────────── */
-  .msg { display: none; border-radius: 8px; padding: 9px 13px; font-size: 13px; margin-top: 12px; line-height: 1.5; }
-  .msg.show { display: block; }
-  .msg.ok   { background: var(--ok-bg);   border: 1px solid var(--ok-border);   color: var(--ok); }
-  .msg.bad  { background: var(--bad-bg);  border: 1px solid var(--bad-border);  color: var(--bad); }
-  .msg.warn { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn); }
-
-  /* ── 重置区 ─────────────────────────────── */
-  .warn-box {
-    background: var(--warn-bg); border: 1px solid var(--warn-border);
-    color: var(--warn); border-radius: 8px; padding: 10px 13px;
-    font-size: 13px; line-height: 1.6; margin-bottom: 4px;
-  }
-  .fold { margin-top: 8px; }
-  .fold > a { font-size: 12px; color: var(--primary); cursor: pointer; }
-  .fold .body { display: none; margin-top: 8px; }
-  .fold.open .body { display: block; }
-  .kv { font-size: 13px; margin-top: 10px; color: var(--text2); }
-  .kv b { color: var(--text); }
+  .card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; }
+  .card h3 .hint { font-weight: 400; color: var(--tx2); font-size: 12px; margin-left: 6px; }
+  .placeholder { color: #5b6472; font-size: 12px; padding: 24px 0; text-align: center; }
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <div class="brand">
-    <div class="logo">GM</div>
-    <div>
-      <h1>GM 管理后台</h1>
-      <div class="sub">封神2 测试服 · 物品发放 / 角色操作 / 重置工具</div>
-    </div>
-    <div class="status-badge" id="svcStatus"><span class="dot"></span><span id="svcText">检测中…</span></div>
+<!-- 口令遮罩：没口令或 401 时显示 -->
+<div id="tokenGate">
+  <div class="gate-card">
+    <h2>GM 控制台</h2>
+    <p>请输入口令。启动日志里的「GM 口令未配置，已生成 xxxx」，或 server.ini 的 gm_token。</p>
+    <input id="tokenInput" type="password" placeholder="口令" autocomplete="off">
+    <button id="tokenBtn">进入</button>
+    <div id="tokenErr"></div>
   </div>
+</div>
 
-  <div class="tabs" id="tabs">
-    <button data-pane="p-grant" class="on">物品发放</button>
-    <button data-pane="p-op">角色操作</button>
-    <button data-pane="p-reset">重置工具</button>
-  </div>
-
-  <!-- ═══ 分区一：物品发放 ═══ -->
-  <div class="pane on" id="p-grant">
-
-    <div class="card">
-      <h2>发放方式</h2>
-      <div style="font-size:13px; margin-top:2px;">
-        <label style="display:inline; margin-right:18px;"><input type="radio" name="mode" value="bag" checked> 直发背包（仅在线角色）</label>
-        <label style="display:inline;"><input type="radio" name="mode" value="mail"> 邮件（在线/离线均可）</label>
-      </div>
-      <div class="hint" id="modeHint" style="margin-top:6px;"></div>
-    </div>
-
-    <div class="card">
-      <h2>发放对象 <span class="hint">— 输入角色名或 uid 搜索，点选加入名单</span></h2>
-      <div class="picker" id="grantPicker">
-        <input type="text" placeholder="搜索角色：输入名字（如 重明）或 uid（如 100003）">
-        <div class="dropdown"></div>
-      </div>
-      <div id="grantPickerChips"></div>
-      <div class="fold" id="uidFold">
-        <a>∨ 手动输入 uid 列表（批量）</a>
-        <div class="body">
-          <input type="text" id="uidsRaw" placeholder="逗号分隔，例如 100003,100005">
-          <div class="hint" style="margin-top:4px;">手动输入的 uid 会与点选名单合并去重。</div>
-        </div>
+<div class="app">
+  <aside id="nav">
+    <div class="brand">
+      <div class="logo">GM</div>
+      <div>
+        <div class="t">GM 控制台</div>
+        <div class="s">封神2 测试服</div>
       </div>
     </div>
+    <a data-nav="grant" class="on">物品发放</a>
+    <a data-nav="browse">物品浏览</a>
+    <a data-nav="player">角色</a>
+    <a data-nav="online">在线玩家</a>
+    <a data-nav="account">账号</a>
+    <a data-nav="audit">审计日志</a>
+    <a data-nav="danger">危险操作</a>
+    <div class="spacer"></div>
+    <div class="foot">仅本机/受信网段使用<br>所有操作留痕</div>
+  </aside>
 
-    <div class="card">
-      <h2>物品搜索 <span class="hint">— 支持中文名 / 描述 / cType 模糊匹配</span></h2>
-      <input type="text" id="q" placeholder="例如 宝盒 / 装备 / RW01">
-      <table>
-        <thead><tr><th>cType</th><th>名称</th><th>品质</th><th>可叠加</th></tr></thead>
-        <tbody id="itemBody"></tbody>
-      </table>
-      <div class="hint" style="margin-top:6px;">点击行选中/取消，可多选；每种物品按下方同一数量发放。</div>
-      <div id="itemChips"></div>
-    </div>
+  <main>
+    <header id="statusbar">
+      <span><span class="dot" id="svcDot"></span> <span id="svcText">检测中…</span></span>
+      <span class="sep">·</span>
+      <span>在线 <b id="statOnline">-</b></span>
+      <span class="sep">·</span>
+      <span>存档 <b id="statPlayers">-</b></span>
+      <span class="sep">·</span>
+      <span id="statAddr">-</span>
+      <span class="right">
+        <span id="statVersion"></span>
+        <button id="btnChangeToken">换口令</button>
+      </span>
+    </header>
 
-    <div class="card">
-      <div class="row">
-        <div><label>数量</label><input type="number" id="amount" value="1" min="1"></div>
-        <div><label>发件人（仅邮件）</label><input type="text" id="from" value="系统"></div>
-      </div>
-      <label>标题（仅邮件）</label>
-      <input type="text" id="subject" value="物品发放">
-      <label>正文（仅邮件）</label>
-      <textarea id="body" placeholder="测试用，请查收"></textarea>
-      <div style="margin-top:14px;">
-        <button class="btn" id="send">发放</button>
-        <button class="btn ghost" id="clearGrant">清空</button>
-      </div>
-      <div class="msg" id="grantMsg"></div>
-    </div>
-  </div>
+    <div id="view">
+      <section data-page="grant" class="on">
+        <h2 class="page-title">物品发放</h2>
+        <p class="page-desc">选对象、选物品、发出去。分类树 + 品质筛选 + 搜索。</p>
+        <div class="card"><div class="placeholder">待实现（Task 8）</div></div>
+      </section>
 
-  <!-- ═══ 分区二：角色操作 ═══ -->
-  <div class="pane" id="p-op">
-    <div class="card">
-      <h2>目标角色 <span class="hint">— 输入名字或 uid 搜索</span></h2>
-      <div class="picker" id="opPicker">
-        <input type="text" placeholder="搜索角色：输入名字或 uid">
-        <div class="dropdown"></div>
-      </div>
-      <div class="kv" id="opTarget">未选择角色</div>
-    </div>
+      <section data-page="browse">
+        <h2 class="page-title">物品浏览</h2>
+        <p class="page-desc">全部物品只读浏览，可加入发放清单。</p>
+        <div class="card"><div class="placeholder">待实现（Task 9）</div></div>
+      </section>
 
-    <div class="row">
-      <div class="card" style="flex:1;">
-        <h2>加元宝</h2>
-        <label>数量</label>
-        <input type="number" id="ybAmount" value="1000" min="1">
-        <div class="hint" style="margin-top:6px;">单次上限 2147483647；在线实时到账并推客户端刷新，离线写存档。</div>
-        <div style="margin-top:12px;"><button class="btn" id="opYuanbao">执行</button></div>
-      </div>
-      <div class="card" style="flex:1;">
-        <h2>加经验</h2>
-        <label>数量</label>
-        <input type="number" id="expAmount" value="10000" min="1">
-        <div class="hint" style="margin-top:6px;">仅支持在线角色（自动处理升级与属性成长）；离线请先上线。</div>
-        <div style="margin-top:12px;"><button class="btn" id="opExp">执行</button></div>
-      </div>
-    </div>
-    <div class="msg" id="opMsg"></div>
-  </div>
+      <section data-page="player">
+        <h2 class="page-title">角色</h2>
+        <p class="page-desc">搜索角色，查看全部数据。</p>
+        <div class="card"><div class="placeholder">待实现（Task 12）</div></div>
+      </section>
 
-  <!-- ═══ 分区三：重置工具 ═══ -->
-  <div class="pane" id="p-reset">
-    <div class="card">
-      <div class="warn-box">
-        ⚠️ 重置序章会把角色退回新手开场（回到 1001 场景 148,210），<b>仅允许对离线角色执行</b>。<br>
-        执行前会自动备份存档（<code>*.bak_gmreset_时间戳</code>）；重置完成后请勿立即登录该角色。
-      </div>
-    </div>
-    <div class="card">
-      <h2>目标角色 <span class="hint">— 输入名字或 uid 搜索</span></h2>
-      <div class="picker" id="resetPicker">
-        <input type="text" placeholder="搜索角色：输入名字或 uid">
-        <div class="dropdown"></div>
-      </div>
-      <div class="kv" id="resetTarget">未选择角色</div>
-      <div style="margin-top:14px;">
-        <button class="btn danger" id="doReset">重置序章</button>
-      </div>
-    </div>
-    <div class="msg" id="resetMsg"></div>
-  </div>
+      <section data-page="online">
+        <h2 class="page-title">在线玩家</h2>
+        <p class="page-desc">当前在线角色，3 秒自动刷新。</p>
+        <div class="card"><div class="placeholder">待实现（Task 13）</div></div>
+      </section>
 
+      <section data-page="account">
+        <h2 class="page-title">账号</h2>
+        <p class="page-desc">账号列表与改密。</p>
+        <div class="card"><div class="placeholder">待实现（下一个计划 M6）</div></div>
+      </section>
+
+      <section data-page="audit">
+        <h2 class="page-title">审计日志</h2>
+        <p class="page-desc">最近的 GM 操作记录。</p>
+        <div class="card"><div class="placeholder">待实现（下一个计划 M6）</div></div>
+      </section>
+
+      <section data-page="danger">
+        <h2 class="page-title">危险操作</h2>
+        <p class="page-desc">重置类操作，只对离线角色开放，自动备份。</p>
+        <div class="card"><div class="placeholder">待实现（下一个计划 M4）</div></div>
+      </section>
+    </div>
+  </main>
 </div>
 
 <script>
-// ── 工具 ─────────────────────────────────────
-function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function debounce(fn, ms){ let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
-function showMsg(id, type, text) {
-  const el = document.getElementById(id);
+// ════════════════════════════════════════════════════════════
+// GM 控制台前端。单文件、无框架、无构建，随二进制 //go:embed 分发。
+// 组织方式：全局工具函数 → 口令管理 → 导航 → 各页模块（后续任务追加）。
+// ════════════════════════════════════════════════════════════
+
+const TOKEN_KEY = 'gmToken';
+let gmToken = localStorage.getItem(TOKEN_KEY) || '';
+
+// ── 通用工具 ─────────────────────────────────────────────
+function esc(s) {
+  return (s == null ? '' : String(s)).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+function debounce(fn, ms) {
+  let t;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+function showMsg(el, type, text) {
+  if (!el) return;
   el.className = 'msg show ' + type;
   el.innerHTML = text;
 }
 
-// ── 服务状态徽标 ─────────────────────────────
-(async () => {
+// ── 口令 ────────────────────────────────────────────────
+function showGate(err) {
+  document.getElementById('tokenGate').classList.remove('hidden');
+  document.getElementById('tokenErr').textContent = err || '';
+}
+function hideGate() {
+  document.getElementById('tokenGate').classList.add('hidden');
+}
+document.getElementById('tokenBtn').onclick = () => {
+  const v = document.getElementById('tokenInput').value.trim();
+  if (!v) { document.getElementById('tokenErr').textContent = '口令不能为空'; return; }
+  gmToken = v;
+  localStorage.setItem(TOKEN_KEY, v);
+  hideGate();
+  loadStatus();
+};
+document.getElementById('tokenInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('tokenBtn').click();
+});
+document.getElementById('btnChangeToken').onclick = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  gmToken = '';
+  document.getElementById('tokenInput').value = '';
+  showGate('');
+};
+
+// ── API 封装：自动带口令，401 回遮罩 ──────────────────────
+async function api(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  headers['X-GM-Token'] = gmToken;
+  if (opts.body) headers['Content-Type'] = 'application/json';
+  const resp = await fetch(path, Object.assign({}, opts, { headers }));
+  if (resp.status === 401) {
+    showGate('口令无效或已变更，请重新输入');
+    throw new Error('未授权');
+  }
+  return resp.json();
+}
+
+// ── 状态条 ──────────────────────────────────────────────
+async function loadStatus() {
   try {
-    const r = await fetch('/api/items?limit=1');
+    const st = await api('/api/status');
+    document.getElementById('svcDot').className = 'dot ok';
     document.getElementById('svcText').textContent = '服务正常';
+    document.getElementById('statOnline').textContent = st.online;
+    document.getElementById('statPlayers').textContent = st.players;
+    document.getElementById('statAddr').textContent = st.addr;
+    document.getElementById('statVersion').textContent = 'v' + (st.version || 'dev');
   } catch (e) {
-    const b = document.getElementById('svcStatus');
-    b.classList.add('down');
+    document.getElementById('svcDot').className = 'dot bad';
     document.getElementById('svcText').textContent = '服务异常';
   }
+}
+
+// ── 导航 ────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
+  document.querySelectorAll('#view section[data-page]').forEach(s => s.classList.toggle('on', s.dataset.page === name));
+  localStorage.setItem('gmPage', name);
+}
+document.getElementById('nav').addEventListener('click', e => {
+  const a = e.target.closest('a[data-nav]');
+  if (a) showPage(a.dataset.nav);
+});
+
+// ── 启动 ────────────────────────────────────────────────
+(function init() {
+  const saved = localStorage.getItem('gmPage');
+  if (saved) showPage(saved);
+  if (!gmToken) { showGate(''); return; }
+  hideGate();
+  loadStatus();
+  setInterval(() => { if (gmToken) loadStatus(); }, 10000);
 })();
-
-// ── tab 切换 ─────────────────────────────────
-document.getElementById('tabs').addEventListener('click', e => {
-  const btn = e.target.closest('button'); if (!btn) return;
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b === btn));
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === btn.dataset.pane));
-});
-
-// ── 角色搜索 picker（可复用组件）─────────────
-// opts: { multi: 是否允许多选(chips), onChange(选中数组) }
-function initPlayerPicker(rootId, opts) {
-  const root = document.getElementById(rootId);
-  const input = root.querySelector('input');
-  const dd = root.querySelector('.dropdown');
-  let selected = []; // [{uid, name, level, online}]
-
-  async function search(q) {
-    const res = await fetch('/api/players?q=' + encodeURIComponent(q));
-    const list = await res.json() || [];
-    dd.innerHTML = list.length
-      ? list.map(p => `
-        <div class="cand" data-uid="${p.uid}">
-          <span class="nm">${esc(p.name)}</span>
-          <span class="uid">uid ${p.uid} · Lv.${p.level}</span>
-          <span class="badge ${p.online ? 'on' : 'off'}">${p.online ? '在线' : '离线'}</span>
-        </div>`).join('')
-      : '<div class="empty-dd">无匹配角色</div>';
-    dd.classList.add('open');
-    dd.querySelectorAll('.cand').forEach(c => {
-      c.onclick = () => {
-        const p = list.find(x => String(x.uid) === c.dataset.uid);
-        if (!p) return;
-        if (opts.multi) {
-          if (!selected.some(x => x.uid === p.uid)) selected.push(p);
-          renderChips();
-        } else {
-          selected = [p];
-          input.value = p.name + '（' + p.uid + '）';
-          if (opts.onChange) opts.onChange(p);
-        }
-        dd.classList.remove('open');
-      };
-    });
-  }
-  const debounced = debounce(() => {
-    const q = input.value.trim();
-    if (!q) { dd.classList.remove('open'); return; }
-    search(q);
-  }, 280);
-  input.addEventListener('input', debounced);
-  input.addEventListener('focus', () => { if (input.value.trim()) debounced(); });
-  document.addEventListener('click', e => {
-    if (!root.contains(e.target)) dd.classList.remove('open');
-  });
-
-  function renderChips() {
-    const box = document.getElementById(rootId + 'Chips');
-    if (!box) return;
-    box.innerHTML = selected.map(p =>
-      `<span class="picked-chip">${esc(p.name)}（${p.uid}）<button data-uid="${p.uid}" title="移除">×</button></span>`
-    ).join('');
-    box.querySelectorAll('button').forEach(b => {
-      b.onclick = () => { selected = selected.filter(x => String(x.uid) !== b.dataset.uid); renderChips(); };
-    });
-    if (opts.onChange) opts.onChange(selected);
-  }
-
-  return { getSelected: () => selected, clear: () => { selected = []; input.value = ''; renderChips(); } };
-}
-
-// ── 分区一：物品发放 ─────────────────────────
-let pickedItems = []; // 已选物品 [{cType, name, ...}]
-const grantPicker = initPlayerPicker('grantPicker', { multi: true });
-
-function renderChipsInto(boxId, list, labelFn) {
-  const box = document.getElementById(boxId);
-  if (!box) return;
-  box.innerHTML = list.map((x, i) =>
-    `<span class="picked-chip">${esc(labelFn(x))}<button data-i="${i}" title="移除">×</button></span>`
-  ).join('');
-  box.querySelectorAll('button').forEach(b => {
-    b.onclick = () => { list.splice(parseInt(b.dataset.i, 10), 1); renderChipsInto(boxId, list, labelFn); };
-  });
-}
-
-function renderPickedItems() {
-  renderChipsInto('itemChips', pickedItems, it => it.name + '（' + it.cType + '）');
-}
-
-function applyMode() {
-  const mode = document.querySelector('input[name=mode]:checked').value;
-  const bag = mode === 'bag';
-  ['from', 'subject', 'body'].forEach(id => document.getElementById(id).disabled = bag);
-  document.getElementById('modeHint').textContent = bag
-    ? '直发背包：物品直接进背包，无需收邮件；角色离线会发放失败。'
-    : '邮件投递：离线角色下次登录收到；在线角色实时弹提醒。';
-}
-document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', applyMode));
-applyMode();
-
-const uidFold = document.getElementById('uidFold');
-uidFold.querySelector('a').onclick = () => uidFold.classList.toggle('open');
-
-async function searchItems() {
-  const q = document.getElementById('q').value.trim();
-  const res = await fetch('/api/items?q=' + encodeURIComponent(q) + '&limit=50');
-  const items = await res.json() || [];
-  const body = document.getElementById('itemBody');
-  body.innerHTML = items.length
-    ? items.map(it => `
-      <tr data-ct="${esc(it.cType)}" class="${pickedItems.some(x => x.cType === it.cType) ? 'sel' : ''}">
-        <td>${esc(it.cType)}</td><td>${esc(it.name)}</td><td>${it.grow}</td><td>${it.maxAmount}</td>
-      </tr>`).join('')
-    : '<tr><td colspan="4" class="hint">无匹配物品</td></tr>';
-  body.querySelectorAll('tr').forEach(tr => {
-    tr.onclick = () => {
-      const it = items.find(x => x.cType === tr.dataset.ct);
-      if (!it) return;
-      // 多选：再次点击同一行即取消选中。
-      const idx = pickedItems.findIndex(x => x.cType === it.cType);
-      if (idx >= 0) pickedItems.splice(idx, 1); else pickedItems.push(it);
-      tr.classList.toggle('sel', idx < 0);
-      renderPickedItems();
-    };
-  });
-}
-document.getElementById('q').addEventListener('input', debounce(searchItems, 300));
-searchItems(); // 进入页面先展示一批
-
-async function send() {
-  const result = 'grantMsg';
-  // 名单 = 点选 chips + 手动输入 uid，合并去重
-  const uids = grantPicker.getSelected().map(p => p.uid);
-  const raw = document.getElementById('uidsRaw').value.trim();
-  if (raw) raw.split(/[,，\s]+/).forEach(x => {
-    const n = parseInt(x, 10);
-    if (!isNaN(n) && n > 0 && !uids.includes(n)) uids.push(n);
-  });
-  if (!uids.length) { showMsg(result, 'bad', '请先搜索并点选发放对象，或手动输入 uid'); return; }
-  if (!pickedItems.length) { showMsg(result, 'bad', '请先搜索并点击行选中物品（可多选）'); return; }
-  const mode = document.querySelector('input[name=mode]:checked').value;
-  const amount = parseInt(document.getElementById('amount').value, 10) || 1;
-  // 多种物品逐件发放（/api/send 一次一件），汇总每件的成败。
-  const parts = [];
-  let anyFail = false;
-  for (const it of pickedItems) {
-    try {
-      const res = await fetch('/api/send', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          uids, cType: it.cType, amount,
-          from: document.getElementById('from').value.trim() || '系统',
-          subject: document.getElementById('subject').value.trim() || '物品发放',
-          body: document.getElementById('body').value,
-          mode
-        })
-      });
-      const data = await res.json();
-      if (data.error) { parts.push(`<b>${esc(it.name)}</b>：${esc(data.error)}`); anyFail = true; continue; }
-      const okTxt = (data.ok || []).length ? '成功 ' + data.ok.join(', ') : '无人成功';
-      let txt = `<b>${esc(it.name)}</b>×${amount}：${esc(mode === 'bag' ? '已直发背包，' : '邮件已投递，')}${okTxt}`;
-      if (data.fail && data.fail.length) {
-        txt += '；失败：' + data.fail.map(f => f.uid + '(' + esc(f.reason) + ')').join('，');
-        anyFail = true;
-      }
-      parts.push(txt);
-    } catch (e) {
-      parts.push(`<b>${esc(it.name)}</b>：请求异常 ${esc(e.message || e)}`);
-      anyFail = true;
-    }
-  }
-  showMsg(result, anyFail ? 'warn' : 'ok', parts.join('<br>'));
-}
-document.getElementById('send').onclick = send;
-document.getElementById('clearGrant').onclick = () => {
-  grantPicker.clear();
-  ['uidsRaw', 'q', 'body'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('amount').value = 1;
-  pickedItems = [];
-  renderPickedItems();
-  document.getElementById('itemBody').innerHTML = '';
-  const m = document.getElementById('grantMsg');
-  m.className = 'msg';
-  m.innerHTML = '';
-};
-
-// ── 分区二：角色操作 ─────────────────────────
-let opPlayer = null;
-const opPicker = initPlayerPicker('opPicker', {
-  onChange: p => {
-    opPlayer = p;
-    document.getElementById('opTarget').innerHTML =
-      `当前目标：<b>${esc(p.name)}</b>（uid ${p.uid} · Lv.${p.level}）` +
-      `<span class="badge ${p.online ? 'on' : 'off'}">${p.online ? '在线' : '离线'}</span>`;
-  }
-});
-
-async function playerOp(op, valueEl) {
-  if (!opPlayer) { showMsg('opMsg', 'bad', '请先搜索并选择目标角色'); return; }
-  const value = parseInt(document.getElementById(valueEl).value, 10);
-  if (!value || value <= 0) { showMsg('opMsg', 'bad', '数量必须大于 0'); return; }
-  const res = await fetch('/api/player/op', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ uid: opPlayer.uid, op, value })
-  });
-  const data = await res.json();
-  showMsg('opMsg', data.ok ? 'ok' : 'bad', esc(data.detail || data.error || ''));
-}
-document.getElementById('opYuanbao').onclick = () => playerOp('add_yuanbao', 'ybAmount');
-document.getElementById('opExp').onclick = () => playerOp('add_exp', 'expAmount');
-
-// ── 分区三：重置工具 ─────────────────────────
-let resetPlayer = null;
-const resetPicker = initPlayerPicker('resetPicker', {
-  onChange: p => {
-    resetPlayer = p;
-    document.getElementById('resetTarget').innerHTML =
-      `当前目标：<b>${esc(p.name)}</b>（uid ${p.uid}）` +
-      `<span class="badge ${p.online ? 'on' : 'off'}">${p.online ? '在线' : '离线'}</span>`;
-  }
-});
-document.getElementById('doReset').onclick = async () => {
-  if (!resetPlayer) { showMsg('resetMsg', 'bad', '请先搜索并选择目标角色'); return; }
-  if (!confirm(`确认重置角色「${resetPlayer.name}」（uid ${resetPlayer.uid}）的序章进度？\n该操作会清空序章任务链并把角色退回新手场景，执行前会自动备份存档。`)) return;
-  const res = await fetch('/api/player/reset', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ uid: resetPlayer.uid, op: 'reset_newbie' })
-  });
-  const data = await res.json();
-  showMsg('resetMsg', data.ok ? 'ok' : 'bad', esc(data.detail || data.error || ''));
-};
 </script>
 </body>
 </html>

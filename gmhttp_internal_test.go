@@ -85,6 +85,21 @@ func TestGmHTTPSendWritesAuditOnFail(t *testing.T) {
 	}
 }
 
+// TestGmPageHasDarkConsoleShell 页面骨架：左侧导航 / 状态条 / 工作区 / 口令遮罩 / 深色底。
+func TestGmPageHasDarkConsoleShell(t *testing.T) {
+	body := string(gmPageHTML())
+	for _, anchor := range []string{
+		`id="nav"`, `id="statusbar"`, `id="view"`, `id="tokenGate"`,
+		`data-page="grant"`, `data-page="browse"`, `data-page="player"`,
+		`data-page="online"`, `data-page="account"`, `data-page="audit"`, `data-page="danger"`,
+		`#0f1115`,
+	} {
+		if !strings.Contains(body, anchor) {
+			t.Fatalf("页面缺锚点 %q", anchor)
+		}
+	}
+}
+
 // TestGmHTTPItems 搜索端点：命中返回非空数组，每项含 cType/name。
 func TestGmHTTPItems(t *testing.T) {
 	s, mux, _ := gmHTTPFixture(t)
