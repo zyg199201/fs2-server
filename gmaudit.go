@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -50,6 +51,26 @@ func (s *Server) GmAuditAppend(e GmAuditEntry) {
 	s.gmAuditMu.Unlock()
 
 	s.gmAuditWriteLine(e)
+}
+
+// gmAuditOK / gmAuditFail 是 GmApply 用的便捷审计入口：
+// Action=op、Target=uid、OK 按结果，细节放 Detail。
+func (s *Server) gmAuditOK(x gmApply, mode string) {
+	s.GmAuditAppend(GmAuditEntry{
+		Action: x.Op,
+		Target: fmt.Sprint(x.UID),
+		Detail: "mode=" + mode,
+		OK:     true,
+	})
+}
+
+func (s *Server) gmAuditFail(x gmApply, detail string) {
+	s.GmAuditAppend(GmAuditEntry{
+		Action: x.Op,
+		Target: fmt.Sprint(x.UID),
+		Detail: detail,
+		OK:     false,
+	})
 }
 
 // GmAuditList 返回最近 limit 条，最新在前。limit<=0 时返回全部（最多 capacity 条）。

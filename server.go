@@ -196,6 +196,34 @@ type Server struct {
 	// nil = 菜单不生效（测试环境安全）。
 	ShajieLeave func(uid uint32)
 
+	// ── GM 写路径（gmapply.go）：统一在线/离线写骨架的刷新钩子 ──────────
+	// 根包不能反向 import handlers，由 main 注入；nil = 不推帧（测试环境安全）。
+	// 这些钩子只在 actor goroutine 内被调用（gmApplyMsg.Apply），不要从 HTTP 调。
+	//
+	// GmPushAttrFn 推 100/101 属性帧（BuildIAttribute/BuildCAttribute）。
+	GmPushAttrFn func(a *PlayerActor)
+	// GmPushProfileFn 推档案类帧（等级/境界/技能列表/称号，login.go 的 BuildSkillList 段）。
+	GmPushProfileFn func(a *PlayerActor)
+	// GmPushMailFn 推邮箱（handlers.ReplayMail）。
+	GmPushMailFn func(a *PlayerActor)
+	// GmPushFlyFn 推飞行器（handlers.ReplayFlyTools）。
+	GmPushFlyFn func(a *PlayerActor)
+	// GmPushPetFn 推灵兽栏（login.go pushSummonBar 的逐只 406 推送）。
+	GmPushPetFn func(a *PlayerActor)
+	// GmPushSkillFn 推技能列表（BuildSkillListPackets 抽的钩子）。
+	GmPushSkillFn func(a *PlayerActor)
+	// GmPushFabaoFn 推法宝（login.go 逐个 1099 推送）。
+	GmPushFabaoFn func(a *PlayerActor)
+	// GmPushHomeFn 推家园（handlers/home.go homeSend + home_scan.go homeScanSend）。
+	GmPushHomeFn func(a *PlayerActor)
+	// GmPushBagFn 推背包增量（365/366/367）：Add→365、Upd→366、Del→367。
+	// 由 main 注入 handlers 包基于 rpc 帧构造的实现；delta 由 GmApply 在 actor 内算好。
+	GmPushBagFn GmBagDeltaFn
+
+	// gmApplyMu 守护 gmApplyBackupPath（GmApply 单请求内传递备份路径，避免改签名）。
+	gmApplyMu        sync.Mutex
+	gmApplyBackupPath string
+
 	// ShajieReenter 是暂离者点杨戬「进入副本」时**直接重进**的钩子（不投票）。
 	// handled=false 表示不适用（非暂离者/无有效进度锚点），调用方继续走正常起票；
 	// handled=true 时 msg 是给玩家的 NPC 反馈。nil = 不重进（测试环境安全）。
