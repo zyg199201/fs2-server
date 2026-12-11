@@ -92,6 +92,10 @@ type Server struct {
 	Dispatch map[int]Handler
 	Players  map[uint32]*PlayerState // ScanPlayers 的产物
 
+	// gmAuditMu / gmAuditRing 是 GM 操作审计的环形缓冲（gmaudit.go），零值即可用。
+	gmAuditMu   sync.Mutex
+	gmAuditRing []GmAuditEntry
+
 	// SceneTransport 是客户端跨场景传送表（info_scene_transport.lua 导出）。
 	// 498 号协议 rpc_server_goto_position 的实参是本表的 1-based 索引
 	// （跨场景传送点）或玩家 uid（跟随队长/跟随玩家），语义见 scene_transport.go。

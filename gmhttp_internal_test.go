@@ -44,6 +44,47 @@ func gmAuthedReq(method, target, body string) *http.Request {
 	return req
 }
 
+// TestGmHTTPSendWritesAudit 发放成功后要留一条审计（目标为成功 uid）。
+func TestGmHTTPSendWritesAudit(t *testing.T) {
+	s, mux, dir := gmHTTPFixture(t)
+	const uid = uint32(100003)
+	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "离线"}); err != nil {
+		t.Fatal(err)
+	}
+	body := `{"uids":[100003],"cType":"ZH00594","amount":2,"from":"系统","subject":"s","body":"b"}`
+	rec := httptest.NewRecorder()
+	req := gmAuthedReq(http.MethodPost, "/api/send", body)
+	req.Header.Set("Content-Type", "application/json")
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	list := s.GmAuditList(10)
+	if len(list) != 1 {
+		t.Fatalf("审计条数=%d want 1: %+v", len(list), list)
+	}
+	if list[0].Action != "send(mail)" || list[0].Target != "100003" || !list[0].OK {
+		t.Fatalf("审计内容不符: %+v", list[0])
+	}
+	if list[0].Detail != "ZH00594×2" {
+		t.Fatalf("detail=%q", list[0].Detail)
+	}
+}
+
+// TestGmHTTPSendWritesAuditOnFail 发放失败也要留一条 OK=false 的审计。
+func TestGmHTTPSendWritesAuditOnFail(t *testing.T) {
+	s, mux, _ := gmHTTPFixture(t)
+	body := `{"uids":[999999],"cType":"RW01001","amount":1}`
+	rec := httptest.NewRecorder()
+	req := gmAuthedReq(http.MethodPost, "/api/send", body)
+	req.Header.Set("Content-Type", "application/json")
+	mux.ServeHTTP(rec, req)
+	list := s.GmAuditList(10)
+	if len(list) != 1 || list[0].OK || list[0].Target != "999999" {
+		t.Fatalf("失败审计不符: %+v", list)
+	}
+}
+
 // TestGmHTTPItems 搜索端点：命中返回非空数组，每项含 cType/name。
 func TestGmHTTPItems(t *testing.T) {
 	s, mux, _ := gmHTTPFixture(t)

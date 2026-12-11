@@ -196,10 +196,12 @@ func (s *Server) gmHandleSend(w http.ResponseWriter, r *http.Request) {
 		for _, uid := range req.UIDs {
 			if err := s.GrantBagItemFn(uid, req.CType, req.Amount); err != nil {
 				res.Fail = append(res.Fail, gmSendFail{UID: uid, Reason: err.Error()})
+				s.GmAuditAppend(GmAuditEntry{Action: "send(bag)", Target: fmt.Sprint(uid), Detail: gmAuditDetail(req.CType, req.Amount), OK: false})
 				continue
 			}
 			res.Ok = append(res.Ok, uid)
 		}
+		s.gmAuditSendOK("send(bag)", res.Ok, req.CType, req.Amount)
 		gmWriteJSON(w, http.StatusOK, res)
 		return
 	}
@@ -216,11 +218,30 @@ func (s *Server) gmHandleSend(w http.ResponseWriter, r *http.Request) {
 	for _, uid := range req.UIDs {
 		if err := s.DeliverMail(uid, subject, req.Body, from, attach); err != nil {
 			res.Fail = append(res.Fail, gmSendFail{UID: uid, Reason: err.Error()})
+			s.GmAuditAppend(GmAuditEntry{Action: "send(mail)", Target: fmt.Sprint(uid), Detail: gmAuditDetail(req.CType, req.Amount), OK: false})
 			continue
 		}
 		res.Ok = append(res.Ok, uid)
 	}
+	s.gmAuditSendOK("send(mail)", res.Ok, req.CType, req.Amount)
 	gmWriteJSON(w, http.StatusOK, res)
+}
+
+// gmAuditDetail 拼一条发放的审计参数摘要：cType×数量。
+func gmAuditDetail(cType string, amount uint32) string {
+	return cType + "×" + fmt.Sprint(amount)
+}
+
+// gmAuditSendOK 在成功发放后记一条汇总（目标为成功 uid 列表）；全失败不记。
+func (s *Server) gmAuditSendOK(action string, ok []uint32, cType string, amount uint32) {
+	if len(ok) == 0 {
+		return
+	}
+	parts := make([]string, 0, len(ok))
+	for _, uid := range ok {
+		parts = append(parts, fmt.Sprint(uid))
+	}
+	s.GmAuditAppend(GmAuditEntry{Action: action, Target: strings.Join(parts, ","), Detail: gmAuditDetail(cType, amount), OK: true})
 }
 
 // gmHandleMailbox GET /api/mailbox?uid= —— 查看某角色邮箱（排障用）。
