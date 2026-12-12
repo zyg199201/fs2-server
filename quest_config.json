@@ -2,49 +2,1246 @@
   "_schema_version": 1,
   "_source": "embed/data/quest_config.json",
   "_note": "10-20级主线任务链最小可跑版本（序章完自动激活→链式推进）。NPC 引用必须与 npcs.json 真实存在一致。",
-
   "quests": [
     {
       "id": "jq_newM015",
       "name": "[主线]除暴安良",
-      "level_req": 10,
-      "jingjie_req": 2,
+      "level_req": 1,
+      "jingjie_req": 1,
       "prev": "",
       "next": "jq_newM016",
       "steps": [
-        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "听武王交代除暴任务"},
-        {"kind": "travel",  "scene": 1001, "x": 180, "y": 90, "hint": "前往安阳城"},
-        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "向武王汇报"}
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "听武王交代除暴任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1001,
+          "x": 180,
+          "y": 90,
+          "hint": "前往安阳城"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "向武王汇报"
+        }
       ],
-      "reward": {"exp": 4500, "money": 1000, "items": []}
+      "reward": {
+        "exp": 4500,
+        "money": 1000,
+        "items": []
+      }
     },
     {
       "id": "jq_newM016",
       "name": "[主线]调查安阳",
-      "level_req": 10,
-      "jingjie_req": 2,
+      "level_req": 1,
+      "jingjie_req": 1,
       "prev": "jq_newM015",
       "next": "jq_newM017",
       "steps": [
-        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "接取调查委托"},
-        {"kind": "travel",  "scene": 1001, "x": 200, "y": 100, "hint": "安阳城走访"},
-        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "汇报调查结果"}
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "接取调查委托"
+        },
+        {
+          "kind": "travel",
+          "scene": 1001,
+          "x": 200,
+          "y": 100,
+          "hint": "安阳城走访"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "汇报调查结果"
+        }
       ],
-      "reward": {"exp": 4800, "money": 1000, "items": []}
+      "reward": {
+        "exp": 4800,
+        "money": 1000,
+        "items": []
+      }
     },
     {
       "id": "jq_newM017",
       "name": "[主线]初入轩辕坟",
-      "level_req": 12,
-      "jingjie_req": 2,
+      "level_req": 1,
+      "jingjie_req": 1,
       "prev": "jq_newM016",
+      "next": "jq_newM018",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "听武王交代轩辕坟之行"
+        },
+        {
+          "kind": "travel",
+          "scene": 1003,
+          "x": 150,
+          "y": 150,
+          "hint": "前往轩辕坟入口"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "向武王复命"
+        }
+      ],
+      "reward": {
+        "exp": 5000,
+        "money": 1200,
+        "items": [
+          "nb073"
+        ]
+      }
+    },
+    {
+      "id": "jq_newM018",
+      "name": "[主线]西岐见闻",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM017",
+      "next": "jq_newM019",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "岐老",
+          "hint": "找岐老了解西岐"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "听周公旦讲述西岐之事"
+        }
+      ],
+      "reward": {
+        "exp": 170,
+        "money": 0,
+        "items": [
+          "nb010",
+          "nb011"
+        ]
+      }
+    },
+    {
+      "id": "jq_newM019",
+      "name": "[主线]拜访贤者",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM018",
+      "next": "jq_newM020",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "向周公旦请教"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "岐老",
+          "hint": "回报岐老"
+        }
+      ],
+      "reward": {
+        "exp": 170,
+        "money": 0,
+        "items": [
+          "nb043"
+        ]
+      }
+    },
+    {
+      "id": "jq_newM020",
+      "name": "[主线]大贤风范",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM019",
+      "next": "jq_newM021",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "岐老",
+          "hint": "向岐老辞行"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "拜会周公旦"
+        }
+      ],
+      "reward": {
+        "exp": 170,
+        "money": 0,
+        "items": [
+          "nb074"
+        ]
+      }
+    },
+    {
+      "id": "jq_newM021",
+      "name": "[主线]回到师门",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM020",
+      "next": "jq_newM027",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "黄天正",
+          "hint": "回镇国府向传功人报到"
+        }
+      ],
+      "reward": {
+        "exp": 1140,
+        "money": 0,
+        "items": [
+          "nb021"
+        ]
+      }
+    },
+    {
+      "id": "jq_newM027",
+      "name": "[主线]拜访友人",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM021",
+      "next": "jq_newM028",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "前往拜访武王姬发"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "向武王行礼并转达师门问候"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM028",
+      "name": "[主线]降服小妖",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM027",
+      "next": "jq_newM029",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "领受降妖之命"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "32033",
+          "enemy_name": "作乱小妖",
+          "enemy_shape": 32033,
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_attack": 30,
+          "hint": "降服作乱的小妖",
+          "scene": 1002,
+          "x": 520,
+          "y": 300
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "向武王回报降妖结果"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM029",
+      "name": "[主线]培养灵兽",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM028",
+      "next": "jq_newM030",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "御灵子",
+          "hint": "向师门请教灵兽培养之道"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM030",
+      "name": "[主线]培养灵兽",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM029",
+      "next": "jq_newM031",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "御灵子",
+          "hint": "使用灵兽要诀培养灵兽"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM031",
+      "name": "[主线]伯邑考之梦",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM030",
+      "next": "jq_newM032",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "领受梦境朝歌之托"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "32044",
+          "enemy_name": "梦魇妖物",
+          "enemy_shape": 32044,
+          "enemy_count": 2,
+          "fight_hp": 260,
+          "enemy_attack": 35,
+          "hint": "击退梦境中的妖物",
+          "scene": 1002,
+          "x": 400,
+          "y": 229
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "回报梦境之行"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM032",
+      "name": "[主线]竹马青梅",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM031",
+      "next": "jq_newM033",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "了解伯邑考与妲己的往事"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM033",
+      "name": "[主线]三件宝物",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM032",
+      "next": "jq_newM034",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "为伯邑考赴商做准备"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM034",
+      "name": "[主线]七香车",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM033",
+      "next": "jq_newM035",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "领受寻回七香车之命"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "24001",
+          "enemy_name": "夺宝守卫",
+          "enemy_shape": 24001,
+          "enemy_count": 1,
+          "fight_hp": 300,
+          "enemy_attack": 40,
+          "hint": "夺回七香车",
+          "scene": 1002,
+          "x": 400,
+          "y": 229
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "交还七香车"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM035",
+      "name": "[主线]醒酒毡",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM034",
+      "next": "jq_newM036",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "向伯安讨要醒酒毡"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "24006",
+          "enemy_name": "伯安打手",
+          "enemy_shape": 24006,
+          "enemy_count": 1,
+          "fight_hp": 280,
+          "enemy_attack": 38,
+          "hint": "制服伯安的打手",
+          "scene": 1002,
+          "x": 367,
+          "y": 375
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "取回醒酒毡"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM036",
+      "name": "[主线]白面猿猴",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM035",
+      "next": "jq_newM037",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "寻找白面猿猴"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "24002",
+          "enemy_name": "白面猿猴",
+          "enemy_shape": 24002,
+          "enemy_count": 1,
+          "fight_hp": 320,
+          "enemy_attack": 42,
+          "hint": "收服白面猿猴",
+          "scene": 1002,
+          "x": 367,
+          "y": 375
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "带回白面猿猴"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM037",
+      "name": "[主线]为情赴商",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM036",
+      "next": "jq_newM038",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "送别伯邑考"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM038",
+      "name": "[主线]姬发之虑",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM037",
+      "next": "jq_newM039",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "辅佐公子姬发"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM039",
+      "name": "[主线]朝歌难民",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM038",
+      "next": "jq_newM040",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "盘查朝歌难民"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM040",
+      "name": "[主线]盘查难民",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM039",
+      "next": "jq_newM041",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "安抚朝歌难民"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM041",
+      "name": "[主线]盘查难民",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM040",
+      "next": "jq_newM042",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "了解难民口中的神秘女子"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM042",
+      "name": "[主线]神秘女子",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM041",
+      "next": "jq_newM043",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "打探神秘女子来历"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM043",
+      "name": "[主线]降服恶鬼",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM042",
+      "next": "jq_newM044",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "降服作恶的鬼怪"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM044",
+      "name": "[主线]伯安的恶行",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM043",
+      "next": "jq_newM045",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "制止伯安的恶行"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM045",
+      "name": "[主线]伯安的恶行",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM044",
+      "next": "jq_newM046",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "向姬发禀报伯安所为"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM046",
+      "name": "[主线]解救青君",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM045",
+      "next": "jq_newM047",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "解救青君"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM047",
+      "name": "[主线]解救青君",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM046",
+      "next": "jq_newM048",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "代青君前往轩辕坟"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM048",
+      "name": "[主线]轩辕坟妖乱",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM047",
+      "next": "jq_newM049",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "再探轩辕坟妖乱"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM049",
+      "name": "[主线]解救百姓",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM048",
+      "next": "jq_newM050",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "解救被困百姓"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM050",
+      "name": "[主线]解救百姓",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM049",
+      "next": "jq_newM051",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "识破妖魔圈套"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM051",
+      "name": "[主线]驿站风波",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM050",
+      "next": "jq_newM052",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西岐驿丞",
+          "hint": "向驿丞打听轩辕坟"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM052",
+      "name": "[主线]奇怪的路线",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM051",
+      "next": "jq_newM053",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西岐驿丞",
+          "hint": "追查官差的奇怪路线"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM053",
+      "name": "[主线]官吏贡品",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM052",
+      "next": "jq_newM054",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "查证官吏与妖魔勾结"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM054",
+      "name": "[主线]发指的行径",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM053",
+      "next": "jq_newM055",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "阻止官吏向妖魔进贡"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM055",
+      "name": "[主线]安阳现状",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM054",
+      "next": "jq_newM056",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "马龙",
+          "hint": "了解安阳现状"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM056",
+      "name": "[主线]安阳的消息",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM055",
+      "next": "jq_newM057",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "马龙",
+          "hint": "向马龙打听安阳消息"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM057",
+      "name": "[主线]妖孽为乱",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM056",
+      "next": "jq_newM058",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "调查安阳村民失踪"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM058",
+      "name": "[主线]再遇姜尚",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM057",
+      "next": "jq_newM059",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姜子牙",
+          "hint": "再遇姜子牙"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM059",
+      "name": "[主线]阿紫的请求",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM058",
+      "next": "jq_newM060",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姜子牙",
+          "hint": "听阿紫讲述妖洞之事"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM060",
+      "name": "[主线]寻找妖洞",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM059",
+      "next": "jq_newM061",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姜子牙",
+          "hint": "寻找轩辕坟妖洞"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM061",
+      "name": "[主线]背后的真相",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM060",
+      "next": "jq_newM062",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姜子牙",
+          "hint": "揭开背后的真相"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM062",
+      "name": "[主线]为民除害",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM061",
+      "next": "jq_newM063",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姜子牙",
+          "hint": "为安阳百姓除害"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM063",
+      "name": "[主线]突破实力",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM062",
+      "next": "jq_newM064",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "黄天正",
+          "hint": "突破至旋照境界"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM064",
+      "name": "[主线]师门秘辛",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM063",
+      "next": "jq_newM065",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "黄天正",
+          "hint": "了解师门秘辛"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM065",
+      "name": "[主线]传说中的战魂",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM064",
+      "next": "jq_newM066",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "黄天正",
+          "hint": "追寻轩辕战魂"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM066",
+      "name": "[主线]俗世尘修",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM065",
+      "next": "jq_newM067",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "黄天正",
+          "hint": "在尘世中磨砺心境"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM067",
+      "name": "[主线]西岐农场",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM066",
+      "next": "jq_newM068",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "归农",
+          "hint": "参与西岐农场建设"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM068",
+      "name": "[主线]生活职业",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM067",
+      "next": "jq_newM069",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "归农",
+          "hint": "修习生活职业"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM069",
+      "name": "[主线]失落的图腾",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM068",
+      "next": "jq_newM070",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "祭祀",
+          "hint": "寻回失落的图腾"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_newM070",
+      "name": "[主线]珍稀光武",
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "jq_newM069",
       "next": "",
       "steps": [
-        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "听武王交代轩辕坟之行"},
-        {"kind": "travel",  "scene": 1003, "x": 150, "y": 150, "hint": "前往轩辕坟入口"},
-        {"kind": "talk_npc", "npc_scene": 1002, "npc_name": "姬发", "hint": "向武王复命"}
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "祭祀",
+          "hint": "获得珍稀光武"
+        }
       ],
-      "reward": {"exp": 5000, "money": 1200, "items": ["nb073"]}
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      }
     }
   ]
 }

@@ -30,8 +30,8 @@
      "kind": "talk",
      "npc": "轩辕",
      "scene": 1001,
-     "x": 159,
-     "y": 225,
+     "x": 147,
+     "y": 211,
      "dialog": [
       8,
       9,
@@ -219,7 +219,8 @@
      "scene": 1001,
      "x": 47,
      "y": 137,
-     "fight_shape": 32033
+     "fight_shape": 32033,
+     "fight_exp": 300
     }
    ]
   },
@@ -393,6 +394,7 @@
      "fight_shape": 32044,
      "fight_kill_count": 5,
      "fight_attack": 30,
+     "fight_exp": 2000,
      "ambush": true,
      "ambush_radius": 32,
      "ambush_step": 12,
@@ -473,6 +475,7 @@
      "npc": "石官",
      "fight_name": "石官",
      "fight_hp": 300,
+     "fight_exp": 3000,
      "dialog": [
       138,
       139
@@ -504,6 +507,7 @@
      "npc": "御官",
      "fight_name": "御官",
      "fight_hp": 500,
+     "fight_exp": 590,
      "fight_lose_advance": true,
      "dialog": [
       142,
@@ -608,6 +612,7 @@
    "steps": [
     {
      "kind": "travel",
+     "npc": "哪吒",
      "scene": 1005,
      "x": 90,
      "y": 101,
@@ -622,8 +627,8 @@
      "kind": "talk",
      "npc": "哪吒",
      "scene": 1005,
-     "x": 90,
-     "y": 101,
+     "x": 92,
+     "y": 98,
      "dialog": [
       185,
       186
@@ -634,8 +639,8 @@
      "kind": "talk",
      "npc": "姜子牙",
      "scene": 1005,
-     "x": 90,
-     "y": 101,
+     "x": 92,
+     "y": 98,
      "dialog": [
       187
      ],
@@ -650,8 +655,8 @@
      "kind": "talk",
      "npc": "姜子牙",
      "scene": 1005,
-     "x": 90,
-     "y": 101,
+     "x": 92,
+     "y": 98,
      "dialog": [
       188,
       189,
@@ -672,8 +677,13 @@
      "count": 1,
      "fight_name": "小蛇",
      "fight_hp": 100,
+     "fight_exp": 300,
      "dialog": [],
-     "hint": "抓住这条小蛇"
+     "hint": "抓住这条小蛇",
+     "scene": 1002,
+     "x": 466,
+     "y": 336,
+     "fight_shape": 32033
     }
    ]
   }
@@ -766,8 +776,8 @@
   {
    "name": "哪吒",
    "scene": 1005,
-   "x": 90,
-   "y": 101,
+   "x": 92,
+   "y": 98,
    "icon": 31015,
    "stage": 15,
    "step": 1
@@ -775,8 +785,8 @@
   {
    "name": "姜子牙",
    "scene": 1005,
-   "x": 90,
-   "y": 101,
+   "x": 92,
+   "y": 98,
    "icon": 32001,
    "stage": 15,
    "step": 2
@@ -784,8 +794,8 @@
   {
    "name": "姜子牙",
    "scene": 1005,
-   "x": 90,
-   "y": 101,
+   "x": 92,
+   "y": 98,
    "icon": 32001,
    "stage": 16,
    "step": 0
@@ -795,7 +805,7 @@
    "scene": 1002,
    "x": 466,
    "y": 336,
-   "icon": 24001,
+   "icon": 32033,
    "stage": 17,
    "step": 0
   },

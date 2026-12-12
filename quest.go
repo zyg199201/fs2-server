@@ -1,4 +1,4 @@
-﻿package fs2server
+package fs2server
 
 import (
 	"log"
@@ -23,6 +23,12 @@ func (s *Server) HandleAcceptMission(sess *session, payload []byte) {
 		return
 	}
 	taskID, _ := readStrLE(payload, 4)
+	// QuestEngine 主线（jq_newM*）：独立状态机（467/482、step 推进、自动接下一环）。
+	// 此前未分派，客户端面板点“接受”会落到下方通用逻辑，主线永远接不上。
+	if isQuestEngineID(taskID) {
+		s.AcceptQuest(sess, taskID)
+		return
+	}
 	st := sess.actor.State
 	// 万兽鼎常规任务（灵兽仙子 cg_wszdM001–M004）：独立状态机，不走斩妖。
 	if _, ok := WanshouStageByID(taskID); ok {
@@ -55,6 +61,11 @@ func (s *Server) HandleFinishMission(sess *session, payload []byte) {
 		return
 	}
 	taskID, _ := readStrLE(payload, 4)
+	// QuestEngine 主线：交任务面板点“完成”→ 489，走 FinishQuest（468/469 + 自动接下一环）。
+	if isQuestEngineID(taskID) {
+		s.FinishQuest(sess, taskID)
+		return
+	}
 	st := sess.actor.State
 	// 护送任务：客户端到达目的地后可能自己发 489 交任务。与到点自动完成
 	// （EscortOnSceneEntered）共用同一套完成逻辑，completeEscort 幂等。
@@ -374,16 +385,13 @@ func growLevelAttrs(st *PlayerState) {
 
 // GrantExp 给玩家加经验，满 exp_next 则升级（可能连升多级）。
 // 每级门槛由 ExpNextForLevel 按新等级重算；每升一级属性同步成长。
-func GrantExp(sess *session, exp uint32) {
-	if sess == nil || sess.actor == nil || sess.actor.State == nil || exp == 0 {
-		return
-	}
-	st := sess.actor.State
-	// 万兽鼎开启时历练经验 100% 转移给灵兽/亲密/灵葫（用户拍板 A），
-	// 玩家本笔经验为 0；灵兽失效或类型非法时自动回退。
-	if r := SummonTrainRoute(st, exp); r.Routed {
-		notifySummonExp(sess, st, r)
-		return
+// ApplyExpGain 是 GrantExp 的纯运算部分（无推帧、无灵兽路由）：
+// 校正升级门槛 → 累加经验 → 循环升级（每级重算成长属性）→ 满级封顶。
+// GM 离线写等级/经验走它（§5.5「等级/经验离线写 ✅，需把 GrantExp 拆出纯运算」）；
+// 在线推帧部分留在 GrantExp 调用侧。返回升了几级（0 = 没升级）。
+func ApplyExpGain(st *PlayerState, exp uint32) int {
+	if st == nil || exp == 0 {
+		return 0
 	}
 	// 门槛以等级为权威：旧档或测试里残留的固定 exp_next 先按当前等级校正。
 	st.ExpNext = ExpNextForLevel(st.Level)
@@ -403,6 +411,23 @@ func GrantExp(sess *session, exp uint32) {
 	}
 	if levels > 0 {
 		st.Normalize() // 境界校正
+	}
+	return levels
+}
+
+func GrantExp(sess *session, exp uint32) {
+	if sess == nil || sess.actor == nil || sess.actor.State == nil || exp == 0 {
+		return
+	}
+	st := sess.actor.State
+	// 万兽鼎开启时历练经验 100% 转移给灵兽/亲密/灵葫（用户拍板 A），
+	// 玩家本笔经验为 0；灵兽失效或类型非法时自动回退。
+	if r := SummonTrainRoute(st, exp); r.Routed {
+		notifySummonExp(sess, st, r)
+		return
+	}
+	levels := ApplyExpGain(st, exp)
+	if levels > 0 {
 		// 刷新面板：290 + 495
 		s := sess.s
 		if s != nil {
@@ -848,6 +873,8 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 			s.sceneOnMove(st)
 			// 序章 travel 到达判定（37 积分落点；与 EscortAfterMove 同样挂移动钩子）。
 			s.NewbieOnMove(st, sess)
+			// 主线 travel 到达判定（jq_newM* 走到配置坐标后自动推进 step）。
+			s.QuestOnMove(sess, st)
 			s.EscortAfterMove(st, sess, oldX, oldY)
 			if s.ShajieStageMove != nil {
 				s.ShajieStageMove(st.UID, st.SceneID, st.PosX, st.PosY)
@@ -946,6 +973,8 @@ func (s *Server) HandleMove(sess *session, payload []byte, reply bool) {
 			s.sceneOnMove(st)
 			// 序章 travel 到达判定（498 客户端坐标上报点，每 0.5s 校正）。
 			s.NewbieOnMove(st, sess)
+			// 主线 travel 到达判定（同一落点口径）。
+			s.QuestOnMove(sess, st)
 			s.EscortAfterMove(st, sess, oldX, oldY)
 			if s.ShajieStageMove != nil {
 				s.ShajieStageMove(st.UID, st.SceneID, st.PosX, st.PosY)

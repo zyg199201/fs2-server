@@ -62,13 +62,10 @@ func (s *Server) AcceptQuest(sess *session, taskID string) {
 			log.Printf("quest_engine: uid=%d 接任务 %q，自动推进 step 0→1 (talk_npc)", st.UID, taskID)
 		}
 	}
-	// 主线任务客户端本地表已有（jq_new* 全在 mission/jq_new.lua.dec），
-	// 不发 471 避免覆盖正确的 任务类别=【一章一回】。只发 467+482。
-	desc := firstStepHint(q)
 	s.sendPacket(sess, BuildAddMission(taskID, 0))
-	targets := s.questTrackTargets(q)
-	s.sendPacket(sess, BuildTrackDesc(taskID, 0, desc,
-		[]string{"按照任务指引完成每一步。", desc}, targets))
+	// 471+482 按**当前** step 下发（talk_npc 接取已自动推进到 step1），
+	// 步骤行带 LookNpc 链接；同时 471 覆盖本地表清掉「客户端任务指引=追踪」。
+	s.refreshQuestTrack(sess, st)
 	log.Printf("quest_engine: uid=%d 接任务 %q", st.UID, taskID)
 }
 
@@ -140,11 +137,11 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 			}
 		}
 		if nq != nil {
-			nqDesc := firstStepHint(nq)
 			s.sendPacket(sess, BuildAddMission(q.Next, 0))
-			targets := s.questTrackTargets(nq)
-			s.sendPacket(sess, BuildTrackDesc(q.Next, 0, nqDesc,
-				[]string{"继续主线任务。", nqDesc}, targets))
+			// 按**推进后的 step**下发 471+482：此前用 firstStepHint（=step0 文案）
+			// 且是纯文本，导致“接上了但小窗还显示上一环目标、也无法寻路”
+			//（2026-12-11 用户反馈“后续任务没接上、没有自动寻路”）。
+			s.refreshQuestTrack(sess, st)
 			log.Printf("quest_engine: uid=%d 自动推进到 %q", st.UID, q.Next)
 		}
 	}
@@ -152,6 +149,72 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 	// 发奖励。
 	s.grantQuestReward(sess, q)
 	log.Printf("quest_engine: uid=%d 交任务 %q 完成", st.UID, taskID)
+}
+
+// autoAcceptNextQuest 玩家没有进行中的主线时，自动接取“前置已完成、自身未完成”的
+// 下一环。用于：任务链后续节点是新补的（交完旧链尾后不会凭空接上）、或登录时链断开。
+// 返回 true 表示已接上。
+func (s *Server) autoAcceptNextQuest(sess *session, st *PlayerState) bool {
+	if s == nil || sess == nil || st == nil || st.ActiveQuestID != "" {
+		return false
+	}
+	for _, id := range QuestIDs() {
+		if st.CompletedQuests[id] {
+			continue
+		}
+		q, ok := QuestByID(id)
+		if !ok || q.Prev == "" || !st.CompletedQuests[q.Prev] {
+			continue
+		}
+		if !IsQuestUnlocked(st, id) {
+			continue
+		}
+		s.AcceptQuest(sess, id)
+		return st.ActiveQuestID == id
+	}
+	return false
+}
+
+// refreshQuestTrack 重新下发当前 step 的 482 追踪条（任务名 + 带 LookNpc 链接的步骤行），
+// 供 travel/fight/collect 步骤自动完成、QuestStepIndex 推进后即时刷新任务小窗。
+func (s *Server) refreshQuestTrack(sess *session, st *PlayerState) {
+	if sess == nil || st == nil || st.ActiveQuestID == "" {
+		return
+	}
+	q, idx, ok := CurrentQuest(st)
+	if !ok || int(idx) >= len(q.Steps) {
+		return
+	}
+	cur := q.Steps[idx]
+	desc := cur.Hint
+	if desc == "" {
+		desc = q.Name
+	}
+	var target TrackTarget
+	switch cur.Kind {
+	case "travel":
+		target = TrackTarget{cur.Scene, cur.X, cur.Y, cur.Hint}
+	case "talk_npc":
+		target = TrackTarget{cur.NPCScene, 0, 0, cur.NPCName}
+	default:
+		// fight/collect：配置了场景坐标就用它（客户端追踪箭头/寻路目标更准）。
+		if cur.Scene != 0 {
+			target = TrackTarget{cur.Scene, cur.X, cur.Y, cur.Hint}
+		} else {
+			target = TrackTarget{st.SceneID, 0, 0, cur.Hint}
+		}
+	}
+	// 每步刷新都重发 471 覆盖本地任务表：清掉「客户端任务指引=追踪」，
+	// 否则小窗会再次长出“点击下划线内容自动寻路”提示。
+	s.sendPacket(sess, BuildMissionInfo(st.ActiveQuestID, q.Name, "【一章一回】商纣无道民生怨", "",
+		[][2]interface{}{{0, desc}}))
+	s.sendPacket(sess, BuildTrackDesc(st.ActiveQuestID, 0, desc,
+		[]string{q.Name, questStepTrackLine(desc, cur)}, []TrackTarget{target}))
+	log.Printf("quest_engine: uid=%d 刷新追踪 quest=%q step=%d kind=%s", st.UID, st.ActiveQuestID, idx, cur.Kind)
+	// 当前步骤是战斗：自动开战（延迟到 482 下发后，避免与场景重建/收场动画打架）。
+	if cur.Kind == "fight" {
+		s.scheduleQuestFight(sess, st, cur)
+	}
 }
 
 // questTrackTargets 根据 quest_config 的 steps 构造追踪 target 列表。

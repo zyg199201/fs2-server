@@ -149,6 +149,35 @@ func TestNewbieConfigLoad(t *testing.T) {
 	if int32(len(snakes)) != NewbieSnakeCount {
 		t.Fatalf("抓蛇环生成 %d 条，want %d", len(snakes), NewbieSnakeCount)
 	}
+	// 2026-12-11「重新捋一遍」修正：M002 追踪对齐轩辕实体、M017 补追踪坐标、
+	// M015 哪吒/姜子牙避开驿丞 (91,102) 重叠。
+	if s := NewbieStageCfgByNo(2).Steps[0]; s.X != 147 || s.Y != 211 {
+		t.Fatalf("M002 轩辕追踪坐标应 (147,211)，实得 (%d,%d)", s.X, s.Y)
+	}
+	if s := NewbieStageCfgByNo(17).Steps[0]; s.Scene != 1002 || s.X != 466 || s.Y != 336 || s.FightExp != 300 {
+		t.Fatalf("M017 小蛇配置错: %+v", s)
+	}
+	if s := NewbieStageCfgByNo(15).Steps[1]; s.X != 92 || s.Y != 98 {
+		t.Fatalf("M015 哪吒坐标应 (92,98)，实得 (%d,%d)", s.X, s.Y)
+	}
+	if n := newbieSpawnForStep(15, 1); len(n) != 1 || n[0].Name != "哪吒" || n[0].X != 92 || n[0].Y != 98 {
+		t.Fatalf("M015 哪吒 spawn 错: %+v", n)
+	}
+	// 战斗经验配置：抓蛇 300/条、暗雷 2000/场、石官 3000、御官 590。
+	for _, c := range []struct {
+		no, step int32
+		want     uint32
+	}{
+		{6, 0, 300}, {10, 1, 2000}, {11, 3, 3000}, {12, 1, 590}, {17, 0, 300},
+	} {
+		cfg := NewbieStageCfgByNo(c.no)
+		if cfg == nil || int(c.step) >= len(cfg.Steps) {
+			t.Fatalf("M%03d 缺步骤 %d", c.no, c.step)
+		}
+		if got := cfg.Steps[c.step].FightExp; got != c.want {
+			t.Fatalf("M%03d step%d FightExp=%d want %d", c.no, c.step, got, c.want)
+		}
+	}
 }
 
 func TestNewbieQuizM013(t *testing.T) {
@@ -190,5 +219,112 @@ func TestNewbieFightLoseAdvanceM012(t *testing.T) {
 	// M012 还有第 3 步（去宋异人家），失败后应推进到 step=2，环号仍是 12。
 	if st.NewbieStage != 12 || st.NewbieStep != 2 {
 		t.Fatalf("御官战失败应推进到宋异人步骤，实得 stage=%d step=%d", st.NewbieStage, st.NewbieStep)
+	}
+}
+
+// TestNewbieQuizMenuDispatchM013 331 菜单返回 → newbie_quiz 动作分发到答题。
+// 2026-12-11 真机：此前 npcs.go 的动作 switch 缺 newbie_quiz 分支，答题菜单
+// 能弹出、点选项后 331 落到 switch 无匹配静默返回，M013「异人教诲」永远答不完。
+// TestNewbiePrologueReachesLevel10 序章全部走完必须到 10 级（真机验收口径）：
+// M005 前强制 6 级，6→10 需 23400；任务经验（M005–M017）19400 + 战斗经验
+// 8790 = 28190，余量约 4790。少给战斗经验会在序章结束时卡在 9 级、接不了师门。
+func TestNewbiePrologueReachesLevel10(t *testing.T) {
+	if err := LoadNewbieConfig(); err != nil {
+		t.Fatalf("加载 newbie_quest.json 失败: %v", err)
+	}
+	taskExp := uint32(0)
+	for no := int32(5); no <= 17; no++ {
+		if task := NewbieTaskByNo(no); task != nil {
+			taskExp += task.Exp
+		}
+	}
+	fightExp := uint32(0)
+	for no := int32(5); no <= 17; no++ {
+		cfg := NewbieStageCfgByNo(no)
+		if cfg == nil {
+			continue
+		}
+		for i := range cfg.Steps {
+			fs := &cfg.Steps[i]
+			if fs.FightExp == 0 {
+				continue
+			}
+			rounds := uint32(1)
+			if fs.Kind == "count" {
+				kill := fs.FightKillCount
+				if kill <= 0 {
+					kill = 1
+				}
+				rounds = uint32(fs.Count / kill)
+			}
+			fightExp += fs.FightExp * rounds
+		}
+	}
+	need := uint32(0)
+	for lv := uint32(6); lv < 10; lv++ {
+		need += ExpNextForLevel(lv)
+	}
+	if taskExp+fightExp < need {
+		t.Fatalf("序章经验不足：任务 %d + 战斗 %d = %d < 6→10 需求 %d",
+			taskExp, fightExp, taskExp+fightExp, need)
+	}
+}
+
+// TestNewbieCombatExpGranted 战斗胜利发 fight_exp：M010 暗雷每场 2000。
+func TestNewbieCombatExpGranted(t *testing.T) {
+	st := newbieAmbushTestState() // 6 级、M010 第 2 步（暗雷）
+	sess, _ := newEscortSession(t, st)
+	sess.s.NewbieOnFightEnd(st, sess, true, 0)
+	if st.Exp != 2000 {
+		t.Fatalf("暗雷一场应 +2000 经验，实得 Exp=%d Level=%d", st.Exp, st.Level)
+	}
+	if st.NewbieCount != 5 {
+		t.Fatalf("暗雷一场应 +5 采集，实得 %d", st.NewbieCount)
+	}
+}
+
+// TestNewbieM014CarTeleportIntercept M014 车夫：点「去XX」传送选项也应先走剧情
+// 推进（否则玩家被直接传送到轩辕坟、任务仍指回安阳车夫，卡任务）。
+func TestNewbieM014CarTeleportIntercept(t *testing.T) {
+	st := newEscortTestState(6)
+	st.NewbieStage = 14
+	st.NewbieStep = 1
+	st.SceneID = 1001
+	sess, _ := newEscortSession(t, st)
+	// 车夫 id=55 的第 1 个菜单项是传送（去某城镇）。
+	sess.s.HandleMenuReturn(sess, 55, 1)
+	if st.NewbieStage != 15 || st.NewbieStep != 0 {
+		t.Fatalf("M014 车夫传送选项应先推进到 M015，实得 stage=%d step=%d", st.NewbieStage, st.NewbieStep)
+	}
+}
+
+// TestNewbieQuizMenuDispatchM013 331 菜单返回 → newbie_quiz 动作分发到答题。
+// 2026-12-11 真机：此前 npcs.go 的动作 switch 缺 newbie_quiz 分支，答题菜单
+// 能弹出、点选项后 331 落到 switch 无匹配静默返回，M013「异人教诲」永远答不完。
+func TestNewbieQuizMenuDispatchM013(t *testing.T) {
+	st := newEscortTestState(3)
+	st.NewbieStage = 13
+	st.NewbieStep = 0
+	st.NewbieCount = 0
+	sess, _ := newEscortSession(t, st)
+
+	// 点宋异人：播对白后进入第 1 题（菜单 id = newbieQuizNPCID）。
+	if ok := sess.s.NewbieTalk(sess, "宋异人"); !ok {
+		t.Fatal("M013 宋异人对话应命中")
+	}
+	if st.NewbieCount != 1 {
+		t.Fatalf("应进入第 1 题，实得 count=%d", st.NewbieCount)
+	}
+
+	// 模拟客户端逐题点选正确答案：331 菜单返回（npcID + 选项 1-based 下标）。
+	for i := 0; i < len(newbieQuizBank); i++ {
+		idx := int(st.NewbieCount)
+		if idx < 1 || idx > len(newbieQuizBank) {
+			t.Fatalf("第 %d 轮题目下标越界: count=%d", i+1, st.NewbieCount)
+		}
+		sess.s.HandleMenuReturn(sess, newbieQuizNPCID, newbieQuizBank[idx-1].Answer)
+	}
+	if st.NewbieStage != 14 {
+		t.Fatalf("答满 10 题应进 M014，实得 stage=%d count=%d", st.NewbieStage, st.NewbieCount)
 	}
 }

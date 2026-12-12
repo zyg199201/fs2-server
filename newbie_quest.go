@@ -120,6 +120,34 @@ func newbieFirstNpcScene(st *PlayerState) int32 {
 	return 1001
 }
 
+// newbieStepActionText 生成"当前这一步要做什么"的描述。
+//
+// 配置里的 hint 描述的是任务整体目标（如"去打造一身工服""把蛇交给收蛇官"），
+// 直接拿来当当前步骤提示会误导玩家去找最终的 NPC，而实际当前 step 是
+// talk 前一个 NPC（颜母/朝廷钦官）。2026-12-11 用户反馈即此问题。
+func newbieStepActionText(step *NewbieStepCfg, task *NewbieTask) string {
+	if task == nil {
+		return ""
+	}
+	if step == nil {
+		return task.Name
+	}
+	switch step.Kind {
+	case "talk":
+		if step.NPC != "" {
+			return "与" + step.NPC + "交谈"
+		}
+	case "fight":
+		if step.NPC != "" {
+			return "击败" + step.NPC
+		}
+	}
+	if step.Hint != "" {
+		return step.Hint
+	}
+	return task.Name
+}
+
 // newbieSendTask 发当前环的完整任务三连：471(MissionInfo) + 467(AddMission) + 482(TrackDesc)。
 // 顺序必须是 471→467→482——客户端 HUD 追踪条需要 471 里的任务详情才能渲染。
 func (s *Server) newbieSendTask(sess *session, st *PlayerState, add bool) {
@@ -131,9 +159,13 @@ func (s *Server) newbieSendTask(sess *session, st *PlayerState, add bool) {
 	if task == nil || !ok {
 		return
 	}
-	desc := step.Hint
-	if desc == "" {
-		desc = task.Name
+	// 小窗（482）按当前步骤生成提示：talk 步骤显示"与当前 NPC 交谈"，
+	// 避免用任务整体目标（hint）误导玩家去找后续 NPC。
+	desc := newbieStepActionText(step, task)
+	// 任务面板（471）保留任务目标文案（hint），两者用途不同。
+	missionDesc := step.Hint
+	if missionDesc == "" {
+		missionDesc = task.Name
 	}
 	targetName := step.NPC
 	if targetName == "" {
@@ -178,7 +210,7 @@ func (s *Server) newbieSendTask(sess *session, st *PlayerState, add bool) {
 	// 覆盖类别；任务名/背景/描述均取自本地同源数据，不改任务内容。
 	// 主线任务（jq_newM*）类别本身合法，继续只发 467+482、不发 471。
 	s.sendPacket(sess, BuildMissionInfo(task.ID, task.Name, "【一章一回】商纣无道民生怨", task.Bg,
-		[][2]interface{}{{0, desc}}))
+		[][2]interface{}{{0, missionDesc}}))
 	if add {
 		s.sendPacket(sess, BuildAddMission(task.ID, 0))
 	}
@@ -376,6 +408,8 @@ func (s *Server) NewbieTalk(sess *session, npcName string) bool {
 	if !ok || step.Kind != "talk" || step.NPC != npcName {
 		return false
 	}
+	log.Printf("newbie: uid=%d 序章对话命中 NPC=%s stage=%d step=%d quiz=%d count=%d",
+		st.UID, npcName, st.NewbieStage, st.NewbieStep, step.Quiz, st.NewbieCount)
 	// M013 答题：对白已播过（Count>=1）就直接重发当前题，不重播 12 句。
 	if step.Quiz > 0 && st.NewbieCount >= 1 {
 		s.newbieQuizAsk(sess, st)
@@ -433,7 +467,13 @@ func (s *Server) NewbieOnMove(st *PlayerState, sess *session) {
 	if absI32(st.PosX-step.X) > 5 || absI32(st.PosY-step.Y) > 5 {
 		return
 	}
-	s.sendNewbieDialog(sess, "汉文", step.Dialog, st.Name, step.Scene)
+	// 对话发送人取步骤 NPC（M015 travel 的「快走…前面有个驿馆」是哪吒说的）；
+	// 未配置时沿用旧兜底「汉文」（M005 travel 用汉文）。
+	who := step.NPC
+	if who == "" {
+		who = "汉文"
+	}
+	s.sendNewbieDialog(sess, who, step.Dialog, st.Name, step.Scene)
 	s.newbieAdvance(sess, st)
 }
 
@@ -614,6 +654,7 @@ func (s *Server) NewbieOnFightEnd(st *PlayerState, sess *session, win bool, slot
 		if step.FightName == "小灵宠" {
 			s.grantNewbieFightSummon(sess, st)
 		}
+		s.newbieGrantFightExp(sess, step)
 		s.newbieAdvance(sess, st)
 	case "count":
 		// FightKillCount：一场战斗胜利计入的进度数（M010 暗雷每场 5 只石精
@@ -626,6 +667,7 @@ func (s *Server) NewbieOnFightEnd(st *PlayerState, sess *session, win bool, slot
 		if slot > 0 {
 			st.NewbieKillMask |= 1 << (slot - 1)
 		}
+		s.newbieGrantFightExp(sess, step)
 		// 暗雷战斗结束：坐标基准对齐当前位置、累计清零——收场回场景的坐标
 		// 回执不能算成下一场的前进距离（否则会原地连开第二场）。
 		st.NewbieAmbushAcc = 0
@@ -712,6 +754,18 @@ func (s *Server) newbieForceLevel(sess *session, st *PlayerState, target uint32)
 		s.SystemTip(sess.actor, fmt.Sprintf("等级提升至 %d 级，去收服属于你的灵宠吧！", target))
 	}
 	log.Printf("newbie: uid=%d 等级提升至 %d（收服灵宠前）", st.UID, target)
+}
+
+// newbieGrantFightExp 发放序章战斗经验（步骤配置 fight_exp；0 = 不发）。
+// 放在战斗胜利结算里：fight 步骤整场一次，count 步骤每胜一场一次（M010 暗雷
+// 两场各 2000）。没有它，6 级角色走完序章只有 19400 任务经验，到不了 10 级
+//（6→10 需 23400），序章结束时接不了西岐师门主线。
+func (s *Server) newbieGrantFightExp(sess *session, step *NewbieStepCfg) {
+	if s == nil || sess == nil || step == nil || step.FightExp == 0 {
+		return
+	}
+	GrantExp(sess, step.FightExp)
+	log.Printf("newbie: uid=%d 序章战斗经验 +%d", sess.actor.State.UID, step.FightExp)
 }
 
 // newbieStartFight 开一场序章战斗（抓宝宝 / 抓蛇）。

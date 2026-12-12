@@ -41,12 +41,16 @@ type QuestStepCfg struct {
 	EnemyID    string `json:"enemy_id,omitempty"`
 	EnemyCount int32  `json:"enemy_count,omitempty"`
 	FightHP    int32  `json:"fight_hp,omitempty"`
-	Scene      int32  `json:"scene,omitempty"`
-	X          int32  `json:"x,omitempty"`
-	Y          int32  `json:"y,omitempty"`
-	ItemID     string `json:"item_id,omitempty"`
-	Count      int32  `json:"count,omitempty"`
-	Hint       string `json:"hint,omitempty"`
+	// 以下三项是主线 fight 步骤的战斗表现（形象/名字/攻击），缺省有兜底。
+	EnemyName   string `json:"enemy_name,omitempty"`
+	EnemyShape  int32  `json:"enemy_shape,omitempty"`
+	EnemyAttack int32  `json:"enemy_attack,omitempty"`
+	Scene       int32  `json:"scene,omitempty"`
+	X           int32  `json:"x,omitempty"`
+	Y           int32  `json:"y,omitempty"`
+	ItemID      string `json:"item_id,omitempty"`
+	Count       int32  `json:"count,omitempty"`
+	Hint        string `json:"hint,omitempty"`
 }
 
 // QuestReward 是任务完成时的奖励。
@@ -62,22 +66,22 @@ type QuestReward struct {
 //   - 通用 QuestConfig 用 quest_id 字符串定位，plan 新增独立字段（见后续 quest_engine.go）；
 //   - 两者并存不互斥，序章保持硬编码不动。
 type QuestConfig struct {
-	ID         string        `json:"id"`
-	Name       string        `json:"name"`
-	LevelReq   int32         `json:"level_req"`
-	JingjieReq int32         `json:"jingjie_req"`
-	Prev       string        `json:"prev"` // 上一环 quest_id（链头为空串或 null）
-	Next       string        `json:"next"` // 下一环 quest_id（链尾为空串或 null）
+	ID         string         `json:"id"`
+	Name       string         `json:"name"`
+	LevelReq   int32          `json:"level_req"`
+	JingjieReq int32          `json:"jingjie_req"`
+	Prev       string         `json:"prev"` // 上一环 quest_id（链头为空串或 null）
+	Next       string         `json:"next"` // 下一环 quest_id（链尾为空串或 null）
 	Steps      []QuestStepCfg `json:"steps"`
-	Reward     QuestReward   `json:"reward"`
+	Reward     QuestReward    `json:"reward"`
 }
 
 // questConfigFile 是 JSON 的顶层结构。
 type questConfigFile struct {
-	SchemaVersion int                    `json:"_schema_version"`
-	Source        string                 `json:"_source"`
-	Note          string                 `json:"_note"`
-	Quests        []QuestConfig          `json:"quests"`
+	SchemaVersion int                     `json:"_schema_version"`
+	Source        string                  `json:"_source"`
+	Note          string                  `json:"_note"`
+	Quests        []QuestConfig           `json:"quests"`
 	byID          map[string]*QuestConfig `json:"-"` // 启动期构建的索引
 }
 
@@ -118,18 +122,23 @@ func loadQuestConfigFromFS(fsys fs.FS) (*questConfigFile, error) {
 		return nil, fmt.Errorf("quest_config.json quests 为空")
 	}
 	f.byID = make(map[string]*QuestConfig, len(f.Quests))
+	// 先注册全部节点，再做链式校验：否则 validate 时 next/prev 目标还没进
+	// byID，正常配置也会误报“暂未配置”（2026-12-11 测试日志确认）。
 	for i := range f.Quests {
 		q := &f.Quests[i]
 		if q.ID == "" {
 			return nil, fmt.Errorf("quest_config.json 第 %d 个节点缺 id", i+1)
 		}
-		if err := validateQuest(q, &f); err != nil {
-			return nil, fmt.Errorf("quest_config.json 节点 %q: %w", q.ID, err)
-		}
 		if _, dup := f.byID[q.ID]; dup {
 			return nil, fmt.Errorf("quest_config.json 有重复 quest_id: %s", q.ID)
 		}
 		f.byID[q.ID] = q
+	}
+	for i := range f.Quests {
+		q := &f.Quests[i]
+		if err := validateQuest(q, &f); err != nil {
+			return nil, fmt.Errorf("quest_config.json 节点 %q: %w", q.ID, err)
+		}
 	}
 	questFile = &f // 让 QuestByID / QuestIDs 等查得到
 	return &f, nil

@@ -137,7 +137,13 @@ var TeleportDest = []struct {
 }
 
 // npcNameColor 默认金色（ARGB 0xFFFEDC8D? 用 Python 实测值）。
+// 0xFFFFD9E7：NPC **名字**的默认色（淡粉白）。注意 21 号协议只改名字颜色，
+// 称号颜色要在客户端用 set_title_color 单独设置（2026-12-11 用户纠正：
+// 改这个常量只会让名字变粉，称号不变）。
 const npcNameColorDefault uint32 = 4294958439
+
+// npcTitleColorPink = 0xFFFF69B4（Hot Pink）：所有 NPC 头顶称号统一粉红色。
+const npcTitleColorPink uint32 = 0xFFFF69B4
 
 var (
 	npcOnce sync.Once
@@ -219,12 +225,17 @@ func BuildAddNPC(id, icon int32, name string, x, y int32, title string) []byte {
 	return p
 }
 
-// BuildNameTitleColor 构造 pid=21（ARGB 颜色）。
+// BuildNameTitleColor 构造 pid=21 msg_name_title_color_s：
+//   [char_id][name_color][title_color]
+//
+// 注意第三个字段是**称号颜色**，此前一直写 0（黑色），所以 NPC 头顶称号
+// 始终是黑的（2026-12-11 用户反馈“要称号粉红，不是名字”）。
+// 现在统一给粉红 npcTitleColorPink，名字仍用调用方传入的 nameColor。
 func BuildNameTitleColor(id int32, nameColor uint32) []byte {
 	p := u32LE(21)
 	p = append(p, u32LE(uint32(id))...)
 	p = append(p, u32LE(nameColor)...)
-	return append(p, u32LE(0)...)
+	return append(p, u32LE(npcTitleColorPink)...)
 }
 
 // BuildMenu 构造 pid=326 菜单。
@@ -242,6 +253,19 @@ func BuildMenu(id int32, charName, title string, options []MenuOption, resid int
 		p = append(p, i32LE(o.State)...)
 	}
 	return append(p, i32LE(0)...) // mtype
+}
+
+// mergeQuestMenu 把主线任务项合并进原菜单，保留 NPC 原有功能（商店/传送等）。
+// qm 的末两项固定是“说说话/离开”兜底；任务项 = len-2。
+func mergeQuestMenu(base, qm NPCMenu) NPCMenu {
+	if len(qm.Options) <= 2 {
+		return base // 没有任务项，保持原菜单
+	}
+	n := len(qm.Options) - 2
+	out := base
+	out.Options = append(append([]MenuOption{}, qm.Options[:n]...), base.Options...)
+	out.Actions = append(append([]MenuAction{}, qm.Actions[:n]...), base.Actions...)
+	return out
 }
 
 // NPCMenuFor 按 NPC 名字/类型生成菜单（Python npc_menu_for 子集）。
@@ -647,13 +671,20 @@ func (s *Server) HandleClickNPC(sess *session, npcID int32) {
 		s.sendPacket(sess, BuildNPCTalk(10001, "", "", "你好，这是本地 Go 服务端的 NPC。"))
 		return
 	}
-	// 只有仙子/四魔念这类动态菜单才存 session 快照：331 回查用它解析 index，
-	// 避免任务状态变化后 index 漂移；静态 NPC 继续走全局 menuTable，退本时
-	// RemoveNPCMenu 删除缓存后不会再命中旧菜单（杀劫临时出口的回归点）。
-	if IsDynamicMenuNPCByID(npcID) {
-		sess.menuSnapshot = m
-		sess.menuSnapshotNPC = npcID
+	// 主线任务接/交：姬发这类世界 NPC 走的是静态/兜底菜单，本身没有主线项，
+	// 这里按当前任务状态动态合并「接受【…】/完成【…】」（2026-12-11 用户反馈
+	// 点击武王完成不了任务：该注入此前从未接入）。
+	if d, derr := LoadNPCData(); derr == nil {
+		if n, found := d.NPCByID(npcID); found {
+			if q, isAccept, isFinish, hit := s.QuestOnNpcDialog(sess.actor.State, n.Scene, n.Name); hit {
+				m = mergeQuestMenu(m, questEngineNPCMenu(sess.actor.State, npcID, n, q, isAccept, isFinish))
+			}
+		}
 	}
+	// 每次点击都存快照（不再只限动态 NPC）：331 回查的 index 必须与**本次**
+	// 下发的菜单一致；任务状态变化会让主线选项增减，全局缓存会 index 漂移。
+	sess.menuSnapshot = m
+	sess.menuSnapshotNPC = npcID
 	// 记录当前连接的菜单上下文（含 npc id），供 331 回查。
 	if sess.menuNPC == 0 {
 		sess.menuNPC = npcID
@@ -669,7 +700,7 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 	// 动态 NPC 优先用点击时的 session 快照；静态 NPC（含杀劫临时出口）
 	// 仍走全局缓存，缓存被 RemoveNPCMenu 删除后按数据重建/找不到即返回。
 	m := NPCMenu{}
-	if sess.menuSnapshotNPC == npcID && len(sess.menuSnapshot.Options) > 0 && IsDynamicMenuNPCByID(npcID) {
+	if sess.menuSnapshotNPC == npcID && len(sess.menuSnapshot.Options) > 0 {
 		m = sess.menuSnapshot
 	} else {
 		var ok bool
@@ -696,6 +727,13 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 	// 试 NewbieTalk——匹配当前序章 talk 步骤目标就播剧情对白并推进；返回
 	// false（非序章目标）继续走通用动作，对普通 NPC 零影响。
 	if act.Kind == "talk" && s.NewbieTalk(sess, m.Name) {
+		return
+	}
+	// 序章 talk 步骤目标 NPC 的「传送类」选项也先走剧情对话：M014 车夫任务要求
+	// 先听车夫交代再去轩辕坟，玩家直接点「去轩辕坟」会跳过推进、人到了轩辕坟
+	// 而任务还指回安阳车夫（可复现的卡任务）。NewbieTalk 命中后由步骤的
+	// next_scene 负责把玩家送到任务指定落点，行为仍符合剧情。
+	if act.Kind == "teleport" && s.NewbieTalk(sess, m.Name) {
 		return
 	}
 	switch act.Kind {
@@ -747,10 +785,13 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 			s.sendPacket(sess, BuildShowQuestPanelContent(pid, taskID, content, m.Name, m.Icon, npcID))
 			break
 		}
+		// 正文显示任务名+当前步骤目标，绝不把任务代码（jq_newM017）展示给玩家；
+		// 头像用 NPC 自己的 icon，不再硬编码 10001（2026-12-11 用户反馈）。
+		content := s.questPanelContent(st, taskID)
 		if act.Kind == "quest_accept" {
-			s.sendPacket(sess, BuildShowQuestPanel(473, taskID, m.Name, 10001, npcID))
+			s.sendPacket(sess, BuildShowQuestPanelContent(473, taskID, content, m.Name, m.Icon, npcID))
 		} else {
-			s.sendPacket(sess, BuildShowQuestPanel(474, taskID, m.Name, 10001, npcID))
+			s.sendPacket(sess, BuildShowQuestPanelContent(474, taskID, content, m.Name, m.Icon, npcID))
 		}
 	case "escort_panel":
 		// 灵隐「领取护送任务」：发 1481 + 1482 打开护送面板。
@@ -857,6 +898,17 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 		// NewbieTalk 返回 false 说明该 NPC 不是当前步骤目标——静默忽略，
 		// 不走普通对话（交谈选项只挂在序章目标 NPC 的菜单上）。
 		s.NewbieTalk(sess, m.Name)
+	case "newbie_quiz":
+		// 序章 M013 宋异人教诲答题：菜单选项（1-based）存在 Args[0]，交给
+		// NewbieQuizAnswer 判对错、发下一题；答满 10 题推进到下一环。
+		// 【2026-12-11 真机】此前没有这个分支：答题菜单能弹出，但点选项后
+		// 331 落到 switch 无匹配静默返回，玩家永远答不完 M013（用户反馈
+		// 「异人教诲无法完成」的直接原因）。
+		if len(act.Args) > 0 {
+			choice, _ := act.Args[0].(int32)
+			log.Printf("newbie_quiz: uid=%d menu=%d index=%d choice=%d", st.UID, npcID, index, choice)
+			s.NewbieQuizAnswer(sess, choice)
+		}
 	case "nothing":
 		// 不做任何事
 	}
@@ -1005,7 +1057,32 @@ func (s *Server) startWanshouFight(sess *session, stageID string) {
 // C0000005 网络协议错误）。isleader 客户端未使用（task.lua 硬编码 false），
 // 补 0 占位。
 func BuildShowQuestPanel(pid uint32, taskID, name string, icon, npcID int32) []byte {
-	return BuildShowQuestPanelContent(pid, taskID, "任务："+taskID, name, icon, npcID)
+	// 正文不再拼接 taskID（会显示成 jq_newM017 这种任务代码）。
+	return BuildShowQuestPanelContent(pid, taskID, "任务奖励如下。", name, icon, npcID)
+}
+
+// questPanelContent 生成 473/474 任务面板正文：
+//   - QuestEngine 主线：任务名 + 当前步骤目标；
+//   - 其它任务：通用文案。
+//
+// 任何情况下都不把 task_id（jq_newM017 这类代码）贴给玩家看。
+func (s *Server) questPanelContent(st *PlayerState, taskID string) string {
+	q, ok := QuestByID(taskID)
+	if !ok || q == nil || q.Name == "" {
+		return "任务奖励如下。"
+	}
+	desc := ""
+	if st != nil && st.ActiveQuestID == q.ID && len(q.Steps) > 0 {
+		idx := int(st.QuestStepIndex)
+		if idx < 0 || idx >= len(q.Steps) {
+			idx = 0
+		}
+		desc = q.Steps[idx].Hint
+	}
+	if desc == "" {
+		desc = q.Name
+	}
+	return q.Name + "#r" + desc
 }
 
 // BuildShowQuestPanelContent 构造 473/474 任务面板（正文由调用方给）。

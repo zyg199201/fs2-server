@@ -34,6 +34,13 @@ func NormalizeQuest(st *PlayerState) {
 	if st.QuestStepIndex < 0 || int(st.QuestStepIndex) >= len(q.Steps) {
 		st.QuestStepIndex = 0
 	}
+	// 跳过已完成的 step：配置调整（如把单步任务改成 talk→fight→talk）后，
+	// StepIndex 可能停在已 done 的 talk 步——既不会再推进，也交不了任务
+	//（2026-12-11 用户反馈“姬发领不了任务”：M028 卡在已完成的 step0）。
+	for int(st.QuestStepIndex) < len(q.Steps)-1 &&
+		st.QuestDoneFlags[q.ID+"__"+itoaI(int(st.QuestStepIndex))] {
+		st.QuestStepIndex++
+	}
 }
 
 // CurrentQuest 返回玩家当前激活的主线任务配置 + 当前 step index，
@@ -66,24 +73,49 @@ func IsQuestComplete(st *PlayerState, questID string) bool {
 	if !ok {
 		return false
 	}
-	for i, s := range q.Steps {
-		doneKey := questID + "__" + itoaI(i)
-		switch s.Kind {
-		case "fight":
-			if s.EnemyCount > 0 && st.QuestProgress[questID] < s.EnemyCount {
-				return false
-			}
-		case "collect":
-			if s.Count > 0 {
-				key := questID + "__" + s.ItemID
-				if st.QuestProgress[key] < s.Count {
-					return false
-				}
-			}
-		case "talk_npc", "travel":
-			if !st.QuestDoneFlags[doneKey] {
-				return false
-			}
+	for i, step := range q.Steps {
+		if !questStepDone(st, questID, i, step) {
+			return false
+		}
+	}
+	return true
+}
+
+// questStepDone 判断单个 step 是否达标（进度 / doneFlag）。
+func questStepDone(st *PlayerState, questID string, i int, step QuestStepCfg) bool {
+	switch step.Kind {
+	case "fight":
+		return step.EnemyCount <= 0 || st.QuestProgress[questID] >= step.EnemyCount
+	case "collect":
+		if step.Count <= 0 {
+			return true
+		}
+		return st.QuestProgress[questID+"__"+step.ItemID] >= step.Count
+	case "talk_npc", "travel":
+		return st.QuestDoneFlags[questID+"__"+itoaI(i)]
+	}
+	return true
+}
+
+// questReadyToFinish 判断能否在交任务 NPC 处交付。
+//
+// 关键：最后一步 talk_npc 是**交付动作本身**，它要等玩家点“完成”才写 doneFlag，
+// 所以不能用 IsQuestComplete 判定（否则“完成”选项永远出不来——2026-12-11 用户
+// 反馈“点击武王完成不了任务”的根因之一）。其余步骤必须全部达标。
+func questReadyToFinish(st *PlayerState, q *QuestConfig) bool {
+	if st == nil || q == nil || len(q.Steps) == 0 {
+		return false
+	}
+	lastIdx := len(q.Steps) - 1
+	if q.Steps[lastIdx].Kind != "talk_npc" {
+		return IsQuestComplete(st, q.ID)
+	}
+	for i, step := range q.Steps {
+		if i == lastIdx {
+			continue
+		}
+		if !questStepDone(st, q.ID, i, step) {
+			return false
 		}
 	}
 	return true
@@ -289,13 +321,10 @@ func QuestAutoAcceptAfterNewbie(s *Server, sess *session, st *PlayerState) {
 				st.QuestStepIndex = 1
 			}
 		}
-		// 激活！只发 467(Add) + 482(Track)——本地表已有正确任务类别，
-		// 不发 471 避免覆盖导致 HUD 追踪条被丢弃。
-		desc := firstStepHint(q)
 		s.sendPacket(sess, BuildAddMission(id, 0))
-		targets := s.questTrackTargets(q)
-		s.sendPacket(sess, BuildTrackDesc(id, 0, desc,
-			[]string{"序章完成，主线任务自动接取。", desc}, targets))
+		// 471+482 按当前 step 下发：talk_npc 接取已推进到 step1，小窗显示
+		// 当前该做的事（带 LookNpc 链接），不再用 step0 文案。
+		s.refreshQuestTrack(sess, st)
 		// ★ 弹接任务对话框：用真实 NPC 的 icon（从 NPCData 按 step[0] 的 scene+name 查），
 		// 不再硬写 0。NPC 不存在时 icon 兜底 32028。
 		popupIcon := NPCIconByNameAndScene(npcNameOfFirstStep(q), npcSceneOfFirstStep(q))
@@ -329,18 +358,9 @@ func (s *Server) restoreMainQuest(sess *session, st *PlayerState) {
 	if desc == "" {
 		desc = q.Name
 	}
-	// 按当前 step 构造精确 target（比 questTrackTargets 更准，因为登录恢复时任务可能已推进到中间 step）。
-	var target TrackTarget
-	switch cur.Kind {
-	case "travel":
-		target = TrackTarget{cur.Scene, cur.X, cur.Y, cur.Hint}
-	case "talk_npc":
-		target = TrackTarget{cur.NPCScene, 0, 0, cur.NPCName}
-	default:
-		target = TrackTarget{st.SceneID, 0, 0, cur.Hint}
-	}
 	s.sendPacket(sess, BuildAddMission(st.ActiveQuestID, 0))
-	s.sendPacket(sess, BuildTrackDesc(st.ActiveQuestID, 0, desc,
-		[]string{q.Name, desc}, []TrackTarget{target}))
+	// 统一走 refreshQuestTrack：471+482（带 LookNpc 链接），并在当前步骤是
+	// 战斗时自动排一场（登录后不必再点 NPC 才开打）。
+	s.refreshQuestTrack(sess, st)
 	log.Printf("quest_engine: uid=%d 登录恢复主线 %q step=%d", st.UID, st.ActiveQuestID, idx)
 }

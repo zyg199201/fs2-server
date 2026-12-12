@@ -1,6 +1,9 @@
 package fs2server
 
-import "log"
+import (
+	"log"
+	"time"
+)
 
 // quest_hooks.go — QuestEngine 主线任务链的 5 种事件钩子。
 //
@@ -21,8 +24,8 @@ import "log"
 //   - QuestOnItemGain       → 根包物品发放后（ItemRewardFn 注入钩子，由 main 接 handlers）
 
 // QuestOnFightWin 战斗胜利时调用，推进 fight 类型 step。
-func (s *Server) QuestOnFightWin(sess *session, st *PlayerState) {
-	if st == nil || st.ActiveQuestID == "" {
+func (s *Server) QuestOnFightWin(sess *session, st *PlayerState, win bool) {
+	if st == nil || st.ActiveQuestID == "" || !win {
 		return
 	}
 	q, idx, ok := CurrentQuest(st)
@@ -33,14 +36,94 @@ func (s *Server) QuestOnFightWin(sess *session, st *PlayerState) {
 	if step.Kind != "fight" {
 		return
 	}
-	st.QuestProgress[st.ActiveQuestID]++
-	log.Printf("quest_engine: uid=%d fight progress %d/%d (quest=%q)",
-		st.UID, st.QuestProgress[st.ActiveQuestID], step.EnemyCount, st.ActiveQuestID)
-	if st.QuestProgress[st.ActiveQuestID] >= step.EnemyCount {
-		st.QuestDoneFlags[st.ActiveQuestID+"__"+itoaI(int(idx))] = true
-		log.Printf("quest_engine: uid=%d fight step %d done (quest=%q)", st.UID, idx, st.ActiveQuestID)
-		s.advanceQuestStep(st)
+	if st.QuestProgress == nil {
+		st.QuestProgress = map[string]int32{}
 	}
+	st.QuestProgress[st.ActiveQuestID]++
+	need := step.EnemyCount
+	if need <= 0 {
+		need = 1
+	}
+	log.Printf("quest_engine: uid=%d fight progress %d/%d (quest=%q)",
+		st.UID, st.QuestProgress[st.ActiveQuestID], need, st.ActiveQuestID)
+	if st.QuestProgress[st.ActiveQuestID] < need {
+		// 还差几场：稍后自动再开一场（同一 step 的多只怪）。
+		s.scheduleQuestFight(sess, st, step)
+		return
+	}
+	st.QuestDoneFlags[st.ActiveQuestID+"__"+itoaI(int(idx))] = true
+	log.Printf("quest_engine: uid=%d fight step %d done (quest=%q)", st.UID, idx, st.ActiveQuestID)
+	s.advanceQuestStep(st)
+	s.refreshQuestTrack(sess, st)
+}
+
+// startQuestFight 按 fight step 的配置发起一场主线战斗。
+// 敌人形象/名字/血量都来自 quest_config，缺省有兜底（不会 panic）。
+func (s *Server) startQuestFight(sess *session, st *PlayerState, step QuestStepCfg) {
+	if s == nil || sess == nil || st == nil {
+		return
+	}
+	if s.IsInBattle(st.UID) {
+		return
+	}
+	hp := step.FightHP
+	if hp <= 0 {
+		hp = 220
+	}
+	name := step.EnemyName
+	if name == "" {
+		name = "妖物"
+	}
+	shape := step.EnemyShape
+	if shape <= 0 {
+		shape = 32033
+	}
+	n := step.EnemyCount
+	if n <= 0 {
+		n = 1
+	}
+	if n > 5 {
+		n = 5
+	}
+	orders := []int32{13, 8, 18, 12, 14}
+	enemies := make([]*FightEnemy, 0, n)
+	for i := int32(0); i < n; i++ {
+		enemies = append(enemies, &FightEnemy{
+			ID: fightEnemyBase + int32(i), Name: name, Shape: shape,
+			HP: hp, MaxHP: hp, MP: hp / 2, MaxMP: hp / 2,
+			Order: orders[int(i)%len(orders)], Attack: step.EnemyAttack,
+		})
+	}
+	s.StartPartyFight(sess, []int32{int32(st.UID)}, enemies, FightOpts{Mode: FightModeQuest})
+	log.Printf("quest_engine: uid=%d 发起主线战斗 quest=%q enemy=%s×%d hp=%d shape=%d",
+		st.UID, st.ActiveQuestID, name, n, hp, shape)
+}
+
+// scheduleQuestFight 延迟一小段时间再开战：避免在发包序列/结算回调里直接
+// 再次进入战斗（客户端收场动画未结束时 StartPartyFight 会被拒）。
+func (s *Server) scheduleQuestFight(sess *session, st *PlayerState, step QuestStepCfg) {
+	if s == nil || st == nil {
+		return
+	}
+	if s.World == nil {
+		return
+	}
+	uid := st.UID
+	time.AfterFunc(1500*time.Millisecond, func() {
+		a := s.World.ByUID(uid)
+		if a == nil || a.State == nil || a.State.ActiveQuestID == "" {
+			return
+		}
+		q, idx, ok := CurrentQuest(a.State)
+		if !ok || int(idx) >= len(q.Steps) || q.Steps[idx].Kind != "fight" {
+			return
+		}
+		cur := s.lookupSession(uid)
+		if cur == nil {
+			return
+		}
+		s.startQuestFight(cur, a.State, q.Steps[idx])
+	})
 }
 
 // QuestOnSceneEnter 玩家进入场景时调用，推进 travel 类型 step。
@@ -56,16 +139,20 @@ func (s *Server) QuestOnSceneEnter(sess *session, st *PlayerState) {
 	if step.Kind != "travel" {
 		return
 	}
+	if st.QuestDoneFlags == nil {
+		st.QuestDoneFlags = map[string]bool{}
+	}
 	if step.Scene == st.SceneID {
 		st.QuestDoneFlags[st.ActiveQuestID+"__"+itoaI(int(idx))] = true
 		log.Printf("quest_engine: uid=%d travel step %d done scene=%d (quest=%q)",
 			st.UID, idx, st.SceneID, st.ActiveQuestID)
 		s.advanceQuestStep(st)
+		s.refreshQuestTrack(sess, st)
 	}
 }
 
 // QuestOnMove 玩家移动落点时调用，推进 travel 类型 step（带坐标条件）。
-func (s *Server) QuestOnMove(st *PlayerState) {
+func (s *Server) QuestOnMove(sess *session, st *PlayerState) {
 	if st == nil || st.ActiveQuestID == "" {
 		return
 	}
@@ -76,6 +163,9 @@ func (s *Server) QuestOnMove(st *PlayerState) {
 	step := q.Steps[idx]
 	if step.Kind != "travel" {
 		return
+	}
+	if st.QuestDoneFlags == nil {
+		st.QuestDoneFlags = map[string]bool{}
 	}
 	if step.X == 0 && step.Y == 0 {
 		return // 纯 travel 不带坐标
@@ -95,6 +185,7 @@ func (s *Server) QuestOnMove(st *PlayerState) {
 			log.Printf("quest_engine: uid=%d travel coord step %d done (%d,%d) (quest=%q)",
 				st.UID, idx, st.PosX, st.PosY, st.ActiveQuestID)
 			s.advanceQuestStep(st)
+			s.refreshQuestTrack(sess, st)
 		}
 	}
 }
@@ -167,12 +258,18 @@ func questEngineNPCMenu(st *PlayerState, id int32, n NPC, q *QuestConfig, isAcce
 	var opts []MenuOption
 	var acts []MenuAction
 
-	if isAccept && q != nil && IsQuestUnlocked(st, q.ID) {
+	// 同名 NPC 既是接任务人又是交任务人（姬发：M015 step0 接、step2 交）。
+	// 必须按“是否进行中”分流，否则 isAccept 永远抢先，玩家只能看到“接受”。
+	inProgress := q != nil && st != nil && st.ActiveQuestID == q.ID
+	switch {
+	case inProgress:
+		if isFinish && questReadyToFinish(st, q) {
+			opts = append(opts, MenuOption{Type: "text", Text: "完成【" + q.Name + "】", State: 3})
+			acts = append(acts, MenuAction{Kind: "quest_finish", Args: []interface{}{q.ID}})
+		}
+	case isAccept && q != nil && IsQuestUnlocked(st, q.ID):
 		opts = append(opts, MenuOption{Type: "text", Text: "接受【" + q.Name + "】", State: 1})
 		acts = append(acts, MenuAction{Kind: "quest_accept", Args: []interface{}{q.ID}})
-	} else if isFinish && IsQuestComplete(st, q.ID) {
-		opts = append(opts, MenuOption{Type: "text", Text: "完成【" + q.Name + "】", State: 3})
-		acts = append(acts, MenuAction{Kind: "quest_finish", Args: []interface{}{q.ID}})
 	}
 	if len(opts) == 0 {
 		m.Title = n.Title
