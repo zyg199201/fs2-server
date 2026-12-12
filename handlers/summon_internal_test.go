@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -281,44 +282,91 @@ func TestSummonSwap(t *testing.T) {
 	f.noMoreFrames(t)
 }
 
-// TestSummonLianyao 覆盖 443：改 Grade/Att/Spe/Def，回 406 且字段一致。
+// TestSummonLianyao 覆盖 443：重随资质/慧根（不低于上限 80%）、等级不变、
+// 扣炼妖石 1 个、次数 +1，回 406 且字段一致（反馈第 3 条）。
 func TestSummonLianyao(t *testing.T) {
 	f := newSummonFixture(t)
 	fid := f.fidOf("rpc_server_summon_lianyao")
 	if fid != 443 {
 		t.Fatalf("summon_lianyao fid=%d want=443", fid)
 	}
-	// 炼妖后属性必须按**资质**重算（Att = IniAtt + ZzAtt×(Grade-1)），
-	// 不再是旧实现的「Att/Spe/Def 各 +1」。期望值直接由资质算出，避免写死。
+	// 炼妖石 3 个（普通炼妖消耗 1）。Items 与 BagStacks 同步，避免 NormalizeBag
+	// 的差额合并把测试注入的堆清掉。
+	f.st.Items = map[string]uint32{"ZH00004": 3}
+	f.st.BagStacks = []fs2server.BagStack{{InstID: 9001, CType: "ZH00004", Amount: 3, Slot: 1}}
+
 	before := f.st.Summons[0]
-	wantGrade := before.Grade + 1
-	wantAtt := before.IniAtt + before.ZzAtt*(wantGrade-1)
-	wantSpe := before.IniSpe + before.ZzSpe*(wantGrade-1)
-	wantDef := before.IniFangyu + before.ZzFangyu*(wantGrade-1)
 	wantLianyao := before.Lianyao + 1
+	cfg := fs2server.SummonProp(before.TypeID)
 
 	f.call(t, fid, []interface{}{int32(1)})
 	s := f.st.Summons[0]
-	if s.Grade != wantGrade {
-		t.Fatalf("grade=%d want=%d", s.Grade, wantGrade)
-	}
-	if s.Att != wantAtt || s.Spe != wantSpe || s.Def != wantDef {
-		t.Fatalf("炼妖后属性应按资质重算：att=%d/%d spe=%d/%d def=%d/%d",
-			s.Att, wantAtt, s.Spe, wantSpe, s.Def, wantDef)
+
+	// 等级不变：炼妖不再升级。
+	if s.Grade != before.Grade {
+		t.Fatalf("炼妖不应改变等级：grade=%d want=%d", s.Grade, before.Grade)
 	}
 	if s.Lianyao != wantLianyao {
 		t.Fatalf("lianyao=%d want=%d", s.Lianyao, wantLianyao)
 	}
-
-	reply := f.frameArgs(t, 406, f.nextFrame(t, 406))
-	if len(reply) != 3 {
-		t.Fatalf("406 参数数=%d，期望 3", len(reply))
+	// 资质落在 [ceil(上限×0.8), 上限]。
+	checkZZ := func(name string, got, max uint32) {
+		t.Helper()
+		lo := uint32(math.Ceil(float64(max) * 0.8))
+		if max > 0 && (got < lo || got > max) {
+			t.Fatalf("%s=%d 超出炼妖区间 [%d, %d]", name, got, lo, max)
+		}
 	}
-	packed := asMap(t, reply[0], "406 summon_t")
-	summonWantI32(t, packed["grade"], int32(wantGrade), "406 grade")
-	summonWantI32(t, packed["att"], int32(wantAtt), "406 att")
-	summonWantI32(t, packed["spe"], int32(wantSpe), "406 spe")
-	summonWantI32(t, packed["def"], int32(wantDef), "406 def")
+	checkZZ("ZzHP", s.ZzHP, fs2server.SummonZZMax(cfg.Grow.HP, s.Grow))
+	checkZZ("ZzMP", s.ZzMP, fs2server.SummonZZMax(cfg.Grow.MP, s.Grow))
+	checkZZ("ZzAtt", s.ZzAtt, fs2server.SummonZZMax(cfg.Grow.Attack, s.Grow))
+	checkZZ("ZzFangyu", s.ZzFangyu, fs2server.SummonZZMax(cfg.Grow.Def, s.Grow))
+	checkZZ("ZzSpe", s.ZzSpe, fs2server.SummonZZMax(cfg.Grow.Speed, s.Grow))
+	checkZZ("ZzQiangfa", s.ZzQiangfa, fs2server.SummonZZMax(cfg.Grow.Qiang, s.Grow))
+	checkZZ("ZzKangfa", s.ZzKangfa, fs2server.SummonZZMax(cfg.Grow.Kang, s.Grow))
+	checkZZ("IniHP", s.IniHP, cfg.Init.HP)
+	checkZZ("IniAtt", s.IniAtt, cfg.Init.Attack)
+	checkZZ("IniKangfa", s.IniKangfa, cfg.Init.Kang)
+
+	// 炼妖石扣 1 个。
+	if got := f.st.BagStacks[0].Amount; got != 2 {
+		t.Fatalf("炼妖石应剩 2 个，实际 %d", got)
+	}
+	// 属性按新资质重算：Att = IniAtt + ZzAtt×(Grade-1)。
+	wantAtt := s.IniAtt + s.ZzAtt*(s.Grade-1)
+	if s.Att != wantAtt {
+		t.Fatalf("att=%d want=%d（应按新资质重算）", s.Att, wantAtt)
+	}
+
+	// 扣物品会先发 366/367 背包更新帧，跳过它们再取 427（v_talent 预览包）。
+	var frame *proto.FPacket
+	for i := 0; i < 8 && frame == nil; i++ {
+		select {
+		case b := <-f.actor.Out:
+			fp, err := proto.ParseFPacket(b)
+			if err != nil {
+				t.Fatalf("解析 S2C 帧: %v", err)
+			}
+			if int(fp.PID()) == 427 {
+				frame = fp
+			}
+		default:
+			i = 8
+		}
+	}
+	if frame == nil {
+		t.Fatal("未收到 427 rpc_client_summon_v_talent 帧")
+	}
+	reply := f.frameArgs(t, 427, frame)
+	if len(reply) != 2 {
+		t.Fatalf("427 参数数=%d，期望 2", len(reply))
+	}
+	// 427 的 talent_info 是 summon_talent_t（15 字段），客户端据此显示新旧对比。
+	talent := asMap(t, reply[1], "427 summon_talent_t")
+	summonWantI32(t, talent["zz_hp"], int32(s.ZzHP), "427 zz_hp")
+	summonWantI32(t, talent["zz_att"], int32(s.ZzAtt), "427 zz_att")
+	summonWantI32(t, talent["ini_att"], int32(s.IniAtt), "427 ini_att")
+	summonWantI32(t, talent["lianyao"], int32(s.Lianyao), "427 lianyao")
 	f.noMoreFrames(t)
 }
 

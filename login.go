@@ -53,7 +53,7 @@ const (
 	pidFightCmd         = 325  // rpc_server_fight_cmd
 	pidDrawDone         = 324  // rpc_server_draw_done（回合演绎完毕，推进下一回合的同步信号）
 	pidGroupCurrent     = 635  // rpc_server_group_current（切换装备/天赋系）
-	pidEndStory        = 485 // rpc_server_end_story（客户端开场动画播完的恢复信号）
+	pidEndStory         = 485  // rpc_server_end_story（客户端开场动画播完的恢复信号）
 	pidPing             = 1040 // rpc_server_ping
 	// pidInitiativeLogout 是客户端主动登出（"退出游戏"）。
 	// 审查 P1-4：这条一直没有 handler，导致正常退出也不触发服务端清理，
@@ -1091,6 +1091,8 @@ func (s *Server) applySceneReenter(sess *session, st *PlayerState, a *PlayerActo
 	//——战斗清空客户端场景实体，动态 NPC（小灵宠/小蛇等）不补推就会"消失"；
 	// 最后补一次 travel 到达判定（回城落点可能就在目标上）。
 	s.NewbieOnSceneEntered(st, sess)
+	// 主线 travel 步骤：进入目标场景即判定到达（与序章场景钩子同一挂载点）。
+	s.QuestOnSceneEnter(sess, st)
 	if after != nil {
 		// 退本清状态与 ExitPos 坐标在**同一次 SavePlayer**里落盘。
 		after()
@@ -1380,9 +1382,17 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState, newbieFirstActiva
 			// 首次激活（newbieFirstActivated）另由外层触发 481 开场动画。
 			s.newbieSendTask(sess, st, true)
 		case st.ActiveQuestID != "":
-			// 主线 QuestEngine：不发 471，客户端本地任务表已有正确类别。
+			// 主线 QuestEngine：登录恢复 467+482（含 LookNpc 链接）。
 			s.restoreMainQuest(sess, st)
+			// 登录落点可能已经在目标场景（例如已走到安阳后小退）：进场即判定
+			// travel step，否则要再走一步才触发 QuestOnMove（2026-12-11 用户反馈）。
+			s.QuestOnSceneEnter(sess, st)
 		default:
+			// 无进行中的任务：若任务链里存在“前置已完成”的下一环（例如刚补的
+			// 后续主线），自动接上，避免“交完就断链、不会自己领任务”。
+			if s.autoAcceptNextQuest(sess, st) {
+				break
+			}
 			// 占位 stub：只在没有任何真实任务时用。
 			s.sendPacket(sess, BuildMissionInfo("stub_test_mission_1", "初入封神", "【主线剧情】",
 				"来自本地 Go 服务端的测试任务。", [][2]interface{}{{0, "去找守卫聊聊"}}))
@@ -1469,17 +1479,15 @@ func (s *Server) sendSkillList497(sess *session, sids []uint32) {
 	}
 	entries := []SkillEntry{}
 	for _, sid := range sids {
-		sidStr := fmt.Sprintf("%07d", sid)
-		info := data.ByID[sidStr]
-		lv := int32(1)
-		if info != nil {
-			lv = int32(info.Req)
-			if lv < 1 {
-				lv = 1
-			}
+		// id 用自然长度（客户端本地技能表键同款）；等级取 id 末位。
+		// 不能用 info.Req（需求等级）——6455 的 Req=0 会被钳成 1（反馈第 7 条）。
+		sidStr := skillIDString(sid)
+		lv := int32(sid % 10)
+		if lv < 1 {
+			lv = 1
 		}
 		desc := ""
-		if info != nil {
+		if info := data.ByID[sidStr]; info != nil {
 			desc = info.Name
 		}
 		entries = append(entries, SkillEntry{ID: sidStr, Level: lv, Desc: desc})

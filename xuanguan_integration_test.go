@@ -59,16 +59,16 @@ func TestXuanGuanFullFlow(t *testing.T) {
 		t.Error("跳层应消耗元宝")
 	}
 
-	// 9. 每日限制已解除：消耗多次后仍可挑战
-	for i := 0; i < 3; i++ {
+	// 9. 每日 3 次限制（2026-12-12 恢复）：补足 3 次后应被拒绝
+	for st.XuanGuanDailyCnt < 3 {
 		ConsumeXuanGuanDailyCnt(st)
 	}
 	can, remain := CheckXuanGuanDailyLimit(st)
-	if !can {
-		t.Error("解除限制后应始终可挑战")
+	if can {
+		t.Error("用满 3 次后应被拒绝")
 	}
-	if remain != -1 {
-		t.Errorf("解除限制后剩余次数应为 -1，实际: %d", remain)
+	if remain != 0 {
+		t.Errorf("用满后剩余次数应为 0，实际: %d", remain)
 	}
 
 	// 10. 测试排行榜
@@ -94,13 +94,13 @@ func TestXuanGuanDailyResetFlow(t *testing.T) {
 		XuanGuanLastReset: "2020-01-01", // 昨天或更早
 	}
 
-	// 检查每日限制（限制已解除，跨天仍重置计数）
+	// 检查每日限制（每日 3 次，跨天重置）
 	can, remain := CheckXuanGuanDailyLimit(st)
 	if !can {
 		t.Error("跨天应可挑战")
 	}
-	if remain != -1 {
-		t.Errorf("解除限制后剩余次数应为 -1，实际: %d", remain)
+	if remain != 3 {
+		t.Errorf("跨天重置后剩余次数应为 3，实际: %d", remain)
 	}
 	if st.XuanGuanDailyCnt != 0 {
 		t.Errorf("重置后 DailyCnt 应为0，实际: %d", st.XuanGuanDailyCnt)

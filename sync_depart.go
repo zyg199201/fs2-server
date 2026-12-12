@@ -2,7 +2,6 @@ package fs2server
 
 import (
 	"encoding/binary"
-	"fmt"
 	"strconv"
 )
 
@@ -70,17 +69,14 @@ func BuildSkillListPackets(sids []uint32) [][]byte {
 	}
 	entries := make([]SkillEntry, 0, len(sids))
 	for _, sid := range sids {
-		sidStr := fmt.Sprintf("%07d", sid)
-		info := data.ByID[sidStr]
-		lv := int32(1)
-		if info != nil {
-			lv = int32(info.Req)
-			if lv < 1 {
-				lv = 1
-			}
+		// 与 sendSkillList497 同口径：id 自然长度、等级取末位（反馈第 7 条）。
+		sidStr := skillIDString(sid)
+		lv := int32(sid % 10)
+		if lv < 1 {
+			lv = 1
 		}
 		desc := ""
-		if info != nil {
+		if info := data.ByID[sidStr]; info != nil {
 			desc = info.Name
 		}
 		entries = append(entries, SkillEntry{ID: sidStr, Level: lv, Desc: desc})

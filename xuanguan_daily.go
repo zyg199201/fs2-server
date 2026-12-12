@@ -20,10 +20,11 @@ func xuanGuanToday() string {
 	return time.Now().In(xuanGuanCST).Format("2006-01-02")
 }
 
-// CheckXuanGuanDailyLimit 检查玩家今日是否还能挑战。
-// 返回 (是否可挑战, 剩余次数)。
-// 2026-12-06 用户要求解除每日次数限制：始终可挑战，剩余次数返回 -1（无限）。
-// 仍保留跨天重置，便于旧存档的 XuanGuanDailyCnt 字段继续维护。
+// CheckXuanGuanDailyLimit 检查玩家今日是否还能挑战，返回 (是否可挑战, 剩余次数)。
+//
+// 规则（用户 2026-12-12 确认的修法 A）：每日 3 次（配置 daily_challenge_limit），
+// 北京时间 0:00 跨天归零。2026-12-06 曾临时解除限制（恒 true/-1），本次恢复。
+// 跨天归零是惰性的（下次检查时触发），调用方拿到 can 后再决定是否放行。
 func CheckXuanGuanDailyLimit(st *PlayerState) (bool, int32) {
 	if st == nil {
 		return false, 0
@@ -38,7 +39,14 @@ func CheckXuanGuanDailyLimit(st *PlayerState) (bool, int32) {
 		st.XuanGuanLastReset = today
 	}
 
-	return true, -1
+	limit := int32(3)
+	if cfg := LoadXuanGuanConfig(); cfg != nil && cfg.DailyChallengeLimit > 0 {
+		limit = cfg.DailyChallengeLimit
+	}
+	if st.XuanGuanDailyCnt >= limit {
+		return false, 0
+	}
+	return true, limit - st.XuanGuanDailyCnt
 }
 
 // ConsumeXuanGuanDailyCnt 消耗一次每日挑战次数。

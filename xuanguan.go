@@ -211,7 +211,7 @@ func (s *Server) startXuanGuanFight(sess *session) {
 		return
 	}
 
-	// 检查每日次数（2026-12-06 已解除限制，此处恒为 true）
+	// 检查每日次数（2026-12-12 恢复每日 3 次限制，跨 0:00 归零）
 	can, _ := CheckXuanGuanDailyLimit(st)
 	if !can {
 		s.sendPacket(sess, BuildNPCTalk(31009, "无极", "挑战宗师", "今日挑战次数已用完，请明天再来。"))

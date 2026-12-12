@@ -1383,9 +1383,49 @@ func skillDepartPrefix(sid uint32) string {
 	return s[:3]
 }
 
-// skillIDString 供 LoadSkillData.ByID 查表的 7 位定宽 id（导出表键同款）。
+// skillIDString 供 LoadSkillData.ByID 查表的技能 id 字符串。
+//
+// 必须是**自然长度**（"6455"、"1110101"），与导出表键一致；不能用 %07d 补零。
+// 补零会让 `data.ByID["0006455"]` 查不到 → castableSkillIDs 的被动过滤直接放行，
+// 同时客户端 `data.skill_config["0006455"]` 也查不到 → 技能名变 "???"、等级兜底为 1
+// （2026-12-12 复核，对应反馈第 5、7 条）。
 func skillIDString(sid uint32) string {
-	return fmt.Sprintf("%07d", sid)
+	return strconv.FormatUint(uint64(sid), 10)
+}
+
+// filterCastableSkillIDs 只做「被动/无耗蓝触发技剔除 + 每组最高级」，
+// 不做职业系过滤——供灵兽 67 面板复用（灵兽没有装备系）。
+func filterCastableSkillIDs(ids []uint32) []uint32 {
+	if len(ids) == 0 {
+		return nil
+	}
+	data, err := LoadSkillData()
+	if err != nil {
+		return ids
+	}
+	best := map[uint32]uint32{}
+	for _, sid := range ids {
+		if info := data.ByID[skillIDString(sid)]; info != nil {
+			if info.Passive {
+				continue
+			}
+			need := strings.TrimSpace(info.Need)
+			if info.CD == 0 && (need == "" || need == "0") {
+				continue
+			}
+		}
+		// 每组（去末位等级）只保留最高级。
+		base := sid / 10
+		if cur, ok := best[base]; !ok || sid%10 > cur%10 {
+			best[base] = sid
+		}
+	}
+	out := make([]uint32, 0, len(best))
+	for _, sid := range best {
+		out = append(out, sid)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
 }
 
 // departGroup 门派 → 职业(depart) → 技能系 3 位前缀（基线 stub_login.py
@@ -1488,6 +1528,8 @@ const (
 	FightModeWanshou FightMode = 3
 	// FightModeNewbie 序章任务链战斗（杀蛇/打怪等简单战）。
 	FightModeNewbie FightMode = 4
+	// FightModeQuest 主线 QuestEngine 的 fight 步骤战斗：胜利推进 step 进度。
+	FightModeQuest FightMode = 5
 )
 
 // FightOpts 战斗入口附加参数（S3-2 / S4 收口）。
@@ -1930,8 +1972,9 @@ func (s *Server) sendBattleOpenFrames(fs *BattleState, only uint32) {
 		sendPanel67(p.UID, int32(p.UID), castableSkillIDs(p.St))
 		sendPanel70(p.UID, int32(p.UID), "attack,skill,defense,item,auto,escape,hold,summon,fabao,catch")
 		for _, sFID := range p.SummonFIDs {
+			// 灵兽 67 面板与玩家同口径过滤：被动/触发技不进战斗法术栏（反馈第 5 条）。
 			if ids, ok := fs.SkillList(sFID); ok {
-				sendPanel67(p.UID, sFID, ids)
+				sendPanel67(p.UID, sFID, filterCastableSkillIDs(ids))
 			}
 			sendPanel70(p.UID, sFID, "attack,skill,defense,hold")
 		}
@@ -2085,6 +2128,14 @@ func (s *Server) onFightEnd(fs *BattleState, uid uint32, r FightResult) {
 	// 成汤之乱按人结算：经验+物品（战报在 FinishFight 收场时一次性发出）。
 	if fs != nil && fs.Mode == FightModeChengtang {
 		s.onChengtangFightEnd(uid, r.Win)
+	}
+	// 主线 QuestEngine 战斗结算：胜利推进 fight 步骤（可多场）。
+	if fs != nil && fs.Mode == FightModeQuest {
+		if actor := s.World.ByUID(uid); actor != nil && actor.State != nil {
+			if sess := s.lookupSession(uid); sess != nil {
+				s.QuestOnFightWin(sess, actor.State, r.Win)
+			}
+		}
 	}
 	// 序章引擎战斗结算：胜利推进 fight/count 步骤，失败时按 FightLoseAdvance 标记推进到下一个对话点。
 	if fs != nil && fs.Mode == FightModeNewbie {

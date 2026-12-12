@@ -338,3 +338,65 @@ func TestGrowthGeneratesSkillsWhenEmpty(t *testing.T) {
 		t.Fatal("空 SkillLib 的新实例应生成初始技能套装")
 	}
 }
+
+// TestClampSummonTalentCapsToPanelMax 慧根/资质超过面板上限时必须被钳回。
+//
+// 真机证据（2026-12-12 属性面板）：慧根 153/140、168/140、158/140，
+// 资质 89/87、71/56、106/95、82/70 —— 分母就是面板范围，
+// 慧根取 info_summon_prop 的 max_init_*，资质取 get_max_summon_zz(…, iGrow)
+// 即 SummonZZMax。越界值会被画到进度条之外。
+func TestClampSummonTalentCapsToPanelMax(t *testing.T) {
+	const typeID = 11014
+	cfg := SummonProp(typeID)
+	s := &SummonInstance{
+		TypeID: typeID, Grade: 60, Grow: 4, TalentInit: true,
+		IniHP: 200, IniMP: 200, IniAtt: 200, IniFangyu: 200,
+		IniSpe: 200, IniQiangfa: 200, IniKangfa: 200,
+		ZzHP: 999, ZzMP: 999, ZzAtt: 999, ZzFangyu: 999,
+		ZzSpe: 999, ZzQiangfa: 999, ZzKangfa: 999,
+	}
+	if !clampSummonTalent(s) {
+		t.Fatal("越界数据应被判定为发生钳制")
+	}
+	if s.IniHP != cfg.Init.HP || s.IniKangfa != cfg.Init.Kang {
+		t.Fatalf("慧根未钳到配置上限：%d/%d", s.IniHP, cfg.Init.HP)
+	}
+	if s.ZzHP != SummonZZMax(cfg.Grow.HP, 4) {
+		t.Fatalf("资质未钳到 %d，实际 %d", SummonZZMax(cfg.Grow.HP, 4), s.ZzHP)
+	}
+	// 合法数据再钳一次不应报变化（幂等）。
+	if clampSummonTalent(s) {
+		t.Fatal("已在上限内不应再判为发生钳制")
+	}
+}
+
+// TestNormalizeClampsSummonTalent 存量存档登录时必须被修复且派生属性同步重算。
+func TestNormalizeClampsSummonTalent(t *testing.T) {
+	const typeID = 11014
+	cfg := SummonProp(typeID)
+	st := &PlayerState{UID: 3}
+	st.Summons = []SummonInstance{{
+		SummonID: 301, TypeID: typeID, Pos: 1, Grade: 60, Grow: 4, Name: "旧档",
+		Jingjie: 4, TalentInit: true,
+		IniHP: 153, IniMP: 168, IniAtt: 153, IniFangyu: 140,
+		IniSpe: 158, IniQiangfa: 127, IniKangfa: 126,
+		ZzHP: 89, ZzMP: 71, ZzAtt: 106, ZzFangyu: 51,
+		ZzSpe: 82, ZzQiangfa: 35, ZzKangfa: 54,
+	}}
+	st.Normalize()
+
+	s := &st.Summons[0]
+	if s.IniHP != cfg.Init.HP || s.IniMP != cfg.Init.MP || s.IniSpe != cfg.Init.Speed {
+		t.Fatalf("慧根未钳制：%d/%d/%d", s.IniHP, s.IniMP, s.IniSpe)
+	}
+	if s.ZzHP != SummonZZMax(cfg.Grow.HP, 4) || s.ZzAtt != SummonZZMax(cfg.Grow.Attack, 4) {
+		t.Fatalf("资质未钳制：%d/%d", s.ZzHP, s.ZzAtt)
+	}
+	// 派生属性必须按钳制后的资质重算，否则面板数值与血条不一致。
+	if want := s.IniHP + s.ZzHP*59; s.MaxHP != want {
+		t.Fatalf("MaxHP 未按钳制后资质重算：%d 期望 %d", s.MaxHP, want)
+	}
+	if s.HP > s.MaxHP || s.MP > s.MaxMP {
+		t.Fatalf("血量溢出：%d/%d %d/%d", s.HP, s.MaxHP, s.MP, s.MaxMP)
+	}
+}

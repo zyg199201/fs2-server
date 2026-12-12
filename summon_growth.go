@@ -29,6 +29,7 @@ func ApplySummonGrowth(s *SummonInstance) {
 	cfg := SummonProp(s.TypeID)
 	v := func(ini, zz uint32) uint32 { return ini + zz*(s.Grade-1) }
 
+	oldJingjie := s.Jingjie
 	s.Jingjie = SummonJingjieByGrade(s.Grade)
 	s.Resid = cfg.Resid
 	if s.Name == "" {
@@ -40,6 +41,11 @@ func ApplySummonGrowth(s *SummonInstance) {
 	if s.Life == 0 {
 		s.Life = summonInitLife
 	}
+
+	// 资质/慧根兜底：不得超过当前成长档对应的上限。
+	// 超标来源：旧档按更高 Grow 生成、Grow 被下调、历史随机规则差异等；
+	// 不钳制会让面板出现 153/140、89/87 这类越界显示。
+	clampSummonTalent(s)
 
 	// 血量处理：**保留当前 HP/MP 比例**，不无条件回满。
 	//
@@ -100,19 +106,78 @@ func ApplySummonGrowth(s *SummonInstance) {
 		s.Usefeather = 0
 	}
 
-	// 技能只在**首次构造**（SkillLib 为空）时按 typeid+境界生成。
+	// 技能分两种情形（2026-12-12 修反馈第 4/8 条）：
 	//
-	// 早先这里无条件覆盖三张技能表，后果很严重：
-	//   - 融合学到的新技能（SkillLib 增长）会在下一次升级/炼妖时被抹掉；
-	//   - 玩家已装备的 Skills 同样被重置；
-	//   - 专精栏 TalentSkills 也一起丢。
-	// 而 ApplySummonGrowth 会在经验升级、炼妖、融合、涅槃、登录 Normalize
-	// 等所有路径上被调用，等于"学到什么都留不住"。
-	//
-	// 现在只补空缺：已有技能一律保留，只在 SkillLib 为空时生成初始套装。
+	//  1) **首次构造**（SkillLib 为空）：按 typeid+境界生成初始套装。
+	//     早先这里无条件覆盖三张技能表，会抹掉融合学到的技能、玩家已装备的
+	//     Skills 与专精 TalentSkills，所以只在空库时生成。
+	//  2) **已有技能库**（升级/跨境界）：把新境界可用的 base 增量补进 SkillLib，
+	//     只增不减、幂等。旧实现不补，导致跨境界后客户端页签虽然可见，
+	//     但页内技能格因 base 不在 tSkillLib 而全部 lock=true。
+	//     Skills / TalentSkills 一律不动，避免抹掉玩家的装孔与融合结果。
 	if len(s.SkillLib) == 0 {
 		s.Skills, s.SkillLib, s.TalentSkills = SummonSkillSet(s.TypeID, s.Jingjie)
+	} else if oldJingjie > 0 && s.Jingjie > oldJingjie {
+		// 只在**跨境界**时补新境界那一档的 base；同境界内不动，
+		// 以免把开宠随机未点亮的技能也补齐（点亮 ≠ 学会）。
+		// oldJingjie==0 是未初始化实例（首次 Normalize），不补动态计算出来的境界。
+		_, lib, _, _ := summonSkillCollect(s.TypeID, s.Jingjie)
+		prev := map[string]bool{}
+		if _, prevLib, _, _ := summonSkillCollect(s.TypeID, oldJingjie); prevLib != nil {
+			for _, b := range prevLib {
+				prev[b] = true
+			}
+		}
+		have := make(map[string]bool, len(s.SkillLib))
+		for _, b := range s.SkillLib {
+			have[b] = true
+		}
+		for _, b := range lib {
+			if b != "" && !prev[b] && !have[b] {
+				s.SkillLib = append(s.SkillLib, b)
+				have[b] = true
+			}
+		}
 	}
+}
+
+// clampSummonTalent 把 14 项资质/慧根钳到面板上限以内（兜底），
+// 返回是否发生了钳制（调用方据此决定要不要重算派生属性）。
+//
+// 上限口径必须与客户端面板一致（panel2/summon/summon_lianyao_ex_panel.lua.dec）：
+//   - 慧根：data.summon_prop[typeid]["max_init_*"]，即配置的 Ini 上限；
+//   - 资质：get_max_summon_zz(prop, typeid, iGrow)，即 SummonZZMax(配置值, Grow)。
+//
+// 超标来源：旧档按更高 Grow 生成后 Grow 被下调、历史随机规则差异、
+// 涅槃/炼妖叠加越界等。不钳制会让面板出现 153/140、89/87 这类越界显示。
+// 配置里查不到该 typeid（上限为 0）时跳过，避免把未知灵兽清成 0。
+func clampSummonTalent(s *SummonInstance) bool {
+	if s == nil {
+		return false
+	}
+	changed := false
+	cfg := SummonProp(s.TypeID)
+	clamp := func(v *uint32, max uint32) {
+		if max > 0 && *v > max {
+			*v = max
+			changed = true
+		}
+	}
+	clamp(&s.ZzHP, SummonZZMax(cfg.Grow.HP, s.Grow))
+	clamp(&s.ZzMP, SummonZZMax(cfg.Grow.MP, s.Grow))
+	clamp(&s.ZzAtt, SummonZZMax(cfg.Grow.Attack, s.Grow))
+	clamp(&s.ZzFangyu, SummonZZMax(cfg.Grow.Def, s.Grow))
+	clamp(&s.ZzSpe, SummonZZMax(cfg.Grow.Speed, s.Grow))
+	clamp(&s.ZzQiangfa, SummonZZMax(cfg.Grow.Qiang, s.Grow))
+	clamp(&s.ZzKangfa, SummonZZMax(cfg.Grow.Kang, s.Grow))
+	clamp(&s.IniHP, cfg.Init.HP)
+	clamp(&s.IniMP, cfg.Init.MP)
+	clamp(&s.IniAtt, cfg.Init.Attack)
+	clamp(&s.IniFangyu, cfg.Init.Def)
+	clamp(&s.IniSpe, cfg.Init.Speed)
+	clamp(&s.IniQiangfa, cfg.Init.Qiang)
+	clamp(&s.IniKangfa, cfg.Init.Kang)
+	return changed
 }
 
 // ---- 经验分流（万兽鼎） ----

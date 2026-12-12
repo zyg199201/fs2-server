@@ -861,6 +861,54 @@ func randomizeSummonTalent(s *SummonInstance) {
 	s.Lianyao = 0
 }
 
+// lianyaoRerollFloorRatio 炼妖重随下限：结果不小于对应上限的 80%
+// （用户 2026-12-12 确认的规则）。
+const lianyaoRerollFloorRatio = 0.8
+
+// RerollSummonTalentForLianyao 炼妖重随：资质 7 项与慧根 7 项各自落在
+// [ceil(上限×0.8), 上限]。lockAtMax=true（高级炼妖）时，已达上限的项保持原值
+// ——即"高级炼妖自动锁定已满属性"（用户 2026-12-12 口径）。
+//
+// 不修改 Grade（等级只由经验成长）与 Lianyao（次数由调用方累加）。
+func RerollSummonTalentForLianyao(s *SummonInstance, lockAtMax bool) {
+	if s == nil {
+		return
+	}
+	cfg := SummonProp(s.TypeID)
+	roll := func(cur, max uint32) uint32 {
+		if max == 0 {
+			return cur // 该类型无此上限：保持原值
+		}
+		if lockAtMax && cur >= max {
+			return cur
+		}
+		lo := uint32(math.Ceil(float64(max) * lianyaoRerollFloorRatio))
+		if lo < 1 {
+			lo = 1
+		}
+		if lo > max {
+			lo = max
+		}
+		return lo + uint32(rand.Intn(int(max-lo+1)))
+	}
+
+	// 慧根：上限 max_init_*（统一 140）。
+	s.IniHP, s.IniMP, s.IniAtt = roll(s.IniHP, cfg.Init.HP), roll(s.IniMP, cfg.Init.MP), roll(s.IniAtt, cfg.Init.Attack)
+	s.IniFangyu, s.IniSpe = roll(s.IniFangyu, cfg.Init.Def), roll(s.IniSpe, cfg.Init.Speed)
+	s.IniQiangfa, s.IniKangfa = roll(s.IniQiangfa, cfg.Init.Qiang), roll(s.IniKangfa, cfg.Init.Kang)
+
+	// 资质：上限按成长档缩放（与面板下发的 cur_ex_prop_set 同源）。
+	s.ZzHP, s.ZzMP, s.ZzAtt = roll(s.ZzHP, SummonZZMax(cfg.Grow.HP, s.Grow)),
+		roll(s.ZzMP, SummonZZMax(cfg.Grow.MP, s.Grow)),
+		roll(s.ZzAtt, SummonZZMax(cfg.Grow.Attack, s.Grow))
+	s.ZzFangyu, s.ZzSpe = roll(s.ZzFangyu, SummonZZMax(cfg.Grow.Def, s.Grow)),
+		roll(s.ZzSpe, SummonZZMax(cfg.Grow.Speed, s.Grow))
+	s.ZzQiangfa, s.ZzKangfa = roll(s.ZzQiangfa, SummonZZMax(cfg.Grow.Qiang, s.Grow)),
+		roll(s.ZzKangfa, SummonZZMax(cfg.Grow.Kang, s.Grow))
+
+	ApplySummonGrowth(s)
+}
+
 // migrateSummonToTalentModel 把旧口径实例迁到新模型：
 // 旧 Grade 实际是品质档（1..4），迁为 Grow；等级从 1 起，资质随机。
 func migrateSummonToTalentModel(s *SummonInstance) {
@@ -1166,6 +1214,13 @@ func (st *PlayerState) Normalize() {
 		}
 		if s.Jingjie != SummonJingjieByGrade(s.Grade) {
 			s.Jingjie = SummonJingjieByGrade(s.Grade)
+		}
+		// 资质/慧根兜底（新档也执行）：历史存档存在超过面板上限的值
+		// （真机 153/140、89/87、106/95 等），面板进度条范围由配置上限决定，
+		// 越界会画到范围外。钳回后必须重算派生属性，否则 MaxHP/Att 仍按旧
+		// 资质推导，面板数值与血条不一致。
+		if clampSummonTalent(s) {
+			ApplySummonGrowth(s)
 		}
 		// 技能形态一次性迁移（旧存档 SkillLib/Skills 是 base 形态）。
 		//

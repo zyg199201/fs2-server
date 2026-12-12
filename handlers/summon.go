@@ -78,6 +78,12 @@ const (
 	summonMythicRarity    uint32 = 4   // 神话品级占位（待真机调）
 	summonEggBatchCount   int32  = 1   // 蛋批量面板的占位数量（待真机调）
 	summonRongheExpGain   uint32 = 100 // 融合一次给主宠的经验（待真机调）
+
+	// 炼妖：普通 1 个 / 高级 30 个炼妖石（客户端面板同口径），炼妖值封顶 1000。
+	summonItemLianyao  = "ZH00004" // 炼妖石
+	summonLianyaoCost  = 1         // 普通炼妖消耗
+	summonSuperCost    = 30        // 高级炼妖消耗
+	summonLianyaoCap   = 1000      // 炼妖值显示上限（客户端 max_lianyao）
 )
 
 // 灵兽涅槃/重生材料：主物品 + 客户端快速购买面板的替代物品。
@@ -350,6 +356,11 @@ func summonTalentMap(s *fs2server.SummonInstance) map[string]interface{} {
 	if s == nil {
 		s = &fs2server.SummonInstance{}
 	}
+	// 炼妖值面板上限 1000（客户端 max_lianyao）；存档保留真实累加值。
+	lianyao := s.Lianyao
+	if lianyao > summonLianyaoCap {
+		lianyao = summonLianyaoCap
+	}
 	return map[string]interface{}{
 		"zz_hp": int32(s.ZzHP), "zz_mp": int32(s.ZzMP), "zz_att": int32(s.ZzAtt),
 		"zz_fangyu": int32(s.ZzFangyu), "zz_spe": int32(s.ZzSpe),
@@ -357,7 +368,7 @@ func summonTalentMap(s *fs2server.SummonInstance) map[string]interface{} {
 		"ini_hp": int32(s.IniHP), "ini_mp": int32(s.IniMP), "ini_att": int32(s.IniAtt),
 		"ini_fangyu": int32(s.IniFangyu), "ini_spe": int32(s.IniSpe),
 		"ini_qiangfa": int32(s.IniQiangfa), "ini_kangfa": int32(s.IniKangfa),
-		"lianyao": int32(s.Lianyao),
+		"lianyao": int32(lianyao),
 	}
 }
 
@@ -766,7 +777,10 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}, true
 	}}
 
-	// 443 summon_lianyao [id] → 改 Grade/Att/Spe/Def，回 406。
+	// 443 summon_lianyao [id] → 重随资质/慧根（不低于上限 80%），扣炼妖石 1 个，回 406。
+	//
+	// 旧实现是「Grade+=1 + 重算属性」，既不改资质也不扣材料（反馈第 3 条）。
+	// 炼妖不应提升等级——等级只由经验成长。
 	reg["rpc_server_summon_lianyao"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
 		id, ok := summonArgID(args, 0)
 		if !ok {
@@ -774,14 +788,21 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
 			if s := summonByID(st, id); s != nil {
-				// 提级后必须按资质重算派生属性（Att/Spe/Def/MaxHP…）。
-				// 旧实现只 Grade+=1 再 Att/Spe/Def 各 +1，既不随资质成长，
-				// 那 +1 还会被下一次任何 ApplySummonGrowth 覆盖（假修复）。
-				s.Grade += summonLianyaoGrade
-				s.Lianyao++
-				fs2server.ApplySummonGrowth(s)
-				// 活动面板「灵兽炼妖」每次炼妖计 1 次（handler 返回 true 后落盘）。
+				if err := ConsumeItem(a, hh.Cfg, summonItemLianyao, summonLianyaoCost); err != nil {
+					itemUseTip(a, hh.Cfg, "炼妖石不足，无法炼妖。")
+					hh.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
+					return
+				}
+				fs2server.RerollSummonTalentForLianyao(s, false)
+				s.Lianyao += summonLianyaoCost
+				// 活动面板「灵兽炼妖」每次炼妖计 1 次。
 				fs2server.AddActivityDaily(st, fs2server.ActivitySummonLianyao, 1)
+				// 回 427（v_talent）而不是 406：客户端靠它把新资质写进 iZZ*_tmp
+				// 并打开「炼妖确认」面板做新旧对比（net/summon.lua:521）。
+				// 这里不能同时推 406——否则客户端正式字段先被改成新值，
+				// 对比面板的旧值/新值会变成一样，玩家看到"没有变化"。
+				hh.reply(a, fnClientSummonVTalent, []interface{}{int32(id), summonTalentMap(s)})
+				return
 			}
 			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, summonOrPrimary(st, id)))
 		}, true
@@ -1068,29 +1089,41 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}, true
 	}}
 
-	// 459 summon_super_lianyao [summon_id, string数组] → 记天赋技能、升境界，回 406。
+	// 459 summon_super_lianyao [summon_id, lock_set] → 高级炼妖：扣炼妖石 30 个，
+	// 已达上限的属性保持原值（自动锁定），其余项重随，回 406。
+	//
+	// 第二个参数是客户端手动锁定的**属性名数组**（`lock_set`），不是天赋技能名。
+	// 旧实现把它 append 进 TalentSkills，既污染技能表又完全没用上锁定语义
+	// （反馈第 3 条"锁定数组错配"）。按用户口径改为服务端自动锁定已满属性。
 	reg["rpc_server_summon_super_lianyao"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
 		id, ok := summonArgID(args, 0)
 		if !ok {
 			return nil, false
 		}
-		talents := summonArgStrings(args, 1)
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
 			if s := summonByID(st, id); s != nil {
-				for _, name := range talents {
-					if name != "" {
-						s.TalentSkills = append(s.TalentSkills, name)
-					}
+				if err := ConsumeItem(a, hh.Cfg, summonItemLianyao, summonSuperCost); err != nil {
+					itemUseTip(a, hh.Cfg, "炼妖石不足，无法高级炼妖。")
+					hh.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
+					return
 				}
-				s.Grade += summonLianyaoGrade
-				s.Lianyao++
-				fs2server.ApplySummonGrowth(s)
+				fs2server.RerollSummonTalentForLianyao(s, true)
+				s.Lianyao += summonSuperCost
+				// 回 426（v_super_lianyao_talent）：客户端写 iZZ*_tmp 并执行
+				// on_finish_lianyao 刷新对比面板（net/summon.lua:812）。
+				hh.reply(a, fnClientSummonVSuperLianyaoTalent, []interface{}{int32(id), summonTalentMap(s)})
+				return
 			}
 			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, summonOrPrimary(st, id)))
 		}, true
 	}}
 
-	// 460 summon_super_talent_confirm [summon_id, 占位] → 回 426。
+	// 460 summon_super_talent_confirm [summon_id, session] → 回 425 + 406。
+	//
+	// 高级炼妖的新资质已在 459 落库；确认面板点「替换」时：
+	//   425 rpc_client_summon_talent  → 把 iZZ*/iInit* 正式字段写成新值；
+	//   406 rpc_client_summon_info    → 刷新 att/spe/def/maxhp 等派生属性。
+	// 旧实现回 426（tmp 包），正式字段永远不会更新，表现为"替换不生效"。
 	reg["rpc_server_summon_super_talent_confirm"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
 		id, ok1 := summonArgID(args, 0)
 		if !ok1 {
@@ -1101,9 +1134,8 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
 			s := summonOrPrimary(st, id)
-			hh.reply(a, fnClientSummonVSuperLianyaoTalent, []interface{}{
-				int32(id), summonTalentMap(s),
-			})
+			hh.reply(a, fnClientSummonTalent, []interface{}{int32(id), summonTalentMap(s)})
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
 		}, true
 	}}
 
@@ -1138,7 +1170,11 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		}, true
 	}}
 
-	// 463 summon_talent_confirm [summon_id, 占位] → 回 425。
+	// 463 summon_talent_confirm [summon_id, session] → 回 425 + 406。
+	//
+	// 普通炼妖的新资质已在 443 落库；确认面板点「替换」时：
+	//   425 → 写正式资质字段（iZZ*/iInit*）；
+	//   406 → 刷新派生属性（att/spe/def/maxhp）。
 	reg["rpc_server_summon_talent_confirm"] = summonC2S{base, func(args []interface{}) (summonMutate, bool) {
 		id, ok1 := summonArgID(args, 0)
 		if !ok1 {
@@ -1150,6 +1186,7 @@ func RegisterSummonHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh summonHandler) {
 			s := summonOrPrimary(st, id)
 			hh.reply(a, fnClientSummonTalent, []interface{}{int32(id), summonTalentMap(s)})
+			hh.reply(a, fnClientSummonInfo, summonInfoValues(st, s))
 		}, true
 	}}
 

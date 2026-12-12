@@ -5,32 +5,32 @@ import (
 	"time"
 )
 
-// TestDailyLimit 测试每日次数限制（2026-12-06 已解除：始终可挑战，remain=-1）
+// TestDailyLimit 测试每日 3 次限制（2026-12-12 恢复，修法 A）。
 func TestDailyLimit(t *testing.T) {
 	st := &PlayerState{UID: 1}
 
 	can, remain := CheckXuanGuanDailyLimit(st)
 	if !can {
-		t.Error("解除限制后应始终可以挑战")
+		t.Error("初始应可挑战")
 	}
-	if remain != -1 {
-		t.Errorf("解除限制后剩余次数应为 -1（无限），实际: %d", remain)
+	if remain != 3 {
+		t.Errorf("初始剩余次数应为 3，实际: %d", remain)
 	}
 
-	// 消耗次数不再影响可挑战性
+	// 用满 3 次后拒绝。
 	ConsumeXuanGuanDailyCnt(st)
 	ConsumeXuanGuanDailyCnt(st)
 	ConsumeXuanGuanDailyCnt(st)
 	can, remain = CheckXuanGuanDailyLimit(st)
-	if !can {
-		t.Error("消耗多次后仍应可挑战")
+	if can {
+		t.Error("用满 3 次后应拒绝挑战")
 	}
-	if remain != -1 {
-		t.Errorf("消耗多次后剩余次数仍应为 -1，实际: %d", remain)
+	if remain != 0 {
+		t.Errorf("用满后剩余次数应为 0，实际: %d", remain)
 	}
 }
 
-// TestDailyReset 测试跨天重置（限制已解除，但天重置仍维护存档字段）
+// TestDailyReset 测试跨天重置：昨天用满 3 次，今天应恢复为 3 次可挑战。
 func TestDailyReset(t *testing.T) {
 	// 模拟昨天
 	yesterday := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
@@ -44,8 +44,8 @@ func TestDailyReset(t *testing.T) {
 	if !can {
 		t.Error("跨天应可挑战")
 	}
-	if remain != -1 {
-		t.Errorf("解除限制后剩余次数应为 -1，实际: %d", remain)
+	if remain != 3 {
+		t.Errorf("跨天重置后剩余次数应为 3，实际: %d", remain)
 	}
 	if st.XuanGuanDailyCnt != 0 {
 		t.Errorf("重置后 DailyCnt 应为0，实际: %d", st.XuanGuanDailyCnt)
@@ -68,8 +68,8 @@ func TestSameDayNoReset(t *testing.T) {
 	if !can {
 		t.Error("同一天应可挑战")
 	}
-	if remain != -1 {
-		t.Errorf("解除限制后剩余次数应为 -1，实际: %d", remain)
+	if remain != 1 {
+		t.Errorf("同一天已用 2 次，剩余次数应为 1，实际: %d", remain)
 	}
 	if st.XuanGuanDailyCnt != 2 {
 		t.Errorf("同一天 DailyCnt 不应改变，实际: %d", st.XuanGuanDailyCnt)

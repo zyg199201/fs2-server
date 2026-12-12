@@ -53,7 +53,8 @@ func TestStartXuanGuanFight(t *testing.T) {
 	}
 }
 
-// TestStartXuanGuanFightDailyLimit 每日限制已解除：次数用完后仍可继续挑战。
+// TestStartXuanGuanFightDailyLimit 每日 3 次限制（2026-12-12 恢复）：
+// 次数用完后应被拦截，且不再累计。
 func TestStartXuanGuanFightDailyLimit(t *testing.T) {
 	srv := NewServer(nil)
 	sess := newTestSession(srv, 1)
@@ -64,10 +65,9 @@ func TestStartXuanGuanFightDailyLimit(t *testing.T) {
 	st.XuanGuanDailyCnt = 3
 	st.XuanGuanLastReset = time.Now().Format("2006-01-02")
 
-	// 触发战斗：解除限制后不应被拦截，次数继续累计。
-	before := st.XuanGuanDailyCnt
+	// 触发战斗：应被每日限制拦截，次数保持 3 不再增长。
 	srv.startXuanGuanFight(sess)
-	if st.XuanGuanDailyCnt == before {
-		t.Errorf("解除限制后应继续挑战并消耗次数，实际仍为: %d", st.XuanGuanDailyCnt)
+	if st.XuanGuanDailyCnt != 3 {
+		t.Errorf("次数已用满时不应再累计，实际: %d", st.XuanGuanDailyCnt)
 	}
 }
