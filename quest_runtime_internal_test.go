@@ -66,3 +66,30 @@ func TestAddQuestCountStopsAtZero(t *testing.T) {
 		t.Fatalf("计数不应为负: %d", got)
 	}
 }
+
+// NormalizeQuest 登录时应把老档单任务字段搬进槽，CurrentQuest 读槽。
+func TestNormalizeQuestMigratesLegacySlot(t *testing.T) {
+	setupQuestTest(t)
+	st := &PlayerState{
+		Level: 20, JIngjie: 3,
+		ActiveQuestID:  "jq_newM015",
+		QuestStepIndex: 1,
+		QuestProgress:  map[string]int32{"jq_newM015": 0},
+		QuestDoneFlags: map[string]bool{"jq_newM015__0": true},
+	}
+	NormalizeQuest(st)
+	if st.QuestSlot("jq_newM015") == nil {
+		t.Fatal("NormalizeQuest 应触发迁移")
+	}
+	q, idx, ok := CurrentQuest(st)
+	if !ok || qID(q) != "jq_newM015" || idx != 1 {
+		t.Fatalf("CurrentQuest 应读槽: ok=%v id=%q idx=%d", ok, qID(q), idx)
+	}
+}
+
+func qID(q *QuestConfig) string {
+	if q == nil {
+		return ""
+	}
+	return q.ID
+}

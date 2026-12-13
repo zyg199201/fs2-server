@@ -44,17 +44,19 @@ const (
 	pidAcceptMission   = 488 // rpc_server_try_accept_mission
 	pidFinishMission   = 489 // rpc_server_try_finish_mission
 	// 护送面板（task/escort_belle/rpc_impl）：C2S 是 1483–1486。
-	pidEscortAccept     = 1483 // rpc_server_accept_escort_task
-	pidEscortAddRefresh = 1484 // rpc_server_add_refresh_cnt
-	pidEscortCallOrange = 1485 // rpc_server_call_orange_task
-	pidEscortRefresh    = 1486 // rpc_server_refresh_target
-	pidMove             = 37   // rpc_server_player_move
-	pidGoto             = 498  // rpc_server_goto_position
-	pidFightCmd         = 325  // rpc_server_fight_cmd
-	pidDrawDone         = 324  // rpc_server_draw_done（回合演绎完毕，推进下一回合的同步信号）
-	pidGroupCurrent     = 635  // rpc_server_group_current（切换装备/天赋系）
-	pidEndStory         = 485  // rpc_server_end_story（客户端开场动画播完的恢复信号）
-	pidPing             = 1040 // rpc_server_ping
+	pidEscortAccept      = 1483 // rpc_server_accept_escort_task
+	pidEscortAddRefresh  = 1484 // rpc_server_add_refresh_cnt
+	pidEscortCallOrange  = 1485 // rpc_server_call_orange_task
+	pidEscortRefresh     = 1486 // rpc_server_refresh_target
+	pidMove              = 37   // rpc_server_player_move
+	pidCancelMission     = 483  // rpc_server_cancel_mission（任务面板“放弃”）
+	pidTransToMissionNPC = 487  // rpc_server_trans_to_mission_npc（面板点目标寻路）
+	pidGoto              = 498  // rpc_server_goto_position
+	pidFightCmd          = 325  // rpc_server_fight_cmd
+	pidDrawDone          = 324  // rpc_server_draw_done（回合演绎完毕，推进下一回合的同步信号）
+	pidGroupCurrent      = 635  // rpc_server_group_current（切换装备/天赋系）
+	pidEndStory          = 485  // rpc_server_end_story（客户端开场动画播完的恢复信号）
+	pidPing              = 1040 // rpc_server_ping
 	// pidInitiativeLogout 是客户端主动登出（"退出游戏"）。
 	// 审查 P1-4：这条一直没有 handler，导致正常退出也不触发服务端清理，
 	// 与"无空闲超时"叠加放大成幽灵会话（在线人数虚高、场景里留不动的人）。
@@ -317,7 +319,7 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 		pidClickNPC, pidMenuReturn, pidAcceptMission, pidFinishMission,
 		pidEscortAccept, pidEscortAddRefresh, pidEscortCallOrange, pidEscortRefresh,
 		pidMove, pidGoto, pidFightCmd, pidDrawDone, pidGroupCurrent, pidPing,
-		pidInitiativeLogout, pidEndStory:
+		pidInitiativeLogout, pidEndStory, pidCancelMission, pidTransToMissionNPC:
 	default:
 		return false
 	}
@@ -468,6 +470,12 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 	case pidGoto:
 		// 498 点地面：落库 + 回 494。
 		s.HandleMove(sess, payload, true)
+	case pidCancelMission:
+		// 483 任务面板“放弃”：[str task_id]。
+		s.HandleCancelMission(sess, payload)
+	case pidTransToMissionNPC:
+		// 487 任务面板点目标寻路：[str task_id][str npc_name]。
+		s.HandleTransToMissionNPC(sess, payload)
 	case pidEndStory:
 		// 485 rpc_server_end_story(story_id)：开场动画播完/跳过后的恢复信号。
 		// story_nb1_1 里的 u_set_scene 会切场景且 clear() 清空客户端所有实体
@@ -537,7 +545,12 @@ func (s *Server) handleLogin(sess *session, pid uint32, payload []byte) bool {
 					log.Printf("group_current: uid=%d 落盘 depart=%d 失败: %v", st.UID, dep, err)
 				}
 			}
+			// 614 先到（客户端切页/高亮），再刷新技能列表，最后 620 重建
+			// 战斗页 F1..F9——顺序反了客户端会先按旧系渲染快捷栏。
+			s.sendPacket(sess, append(u32LE(614), i32LE(dep)...))
 			s.sendSkillList497(sess, castableSkillIDs(st))
+			s.sendFightShortcut(sess, st)
+			return true
 		}
 		s.sendPacket(sess, append(u32LE(614), i32LE(dep)...))
 	case pidInitiativeLogout:
@@ -1148,6 +1161,8 @@ func (s *Server) pushScenePlayers(sess *session, st *PlayerState) {
 // 显隐的唯一开关，漏发后主界面与战斗内右上角灵兽头像都不显示、点不开。
 // 法宝头像（1102）暂不发：还需 1098/1099 资料包先填充 fabao_prop_list。
 func (s *Server) pushSummonBar(sess *session, st *PlayerState) {
+	// 424 灵兽栏上限先发：客户端 iMaxSummCount 只由该包写入，漏发会显示 N/0。
+	s.pushSummonMaxCount(sess, st)
 	if s.RpcCfg == nil || len(st.Summons) == 0 {
 		return
 	}
@@ -1170,6 +1185,20 @@ func (s *Server) pushSummonBar(sess *session, st *PlayerState) {
 			break
 		}
 	}
+}
+
+// pushSummonMaxCount 下发 424 rpc_client_summon_take_maxsize(max_size)。
+// 登录、战斗回城与升级（境界变化）后调用；值见 SummonMaxCount。
+func (s *Server) pushSummonMaxCount(sess *session, st *PlayerState) {
+	if s == nil || sess == nil || st == nil || s.RpcCfg == nil {
+		return
+	}
+	pak, err := proto.PackCall(s.RpcCfg, 424, []interface{}{SummonMaxCount(st)})
+	if err != nil {
+		log.Printf("summon: uid=%d 打包 424 失败: %v", st.UID, err)
+		return
+	}
+	s.sendPacket(sess, pak.Bytes())
 }
 
 // pushFabaoBar 法宝栏下发：1098 + 1099 + 1096(cFazhou) + 1097(每个法阵槽)。
@@ -1304,6 +1333,7 @@ func (s *Server) pushMaterialCounts(sess *session, st *PlayerState) {
 }
 
 // sendEnterGame 是进图全量下发，顺序严格对齐 stub_login.py:7920-8250：//
+//
 //	270 -> 28 enter_scene -> 284 hero_prop -> 290 player_detail
 //	    -> sleep(600ms) -> 17 add_player -> 284 rebind
 //	    -> [406 pets] -> 497 skill_list -> 293 shortcut
@@ -1361,8 +1391,10 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState, newbieFirstActiva
 
 	// 7) 技能列表 + 快捷栏（每组只发最高级，客户端按 sub(skill_id,1,-3) 聚合）
 	s.sendSkillList497(sess, st.Skills)
-	// 7.1) 620 快捷栏两套（战斗/普通），恢复上次保存的布局。
-	s.sendShortcuts(sess, st)
+	// 7.1) 战斗页 F1..F9：按当前职业系 + 已学技能完整重建（620 清空重排）。
+	s.sendFightShortcut(sess, st)
+	// 7.2) 普通页：恢复玩家自己摆的药品/物品。
+	s.sendNormalShortcut(sess, st)
 
 	// 8) 任务三连：恢复优先级——杀劫 > 护送 > 序章 > 主线 QuestEngine > stub。
 	//    钩子在 spawnActor 之后调用，lookupSession 已能找到本连接。
@@ -1469,9 +1501,10 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState, newbieFirstActiva
 	s.pushHomeBar(sess, st)
 }
 
-// sendSkillList497 下发 497 技能列表 + 前 6 格快捷栏（登录全量、635 切系
-// 按新系过滤——调用方决定传 st.Skills 还是 castableSkillIDs(st)）。
+// sendSkillList497 下发 497 技能列表（登录全量、635 切系按新系过滤——
+// 调用方决定传 st.Skills 还是 castableSkillIDs(st)）。
 // 客户端主面板按 497 内容分组显示，切系不重发就"切了没生效"。
+// 快捷栏由 sendFightShortcut 单独下发（620 清空重排，见 shortcut_fill.go）。
 func (s *Server) sendSkillList497(sess *session, sids []uint32) {
 	data, err := LoadSkillData()
 	if err != nil {
@@ -1496,25 +1529,28 @@ func (s *Server) sendSkillList497(sess *session, sids []uint32) {
 		return
 	}
 	s.sendPacket(sess, BuildSkillList(entries))
-	ids := make([]string, 0, len(entries))
-	for i, e := range entries {
-		if i >= 6 { // 快捷栏先填前 6 格
-			break
-		}
-		ids = append(ids, e.ID)
-	}
-	s.sendPacket(sess, BuildShortcutAddSkill(ids))
 }
 
-// sendShortcuts 下发 620 两套快捷栏：index=0 战斗栏、index=1 普通栏。
-// 存档为空时发空列表，客户端保持默认布局。
-func (s *Server) sendShortcuts(sess *session, st *PlayerState) {
+// sendFightShortcut 下发战斗页（F1..F9）：只发 620(index=1) 清空整页后按存档回放。
+//
+// 不再先发 293：293 只往空格追加，会把玩家刻意留空/删除的技能又补回去，
+// 导致拖拽配置无法真正生效。620 是整页重建，空列表时用无效项清空。
+func (s *Server) sendFightShortcut(sess *session, st *PlayerState) {
 	if sess == nil || st == nil {
 		return
 	}
-	d := ParseShortcuts(st.Shortcuts)
-	s.sendPacket(sess, BuildShortcut(0, d.Fight))
-	s.sendPacket(sess, BuildShortcut(1, d.Normal))
+	s.sendPacket(sess, BuildFightShortcutPacket(FightShortcutEntries(st)))
+}
+
+// sendNormalShortcut 下发普通页（620 index=0）。内容由玩家自己摆，
+// 服务端只做合法格子过滤；空列表不发，避免 count=0。
+func (s *Server) sendNormalShortcut(sess *session, st *PlayerState) {
+	if sess == nil || st == nil {
+		return
+	}
+	if entries := NormalShortcutEntries(st); len(entries) > 0 {
+		s.sendPacket(sess, BuildShortcut(ShortcutNormalPage, entries))
+	}
 }
 
 // pushSceneNPCs 委托给 npcs.go 的真实实现（NPC 实体 + 金名 + 菜单登记）。

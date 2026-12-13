@@ -114,9 +114,14 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 	delete(st.QuestProgress, taskID)
 	purgeQuestDoneFlags(st, taskID)
 
-	// 发 468 完成通知 + 469 删旧入栏。
+	// 发 468 完成通知 + 469 删旧入栏 + 477 奖励面板（客户端弹“任务奖励”小窗）。
 	s.sendPacket(sess, BuildFinishMission(taskID))
 	s.sendPacket(sess, BuildDelMission(taskID, 1))
+	s.sendPacket(sess, BuildRewardPanel(taskID))
+	// 剧情类任务有歌词就播第一句（475 是逐帧推进的歌词条，last_frame=1 表示单句）。
+	if len(q.Lyric) > 0 && q.Lyric[0] != "" {
+		s.sendPacket(sess, BuildShowLyric(q.Lyric[0], 1))
+	}
 
 	// 自动推进：next quest 满足条件 → 激活并下发。
 	// 同样自动标记 step[0]（talk_npc 接任务门禁）+ 推进 step index。
