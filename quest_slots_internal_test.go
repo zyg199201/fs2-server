@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 )
@@ -77,5 +78,50 @@ func TestFinishQuestIsIdempotent(t *testing.T) {
 	srv.FinishQuest(sess, "jq_newM015")
 	if st.Exp != expOnce {
 		t.Fatalf("重复交付不得再发奖励: %d -> %d", expOnce, st.Exp)
+	}
+}
+
+// registerTestQuest 往全局任务表里插一条配置（测试用，直接操作包内变量）。
+func registerTestQuest(t *testing.T, id, raw string) {
+	t.Helper()
+	var q QuestConfig
+	if err := json.Unmarshal([]byte(raw), &q); err != nil {
+		t.Fatalf("测试任务配置非法: %v", err)
+	}
+	if questFile == nil {
+		questFile = &questConfigFile{byID: map[string]*QuestConfig{}}
+	}
+	if questFile.byID == nil {
+		questFile.byID = map[string]*QuestConfig{}
+	}
+	questFile.byID[id] = &q
+}
+
+// 事件钩子要遍历所有槽：主线与支线同时推进，互不阻塞。
+func TestHooksAdvanceAllSlots(t *testing.T) {
+	setupQuestTest(t)
+	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	sess, _ := captureSession(t, srv)
+	st := &PlayerState{UID: 3, Level: 20, JIngjie: 3}
+	sess.actor = &PlayerActor{UID: 3, State: st}
+	NormalizeQuest(st)
+
+	// 主线（fight 第 1 步）+ 支线（同怪 fight 第 0 步）并行。
+	srv.AcceptQuest(sess, "jq_newM015")
+	side := NewQuestRuntime("cg_testM001", 1)
+	side.Step = 0
+	st.Quests["cg_testM001"] = side
+	registerTestQuest(t, "cg_testM001", `{"id":"cg_testM001","name":"测试支线","steps":[{"kind":"fight","enemy_id":"shiguan","enemy_count":1}]}`)
+
+	srv.QuestOnFightWin(sess, st, true)
+
+	if !st.QuestStepIsDone("cg_testM001", 0) {
+		t.Fatal("支线 fight 步应完成")
+	}
+	if st.QuestCount("jq_newM015", "jq_newM015") == 0 && !st.QuestStepIsDone("jq_newM015", 1) {
+		t.Fatal("主线 fight 步也应推进")
+	}
+	if st.QuestStepOf("jq_newM015") != 1 && st.QuestStepOf("jq_newM015") != 2 {
+		t.Fatalf("主线步号异常: %d", st.QuestStepOf("jq_newM015"))
 	}
 }

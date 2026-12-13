@@ -65,6 +65,10 @@ func (st *PlayerState) EnsureQuestSlot(id string, now int64) *QuestRuntime {
 		return rt
 	}
 	rt := NewQuestRuntime(id, now)
+	// 主线第一次建槽时继承镜像步号（老档/测试里只有 QuestStepIndex 的情况）。
+	if id == st.ActiveQuestID {
+		rt.Step = st.QuestStepIndex
+	}
 	st.Quests[id] = rt
 	return rt
 }

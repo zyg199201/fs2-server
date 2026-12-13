@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"log"
+	"sort"
 	"time"
 )
 
@@ -23,38 +24,81 @@ import (
 //   - QuestOnNpcDialog      → npcs.go HandleClickNPC 生成菜单时
 //   - QuestOnItemGain       → 根包物品发放后（ItemRewardFn 注入钩子，由 main 接 handlers）
 
-// QuestOnFightWin 战斗胜利时调用，推进 fight 类型 step。
+// questSlotsMatching 返回「当前 step 满足 match」的任务 id 列表（按字典序，
+// 保证同一事件里多条任务的处理顺序稳定、测试可复现）。
+//
+// P0 的多槽化关键：以前所有钩子只看 ActiveQuestID 那一条，支线/日常永远推不动。
+func (s *Server) questSlotsMatching(st *PlayerState,
+	match func(q *QuestConfig, step QuestStepCfg) bool) []string {
+	if st == nil {
+		return nil
+	}
+	cand := make([]string, 0, len(st.Quests)+1)
+	for id, rt := range st.Quests {
+		if rt != nil && id != "" {
+			cand = append(cand, id)
+		}
+	}
+	// 兼容：主线还停在旧字段（未迁移 / 测试直接构造）时也要能被钩子推到。
+	if st.ActiveQuestID != "" && st.QuestSlot(st.ActiveQuestID) == nil {
+		cand = append(cand, st.ActiveQuestID)
+	}
+	ids := make([]string, 0, len(cand))
+	for _, id := range cand {
+		q, ok := QuestByID(id)
+		if !ok {
+			continue
+		}
+		step := st.QuestStepOf(id)
+		if step < 0 || int(step) >= len(q.Steps) {
+			continue
+		}
+		if match(q, q.Steps[step]) {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// QuestOnFightWin 战斗胜利时调用，推进**所有**处于 fight step 的任务。
 func (s *Server) QuestOnFightWin(sess *session, st *PlayerState, win bool) {
-	if st == nil || st.ActiveQuestID == "" || !win {
+	if st == nil || !win {
 		return
 	}
-	q, idx, ok := CurrentQuest(st)
-	if !ok || int(idx) >= len(q.Steps) {
-		return
+	ids := s.questSlotsMatching(st, func(q *QuestConfig, step QuestStepCfg) bool {
+		return step.Kind == "fight"
+	})
+	for _, id := range ids {
+		q, ok := QuestByID(id)
+		if !ok {
+			continue
+		}
+		idx := st.QuestStepOf(id)
+		if int(idx) >= len(q.Steps) {
+			continue
+		}
+		step := q.Steps[idx]
+		total := st.AddQuestCount(id, id, 1)
+		need := step.EnemyCount
+		if need <= 0 {
+			need = 1
+		}
+		log.Printf("quest_engine: uid=%d fight progress %d/%d (quest=%q)", st.UID, total, need, id)
+		if total < need {
+			// 还差几场：主线继续自动开战；支线只计数，不抢战斗。
+			if id == st.ActiveQuestID {
+				s.scheduleQuestFight(sess, st, step)
+			}
+			continue
+		}
+		st.MarkQuestStepDone(id, idx)
+		log.Printf("quest_engine: uid=%d fight step %d done (quest=%q)", st.UID, idx, id)
+		s.advanceQuestSlot(st, id)
+		if id == st.ActiveQuestID {
+			s.refreshQuestTrack(sess, st)
+		}
 	}
-	step := q.Steps[idx]
-	if step.Kind != "fight" {
-		return
-	}
-	if st.QuestProgress == nil {
-		st.QuestProgress = map[string]int32{}
-	}
-	st.QuestProgress[st.ActiveQuestID]++
-	need := step.EnemyCount
-	if need <= 0 {
-		need = 1
-	}
-	log.Printf("quest_engine: uid=%d fight progress %d/%d (quest=%q)",
-		st.UID, st.QuestProgress[st.ActiveQuestID], need, st.ActiveQuestID)
-	if st.QuestProgress[st.ActiveQuestID] < need {
-		// 还差几场：稍后自动再开一场（同一 step 的多只怪）。
-		s.scheduleQuestFight(sess, st, step)
-		return
-	}
-	st.QuestDoneFlags[st.ActiveQuestID+"__"+itoaI(int(idx))] = true
-	log.Printf("quest_engine: uid=%d fight step %d done (quest=%q)", st.UID, idx, st.ActiveQuestID)
-	s.advanceQuestStep(st)
-	s.refreshQuestTrack(sess, st)
 }
 
 // startQuestFight 按 fight step 的配置发起一场主线战斗。
@@ -126,65 +170,64 @@ func (s *Server) scheduleQuestFight(sess *session, st *PlayerState, step QuestSt
 	})
 }
 
-// QuestOnSceneEnter 玩家进入场景时调用，推进 travel 类型 step。
+// QuestOnSceneEnter 玩家进入场景时调用，推进**所有**目标场景匹配的 travel step。
 func (s *Server) QuestOnSceneEnter(sess *session, st *PlayerState) {
-	if st == nil || st.ActiveQuestID == "" {
+	if st == nil {
 		return
 	}
-	q, idx, ok := CurrentQuest(st)
-	if !ok || int(idx) >= len(q.Steps) {
-		return
-	}
-	step := q.Steps[idx]
-	if step.Kind != "travel" {
-		return
-	}
-	if st.QuestDoneFlags == nil {
-		st.QuestDoneFlags = map[string]bool{}
-	}
-	if step.Scene == st.SceneID {
-		st.QuestDoneFlags[st.ActiveQuestID+"__"+itoaI(int(idx))] = true
+	ids := s.questSlotsMatching(st, func(q *QuestConfig, step QuestStepCfg) bool {
+		return step.Kind == "travel" && step.Scene == st.SceneID
+	})
+	for _, id := range ids {
+		idx := st.QuestStepOf(id)
+		if st.QuestStepIsDone(id, idx) {
+			continue
+		}
+		st.MarkQuestStepDone(id, idx)
 		log.Printf("quest_engine: uid=%d travel step %d done scene=%d (quest=%q)",
-			st.UID, idx, st.SceneID, st.ActiveQuestID)
-		s.advanceQuestStep(st)
-		s.refreshQuestTrack(sess, st)
+			st.UID, idx, st.SceneID, id)
+		s.advanceQuestSlot(st, id)
+		if id == st.ActiveQuestID {
+			s.refreshQuestTrack(sess, st)
+		}
 	}
 }
 
-// QuestOnMove 玩家移动落点时调用，推进 travel 类型 step（带坐标条件）。
+// QuestOnMove 玩家移动落点时调用，推进**所有**坐标/场景匹配的 travel step。
 func (s *Server) QuestOnMove(sess *session, st *PlayerState) {
-	if st == nil || st.ActiveQuestID == "" {
+	if st == nil {
 		return
 	}
-	q, idx, ok := CurrentQuest(st)
-	if !ok || int(idx) >= len(q.Steps) {
-		return
+	near := func(step QuestStepCfg) bool {
+		if step.X == 0 && step.Y == 0 {
+			return false // 纯 travel 不带坐标，交给 QuestOnSceneEnter
+		}
+		if step.Scene != st.SceneID {
+			return false
+		}
+		dx := st.PosX - step.X
+		dy := st.PosY - step.Y
+		if dx < 0 {
+			dx = -dx
+		}
+		if dy < 0 {
+			dy = -dy
+		}
+		return dx <= 10 && dy <= 10
 	}
-	step := q.Steps[idx]
-	if step.Kind != "travel" {
-		return
-	}
-	if st.QuestDoneFlags == nil {
-		st.QuestDoneFlags = map[string]bool{}
-	}
-	if step.X == 0 && step.Y == 0 {
-		return // 纯 travel 不带坐标
-	}
-	dx := st.PosX - step.X
-	dy := st.PosY - step.Y
-	if dx < 0 {
-		dx = -dx
-	}
-	if dy < 0 {
-		dy = -dy
-	}
-	if dx <= 10 && dy <= 10 && st.SceneID == step.Scene {
-		doneKey := st.ActiveQuestID + "__" + itoaI(int(idx))
-		if !st.QuestDoneFlags[doneKey] {
-			st.QuestDoneFlags[doneKey] = true
-			log.Printf("quest_engine: uid=%d travel coord step %d done (%d,%d) (quest=%q)",
-				st.UID, idx, st.PosX, st.PosY, st.ActiveQuestID)
-			s.advanceQuestStep(st)
+	ids := s.questSlotsMatching(st, func(q *QuestConfig, step QuestStepCfg) bool {
+		return step.Kind == "travel" && near(step)
+	})
+	for _, id := range ids {
+		idx := st.QuestStepOf(id)
+		if st.QuestStepIsDone(id, idx) {
+			continue
+		}
+		st.MarkQuestStepDone(id, idx)
+		log.Printf("quest_engine: uid=%d travel coord step %d done (%d,%d) (quest=%q)",
+			st.UID, idx, st.PosX, st.PosY, id)
+		s.advanceQuestSlot(st, id)
+		if id == st.ActiveQuestID {
 			s.refreshQuestTrack(sess, st)
 		}
 	}
@@ -203,46 +246,58 @@ func (s *Server) QuestOnNpcDialog(st *PlayerState, sceneID int32, npcName string
 	return
 }
 
-// QuestOnItemGain 玩家获得物品时调用，推进 collect 类型 step。
+// QuestOnItemGain 玩家获得物品时调用，推进**所有**在收该物品的 collect step。
+// 注意：不改写旧整体 bag 计数口径，只对当前 step 的物品做累加。
 func (s *Server) QuestOnItemGain(st *PlayerState, cType string, amount uint32) {
-	if st == nil || st.ActiveQuestID == "" {
+	if st == nil || amount == 0 {
 		return
 	}
-	q, idx, ok := CurrentQuest(st)
-	if !ok || int(idx) >= len(q.Steps) {
-		return
-	}
-	step := q.Steps[idx]
-	if step.Kind != "collect" {
-		return
-	}
-	if step.ItemID != cType {
-		return
-	}
-	key := st.ActiveQuestID + "__" + step.ItemID
-	st.QuestProgress[key] += int32(amount)
-	log.Printf("quest_engine: uid=%d collect %s %d -> total %d/%d (quest=%q)",
-		st.UID, cType, amount, st.QuestProgress[key], step.Count, st.ActiveQuestID)
-	if st.QuestProgress[key] >= step.Count {
-		st.QuestDoneFlags[st.ActiveQuestID+"__"+itoaI(int(idx))] = true
-		log.Printf("quest_engine: uid=%d collect step %d done (quest=%q)", st.UID, idx, st.ActiveQuestID)
-		s.advanceQuestStep(st)
+	ids := s.questSlotsMatching(st, func(q *QuestConfig, step QuestStepCfg) bool {
+		return step.Kind == "collect" && step.ItemID == cType && step.Count > 0
+	})
+	for _, id := range ids {
+		idx := st.QuestStepOf(id)
+		if st.QuestStepIsDone(id, idx) {
+			continue
+		}
+		q, ok := QuestByID(id)
+		if !ok || int(idx) >= len(q.Steps) {
+			continue
+		}
+		step := q.Steps[idx]
+		key := id + "__" + step.ItemID
+		total := st.AddQuestCount(id, key, int32(amount))
+		log.Printf("quest_engine: uid=%d collect %s %d -> total %d/%d (quest=%q)",
+			st.UID, cType, amount, total, step.Count, id)
+		if total >= step.Count {
+			st.MarkQuestStepDone(id, idx)
+			log.Printf("quest_engine: uid=%d collect step %d done (quest=%q)", st.UID, idx, id)
+			s.advanceQuestSlot(st, id)
+		}
 	}
 }
 
-// advanceQuestStep 当前 step 完成后把 QuestStepIndex 推进到下一个。
+// advanceQuestStep 主线当前 step 完成后推进（保留旧签名，内部走 advanceQuestSlot）。
 func (s *Server) advanceQuestStep(st *PlayerState) {
 	if st == nil || st.ActiveQuestID == "" {
 		return
 	}
-	q, idx, ok := CurrentQuest(st)
+	s.advanceQuestSlot(st, st.ActiveQuestID)
+}
+
+// advanceQuestSlot 把指定任务的步号推进到下一个（只在 id 是主线时同步镜像）。
+func (s *Server) advanceQuestSlot(st *PlayerState, id string) {
+	if st == nil || id == "" {
+		return
+	}
+	q, ok := QuestByID(id)
 	if !ok {
 		return
 	}
+	idx := st.QuestStepOf(id)
 	if int(idx)+1 < len(q.Steps) {
-		st.QuestStepIndex = idx + 1
-		log.Printf("quest_engine: uid=%d step advance %d -> %d (quest=%q)",
-			st.UID, idx, idx+1, st.ActiveQuestID)
+		st.SetQuestStep(id, idx+1)
+		log.Printf("quest_engine: uid=%d step advance %d -> %d (quest=%q)", st.UID, idx, idx+1, id)
 	}
 }
 
