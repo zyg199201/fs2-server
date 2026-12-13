@@ -77,36 +77,40 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 		return
 	}
 	st := sess.actor.State
-	if st.ActiveQuestID != taskID {
+	MigrateQuestState(st, time.Now().Unix())
+	if st.ActiveQuestID != taskID || st.QuestSlot(taskID) == nil {
 		s.tipQuest(sess, "这不是你当前进行的主线任务。")
 		return
 	}
 	q, ok := QuestByID(taskID)
 	if !ok {
 		s.tipQuest(sess, "任务配置丢失。")
-		st.ActiveQuestID = ""
+		st.ClearMainQuest()
 		return
 	}
 	// FinishQuest 由玩家点交任务 NPC（talk_npc）触发 → 自动把最后一步
-	// talk_npc 标记 doneFlag，让 IsQuestComplete 能判定全 step 达标。
+	// talk_npc 标记完成，让 IsQuestComplete 能判定全 step 达标。
 	// （quest 的典型结构：talk_npc[0] 接 + 中间 steps + talk_npc[last] 交）
 	if len(q.Steps) > 0 {
 		lastIdx := len(q.Steps) - 1
 		if q.Steps[lastIdx].Kind == "talk_npc" {
-			st.QuestDoneFlags[taskID+"__"+itoaI(lastIdx)] = true
+			st.MarkQuestStepDone(taskID, int32(lastIdx))
 		}
 	}
 	if !IsQuestComplete(st, taskID) {
 		s.tipQuest(sess, "任务还没完成，继续加油。")
 		return
 	}
-	// 标记已完成 + 清激活。
+	// 标记已完成 + 写完成时刻 + 清主线槽（槽删掉后重复交付会被门禁挡住）。
 	if st.CompletedQuests == nil {
 		st.CompletedQuests = map[string]bool{}
 	}
+	if st.QuestLog == nil {
+		st.QuestLog = map[string]int64{}
+	}
 	st.CompletedQuests[taskID] = true
-	st.ActiveQuestID = ""
-	st.QuestStepIndex = 0
+	st.QuestLog[taskID] = time.Now().Unix()
+	st.ClearMainQuest()
 	delete(st.QuestProgress, taskID)
 	purgeQuestDoneFlags(st, taskID)
 
@@ -115,16 +119,14 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 	s.sendPacket(sess, BuildDelMission(taskID, 1))
 
 	// 自动推进：next quest 满足条件 → 激活并下发。
-	// 同样自动标记 step[0]（talk_npc 接任务门禁）doneFlag + 推进 step index。
+	// 同样自动标记 step[0]（talk_npc 接任务门禁）+ 推进 step index。
 	if q.Next != "" && IsQuestUnlocked(st, q.Next) {
-		st.ActiveQuestID = q.Next
-		st.QuestStepIndex = 0
-		purgeQuestDoneFlags(st, q.Next) // 清新 quest 的残留（防重复接）
+		st.SetMainQuest(q.Next, time.Now().Unix())
 		nq, _ := QuestByID(q.Next)
 		if nq != nil && len(nq.Steps) > 0 && nq.Steps[0].Kind == "talk_npc" {
-			st.QuestDoneFlags[q.Next+"__0"] = true
+			st.MarkQuestStepDone(q.Next, 0)
 			if len(nq.Steps) > 1 {
-				st.QuestStepIndex = 1
+				st.SetQuestStep(q.Next, 1)
 				log.Printf("quest_engine: uid=%d 自动推进 %q→%q，step 0→1 (talk_npc)", st.UID, taskID, q.Next)
 			}
 		}

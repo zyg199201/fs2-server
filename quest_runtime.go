@@ -160,6 +160,16 @@ func (st *PlayerState) SetMainQuest(id string, now int64) {
 	st.QuestStepIndex = 0
 }
 
+// ClearMainQuest 交完/放弃主线：删槽并清镜像（完成时刻留在 QuestLog）。
+func (st *PlayerState) ClearMainQuest() {
+	if st == nil || st.ActiveQuestID == "" {
+		return
+	}
+	delete(st.Quests, st.ActiveQuestID)
+	st.ActiveQuestID = ""
+	st.QuestStepIndex = 0
+}
+
 // MigrateQuestState 把老档的单任务字段搬进 Quests（幂等，只搬一次）。
 //
 // 搬运规则：

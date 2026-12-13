@@ -3,14 +3,19 @@ package fs2server
 import (
 	"log"
 	"strings"
+	"time"
 )
 
-// NormalizeQuest 在登录回放的 Normalize 阶段被调用，做两件事：
+// NormalizeQuest 在登录回放的 Normalize 阶段被调用，做四件事：
 //  1. 所有 map 字段惰性建表（老档缺字段读出来是 nil，不能直接写）；
-//  2. ActiveQuestID 非空时校验合法性（quest 必须存在于 quest_config.json，
-//     QuestStepIndex 必须在该 quest 的 steps 范围内，非法则清空避免后续
-//     读脏数据崩）。
+//  2. 把老档的单任务字段迁移进任务槽 Quests（Idempotent，见 quest_runtime.go）；
+//  3. ActiveQuestID 非空时校验合法性（quest 必须存在于 quest_config.json，
+//     step 必须在该 quest 的 steps 范围内，非法则清空避免后续读脏数据崩）；
+//  4. 跳过已完成的 step，并把结果写回槽与旧镜像字段。
 func NormalizeQuest(st *PlayerState) {
+	if st == nil {
+		return
+	}
 	if st.QuestProgress == nil {
 		st.QuestProgress = map[string]int32{}
 	}
@@ -20,6 +25,7 @@ func NormalizeQuest(st *PlayerState) {
 	if st.CompletedQuests == nil {
 		st.CompletedQuests = map[string]bool{}
 	}
+	MigrateQuestState(st, time.Now().Unix())
 	if st.ActiveQuestID == "" {
 		return
 	}
@@ -27,20 +33,29 @@ func NormalizeQuest(st *PlayerState) {
 	if !ok {
 		// 配置里找不到（可能是 Step 1 只补了链的一段，重登时 active 了一个
 		// 暂未配置的节点）—— 清掉，让玩家自然接后续配置的节点。
+		delete(st.Quests, st.ActiveQuestID)
 		st.ActiveQuestID = ""
 		st.QuestStepIndex = 0
 		return
 	}
-	if st.QuestStepIndex < 0 || int(st.QuestStepIndex) >= len(q.Steps) {
-		st.QuestStepIndex = 0
+	rt := st.EnsureQuestSlot(st.ActiveQuestID, time.Now().Unix())
+	// 槽是新权威，但要兼容「镜像比槽新」（迁移前旧代码只写镜像）与
+	// 「槽比镜像新」（新代码只写槽）两种情况：取较大者再校验边界。
+	step := rt.Step
+	if st.QuestStepIndex > step {
+		step = st.QuestStepIndex
+	}
+	if step < 0 || int(step) >= len(q.Steps) {
+		step = 0
 	}
 	// 跳过已完成的 step：配置调整（如把单步任务改成 talk→fight→talk）后，
-	// StepIndex 可能停在已 done 的 talk 步——既不会再推进，也交不了任务
+	// Step 可能停在已 done 的 talk 步——既不会再推进，也交不了任务
 	//（2026-12-11 用户反馈“姬发领不了任务”：M028 卡在已完成的 step0）。
-	for int(st.QuestStepIndex) < len(q.Steps)-1 &&
-		st.QuestDoneFlags[q.ID+"__"+itoaI(int(st.QuestStepIndex))] {
-		st.QuestStepIndex++
+	for int(step) < len(q.Steps)-1 && st.QuestStepIsDone(q.ID, step) {
+		step++
 	}
+	rt.Step = step
+	st.QuestStepIndex = step
 }
 
 // CurrentQuest 返回玩家当前激活的主线任务配置 + 当前 step index，
@@ -56,7 +71,7 @@ func CurrentQuest(st *PlayerState) (*QuestConfig, int32, bool) {
 	if !ok {
 		return nil, 0, false
 	}
-	return q, st.QuestStepIndex, true
+	return q, st.QuestStepOf(st.ActiveQuestID), true
 }
 
 // IsQuestComplete 判断给定 quest_id 是否**所有 step 都完成了但未交**。
@@ -81,18 +96,23 @@ func IsQuestComplete(st *PlayerState, questID string) bool {
 	return true
 }
 
-// questStepDone 判断单个 step 是否达标（进度 / doneFlag）。
+// questStepDone 判断单个 step 是否达标（读任务槽，无槽回落旧字段）。
+// 显式 done 位优先：hook 已经判定过（如击杀达标）就直接算完成，
+// 避免「进度计数与 done 位口径不一致」导致交不了任务。
 func questStepDone(st *PlayerState, questID string, i int, step QuestStepCfg) bool {
+	if st.QuestStepIsDone(questID, int32(i)) {
+		return true
+	}
 	switch step.Kind {
 	case "fight":
-		return step.EnemyCount <= 0 || st.QuestProgress[questID] >= step.EnemyCount
+		return step.EnemyCount <= 0 || st.QuestCount(questID, questID) >= step.EnemyCount
 	case "collect":
 		if step.Count <= 0 {
 			return true
 		}
-		return st.QuestProgress[questID+"__"+step.ItemID] >= step.Count
+		return st.QuestCount(questID, questID+"__"+step.ItemID) >= step.Count
 	case "talk_npc", "travel":
-		return st.QuestDoneFlags[questID+"__"+itoaI(i)]
+		return st.QuestStepIsDone(questID, int32(i))
 	}
 	return true
 }
@@ -306,19 +326,12 @@ func QuestAutoAcceptAfterNewbie(s *Server, sess *session, st *PlayerState) {
 		if !IsQuestUnlocked(st, id) {
 			continue // 等级/境界/前置条件不满足
 		}
-		// 激活！
-		st.ActiveQuestID = id
-		st.QuestStepIndex = 0
-		if st.QuestProgress == nil {
-			st.QuestProgress = map[string]int32{}
-		}
-		if st.QuestDoneFlags == nil {
-			st.QuestDoneFlags = map[string]bool{}
-		}
+		// 激活！（槽为权威，ActiveQuestID 作镜像）
+		st.SetMainQuest(id, time.Now().Unix())
 		if len(q.Steps) > 0 && q.Steps[0].Kind == "talk_npc" {
-			st.QuestDoneFlags[id+"__0"] = true
+			st.MarkQuestStepDone(id, 0)
 			if len(q.Steps) > 1 {
-				st.QuestStepIndex = 1
+				st.SetQuestStep(id, 1)
 			}
 		}
 		s.sendPacket(sess, BuildAddMission(id, 0))

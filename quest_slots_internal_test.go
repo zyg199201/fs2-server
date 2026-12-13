@@ -42,3 +42,40 @@ func TestAcceptQuestWritesSlot(t *testing.T) {
 		t.Fatal("应下发 467 入栏")
 	}
 }
+
+// 交任务：写完成记录 + 自动接下一环；重复交付不得再结算（幂等）。
+func TestFinishQuestIsIdempotent(t *testing.T) {
+	setupQuestTest(t)
+	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	sess, _ := captureSession(t, srv)
+	st := &PlayerState{UID: 2, Level: 20, JIngjie: 3, Exp: 0}
+	sess.actor = &PlayerActor{UID: 2, State: st}
+	NormalizeQuest(st)
+
+	srv.AcceptQuest(sess, "jq_newM015")
+	rt := st.QuestSlot("jq_newM015")
+	rt.Step = 2
+	st.MarkQuestStepDone("jq_newM015", 1)
+	st.MarkQuestStepDone("jq_newM015", 2)
+	expBefore := st.Exp
+
+	srv.FinishQuest(sess, "jq_newM015")
+	expOnce := st.Exp
+	if expOnce <= expBefore {
+		t.Fatalf("应交任务发经验: %d -> %d", expBefore, expOnce)
+	}
+	if !st.CompletedQuests["jq_newM015"] {
+		t.Fatal("应写 CompletedQuests")
+	}
+	if st.QuestLog["jq_newM015"] == 0 {
+		t.Fatal("应写 QuestLog 完成时间")
+	}
+	if st.ActiveQuestID != "jq_newM017" {
+		t.Fatalf("应自动接下一环，实得 %q", st.ActiveQuestID)
+	}
+
+	srv.FinishQuest(sess, "jq_newM015")
+	if st.Exp != expOnce {
+		t.Fatalf("重复交付不得再发奖励: %d -> %d", expOnce, st.Exp)
+	}
+}
