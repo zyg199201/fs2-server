@@ -69,38 +69,58 @@ func (st *PlayerState) EnsureQuestSlot(id string, now int64) *QuestRuntime {
 	return rt
 }
 
-// QuestStepOf 返回任务当前步骤下标（无槽返回 0）。
+// QuestStepOf 返回任务当前步骤下标。无槽时回落主线镜像（兼容未迁移的老档
+// 与测试里直接构造的 PlayerState）。
 func (st *PlayerState) QuestStepOf(id string) int32 {
 	if rt := st.QuestSlot(id); rt != nil {
 		return rt.Step
 	}
+	if id != "" && id == st.ActiveQuestID {
+		return st.QuestStepIndex
+	}
 	return 0
 }
 
+// SetQuestStep 写任务步号（必要时建槽），并同步主线镜像字段。
+func (st *PlayerState) SetQuestStep(id string, step int32) {
+	if rt := st.EnsureQuestSlot(id, 0); rt != nil {
+		rt.Step = step
+	}
+	if id != "" && id == st.ActiveQuestID {
+		st.QuestStepIndex = step
+	}
+}
+
 // QuestStepIsDone 判断任务第 i 步是否已完成。
+// 无槽时回落旧 doneFlag（未迁移的老任务仍能被正确判定）。
 func (st *PlayerState) QuestStepIsDone(id string, i int32) bool {
 	if rt := st.QuestSlot(id); rt != nil {
 		return rt.Done[i]
 	}
-	return false
+	return st.QuestDoneFlags[id+"__"+itoaI(int(i))]
 }
 
-// MarkQuestStepDone 标记任务第 i 步完成。
+// MarkQuestStepDone 标记任务第 i 步完成（同时写旧 doneFlag，保持旧读方不回归）。
 func (st *PlayerState) MarkQuestStepDone(id string, i int32) {
 	if rt := st.QuestSlot(id); rt != nil {
 		rt.Done[i] = true
 	}
+	if st.QuestDoneFlags == nil {
+		st.QuestDoneFlags = map[string]bool{}
+	}
+	st.QuestDoneFlags[id+"__"+itoaI(int(i))] = true
 }
 
-// QuestCount 读任务进度计数。
+// QuestCount 读任务进度计数（无槽时回落旧 QuestProgress）。
 func (st *PlayerState) QuestCount(id, key string) int32 {
 	if rt := st.QuestSlot(id); rt != nil {
 		return rt.Progress[key]
 	}
-	return 0
+	return st.QuestProgress[key]
 }
 
 // AddQuestCount 累加任务进度计数并返回累加后的值（负数结果钳到 0）。
+// 同时写旧 QuestProgress，保持旧读方（老客户端面板/旧脚本逻辑）不回归。
 func (st *PlayerState) AddQuestCount(id, key string, delta int32) int32 {
 	rt := st.EnsureQuestSlot(id, 0)
 	if rt == nil {
@@ -111,7 +131,33 @@ func (st *PlayerState) AddQuestCount(id, key string, delta int32) int32 {
 		next = 0
 	}
 	rt.Progress[key] = next
+	if st.QuestProgress == nil {
+		st.QuestProgress = map[string]int32{}
+	}
+	st.QuestProgress[key] = next
 	return next
+}
+
+// SetMainQuest 把任务设为主线当前任务：建一条干净槽（清掉该任务残留的
+// progress/Done），写 ActiveQuestID 镜像并把步号归零。
+func (st *PlayerState) SetMainQuest(id string, now int64) {
+	if st == nil || id == "" {
+		return
+	}
+	if st.Quests == nil {
+		st.Quests = map[string]*QuestRuntime{}
+	}
+	st.Quests[id] = NewQuestRuntime(id, now)
+	// 旧字段里的残留一并清掉（progress 键 = id 或 id+"__..."）。
+	prefix := id + "__"
+	for k := range st.QuestProgress {
+		if k == id || strings.HasPrefix(k, prefix) {
+			delete(st.QuestProgress, k)
+		}
+	}
+	purgeQuestDoneFlags(st, id)
+	st.ActiveQuestID = id
+	st.QuestStepIndex = 0
 }
 
 // MigrateQuestState 把老档的单任务字段搬进 Quests（幂等，只搬一次）。

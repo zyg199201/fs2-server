@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"time"
 )
 
 // QuestEngine 主线任务链的接/交/完成核心逻辑（与 quest.go 里的斩妖/护送/
@@ -40,25 +41,16 @@ func (s *Server) AcceptQuest(sess *session, taskID string) {
 		s.tipQuest(sess, "未满足接取条件（等级/境界/前置任务）。")
 		return
 	}
-	// 写入状态。
-	st.ActiveQuestID = taskID
-	st.QuestStepIndex = 0
-	if st.QuestProgress == nil {
-		st.QuestProgress = map[string]int32{}
-	}
-	if st.QuestDoneFlags == nil {
-		st.QuestDoneFlags = map[string]bool{}
-	}
-	// 接任务前的旧 progress / doneFlag 清掉（避免残留上一个任务）。
-	delete(st.QuestProgress, taskID)
+	// 写入状态（P0：槽是权威，ActiveQuestID/QuestStepIndex 作镜像）。
+	st.SetMainQuest(taskID, time.Now().Unix())
+	// 接任务前的旧 progress / done 位清掉（避免残留上一个任务）。
 	purgeQuestDoneFlags(st, taskID)
 	// 接任务本身就是 talk_npc 触发 → 如果 step[0] 是 talk_npc，
 	// 把它标记为已完成并自动推进到 step[1]。
-	// doneFlag 改成 step 粒度：key = questID + "__" + stepIndex。
 	if len(q.Steps) > 0 && q.Steps[0].Kind == "talk_npc" {
-		st.QuestDoneFlags[taskID+"__0"] = true
+		st.MarkQuestStepDone(taskID, 0)
 		if len(q.Steps) > 1 {
-			st.QuestStepIndex = 1
+			st.SetQuestStep(taskID, 1)
 			log.Printf("quest_engine: uid=%d 接任务 %q，自动推进 step 0→1 (talk_npc)", st.UID, taskID)
 		}
 	}
