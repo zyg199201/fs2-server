@@ -7,7 +7,7 @@ import (
 
 func TestMainlineShardsMergeAndChain(t *testing.T) {
 	MustLoadQuestConfig()
-	ids := QuestIDs()
+	ids := MainlineQuestIDs()
 	heads := 0
 	headID := ""
 	for _, id := range ids {
@@ -87,3 +87,4 @@ func TestShardOverridesBaseAndDropsEquiv(t *testing.T) {
 		t.Fatal("等价旧节点必须被剔除")
 	}
 }
+

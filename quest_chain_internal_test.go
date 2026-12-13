@@ -41,7 +41,7 @@ func TestMainQuestChainPlayable(t *testing.T) {
 	NormalizeQuest(st)
 
 	heads := 0
-	for _, id := range QuestIDs() {
+	for _, id := range MainlineQuestIDs() {
 		if q, _ := QuestByID(id); q.Prev == "" {
 			heads++
 		}
@@ -51,7 +51,7 @@ func TestMainQuestChainPlayable(t *testing.T) {
 	}
 
 	cur := ""
-	for _, id := range QuestIDs() {
+	for _, id := range MainlineQuestIDs() {
 		if q, _ := QuestByID(id); q.Prev == "" {
 			cur = id
 			break
@@ -90,11 +90,12 @@ func TestMainQuestChainPlayable(t *testing.T) {
 		}
 		cur = q.Next
 		steps++
-		if steps > len(QuestIDs()) {
+		if steps > len(MainlineQuestIDs()) {
 			t.Fatal("链条疑似成环")
 		}
 	}
-	if steps != len(QuestIDs()) {
-		t.Fatalf("串跑节点数 %d != 配置节点数 %d", steps, len(QuestIDs()))
+	if steps != len(MainlineQuestIDs()) {
+		t.Fatalf("串跑节点数 %d != 配置节点数 %d", steps, len(MainlineQuestIDs()))
 	}
 }
+

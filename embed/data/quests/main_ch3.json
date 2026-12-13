@@ -35,6 +35,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z1M002",
         "jq_3z1M003",
@@ -78,6 +79,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z1M004"
       ]
@@ -115,6 +117,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z1M006",
         "jq_3z1M007",
@@ -158,6 +161,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z1M010",
         "jq_3z1M011",
@@ -197,6 +201,7 @@
           "nb062"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z1M013"
       ]
@@ -228,6 +233,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M001"
       ]
@@ -259,6 +265,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M002"
       ]
@@ -298,6 +305,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M003"
       ]
@@ -337,6 +345,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M004"
       ]
@@ -376,6 +385,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M005"
       ]
@@ -407,6 +417,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M006"
       ]
@@ -446,6 +457,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M007"
       ]
@@ -485,6 +497,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M008"
       ]
@@ -524,6 +537,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z3M010",
         "jq_3z3M011",
@@ -561,6 +575,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M013"
       ]
@@ -600,6 +615,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M014"
       ]
@@ -639,6 +655,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M015"
       ]
@@ -670,6 +687,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z3M017",
         "jq_3z3M018",
@@ -715,6 +733,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M020"
       ]
@@ -746,6 +765,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z3M022",
         "jq_3z3M023",
@@ -787,6 +807,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M027"
       ]
@@ -818,6 +839,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M028"
       ]
@@ -857,6 +879,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M029"
       ]
@@ -888,6 +911,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M030"
       ]
@@ -925,6 +949,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M031"
       ]
@@ -956,6 +981,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M032"
       ]
@@ -995,6 +1021,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M033"
       ]
@@ -1026,6 +1053,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M034"
       ]
@@ -1057,6 +1085,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M035"
       ]
@@ -1096,6 +1125,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z3M038",
         "jq_3z3M041",
@@ -1130,6 +1160,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M037"
       ]
@@ -1161,6 +1192,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M039"
       ]
@@ -1192,6 +1224,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M040"
       ]
@@ -1222,7 +1255,8 @@
         "exp": 30000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_3z3M043",
@@ -1251,6 +1285,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z3M044",
         "jq_3z3M045",
@@ -1286,6 +1321,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M046"
       ]
@@ -1319,6 +1355,7 @@
           "nb064"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z3M047"
       ]
@@ -1356,6 +1393,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z2M002",
         "jq_xf3z2M001",
@@ -1389,6 +1427,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z2M004",
         "jq_xf3z2M003",
@@ -1428,6 +1467,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z2M006",
         "jq_3z2M007",
@@ -1473,6 +1513,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M009"
       ]
@@ -1504,6 +1545,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M010"
       ]
@@ -1535,6 +1577,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M011"
       ]
@@ -1566,6 +1609,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M012"
       ]
@@ -1605,6 +1649,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M013"
       ]
@@ -1642,6 +1687,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M014"
       ]
@@ -1673,6 +1719,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M015"
       ]
@@ -1704,6 +1751,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M016"
       ]
@@ -1743,6 +1791,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M017"
       ]
@@ -1774,6 +1823,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M018"
       ]
@@ -1811,6 +1861,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M019"
       ]
@@ -1850,6 +1901,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M020"
       ]
@@ -1881,6 +1933,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M021"
       ]
@@ -1920,6 +1973,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M022"
       ]
@@ -1959,6 +2013,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z2M023"
       ]
@@ -1981,8 +2036,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "申刻",
+          "hint": "向申刻复命"
         }
       ],
       "reward": {
@@ -1990,6 +2045,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_3z4M002",
         "jq_xf3z4M001",
@@ -2020,8 +2076,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司政",
+          "hint": "向司政复命"
         }
       ],
       "reward": {
@@ -2029,6 +2085,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z4M003"
       ]
@@ -2060,6 +2117,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z4M004"
       ]
@@ -2082,8 +2140,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
         }
       ],
       "reward": {
@@ -2091,6 +2149,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z4M005"
       ]
@@ -2107,14 +2166,14 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
         }
       ],
       "reward": {
@@ -2122,6 +2181,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z4M006"
       ]
@@ -2138,14 +2198,14 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "陈靖仇",
+          "hint": "向陈靖仇复命"
         }
       ],
       "reward": {
@@ -2153,6 +2213,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z4M007"
       ]
@@ -2169,14 +2230,14 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
         }
       ],
       "reward": {
@@ -2186,6 +2247,7 @@
           "nb065"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf3z4M008"
       ]

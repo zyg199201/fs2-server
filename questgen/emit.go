@@ -39,6 +39,8 @@ type QuestOut struct {
 	Steps       []Step `json:"steps"`
 	Reward      reward `json:"reward"`
 	Cancelable  bool   `json:"cancelable,omitempty"`
+	// Kind 是任务大类：mainline / side。服务端回归与面板按它分组。
+	Kind string `json:"kind,omitempty"`
 	// Equiv 是同一剧情的其它客户端 id（跨版本等价组）。服务端合并时要把这些
 	// id 的基础配置丢掉，否则它们会以「链外的第二份剧情」留在配置里。
 	Equiv []string `json:"equiv,omitempty"`
@@ -105,6 +107,7 @@ func Emit(nodes []Node, opts EmitOptions) (map[string][]byte, error) {
 					b.Name = n.Name
 				}
 				b.ClientKnown = true
+				b.Kind = "mainline"
 				b.Equiv = n.EquivIDs
 				doc.Quests = append(doc.Quests, b)
 				continue
@@ -119,6 +122,7 @@ func Emit(nodes []Node, opts EmitOptions) (map[string][]byte, error) {
 				ID:          n.ID,
 				Name:        n.Name,
 				ClientKnown: true,
+				Kind:        "mainline",
 				LevelReq:    e.cfg.LevelReq,
 				JingjieReq:  e.cfg.JingjieReq,
 				Steps:       steps,

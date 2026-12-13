@@ -8,12 +8,17 @@ import (
 	"fs2server/questgen"
 )
 
-// emitTo 生成并写出分片。
-func emitTo(outDir string, nodes []questgen.Node, pool []questgen.NPCRef, base map[string]questgen.QuestOut) {
+// mustEmit 生成主线分片（失败直接退出）。
+func mustEmit(nodes []questgen.Node, pool []questgen.NPCRef, base map[string]questgen.QuestOut) map[string][]byte {
 	shards, err := questgen.Emit(nodes, questgen.EmitOptions{Pool: pool, Base: base})
 	if err != nil {
 		fail("生成分片: %v", err)
 	}
+	return shards
+}
+
+// writeShards 把分片写到目录。
+func writeShards(outDir string, shards map[string][]byte) {
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		fail("建输出目录: %v", err)
 	}

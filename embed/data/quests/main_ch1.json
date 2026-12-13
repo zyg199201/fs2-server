@@ -29,6 +29,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs1nbM002",
         "jq_fs1nbM0176",
@@ -72,6 +73,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_nbM003"
       ]
@@ -105,6 +107,7 @@
           "nb078"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM0001",
         "jq_xfnewM001"
@@ -136,7 +139,8 @@
         "exp": 175,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM002",
@@ -175,7 +179,8 @@
           "nb008",
           "nb009"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM002",
@@ -213,6 +218,7 @@
           "nb008"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM002"
       ]
@@ -247,7 +253,8 @@
           "nb008",
           "nb009"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_fs1nbM003",
@@ -279,6 +286,7 @@
           "nb008"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM003"
       ]
@@ -320,6 +328,7 @@
           "nb069"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs1nbM007",
         "jq_fs2nbM007",
@@ -352,7 +361,8 @@
         "exp": 175,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM004",
@@ -388,7 +398,8 @@
         "exp": 80,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM004",
@@ -425,6 +436,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_nbM007",
         "jq_xfnewM004",
@@ -465,7 +477,8 @@
         "exp": 600,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_fs1nbM005",
@@ -500,6 +513,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM005"
       ]
@@ -539,6 +553,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_nbM0051"
       ]
@@ -578,6 +593,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM005"
       ]
@@ -616,7 +632,8 @@
         "exp": 35,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xinshouM005",
@@ -654,7 +671,8 @@
         "items": [
           "nb001"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM006",
@@ -692,7 +710,8 @@
         "items": [
           "nb001"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM006",
@@ -721,6 +740,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM006",
         "jq_xinshouM007"
@@ -753,6 +773,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM007",
         "jq_xinshouM008"
@@ -795,6 +816,7 @@
           "nb069"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs1nbM009",
         "jq_fs2nbM008",
@@ -835,7 +857,8 @@
         "exp": 80,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM0008",
@@ -870,6 +893,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs1nbM013",
         "jq_fs2nbM013",
@@ -913,7 +937,8 @@
         "exp": 80,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_fs1nbM010",
@@ -952,6 +977,7 @@
           "nb070"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM010"
       ]
@@ -990,7 +1016,8 @@
         "exp": 80,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM010",
@@ -1021,6 +1048,7 @@
           "nb071"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs1nbM016",
         "jq_fs2nbM016",
@@ -1056,6 +1084,7 @@
           "nb071"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM011"
       ]
@@ -1088,7 +1117,8 @@
         "items": [
           "nb019"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM011",
@@ -1117,6 +1147,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM011",
         "jq_xinshouM011"
@@ -1151,6 +1182,7 @@
           "nb073"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM012"
       ]
@@ -1190,6 +1222,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM016"
       ]
@@ -1227,6 +1260,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM0012"
       ]
@@ -1260,6 +1294,7 @@
           "nb072"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM012",
         "jq_xinshouM012"
@@ -1301,7 +1336,8 @@
         "items": [
           "nb002"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM013",
@@ -1330,6 +1366,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM013",
         "jq_xinshouM021"
@@ -1369,7 +1406,8 @@
         "exp": 600,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_fs1nbM014",
@@ -1404,6 +1442,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM014"
       ]
@@ -1435,6 +1474,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_nbM032",
         "jq_xinshouM010"
@@ -1467,6 +1507,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM014",
         "jq_xinshouM015"
@@ -1498,7 +1539,8 @@
         "exp": 175,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_fs1nbM015",
@@ -1529,6 +1571,7 @@
           "nb068"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM015"
       ]
@@ -1569,7 +1612,8 @@
         "items": [
           "nb009"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM015",
@@ -1605,6 +1649,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM015",
         "jq_xinshouM019"
@@ -1646,6 +1691,7 @@
           "nb075"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_nbM029",
         "jq_xfnewM016",
@@ -1679,6 +1725,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM017"
       ]
@@ -1709,7 +1756,8 @@
         "exp": 80,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM0017",
@@ -1746,6 +1794,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM0017"
       ]
@@ -1786,6 +1835,7 @@
           "nb073"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM017"
       ]
@@ -1824,7 +1874,8 @@
         "exp": 175,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM018",
@@ -1852,7 +1903,8 @@
         "exp": 80,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xinshouM018",
@@ -1888,7 +1940,8 @@
         "exp": 175,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM019",
@@ -1926,7 +1979,8 @@
           "nb004",
           "nb005"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM020",
@@ -1954,7 +2008,8 @@
         "exp": 80,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM021",
@@ -1991,6 +2046,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_nbM033"
       ]
@@ -2029,7 +2085,8 @@
         "exp": 80,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM023",
@@ -2065,7 +2122,8 @@
         "exp": 500,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM024",
@@ -2101,7 +2159,8 @@
         "exp": 600,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM025",
@@ -2130,6 +2189,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_nbM026"
       ]
@@ -2160,7 +2220,8 @@
         "exp": 100,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM028",
@@ -2191,7 +2252,8 @@
           "nb008",
           "nb009"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM031",
@@ -2227,7 +2289,8 @@
         "exp": 2000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM034",
@@ -2258,7 +2321,8 @@
           "nb008",
           "nb009"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_nbM035",
@@ -2294,7 +2358,8 @@
         "exp": 2000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_fs1nbM0041",
@@ -2323,6 +2388,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM0041"
       ]
@@ -2354,6 +2420,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM0042"
       ]
@@ -2385,6 +2452,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM0171"
       ]
@@ -2416,6 +2484,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM0172"
       ]
@@ -2457,6 +2526,7 @@
           "nb075"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM0173"
       ]
@@ -2494,6 +2564,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM0174"
       ]
@@ -2533,6 +2604,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM0175"
       ]
@@ -2564,6 +2636,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_fs2nbM0177"
       ]
@@ -2606,6 +2679,7 @@
           "nb018"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz2M002",
         "jq_xz2M003",
@@ -2649,6 +2723,7 @@
         "money": 50,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz2M008",
         "jq_xz2M009",
@@ -2693,7 +2768,8 @@
         "items": [
           "nb043"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xz2M018",
@@ -2731,7 +2807,8 @@
         "items": [
           "nb031"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM0038",
@@ -2768,6 +2845,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM0038"
       ]
@@ -2807,6 +2885,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM038"
       ]
@@ -2838,6 +2917,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM039"
       ]
@@ -2869,6 +2949,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_newM041",
         "jq_xfnewM040",
@@ -2910,6 +2991,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM042"
       ]
@@ -2941,6 +3023,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM0043"
       ]
@@ -2980,6 +3063,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM043"
       ]
@@ -3011,6 +3095,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_newM045",
         "jq_xfnewM044",
@@ -3050,6 +3135,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_newM047",
         "jq_xfnewM046",
@@ -3091,6 +3177,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM0048"
       ]
@@ -3130,6 +3217,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM048"
       ]
@@ -3166,7 +3254,8 @@
         "exp": 675,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM049",
@@ -3203,6 +3292,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_newM050",
         "jq_xfnewM049",
@@ -3242,6 +3332,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM050"
       ]
@@ -3273,6 +3364,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM051"
       ]
@@ -3304,6 +3396,7 @@
         "money": 50,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM056",
         "jq_xinshouM060"
@@ -3344,6 +3437,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM052"
       ]
@@ -3382,7 +3476,8 @@
         "exp": 1000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM053",
@@ -3419,6 +3514,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM053"
       ]
@@ -3458,6 +3554,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM054",
         "jq_xz2M013",
@@ -3491,6 +3588,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM054"
       ]
@@ -3522,6 +3620,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM055"
       ]
@@ -3561,6 +3660,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz2M014"
       ]
@@ -3592,6 +3692,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM056"
       ]
@@ -3631,6 +3732,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM0057"
       ]
@@ -3670,6 +3772,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM057"
       ]
@@ -3708,7 +3811,8 @@
         "exp": 2000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM058",
@@ -3745,6 +3849,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM058",
         "jq_xinshouM059"
@@ -3784,7 +3889,8 @@
         "exp": 2000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM059",
@@ -3821,6 +3927,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM059"
       ]
@@ -3860,6 +3967,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM060"
       ]
@@ -3891,6 +3999,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM061"
       ]
@@ -3930,6 +4039,7 @@
         "money": 50,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz2M016"
       ]
@@ -3961,6 +4071,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM062"
       ]
@@ -3994,6 +4105,7 @@
           "nb076"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM063"
       ]
@@ -4032,7 +4144,8 @@
         "exp": 8200,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xz1M001",
@@ -4061,6 +4174,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz1M002",
         "jq_xz1M003",
@@ -4099,6 +4213,7 @@
           "nb012"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz1M008",
         "jq_xz1M009",
@@ -4137,6 +4252,7 @@
           "nb009"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz1M014",
         "jq_xz1M015",
@@ -4175,6 +4291,7 @@
           "nb011"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_newM019",
         "jq_newM020",
@@ -4224,6 +4341,7 @@
           "nb013"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz1M042"
       ]
@@ -4258,6 +4376,7 @@
           "nb011"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz1M036"
       ]
@@ -4291,6 +4410,7 @@
           "nb021"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_newM022",
         "jq_newM023",
@@ -4345,7 +4465,8 @@
         "exp": 1000,
         "money": 100,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xz1M022",
@@ -4383,7 +4504,8 @@
         "items": [
           "nb016"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xz1M023",
@@ -4419,7 +4541,8 @@
         "exp": 350,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xz1M024",
@@ -4450,6 +4573,7 @@
           "nb017"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz1M025",
         "jq_xz1M031",
@@ -4485,6 +4609,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM0027"
       ]
@@ -4516,6 +4641,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM027",
         "jq_xinshouM032"
@@ -4550,6 +4676,7 @@
           "nb011"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz1M028",
         "jq_xz1M029",
@@ -4594,6 +4721,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM028",
         "jq_xinshouM033"
@@ -4628,6 +4756,7 @@
           "nb052"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_newM030",
         "jq_xfnewM029",
@@ -4676,6 +4805,7 @@
           "nb012"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM031",
         "jq_xinshouM040",
@@ -4709,6 +4839,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM032"
       ]
@@ -4745,7 +4876,8 @@
         "exp": 350,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM033",
@@ -4782,6 +4914,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM033"
       ]
@@ -4824,6 +4957,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM034"
       ]
@@ -4861,6 +4995,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM035"
       ]
@@ -4903,6 +5038,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM035"
       ]
@@ -4945,6 +5081,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM036"
       ]
@@ -4975,7 +5112,8 @@
         "exp": 3000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_newM037",
@@ -5004,6 +5142,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM037"
       ]
@@ -5037,6 +5176,7 @@
           "nb011"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xz1M038",
         "jq_xz1M039",
@@ -5069,7 +5209,8 @@
         "exp": 2000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xinshouM041",
@@ -5107,6 +5248,7 @@
           "nb054"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM042"
       ]
@@ -5146,7 +5288,8 @@
           "nb008",
           "nb009"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xinshouM043",
@@ -5174,7 +5317,8 @@
         "exp": 600,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xinshouM044",
@@ -5203,6 +5347,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM045",
         "jq_xinshouM046"
@@ -5236,7 +5381,8 @@
         "items": [
           "nb011"
         ]
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xinshouM047",
@@ -5264,7 +5410,8 @@
         "exp": 600,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xinshouM075",
@@ -5292,7 +5439,8 @@
         "exp": 675,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     }
   ]
 }

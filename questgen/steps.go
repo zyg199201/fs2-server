@@ -95,25 +95,29 @@ func matchNPC(text string, pool []NPCRef, anchor int32, earliest bool) NPCRef {
 	return best
 }
 
-// anchorMessenger 返回该场景的任务使者：优先 sub_type 含「任务」，否则该场景任意
-// NPC；场景里一个 NPC 都没有时退回西岐告示牌（id=321，1002 场景真实存在）。
+// anchorMessenger 返回该场景的任务使者：在 sub_type 含「任务」的 NPC 里按 seed
+// 哈希挑一个（同一节点每次生成都挑同一个人，但不同剧情会分散到不同使者）；
+// 场景里没有任务使者时用该场景任意 NPC；一个 NPC 都没有时退回西岐告示牌
+// （id=321，1002 场景真实存在）。
 func anchorMessenger(pool []NPCRef, anchor int32, seed string) NPCRef {
-	var sceneNPCs []NPCRef
+	var sceneNPCs, messengers []NPCRef
 	for _, p := range pool {
 		if p.Scene != anchor {
 			continue
 		}
 		sceneNPCs = append(sceneNPCs, p)
 		if strings.Contains(p.SubType, "任务") {
-			return p
+			messengers = append(messengers, p)
 		}
 	}
+	sum := 0
+	for _, b := range []byte(seed) {
+		sum += int(b)
+	}
+	if len(messengers) > 0 {
+		return messengers[sum%len(messengers)]
+	}
 	if len(sceneNPCs) > 0 {
-		// 稳定挑选：按节点 id 的字节和取模，保证同一节点每次生成同一个人。
-		sum := 0
-		for _, b := range []byte(seed) {
-			sum += int(b)
-		}
 		return sceneNPCs[sum%len(sceneNPCs)]
 	}
 	return NPCRef{ID: 321, Scene: 1002, Name: "西岐告示牌", SubType: "常规任务"}

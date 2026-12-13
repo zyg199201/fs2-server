@@ -17,7 +17,7 @@ const wantMainlineNodes = 324
 
 func TestMainlineChainIntegrity(t *testing.T) {
 	MustLoadQuestConfig()
-	ids := QuestIDs()
+	ids := MainlineQuestIDs()
 	if len(ids) != wantMainlineNodes {
 		t.Fatalf("主线节点数 %d != 期望 %d（分片未重新生成？）", len(ids), wantMainlineNodes)
 	}
@@ -81,7 +81,7 @@ func TestMainlineChainIntegrity(t *testing.T) {
 func TestMainlineStepsAreExecutable(t *testing.T) {
 	MustLoadQuestConfig()
 	totalSteps := 0
-	for _, id := range QuestIDs() {
+	for _, id := range MainlineQuestIDs() {
 		q, _ := QuestByID(id)
 		if len(q.Steps) < 2 {
 			t.Fatalf("%s 步骤数 %d，主线至少要「接取 + 交付」两步", id, len(q.Steps))
@@ -112,7 +112,7 @@ func TestMainlineChaptersCoverAllSixteen(t *testing.T) {
 	// 作为代理指标，确认 16 章回的等级曲线确实铺开了（1 级 → 50 级）。
 	minLevel, maxLevel := int32(999), int32(0)
 	buckets := map[int32]int{}
-	for _, id := range QuestIDs() {
+	for _, id := range MainlineQuestIDs() {
 		q, _ := QuestByID(id)
 		if q.LevelReq < minLevel {
 			minLevel = q.LevelReq
@@ -133,3 +133,4 @@ func TestMainlineChaptersCoverAllSixteen(t *testing.T) {
 		t.Fatalf("等级档位只有 %d 种，曲线没铺开: %s", len(buckets), fmt.Sprint(buckets))
 	}
 }
+

@@ -29,6 +29,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf4z1M001"
       ]
@@ -68,6 +69,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf4z1M002"
       ]
@@ -99,6 +101,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_4z1M004",
         "jq_4z1M005",
@@ -144,6 +147,7 @@
           "nb066"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf4z1M006"
       ]
@@ -175,6 +179,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf4z1M007"
       ]
@@ -214,6 +219,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf4z1M008"
       ]
@@ -251,6 +257,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf4z1M009"
       ]
@@ -290,6 +297,7 @@
           "nb067"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xf4z1M010"
       ]
@@ -327,6 +335,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_4z1M012",
         "jq_4z1M013",
@@ -362,6 +371,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_4z1M015",
         "jq_4z1M016",
@@ -382,21 +392,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "陈靖仇",
+          "hint": "找陈靖仇接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "申刻",
+          "hint": "向申刻复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M002",
@@ -410,8 +421,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "东市商人",
+          "hint": "找东市商人接取任务"
         },
         {
           "kind": "collect",
@@ -422,15 +433,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "战无双",
+          "hint": "向战无双复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M003",
@@ -444,21 +456,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "西市商人",
+          "hint": "找西市商人接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司政",
+          "hint": "向司政复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M004",
@@ -472,21 +485,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "西岐告示牌",
+          "hint": "找西岐告示牌接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司礼",
+          "hint": "向司礼复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M005",
@@ -506,15 +520,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M006",
@@ -528,21 +543,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M007",
@@ -556,21 +572,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "陈靖仇",
+          "hint": "向陈靖仇复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M008",
@@ -584,21 +601,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M009",
@@ -612,21 +630,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西市商人",
+          "hint": "向西市商人复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M010",
@@ -640,21 +659,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "陈靖仇",
+          "hint": "找陈靖仇接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "申刻",
+          "hint": "向申刻复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M011",
@@ -668,21 +688,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "东市商人",
+          "hint": "找东市商人接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "战无双",
+          "hint": "向战无双复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M012",
@@ -696,8 +717,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "西市商人",
+          "hint": "找西市商人接取任务"
         },
         {
           "kind": "collect",
@@ -708,15 +729,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司政",
+          "hint": "向司政复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M013",
@@ -730,21 +752,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "西岐告示牌",
+          "hint": "找西岐告示牌接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司礼",
+          "hint": "向司礼复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M014",
@@ -764,15 +787,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M015",
@@ -786,8 +810,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
         },
         {
           "kind": "fight",
@@ -800,15 +824,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M016",
@@ -822,21 +847,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "陈靖仇",
+          "hint": "向陈靖仇复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M017",
@@ -850,21 +876,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z3M018",
@@ -878,21 +905,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西市商人",
+          "hint": "向西市商人复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z2M001",
@@ -920,7 +948,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z2M002",
@@ -948,7 +977,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z2M003",
@@ -984,7 +1014,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z2M004",
@@ -1012,7 +1043,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z2M005",
@@ -1040,7 +1072,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z2M006",
@@ -1068,7 +1101,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z2M007",
@@ -1096,7 +1130,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z2M008",
@@ -1124,7 +1159,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z5M001",
@@ -1138,21 +1174,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "西市商人",
+          "hint": "找西市商人接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司政",
+          "hint": "向司政复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z5M002",
@@ -1166,21 +1203,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "西岐告示牌",
+          "hint": "找西岐告示牌接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司礼",
+          "hint": "向司礼复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z5M003",
@@ -1200,15 +1238,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z5M004",
@@ -1222,21 +1261,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z5M005",
@@ -1250,21 +1290,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "陈靖仇",
+          "hint": "向陈靖仇复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z5M006",
@@ -1278,21 +1319,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z5M007",
@@ -1306,21 +1348,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西市商人",
+          "hint": "向西市商人复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z5M008",
@@ -1334,8 +1377,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "申时",
+          "hint": "找申时接取任务"
         },
         {
           "kind": "fight",
@@ -1348,15 +1391,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西岐告示牌",
+          "hint": "向西岐告示牌复命"
         }
       ],
       "reward": {
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z5M009",
@@ -1370,8 +1414,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "归农",
+          "hint": "找归农接取任务"
         },
         {
           "kind": "talk_npc",
@@ -1384,7 +1428,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z4M001",
@@ -1412,7 +1457,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z4M002",
@@ -1440,7 +1486,8 @@
         "exp": 0,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_4z4M003",
@@ -1469,6 +1516,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_4z4M004"
       ]

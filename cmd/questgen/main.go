@@ -20,6 +20,7 @@ func main() {
 	basePath := flag.String("base", "embed/data/quest_config.json", "已手调的任务配置（保留其步骤/奖励）")
 	stats := flag.Bool("stats", false, "只打印章回/节点统计")
 	out := flag.String("out", "", "分片输出目录（为空则不写盘）")
+	side := flag.Bool("side", false, "生成支线分片 side.json（与主线一起写）")
 	flag.Parse()
 
 	raw, err := os.ReadFile(*tasksPath)
@@ -40,7 +41,13 @@ func main() {
 		for _, ch := range questgen.Chapters(nodes) {
 			fmt.Printf("%-30s %3d\n", ch, byChapter[ch])
 		}
+		sideNodes := questgen.ExtractSideNodes(tasks)
+		fams := map[string]int{}
+		for _, n := range sideNodes {
+			fams[n.Family]++
+		}
 		fmt.Printf("chapters=%d nodes=%d\n", len(questgen.Chapters(nodes)), len(nodes))
+		fmt.Printf("side_nodes=%d side_families=%d\n", len(sideNodes), len(fams))
 		return
 	}
 
@@ -61,7 +68,20 @@ func main() {
 		fmt.Printf("base=%d 条人工节点（步骤/奖励保留）\n", len(base))
 	}
 	fmt.Printf("chapters=%d nodes=%d npcs=%d\n", len(questgen.Chapters(nodes)), len(nodes), len(pool))
-	emitTo(*out, nodes, pool, base)
+	shards := map[string][]byte{}
+	for name, data := range mustEmit(nodes, pool, base) {
+		shards[name] = data
+	}
+	if *side {
+		sideShards, err := questgen.EmitSide(questgen.ExtractSideNodes(tasks), pool)
+		if err != nil {
+			fail("生成支线分片: %v", err)
+		}
+		for name, data := range sideShards {
+			shards[name] = data
+		}
+	}
+	writeShards(*out, shards)
 }
 
 func fail(format string, args ...interface{}) {

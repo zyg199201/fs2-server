@@ -83,6 +83,9 @@ type QuestConfig struct {
 	Background string `json:"background,omitempty"`
 	// Cancelable=true 允许玩家用 483 放弃（主线默认 false）。
 	Cancelable bool `json:"cancelable,omitempty"`
+	// Kind 是任务大类：mainline（主线章回）/ side（支线剧情）。空 = 未标注（老配置）。
+	// 主线有唯一长链，支线按剧情族各自成链，回归与面板都靠它分组。
+	Kind string `json:"kind,omitempty"`
 	// Lyric 交任务时要播的歌词（477/475 面板用，取自客户端任务表“歌词”列）。
 	Lyric []string `json:"lyric,omitempty"`
 }
@@ -323,6 +326,22 @@ func QuestIDs() []string {
 	out := make([]string, 0, len(questFile.Quests))
 	for _, q := range questFile.Quests {
 		out = append(out, q.ID)
+	}
+	return out
+}
+
+// MainlineQuestIDs 返回主线节点 id（kind=mainline），按配置顺序。
+// 支线（side）各自成链、多个链头，主线的「唯一链头」断言与面板分组都得先按
+// kind 过滤，否则会把支线链头算进来。
+func MainlineQuestIDs() []string {
+	if questFile == nil {
+		return nil
+	}
+	out := make([]string, 0, len(questFile.Quests))
+	for _, q := range questFile.Quests {
+		if q.Kind == "mainline" {
+			out = append(out, q.ID)
+		}
 	}
 	return out
 }

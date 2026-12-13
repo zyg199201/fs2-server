@@ -35,6 +35,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz1M002",
         "jq_yz1M003",
@@ -70,6 +71,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM063",
         "jq_xinshouM064"
@@ -102,6 +104,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM064"
       ]
@@ -141,6 +144,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM065"
       ]
@@ -172,6 +176,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM066",
         "jq_xinshouM067"
@@ -210,6 +215,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM066"
       ]
@@ -241,6 +247,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM0067"
       ]
@@ -272,6 +279,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM067"
       ]
@@ -303,6 +311,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM068"
       ]
@@ -341,7 +350,8 @@
         "exp": 3000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xinshouM069",
@@ -370,6 +380,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz1M008"
       ]
@@ -403,6 +414,7 @@
           "nb077"
         ]
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM069"
       ]
@@ -434,6 +446,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM071",
         "jq_yz1M022"
@@ -471,7 +484,8 @@
         "exp": 3500,
         "money": 200,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xfnewM071",
@@ -506,6 +520,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM072",
         "jq_yz1M024"
@@ -544,6 +559,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM073",
         "jq_yz1M025"
@@ -582,6 +598,7 @@
         "money": 300,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xinshouM074",
         "jq_yz1M007"
@@ -614,6 +631,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz1M009"
       ]
@@ -651,6 +669,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM076",
         "jq_xfnewM077",
@@ -698,6 +717,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz1M023"
       ]
@@ -735,6 +755,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfnewM083",
         "jq_yz1M016",
@@ -776,6 +797,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz1M017"
       ]
@@ -813,6 +835,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz1M018"
       ]
@@ -850,6 +873,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz1M019"
       ]
@@ -889,6 +913,7 @@
         "money": 500,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz1M020"
       ]
@@ -919,7 +944,8 @@
         "exp": 3500,
         "money": 200,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xfyz3M001",
@@ -939,8 +965,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司政",
+          "hint": "向司政复命"
         }
       ],
       "reward": {
@@ -948,6 +974,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz3M001"
       ]
@@ -970,8 +997,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司礼",
+          "hint": "向司礼复命"
         }
       ],
       "reward": {
@@ -979,6 +1006,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz3M002"
       ]
@@ -1007,8 +1035,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
         }
       ],
       "reward": {
@@ -1016,6 +1044,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfyz3M004",
         "jq_xfyz3M005",
@@ -1051,6 +1080,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz3M006"
       ]
@@ -1081,8 +1111,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西市商人",
+          "hint": "向西市商人复命"
         }
       ],
       "reward": {
@@ -1090,6 +1120,7 @@
         "money": 600,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz3M007"
       ]
@@ -1112,8 +1143,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西岐告示牌",
+          "hint": "向西岐告示牌复命"
         }
       ],
       "reward": {
@@ -1121,6 +1152,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfyz3M009",
         "jq_yz3M008",
@@ -1151,8 +1183,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司政",
+          "hint": "向司政复命"
         }
       ],
       "reward": {
@@ -1160,6 +1192,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz3M010"
       ]
@@ -1197,6 +1230,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_xfyz3M012",
         "jq_yz3M011",
@@ -1221,8 +1255,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
         }
       ],
       "reward": {
@@ -1230,6 +1264,7 @@
         "money": 600,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz3M013"
       ]
@@ -1260,8 +1295,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "陈靖仇",
+          "hint": "向陈靖仇复命"
         }
       ],
       "reward": {
@@ -1269,6 +1304,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz3M014"
       ]
@@ -1285,8 +1321,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
         },
         {
           "kind": "fight",
@@ -1299,8 +1335,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
         }
       ],
       "reward": {
@@ -1308,6 +1344,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz3M015"
       ]
@@ -1338,7 +1375,8 @@
         "exp": 4000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_csM002",
@@ -1372,7 +1410,8 @@
         "exp": 4700,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_csM003",
@@ -1408,7 +1447,8 @@
         "exp": 4000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_csM004",
@@ -1444,7 +1484,8 @@
         "exp": 4000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_fs2zsM0001",
@@ -1470,15 +1511,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
         }
       ],
       "reward": {
         "exp": 4700,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_fs2zsM001",
@@ -1492,21 +1534,22 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
         },
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
         }
       ],
       "reward": {
         "exp": 4000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xfyz2M001",
@@ -1535,6 +1578,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M001"
       ]
@@ -1551,8 +1595,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
         },
         {
           "kind": "collect",
@@ -1563,15 +1607,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
         }
       ],
       "reward": {
         "exp": 4700,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_fs2zsM002",
@@ -1585,8 +1630,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
         },
         {
           "kind": "collect",
@@ -1597,15 +1642,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西市商人",
+          "hint": "向西市商人复命"
         }
       ],
       "reward": {
         "exp": 4700,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xfyz2M002",
@@ -1631,8 +1677,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司政",
+          "hint": "向司政复命"
         }
       ],
       "reward": {
@@ -1640,6 +1686,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M002"
       ]
@@ -1656,8 +1703,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "申时",
+          "hint": "找申时接取任务"
         },
         {
           "kind": "fight",
@@ -1670,15 +1717,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西岐告示牌",
+          "hint": "向西岐告示牌复命"
         }
       ],
       "reward": {
         "exp": 4000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xfyz2M003",
@@ -1706,8 +1754,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司礼",
+          "hint": "向司礼复命"
         }
       ],
       "reward": {
@@ -1715,6 +1763,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M003"
       ]
@@ -1753,7 +1802,8 @@
         "exp": 4000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xfyz2M004",
@@ -1781,8 +1831,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
         }
       ],
       "reward": {
@@ -1790,6 +1840,7 @@
         "money": 500,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M004"
       ]
@@ -1806,8 +1857,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "申刻",
+          "hint": "找申刻接取任务"
         },
         {
           "kind": "fight",
@@ -1820,15 +1871,16 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "叔夜",
+          "hint": "向叔夜复命"
         }
       ],
       "reward": {
         "exp": 4000,
         "money": 0,
         "items": []
-      }
+      },
+      "kind": "mainline"
     },
     {
       "id": "jq_xfyz2M005",
@@ -1854,8 +1906,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
         }
       ],
       "reward": {
@@ -1863,6 +1915,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M005"
       ]
@@ -1879,8 +1932,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
         },
         {
           "kind": "collect",
@@ -1891,8 +1944,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "陈靖仇",
+          "hint": "向陈靖仇复命"
         }
       ],
       "reward": {
@@ -1900,6 +1953,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M006"
       ]
@@ -1916,8 +1970,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
         },
         {
           "kind": "collect",
@@ -1928,8 +1982,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
         }
       ],
       "reward": {
@@ -1937,6 +1991,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M007"
       ]
@@ -1953,8 +2008,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
         },
         {
           "kind": "collect",
@@ -1965,8 +2020,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西市商人",
+          "hint": "向西市商人复命"
         }
       ],
       "reward": {
@@ -1974,6 +2029,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M008"
       ]
@@ -1990,8 +2046,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "申时",
+          "hint": "找申时接取任务"
         },
         {
           "kind": "collect",
@@ -2002,8 +2058,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西岐告示牌",
+          "hint": "向西岐告示牌复命"
         }
       ],
       "reward": {
@@ -2011,6 +2067,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M009"
       ]
@@ -2039,8 +2096,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "战无双",
+          "hint": "向战无双复命"
         }
       ],
       "reward": {
@@ -2048,6 +2105,7 @@
         "money": 500,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M010"
       ]
@@ -2079,6 +2137,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M011"
       ]
@@ -2101,8 +2160,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "司礼",
+          "hint": "向司礼复命"
         }
       ],
       "reward": {
@@ -2110,6 +2169,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M012"
       ]
@@ -2138,8 +2198,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
         }
       ],
       "reward": {
@@ -2147,6 +2207,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M013"
       ]
@@ -2178,6 +2239,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M014"
       ]
@@ -2209,6 +2271,7 @@
         "money": 500,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M015"
       ]
@@ -2240,6 +2303,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M017"
       ]
@@ -2268,8 +2332,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "向界海天复命"
+          "npc_name": "西岐告示牌",
+          "hint": "向西岐告示牌复命"
         }
       ],
       "reward": {
@@ -2277,6 +2341,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M018"
       ]
@@ -2293,8 +2358,8 @@
         {
           "kind": "talk_npc",
           "npc_scene": 1002,
-          "npc_name": "界海天",
-          "hint": "找界海天接取任务"
+          "npc_name": "归农",
+          "hint": "找归农接取任务"
         },
         {
           "kind": "collect",
@@ -2314,6 +2379,7 @@
         "money": 0,
         "items": []
       },
+      "kind": "mainline",
       "equiv": [
         "jq_yz2M019"
       ]
