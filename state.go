@@ -201,6 +201,10 @@ type PlayerState struct {
 	DailyDone  map[string]int32
 	WeeklyKey  string
 	WeeklyDone map[string]int32
+	// DailyKillDate/DailyKills：按日统计普通战斗胜利场次（P3，2026-12-13），
+	// 只给【升级推荐】的「每日历练」类清单用，跨天清零。
+	DailyKillDate string
+	DailyKills    int32
 	// 灵隐护送（2026-12-09）：每日 2 次、四档对象、刷新/召唤、进行中任务。
 	// 与 QuestID 分开存，斩妖/杀劫任务可并存；msgpack 按字段名编码，老档零值兼容。
 	//   - EscortDate/EscortDone/EscortFreeRefresh：每日计数与免费刷新，跨天重置；
@@ -378,6 +382,10 @@ type PlayerState struct {
 	EquipGroupNames   map[int32]string
 	EquipCurrentGroup int32
 	EquipCollected    map[int32]map[int32]bool
+	// DurabilityInited 耐久字段是否已完成一次性初始化（新旧装备共用）。
+	// 老存档没有耐久记录，实例 Last 一律是 0；首次 Normalize 按配置补满并置 true。
+	// 之后 Last == 0 就代表"耐久真的耗尽"：属性失效、需要修理，不再登录补满。
+	DurabilityInited bool
 	// EquipCollectedByDept 按门派记录的收集点亮：setid → 门派 → 部位。
 	// 新版套装同一 setid 的 12 个部位各有 3 个门派版本，装备包裹面板按门派
 	// 分别统计；EquipCollected 仍是"所有门派并集"，供收集奖励与旧界面使用。
@@ -463,6 +471,10 @@ type LegacyEquipInst struct {
 	// 孔数由 EquipGemSlotCount(该装备 key 首字母品质档 + 是否套装) 决定，
 	// 与新版 EquipInst.Holes 完全同构，宝石镶嵌/摘除/属性共用同一套算法。
 	Holes []string
+	// Orange 镶金已用碎片数（0..LegacyOrangeCap）。旧版原版没有镶金，
+	// 这里是按新版同一套规则补的能力：碎片总量按等级段+品质推算，
+	// 属性取 prop_ex 第一条 × 0.3 × 碎片/总量。
+	Orange int32
 }
 
 // FriendApply 是一条待答复的好友申请（对应客户端 527 的三个参数）。
@@ -1516,6 +1528,8 @@ func (st *PlayerState) Normalize() {
 	// 旧装备存量迁移放在背包迁移之后：此时栏位占用准确，便于把
 	// "1 堆 N 件"原子拆成"N 个实例"（净增 N-1 栏位）；空位不足则保留堆形态。
 	st.NormalizeLegacyEquipState()
+	// 耐久初始化收尾：新旧装备的 Last 都已按配置补满，之后再出现 0 即为真实耗尽。
+	st.DurabilityInited = true
 	// 内丹槽位迁移放在灵兽实例迁移之后：OwnerID 合法性依赖 Summons，
 	// 灵兽格数依赖等级派生的境界。
 	st.NormalizeNeidan()

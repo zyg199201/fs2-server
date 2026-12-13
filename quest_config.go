@@ -50,6 +50,9 @@ type QuestStepCfg struct {
 	Y           int32  `json:"y,omitempty"`
 	ItemID      string `json:"item_id,omitempty"`
 	Count       int32  `json:"count,omitempty"`
+	// DailyFamily 只给 "daily_done" 用：统计当天完成的日常任务条数，
+	// 按 id 前缀过滤（空 = 不限，任意日常都算）。
+	DailyFamily string `json:"daily_family,omitempty"`
 	Hint        string `json:"hint,omitempty"`
 }
 
@@ -313,8 +316,18 @@ func validateStep(s QuestStepCfg, prevIsTravel bool) error {
 		if s.Count <= 0 {
 			return fmt.Errorf("collect count 必须 > 0")
 		}
+	// daily_done：当天完成的日常任务条数达标（【升级推荐】清单）。
+	// daily_kill：当天普通战斗胜利场次达标（【升级推荐】的每日历练）。
+	case "daily_done":
+		if s.Count <= 0 {
+			return fmt.Errorf("daily_done count 必须 > 0")
+		}
+	case "daily_kill":
+		if s.Count <= 0 {
+			return fmt.Errorf("daily_kill count 必须 > 0")
+		}
 	default:
-		return fmt.Errorf("kind=%q 非法（只允许 talk_npc / fight / travel / collect）", s.Kind)
+		return fmt.Errorf("kind=%q 非法（只允许 talk_npc / fight / travel / collect / daily_done / daily_kill）", s.Kind)
 	}
 	return nil
 }

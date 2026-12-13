@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -109,7 +110,6 @@ func dailyLimitReached(st *PlayerState, q *QuestConfig) bool {
 }
 
 // dailyQuestBonusExp 日常任务的补发经验。
-//
 // 客户端任务表里日常的经验普遍是 0（真实奖励由活动面板按场次另发），照抄配置
 // 会让「每天做一次」毫无收益。这里按「当前等级升下一级所需经验的 10%」补，
 // 随等级自动放大，不写死任何绝对数字。
@@ -122,4 +122,61 @@ func dailyQuestBonusExp(st *PlayerState) uint32 {
 		return 0
 	}
 	return need / 10
+}
+
+// DailyDoneCountAt 返回某时刻当天**已完成的不同日常任务条数**。
+// family 非空时只数 id 前缀匹配的族（如 "cg_smll" 只数师门日常）。
+// 用途：【升级推荐】那批「今天做完 N 条日常」的清单任务。
+func DailyDoneCountAt(st *PlayerState, family string, now time.Time) int32 {
+	if st == nil {
+		return 0
+	}
+	NormalizeDailyQuests(st, now)
+	var n int32
+	for id, c := range st.DailyDone {
+		if c <= 0 {
+			continue
+		}
+		if family != "" && !strings.HasPrefix(id, family) {
+			continue
+		}
+		n++
+	}
+	return n
+}
+
+// DailyDoneCount 是 DailyDoneCountAt 的「现在」薄封装。
+func DailyDoneCount(st *PlayerState, family string) int32 {
+	return DailyDoneCountAt(st, family, time.Now())
+}
+
+// NormalizeDailyKills 跨天清零普通战斗计数（幂等）。
+func NormalizeDailyKills(st *PlayerState, now time.Time) {
+	if st == nil {
+		return
+	}
+	day := questDayKey(now)
+	if st.DailyKillDate != day {
+		st.DailyKillDate = day
+		st.DailyKills = 0
+	}
+}
+
+// AddDailyKill 记一场普通战斗胜利，返回当天累计场次。
+func AddDailyKill(st *PlayerState) int32 {
+	if st == nil {
+		return 0
+	}
+	NormalizeDailyKills(st, time.Now())
+	st.DailyKills++
+	return st.DailyKills
+}
+
+// DailyKillCount 返回当天普通战斗胜利场次。
+func DailyKillCount(st *PlayerState) int32 {
+	if st == nil {
+		return 0
+	}
+	NormalizeDailyKills(st, time.Now())
+	return st.DailyKills
 }

@@ -2145,6 +2145,24 @@ func (s *Server) onFightEnd(fs *BattleState, uid uint32, r FightResult) {
 			}
 		}
 	}
+	// 普通遇敌胜利：记入当天战斗场次（【升级推荐】每日历练的计数来源）。
+	// 只认 FightModeNone，副本/玄关/序章/任务战都不混进来。
+	if fs != nil && fs.Mode == FightModeNone && r.Win {
+		if s.World != nil {
+			if actor := s.World.ByUID(uid); actor != nil && actor.State != nil {
+				AddDailyKill(actor.State)
+			}
+		}
+	}
+	// 装备耐久损耗：新旧装备共用一套，只扣当前组，胜/负点数由规则表给。
+	// s.World 在纯逻辑测试里可能为 nil（无 World 上下文），需判空。
+	if s.World != nil {
+		if actor := s.World.ByUID(uid); actor != nil && actor.State != nil {
+			if ApplyFightDurabilityLoss(actor.State, r.Win) > 0 && s.EquipDurabilityChanged != nil {
+				s.EquipDurabilityChanged(uid)
+			}
+		}
+	}
 }
 
 func (s *Server) FinishFight(fs *BattleState, sess *session, win bool) {

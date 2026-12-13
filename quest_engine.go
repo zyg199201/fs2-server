@@ -113,6 +113,12 @@ func questStepDone(st *PlayerState, questID string, i int, step QuestStepCfg) bo
 		return st.QuestCount(questID, questID+"__"+step.ItemID) >= step.Count
 	case "talk_npc", "travel":
 		return st.QuestStepIsDone(questID, int32(i))
+	case "daily_done":
+		// 【升级推荐】：今天已完成的不同日常条数（可限定族）。
+		return DailyDoneCount(st, step.DailyFamily) >= step.Count
+	case "daily_kill":
+		// 【升级推荐】每日历练：今天普通战斗胜利场次。
+		return DailyKillCount(st) >= step.Count
 	}
 	return true
 }

@@ -66,7 +66,7 @@ func TestQuestsOnNPCListsFinishForActiveQuest(t *testing.T) {
 	}
 }
 
-func TestQuestsOnNPCSkipsLockedAndCapsAtFive(t *testing.T) {
+func TestQuestsOnNPCSkipsLockedAndCapsAtMenuMax(t *testing.T) {
 	setupQuestTest(t)
 	// 6 条可接 + 1 条等级不够。
 	for i := 0; i < 6; i++ {
@@ -78,8 +78,10 @@ func TestQuestsOnNPCSkipsLockedAndCapsAtFive(t *testing.T) {
 	NormalizeQuest(st)
 
 	qs := questsOnNPC(st, 1002, "姬发")
-	if len(qs) > 5 {
-		t.Fatalf("单 NPC 最多 5 条，实得 %d", len(qs))
+	// 菜单上限从 5 放宽到 questMenuMax（12）：日常铺开后 1002 的百晓生挂 10 条传闻、
+	// 轩辕挂 9 条师门，5 条会把后面的任务永久吞掉。
+	if len(qs) > questMenuMax {
+		t.Fatalf("单 NPC 最多 %d 条，实得 %d", questMenuMax, len(qs))
 	}
 	for _, q := range qs {
 		if q.ID == "jq_newM919" {
@@ -95,3 +97,4 @@ func idsOf(qs []*QuestConfig) []string {
 	}
 	return out
 }
+

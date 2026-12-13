@@ -32,6 +32,7 @@ type Step struct {
 	Y          int32  `json:"y,omitempty"`
 	ItemID     string `json:"item_id,omitempty"`
 	Count      int32  `json:"count,omitempty"`
+	DailyFamily string `json:"daily_family,omitempty"`
 	Hint       string `json:"hint,omitempty"`
 }
 

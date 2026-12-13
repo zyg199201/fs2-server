@@ -214,6 +214,11 @@ func sideKindOf(category, name string) (string, bool) {
 	if strings.HasPrefix(c, "[常规任务]") {
 		return "daily", true
 	}
+	// 【升级推荐】修炼之路：不是剧情，是「今天该做什么」的清单（师门 N 次、
+	// 战斗 N 场、日常 N 条），按日常结算、跨天重置。
+	if strings.HasPrefix(c, "【升级推荐】") {
+		return "daily", true
+	}
 	for _, f := range GuideFamilies {
 		if c == f {
 			return "guide", true
@@ -251,6 +256,46 @@ func sideOrderOf(id string) int {
 	return n
 }
 
+// recommendGoal 是【升级推荐】清单里的一个条件。
+type recommendGoal struct {
+	Kind   string // daily_done / daily_kill
+	Family string // daily_done 限定族（空 = 任意日常）
+	Count  int32
+	Hint   string
+}
+
+// recommendTemplates 是【升级推荐】「修炼之路」的步骤模板。
+//
+// 这批任务（cg_mrtj / cg_fs2tj / cg_fs2tj1 / cg_fs2zd）在客户端只有
+// 「今天完成师门 N 次 / 常规练级 N 次」的文案，没有可绑定的 NPC，也没有地图坐标。
+// 所以不合成剧情步骤，统一挂卫道（1002 常规任务使者）：接取对话 → 条件步 → 交付对话，
+// 条件由服务端的每日计数判定（DailyDone / DailyKills）。
+//
+// 阈值是本项目自定口径（原版是 20 次师门 / 30 次练级，私服人少，按 3 / 20 折算）。
+var recommendTemplates = map[string][]recommendGoal{
+	"cg_mrtj":   {{Kind: "daily_done", Count: 5, Hint: "今天完成任意 5 条日常任务"}},
+	"cg_fs2tj1": {{Kind: "daily_done", Family: "cg_smll", Count: 3, Hint: "今天完成 3 次师门历练"}},
+	"cg_fs2tj":  {{Kind: "daily_kill", Count: 20, Hint: "今天赢下 20 场战斗"}},
+	"cg_fs2zd":  {{Kind: "daily_kill", Count: 10, Hint: "今天赢下 10 场战斗（组队更快）"}},
+}
+
+// recommendSteps 按模板生成【升级推荐】任务步骤；不是推荐类任务时返回 nil。
+func recommendSteps(n SideNode) []Step {
+	goals, ok := recommendTemplates[n.Family]
+	if !ok || len(goals) == 0 {
+		return nil
+	}
+	const (
+		scene = int32(1002)
+		npc   = "卫道"
+	)
+	out := []Step{{Kind: "talk_npc", NPCScene: scene, NPCName: npc, Hint: "找卫道接取任务"}}
+	for _, g := range goals {
+		out = append(out, Step{Kind: g.Kind, Count: g.Count, DailyFamily: g.Family, Hint: g.Hint})
+	}
+	return append(out, Step{Kind: "talk_npc", NPCScene: scene, NPCName: npc, Hint: "回卫道领奖"})
+}
+
 // EmitSide 生成 side.json：每个剧情族内部串链，族间不连。
 // 场景推断失败或场景里没有 NPC 时，挂到西岐告示牌（1002/321）。
 func EmitSide(nodes []SideNode, pool []NPCRef) (map[string][]byte, error) {
@@ -268,7 +313,10 @@ func EmitSide(nodes []SideNode, pool []NPCRef) (map[string][]byte, error) {
 		}
 		asNode := Node{ID: n.ID, Name: n.Name, Background: n.Background}
 		giver, target := BindNPC(asNode, pool, anchor)
-		steps := SynthesizeSteps(asNode, giver, target, anchor)
+		steps := recommendSteps(n)
+		if steps == nil {
+			steps = SynthesizeSteps(asNode, giver, target, anchor)
+		}
 		items := n.Items
 		if items == nil {
 			items = []string{}
@@ -309,3 +357,4 @@ func EmitSide(nodes []SideNode, pool []NPCRef) (map[string][]byte, error) {
 	}
 	return map[string][]byte{"side.json": append(raw, '\n')}, nil
 }
+

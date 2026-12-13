@@ -331,11 +331,18 @@ func questsOnNPC(st *PlayerState, sceneID int32, npcName string) []*QuestConfig 
 	sortQuestByLevel(finish)
 	sortQuestByLevel(accept)
 	out := append(finish, accept...)
-	if len(out) > 5 {
-		out = out[:5]
+	// 客户端菜单条数是变长数组（326 里带 count），本身没有 5 条限制；
+	// 原来是「每个 NPC 最多 5 条」的实现假设。日常铺开后 1002 的百晓生挂了 10 条
+	// 传闻、轩辕挂了 9 条师门，5 条会把后面的一律吞掉（玩家看不到也接不到），
+	// 所以放宽到 12 条，并按「交付 > 主线 > 支线 > 日常」排在前面。
+	if len(out) > questMenuMax {
+		out = out[:questMenuMax]
 	}
 	return out
 }
+
+// questMenuMax 是单个 NPC 菜单里最多列出的任务条数（只影响列表长度，不是协议上限）。
+const questMenuMax = 12
 
 // sortQuestByLevel 同等级时按链序（prev 关系）不稳定，退化为 id 升序，保证
 // 同一玩家每次点开菜单顺序一致。

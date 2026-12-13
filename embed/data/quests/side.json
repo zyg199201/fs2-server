@@ -174,6 +174,132 @@
       "daily_limit": 1
     },
     {
+      "id": "cg_fs2tjM001",
+      "name": "[推荐]每日历练",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
+        },
+        {
+          "kind": "daily_kill",
+          "count": 20,
+          "hint": "今天赢下 20 场战斗"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "回卫道领奖"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "cg_fs2tjM002",
+        "cg_fs2tjM003",
+        "cg_fs2tjM005",
+        "cg_fs2tjM007",
+        "cg_fs2tjM009",
+        "cg_fs2tjM011",
+        "cg_fs2tjM012",
+        "cg_fs2tjM013"
+      ]
+    },
+    {
+      "id": "cg_fs2tj1M001",
+      "name": "[推荐]每日修炼",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
+        },
+        {
+          "kind": "daily_done",
+          "count": 3,
+          "daily_family": "cg_smll",
+          "hint": "今天完成 3 次师门历练"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "回卫道领奖"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "cg_fs2tj1M002",
+        "cg_fs2tj1M003",
+        "cg_fs2tj1M005",
+        "cg_fs2tj1M007",
+        "cg_fs2tj1M009",
+        "cg_fs2tj1M011",
+        "cg_fs2tj1M012",
+        "cg_fs2tj1M013"
+      ]
+    },
+    {
+      "id": "cg_fs2zdM001",
+      "name": "[推荐]组队成长",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
+        },
+        {
+          "kind": "daily_kill",
+          "count": 10,
+          "hint": "今天赢下 10 场战斗（组队更快）"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "回卫道领奖"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1
+    },
+    {
       "id": "cg_hlbbqM001",
       "name": "[常规]封印天之痕",
       "client_known": true,
@@ -812,6 +938,46 @@
         "cg_mrsjM007",
         "cg_mrsjM008",
         "cg_mrsjM009"
+      ]
+    },
+    {
+      "id": "cg_mrtjM001",
+      "name": "[推荐]每日升级",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
+        },
+        {
+          "kind": "daily_done",
+          "count": 5,
+          "hint": "今天完成任意 5 条日常任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "回卫道领奖"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "cg_mrtjM002",
+        "cg_mrtjM003",
+        "cg_mrtjM004"
       ]
     },
     {
