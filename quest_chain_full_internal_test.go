@@ -16,7 +16,7 @@ import (
 const wantMainlineNodes = 324
 
 func TestMainlineChainIntegrity(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	ids := MainlineQuestIDs()
 	if len(ids) != wantMainlineNodes {
 		t.Fatalf("主线节点数 %d != 期望 %d（分片未重新生成？）", len(ids), wantMainlineNodes)
@@ -79,7 +79,7 @@ func TestMainlineChainIntegrity(t *testing.T) {
 }
 
 func TestMainlineStepsAreExecutable(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	totalSteps := 0
 	for _, id := range MainlineQuestIDs() {
 		q, _ := QuestByID(id)
@@ -107,7 +107,7 @@ func TestMainlineStepsAreExecutable(t *testing.T) {
 }
 
 func TestMainlineChaptersCoverAllSixteen(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	// 章回信息在客户端表里，服务端靠 category 透传；这里用 level_req 分档
 	// 作为代理指标，确认 16 章回的等级曲线确实铺开了（1 级 → 50 级）。
 	minLevel, maxLevel := int32(999), int32(0)
@@ -133,4 +133,5 @@ func TestMainlineChaptersCoverAllSixteen(t *testing.T) {
 		t.Fatalf("等级档位只有 %d 种，曲线没铺开: %s", len(buckets), fmt.Sprint(buckets))
 	}
 }
+
 

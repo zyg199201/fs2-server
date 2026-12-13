@@ -35,7 +35,7 @@ func clientTaskRewards(t *testing.T) map[string]clientTaskReward {
 
 func TestQuestConfigRewardsMatchClientTable(t *testing.T) {
 	client := clientTaskRewards(t)
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	for _, id := range QuestIDs() {
 		q, _ := QuestByID(id)
 		want, ok := client[id]
@@ -53,3 +53,4 @@ func TestQuestConfigRewardsMatchClientTable(t *testing.T) {
 		}
 	}
 }
+
