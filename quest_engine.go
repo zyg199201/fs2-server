@@ -305,6 +305,30 @@ func purgeQuestDoneFlags(st *PlayerState, questID string) {
 	}
 }
 
+// prologueEquiv 把主线前 14 环（jq_newM001–M014）映射到序章 id
+// （newbie_jqM001–newbie_jqM014）。序章 17 环（柏鉴之魂起手）已经把这个
+// 开局段落演过一遍，自动接主线时这几环不必再弹一次同样的对白。
+// 不在映射范围返回 ""。
+func prologueEquiv(id string) string {
+	const prefix = "jq_newM"
+	if !strings.HasPrefix(id, prefix) {
+		return ""
+	}
+	num := id[len(prefix):]
+	if len(num) != 3 {
+		return ""
+	}
+	for _, c := range num {
+		if c < '0' || c > '9' {
+			return ""
+		}
+	}
+	if num > "014" {
+		return ""
+	}
+	return "newbie_jqM" + num
+}
+
 // QuestAutoAcceptAfterNewbie 序章完成（NewbieStage=18）时被调用：
 // 遍历所有解锁的 QuestEngine 节点，找到 prev="" 的链头（没有前置的起始节点），
 // 直接写入 ActiveQuestID + 下发 469 入栏 + 473 追踪。
@@ -340,6 +364,11 @@ func QuestAutoAcceptAfterNewbie(s *Server, sess *session, st *PlayerState) {
 		s.refreshQuestTrack(sess, st)
 		// ★ 弹接任务对话框：用真实 NPC 的 icon（从 NPCData 按 step[0] 的 scene+name 查），
 		// 不再硬写 0。NPC 不存在时 icon 兜底 32028。
+		// 前 14 环与序章同源，序章已演过一遍，就不再弹重复对白。
+		if prologueEquiv(id) != "" {
+			log.Printf("quest_engine: uid=%d 序章完成自动激活 %q（序章同源环节，不弹对白）", st.UID, id)
+			return
+		}
 		popupIcon := NPCIconByNameAndScene(npcNameOfFirstStep(q), npcSceneOfFirstStep(q))
 		if popupIcon == 0 {
 			popupIcon = 32028
