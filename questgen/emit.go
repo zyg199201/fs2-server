@@ -83,7 +83,7 @@ func Emit(nodes []Node, opts EmitOptions) (map[string][]byte, error) {
 		byChapter[ch] = append(byChapter[ch], entry{node: n, cfg: cfg})
 	}
 
-	out := map[string][]byte{}
+	docs := map[int]*shardDoc{}
 	for ch, list := range byChapter {
 		sort.SliceStable(list, func(i, j int) bool {
 			_, ri := chapterNums(list[i].node.Chapter)
@@ -96,7 +96,7 @@ func Emit(nodes []Node, opts EmitOptions) (map[string][]byte, error) {
 			}
 			return list[i].node.Order < list[j].node.Order
 		})
-		doc := shardDoc{
+		doc := &shardDoc{
 			SchemaVersion: 1,
 			Source:        "cmd/questgen（生成物，勿手改）",
 			Quests:        make([]QuestOut, 0, len(list)),
@@ -151,13 +151,19 @@ func Emit(nodes []Node, opts EmitOptions) (map[string][]byte, error) {
 				doc.Quests[i].Next = doc.Quests[i+1].ID
 			}
 		}
+		docs[ch] = doc
+	}
+	// 经验补平放在串链之后、写盘之前，且**跨章统一**处理：
+	// 「一章三回末自然等级不够二章一回门槛」这类缺口也要在这里补。
+	fillMainlineExpGaps(docs)
+	out := map[string][]byte{}
+	for ch, doc := range docs {
 		raw, err := json.MarshalIndent(doc, "", "  ")
 		if err != nil {
 			return nil, err
 		}
 		out[shardName(ch)] = append(raw, '\n')
 	}
-	// 章间串链：上一章链尾 next = 下一章链首。
 	linkChapters(out)
 	return out, nil
 }
@@ -297,4 +303,108 @@ func parseInt32(s string) (int32, error) {
 	var v int32
 	_, err := fmt.Sscan(strings.TrimSpace(s), &v)
 	return v, err
+}
+
+// ---- 主线经验补平 ----
+//
+// 客户端任务表里「四章二回」起四个章回共 38 个主线节点，经验/金钱/道具全为 0
+// （导出脚本里就是 `任务经验奖励 = 0`），但章节门槛一路写到 40/45/50 级：
+// 玩家做完整条主线到四章二回末只有 37 级，接不到 40 级的三回，
+// 四章三回 1.8 万经验也填不满 40->45。这是原表的数据缺口，不是难度设计。
+//
+// 处理口径：以「一章回一段」为单位走链序，段末自然等级够不到下一段门槛时，
+// 把缺口均摊到该段的节点上（只动 exp=0 的缺口，已有经验原值不覆盖）。
+// 升级公式必须与服务端 quest.go 的 ExpNextForLevel 一致（100 + lv²×100），
+// 否则这里算的「自然等级」和玩家真实进度会对不上。
+
+const (
+	mainExpBase  = 100
+	mainMaxLevel = 150
+)
+
+// expNextMain 返回从 level 升到 level+1 所需经验。
+func expNextMain(level int32) int64 {
+	if level <= 0 {
+		return mainExpBase
+	}
+	return mainExpBase + int64(level)*int64(level)*100
+}
+
+// expNeedTo 返回从 (level, cur) 升到 target 级还差多少经验。
+func expNeedTo(level int32, cur int64, target int32) int64 {
+	need := -cur
+	for lv := level; lv < target && lv < mainMaxLevel; lv++ {
+		need += expNextMain(lv)
+	}
+	if need < 0 {
+		return 0
+	}
+	return need
+}
+
+// consumeMainExp 把 amount 经验灌进 (level, cur)，返回新的等级与级内进度。
+func consumeMainExp(level int32, cur, amount int64) (int32, int64) {
+	for amount > 0 && level < mainMaxLevel {
+		need := expNextMain(level) - cur
+		if amount >= need {
+			amount -= need
+			level++
+			cur = 0
+			continue
+		}
+		cur += amount
+		amount = 0
+	}
+	return level, cur
+}
+
+// fillMainlineExpGaps 按链序补平主线经验缺口（原地修改 docs 里的 reward.exp）。
+func fillMainlineExpGaps(docs map[int]*shardDoc) {
+	if len(docs) == 0 {
+		return
+	}
+	keys := make([]int, 0, len(docs))
+	for ch := range docs {
+		keys = append(keys, ch)
+	}
+	sort.Ints(keys)
+	var all []*QuestOut
+	for _, ch := range keys {
+		for i := range docs[ch].Quests {
+			all = append(all, &docs[ch].Quests[i])
+		}
+	}
+	var level int32 = 1
+	var cur int64
+	i := 0
+	for i < len(all) {
+		j := i
+		for j+1 < len(all) && all[j+1].LevelReq == all[i].LevelReq {
+			j++
+		}
+		startLevel, startCur := level, cur
+		var segExp int64
+		for k := i; k <= j; k++ {
+			segExp += int64(all[k].Reward.Exp)
+		}
+		level, cur = consumeMainExp(startLevel, startCur, segExp)
+		if j+1 < len(all) {
+			nextLevel := all[j+1].LevelReq
+			if level < nextLevel {
+				if need := expNeedTo(level, cur, nextLevel); need > 0 {
+					n := int64(j - i + 1)
+					per, rem := need/n, need%n
+					for k := i; k <= j; k++ {
+						add := per
+						if k == j {
+							add += rem
+						}
+						all[k].Reward.Exp += int32(add)
+					}
+					level, cur = consumeMainExp(startLevel, startCur, segExp+need)
+				}
+			}
+		}
+		i = j + 1
+	}
 }
