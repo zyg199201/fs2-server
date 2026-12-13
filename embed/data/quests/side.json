@@ -1334,6 +1334,74 @@
       ]
     },
     {
+      "id": "cg_xqllM001",
+      "name": "降服小妖",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西岐告示牌",
+          "hint": "找西岐告示牌接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "危害",
+          "hint": "击败危害"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "司礼",
+          "hint": "向司礼复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1
+    },
+    {
+      "id": "cg_xqllM002",
+      "name": "切磋武技",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "找界海天接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1
+    },
+    {
       "id": "cg_zhM001",
       "name": "[常规]镇魂",
       "client_known": true,
@@ -2480,6 +2548,494 @@
       },
       "kind": "daily",
       "daily_limit": 1
+    },
+    {
+      "id": "hd_macall_chefuM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "找百晓生接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "向界海天复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_chefuM002",
+        "hd_macall_chefuM003"
+      ]
+    },
+    {
+      "id": "hd_macall_chixuM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "找百晓生接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申时",
+          "hint": "向申时复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_chixuM002"
+      ]
+    },
+    {
+      "id": "hd_macall_dreamM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "找百晓生接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西市商人",
+          "hint": "向西市商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_dreamM002",
+        "hd_macall_dreamM003"
+      ]
+    },
+    {
+      "id": "hd_macall_fireM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申刻",
+          "hint": "找申刻接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "向叔夜复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_fireM002",
+        "hd_macall_fireM003"
+      ]
+    },
+    {
+      "id": "hd_macall_jiazuM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "陈洲",
+          "hint": "找陈洲接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "人帮忙",
+          "hint": "击败人帮忙"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_jiazuM002",
+        "hd_macall_jiazuM003"
+      ]
+    },
+    {
+      "id": "hd_macall_marryM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "找百晓生接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姜子牙",
+          "hint": "向姜子牙复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_marryM002"
+      ]
+    },
+    {
+      "id": "hd_macall_mashiM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姜子牙",
+          "hint": "找姜子牙接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_mashiM002",
+        "hd_macall_mashiM003"
+      ]
+    },
+    {
+      "id": "hd_macall_nnM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1001,
+          "npc_name": "轩辕",
+          "hint": "找轩辕接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1002,
+          "x": 521,
+          "y": 168,
+          "hint": "前往百晓生所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_nnM002",
+        "hd_macall_nnM003"
+      ]
+    },
+    {
+      "id": "hd_macall_pigM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "归农",
+          "hint": "找归农接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_pigM002"
+      ]
+    },
+    {
+      "id": "hd_macall_priceM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "找百晓生接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "战无双",
+          "hint": "向战无双复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_priceM002"
+      ]
+    },
+    {
+      "id": "hd_macall_smokM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_smokM002",
+        "hd_macall_smokM003"
+      ]
+    },
+    {
+      "id": "hd_macall_weiboM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "找百晓生接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_weiboM002",
+        "hd_macall_weiboM003"
+      ]
+    },
+    {
+      "id": "hd_macall_welcomeM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "房通达",
+          "hint": "找房通达接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_welcomeM002",
+        "hd_macall_welcomeM003",
+        "hd_macall_welcomeM004"
+      ]
+    },
+    {
+      "id": "hd_macall_zongbingM001",
+      "name": "传闻任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "毛公遂",
+          "hint": "找毛公遂接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "hd_macall_zongbingM002",
+        "hd_macall_zongbingM003"
+      ]
     },
     {
       "id": "jq_xfzyM001",

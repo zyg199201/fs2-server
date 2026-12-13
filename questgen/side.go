@@ -204,8 +204,14 @@ func sideKindOf(category, name string) (string, bool) {
 			return "daily", true
 		}
 	}
+	// 传闻任务在客户端有两种写法：名字写成「[传闻任务]」，或类别【常规任务】+名字
+	// 直接叫「传闻任务」（hd_macall_* 那一批）。
 	if c == "【常规任务】" && (strings.HasPrefix(strings.TrimSpace(name), "[常规") ||
-		strings.TrimSpace(name) == "[传闻任务]") {
+		strings.TrimSpace(name) == "[传闻任务]" || strings.TrimSpace(name) == "传闻任务") {
+		return "daily", true
+	}
+	// 老版本用半角方括号写子玩法：「[常规任务]西岐历练」。
+	if strings.HasPrefix(c, "[常规任务]") {
 		return "daily", true
 	}
 	for _, f := range GuideFamilies {
