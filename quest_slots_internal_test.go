@@ -95,6 +95,21 @@ func registerTestQuest(t *testing.T, id, raw string) {
 		questFile.byID = map[string]*QuestConfig{}
 	}
 	questFile.byID[id] = &q
+	// QuestIDs() 读的是 Quests 切片，只塞 byID 会让「按 id 遍历」的代码看不见
+	// 测试任务（任务使者菜单就是这样漏掉的）。
+	replaced := false
+	for i := range questFile.Quests {
+		if questFile.Quests[i].ID == id {
+			questFile.Quests[i] = q
+			questFile.byID[id] = &questFile.Quests[i]
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		questFile.Quests = append(questFile.Quests, q)
+		questFile.byID[id] = &questFile.Quests[len(questFile.Quests)-1]
+	}
 }
 
 // 事件钩子要遍历所有槽：主线与支线同时推进，互不阻塞。

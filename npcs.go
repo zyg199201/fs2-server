@@ -226,7 +226,8 @@ func BuildAddNPC(id, icon int32, name string, x, y int32, title string) []byte {
 }
 
 // BuildNameTitleColor 构造 pid=21 msg_name_title_color_s：
-//   [char_id][name_color][title_color]
+//
+//	[char_id][name_color][title_color]
 //
 // 注意第三个字段是**称号颜色**，此前一直写 0（黑色），所以 NPC 头顶称号
 // 始终是黑的（2026-12-11 用户反馈“要称号粉红，不是名字”）。
@@ -630,7 +631,7 @@ func BuildNPCTalk(icon int32, name, title, msg string) []byte {
 }
 
 // NPCTalkPage 是 327 的一页对白。协议要求每页独立携带说话人头像/名字/头衔
-//（msg_talk_page_s{icon:i32, char_name:str, char_title:str, msg:str}，
+// （msg_talk_page_s{icon:i32, char_name:str, char_title:str, msg:str}，
 // 见 stub_login.py build_npc_talk 与客户端 net/npc.lua.dec 的 add_message）——
 // 每页说话人可以不同，对话因此能逐条在"NPC 说 / 玩家说"之间切换。
 type NPCTalkPage struct {
@@ -674,10 +675,12 @@ func (s *Server) HandleClickNPC(sess *session, npcID int32) {
 	// 主线任务接/交：姬发这类世界 NPC 走的是静态/兜底菜单，本身没有主线项，
 	// 这里按当前任务状态动态合并「接受【…】/完成【…】」（2026-12-11 用户反馈
 	// 点击武王完成不了任务：该注入此前从未接入）。
+	// P1 起一个 NPC 可能同时挂多条任务（324 节点只有 276 个 NPC），必须聚合，
+	// 否则点开 NPC 只看得到链上第一条。
 	if d, derr := LoadNPCData(); derr == nil {
 		if n, found := d.NPCByID(npcID); found {
-			if q, isAccept, isFinish, hit := s.QuestOnNpcDialog(sess.actor.State, n.Scene, n.Name); hit {
-				m = mergeQuestMenu(m, questEngineNPCMenu(sess.actor.State, npcID, n, q, isAccept, isFinish))
+			if qs := questsOnNPC(sess.actor.State, n.Scene, n.Name); len(qs) > 0 {
+				m = mergeQuestMenu(m, questEngineNPCMenuMulti(sess.actor.State, npcID, n, qs))
 			}
 		}
 	}

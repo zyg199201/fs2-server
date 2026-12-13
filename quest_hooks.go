@@ -301,6 +301,89 @@ func (s *Server) advanceQuestSlot(st *PlayerState, id string) {
 	}
 }
 
+// questsOnNPC 返回某个 NPC 身上当前对玩家有意义的任务：
+//   - 可交：正在该 NPC 处能交的（末步是他、且已到最后一步）；
+//   - 可接：链上前置已完成的。
+//
+// 按 level_req 升序，最多 5 条（菜单太长客户端点不过来）。324 个主线节点只有
+// 276 个 NPC，同一 NPC 必然会挂多条，必须聚合。
+func questsOnNPC(st *PlayerState, sceneID int32, npcName string) []*QuestConfig {
+	if st == nil || npcName == "" {
+		return nil
+	}
+	var finish, accept []*QuestConfig
+	for _, id := range QuestIDs() {
+		q, ok := QuestByID(id)
+		if !ok || len(q.Steps) == 0 {
+			continue
+		}
+		first, last := q.Steps[0], q.Steps[len(q.Steps)-1]
+		if matchNpcStep(last, sceneID, npcName) {
+			if st.QuestSlot(id) != nil && questReadyToFinish(st, q) {
+				finish = append(finish, q)
+				continue
+			}
+		}
+		if matchNpcStep(first, sceneID, npcName) && IsQuestUnlocked(st, id) {
+			accept = append(accept, q)
+		}
+	}
+	sortQuestByLevel(finish)
+	sortQuestByLevel(accept)
+	out := append(finish, accept...)
+	if len(out) > 5 {
+		out = out[:5]
+	}
+	return out
+}
+
+// sortQuestByLevel 同等级时按链序（prev 关系）不稳定，退化为 id 升序，保证
+// 同一玩家每次点开菜单顺序一致。
+func sortQuestByLevel(qs []*QuestConfig) {
+	sort.SliceStable(qs, func(i, j int) bool {
+		if qs[i].LevelReq != qs[j].LevelReq {
+			return qs[i].LevelReq < qs[j].LevelReq
+		}
+		return qs[i].ID < qs[j].ID
+	})
+}
+
+// questEngineNPCMenuMulti 把该 NPC 上的多条任务逐条列进菜单。
+func questEngineNPCMenuMulti(st *PlayerState, id int32, n NPC, qs []*QuestConfig) NPCMenu {
+	m := NPCMenu{NPCID: id, Name: n.Name, Title: n.Title, Icon: n.Icon}
+	textOpt := func(text string) MenuOption {
+		return MenuOption{Type: "text", Text: text, State: 0}
+	}
+	talk := MenuAction{Kind: "talk", Args: []interface{}{n.Title}}
+	none := MenuAction{Kind: "nothing"}
+
+	var opts []MenuOption
+	var acts []MenuAction
+	for _, q := range qs {
+		switch {
+		case st.ActiveQuestID == q.ID:
+			opts = append(opts, MenuOption{Type: "text", Text: "完成【" + q.Name + "】", State: 3})
+			acts = append(acts, MenuAction{Kind: "quest_finish", Args: []interface{}{q.ID}})
+		case st.QuestSlot(q.ID) != nil:
+			// 已接但还没到最后一步：不显示，避免玩家点了个交不掉的项。
+		default:
+			opts = append(opts, MenuOption{Type: "text", Text: "接受【" + q.Name + "】", State: 1})
+			acts = append(acts, MenuAction{Kind: "quest_accept", Args: []interface{}{q.ID}})
+		}
+	}
+	if len(opts) == 0 {
+		m.Title = n.Title
+		m.Options = []MenuOption{textOpt("说说话"), textOpt("离开")}
+		m.Actions = []MenuAction{talk, none}
+		return m
+	}
+	opts = append(opts, textOpt("说说话"), textOpt("离开"))
+	acts = append(acts, talk, none)
+	m.Options = opts
+	m.Actions = acts
+	return m
+}
+
 // questEngineNPCMenu 为匹配主线接/交 NPC 生成动态菜单。
 func questEngineNPCMenu(st *PlayerState, id int32, n NPC, q *QuestConfig, isAccept, isFinish bool) NPCMenu {
 	m := NPCMenu{NPCID: id, Name: n.Name, Title: n.Title, Icon: n.Icon}
