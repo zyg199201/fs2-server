@@ -914,7 +914,7 @@
      "kind": "interact_all",
      "entities": [
       { "key": "big_shell", "name": "大蚌壳", "icon": 32047, "x": 70, "y": 55, "action": "talk", "menu": "查看", "say": "大蚌壳紧闭着，先收拾守壳的蚌精。" },
-      { "key": "guard_clam_1", "name": "守壳蚌精", "icon": 32047, "x": 66, "y": 50, "action": "fight", "enemy": "守壳蚌精", "menu": "挑战" },
+      { "key": "guard_clam_1", "name": "守壳蚌精", "icon": 32047, "x": 56, "y": 50, "action": "fight", "enemy": "守壳蚌精", "menu": "挑战" },
       { "key": "guard_clam_2", "name": "守壳蚌精", "icon": 32047, "x": 74, "y": 60, "action": "fight", "enemy": "守壳蚌精", "menu": "挑战" }
      ]
     },
@@ -1073,13 +1073,13 @@
      "panel_desc": "蚌精守壳 · 打碎它会分裂，用群攻",
      "units": [
       { "name": "守壳蚌精", "shape": 32047, "role": "enemy", "order": 12, "hp": 4000,
-        "atk": 900, "def": 3000, "speed": 90, "grade": 70,
+        "atk": 1650, "def": 3000, "speed": 90, "grade": 70, "skills": ["1110104"],
         "bubble": "壳在，我就在！",
         "split_boom_ratio": 0.08,
         "split": [ { "name": "碎壳小蚌", "shape": 32047, "order": 11, "hp": 1200 },
                    { "name": "碎壳小蚌", "shape": 32047, "order": 16, "hp": 1200 } ] },
       { "name": "守壳蚌精", "shape": 32047, "role": "enemy", "order": 14, "hp": 4000,
-        "atk": 900, "def": 3000, "speed": 90, "grade": 70,
+        "atk": 1650, "def": 3000, "speed": 90, "grade": 70, "skills": ["1110104"],
         "split_boom_ratio": 0.08,
         "split": [ { "name": "碎壳小蚌", "shape": 32047, "order": 9, "hp": 1200 },
                    { "name": "碎壳小蚌", "shape": 32047, "order": 21, "hp": 1200 } ] }
@@ -1092,32 +1092,32 @@
      "units": [
       { "name": "李艮", "shape": 32045, "role": "enemy", "boss": true, "order": 13,
         "hp_by_difficulty": { "普通": 20000, "困难": 40000, "神话": 60000 },
-        "atk_by_difficulty": { "普通": 1800, "困难": 2200, "神话": 2600 },
+        "atk_by_difficulty": { "普通": 3200, "困难": 3900, "神话": 4600 },
         "def_by_difficulty": { "普通": 3000, "困难": 4000, "神话": 5000 },
         "speed_by_difficulty": { "普通": 105, "困难": 115, "神话": 125 },
-        "grade": 70, "skills": ["1110104", "1110204"],
+        "grade": 70, "skills": ["1110104", "1110204", "1610904"],
         "bubble": "巡海夜叉在此！左护海魂，右随海魄，谁敢近前！",
         "rally_bubble": "少了半边翅膀，也要拖你们下水！",
         "death_bubble": "哪吒小儿……你赢了……" },
       { "name": "海之魂", "shape": 23006, "role": "enemy", "order": 12, "hp_ratio_of_boss": 0.3,
-        "atk_by_difficulty": { "普通": 1170, "困难": 1430, "神话": 1690 },
+        "atk_by_difficulty": { "普通": 2200, "困难": 2600, "神话": 3000 },
         "def_by_difficulty": { "普通": 1500, "困难": 2000, "神话": 2500 },
-        "speed": 130, "grade": 70, "skills": ["1420104"],
+        "speed": 130, "grade": 70, "skills": ["1420104", "1110104"],
         "qiang_by_difficulty": { "普通": { "iQiangshui": 300 }, "困难": { "iQiangshui": 450 }, "神话": { "iQiangshui": 600 } },
         "bubble": "海魂缠身……你的医术，不灵了。" },
       { "name": "海之魄", "shape": 32051, "role": "enemy", "order": 14, "hp_ratio_of_boss": 0.3,
-        "atk_by_difficulty": { "普通": 1260, "困难": 1540, "神话": 1820 },
+        "atk_by_difficulty": { "普通": 2300, "困难": 2700, "神话": 3100 },
         "def_by_difficulty": { "普通": 1500, "困难": 2000, "神话": 2500 },
-        "speed": 110, "grade": 70, "skills": ["1610503"],
+        "speed": 110, "grade": 70, "skills": ["1110204", "1310104"],
         "qiang_by_difficulty": { "普通": { "iQiangshui": 400 }, "困难": { "iQiangshui": 600 }, "神话": { "iQiangshui": 800 } },
         "bubble": "海魄翻涌——都给本王沉下去！" },
       { "name": "潮汐侍从", "shape": 32010, "role": "enemy", "order": 7, "difficulties": ["困难", "神话"],
         "hp_ratio_of_boss": 0.22,
-        "atk_by_difficulty": { "普通": 1350, "困难": 1650, "神话": 1950 },
+        "atk_by_difficulty": { "普通": 2000, "困难": 2400, "神话": 2800 },
         "def_by_difficulty": { "普通": 1500, "困难": 2000, "神话": 2500 },
-        "speed": 120, "grade": 70 },
+        "speed": 120, "grade": 70, "skills": ["1110104"] },
       { "name": "潮汐侍从", "shape": 32010, "role": "enemy", "order": 17, "difficulties": ["神话"],
-        "hp_ratio_of_boss": 0.22, "atk": 1950, "def": 2500, "speed": 120, "grade": 70 }
+        "hp_ratio_of_boss": 0.22, "atk": 2600, "def": 2500, "speed": 120, "grade": 70, "skills": ["1110104"] }
      ]
     },
     {
@@ -1125,7 +1125,7 @@
      "panel_desc": "龙女侍卫 · 拖住她，别让幻化点超时",
      "units": [
       { "name": "龙女侍卫", "shape": 31044, "role": "enemy", "order": 13, "hp": 5000,
-        "atk": 2200, "def": 2500, "speed": 150, "grade": 70,
+        "atk": 2600, "def": 2500, "speed": 150, "grade": 70, "skills": ["1110104", "1110204"],
         "bubble": "避水珠？晚了。" }
      ]
     },
@@ -1134,8 +1134,8 @@
      "panel_desc": "口水怪 · 看前摇，蓄力一回合",
      "units": [
       { "name": "口水怪", "shape": 32052, "role": "enemy", "order": 13, "hp": 8000,
-        "atk": 1800, "def": 2000, "speed": 100, "grade": 70,
-        "skills": ["1430802"], "bubble": "咕……噜……" }
+        "atk": 3200, "def": 2000, "speed": 100, "grade": 70,
+        "skills": ["1310104", "1310403"], "bubble": "咕……噜……" }
      ]
     },
     {
@@ -1143,8 +1143,8 @@
      "panel_desc": "口水怪 · 被金刚指降攻时要换坦",
      "units": [
       { "name": "口水怪", "shape": 32052, "role": "enemy", "order": 13, "hp": 8000,
-        "atk": 1800, "def": 2000, "speed": 100, "grade": 70,
-        "skills": ["1520504", "1430802"], "bubble": "噗——！" }
+        "atk": 3200, "def": 2000, "speed": 100, "grade": 70,
+        "skills": ["1310104", "1310403"], "bubble": "噗——！" }
      ]
     },
     {
@@ -1155,27 +1155,27 @@
      "units": [
       { "name": "章鱼头领", "shape": 32046, "role": "enemy", "boss": true, "order": 13,
         "hp_by_difficulty": { "普通": 20000, "困难": 40000, "神话": 60000 },
-        "atk_by_difficulty": { "普通": 1600, "困难": 2000, "神话": 2400 },
+        "atk_by_difficulty": { "普通": 3000, "困难": 3600, "神话": 4200 },
         "def_by_difficulty": { "普通": 2500, "困难": 3500, "神话": 4500 },
         "speed_by_difficulty": { "普通": 100, "困难": 110, "神话": 120 },
-        "grade": 70, "skills": ["1120403", "1110204"],
+        "grade": 70, "skills": ["1110104", "1110204"],
         "bubble": "这片海，是我的墨池。" },
       { "name": "墨灵", "shape": 23003, "role": "enemy", "order": 12, "hp_ratio_of_boss": 0.2,
-        "atk_by_difficulty": { "普通": 1120, "困难": 1400, "神话": 1680 },
+        "atk_by_difficulty": { "普通": 1900, "困难": 2300, "神话": 2700 },
         "def_by_difficulty": { "普通": 1000, "困难": 1400, "神话": 1800 },
         "speed_by_difficulty": { "普通": 165, "困难": 175, "神话": 185 },
-        "grade": 70, "skills": ["1310104", "1420403"],
+        "grade": 70, "skills": ["1310104", "1310403"],
         "qiang_by_difficulty": { "普通": { "iQiangdi": 400 }, "困难": { "iQiangdi": 600 }, "神话": { "iQiangdi": 800 } },
         "bubble": "墨已入水……慢慢烂吧。" },
       { "name": "血书生", "shape": 24004, "role": "enemy", "order": 14, "hp_ratio_of_boss": 0.2,
-        "atk_by_difficulty": { "普通": 1200, "困难": 1500, "神话": 1800 },
+        "atk_by_difficulty": { "普通": 2000, "困难": 2400, "神话": 2800 },
         "def_by_difficulty": { "普通": 1000, "困难": 1400, "神话": 1800 },
-        "speed": 105, "grade": 70, "skills": ["1330503", "1320104"],
+        "speed": 105, "grade": 70, "skills": ["1310403", "1330503"],
         "qiang_by_difficulty": { "普通": { "iQiangshui": 400 }, "困难": { "iQiangshui": 600 }, "神话": { "iQiangshui": 800 } },
         "bubble": "书中自有……续命之法。" },
       { "name": "邪魂", "shape": 25001, "role": "enemy", "order": 7, "difficulties": ["困难", "神话"],
         "hp_ratio_of_boss": 0.15,
-        "atk_by_difficulty": { "普通": 960, "困难": 1200, "神话": 1440 },
+        "atk_by_difficulty": { "普通": 1700, "困难": 2100, "神话": 2500 },
         "def_by_difficulty": { "普通": 1000, "困难": 1400, "神话": 1800 },
         "speed": 115, "grade": 70, "skills": ["1310403"],
         "qiang_by_difficulty": { "普通": { "iQiangdi": 300 }, "困难": { "iQiangdi": 450 }, "神话": { "iQiangdi": 600 } },
@@ -1198,10 +1198,10 @@
      "units": [
       { "name": "敖丙", "shape": 32064, "role": "enemy", "boss": true, "order": 13,
         "hp_by_difficulty": { "普通": 30000, "困难": 60000, "神话": 90000 },
-        "atk_by_difficulty": { "普通": 2400, "困难": 2800, "神话": 3200 },
+        "atk_by_difficulty": { "普通": 3800, "困难": 4500, "神话": 5200 },
         "def_by_difficulty": { "普通": 4000, "困难": 5000, "神话": 6000 },
         "speed_by_difficulty": { "普通": 120, "困难": 135, "神话": 150 },
-        "grade": 70, "skills": ["1420104", "1610503"],
+        "grade": 70, "skills": ["1610904", "1110104"],
         "qiang_by_difficulty": { "普通": { "iQiangshui": 600 }, "困难": { "iQiangshui": 800 }, "神话": { "iQiangshui": 1000 } },
         "bubble": "龙脊为盾，赤琉为甲，水灵为珠——尔等，破得开么？",
         "rally_bubble": "……护我之物，竟碎了。" },
@@ -1212,7 +1212,7 @@
       { "name": "水灵珠", "shape": 23004, "role": "enemy", "order": 8, "difficulties": ["神话"],
         "hp": 20000, "support_only": true, "aura": { "stat": "heal", "value": 1350 } },
       { "name": "诡镜", "shape": 23005, "role": "enemy", "order": 16, "difficulties": ["神话"],
-        "hp": 12000, "atk": 1200, "def": 3000, "grade": 70,
+        "hp": 12000, "atk": 1500, "def": 3000, "grade": 70, "skills": ["1110204"],
         "bubble": "看清楚——你打的是自己。" },
       { "name": "金锤", "shape": 32050, "role": "enemy", "order": 12, "difficulties": ["困难"],
         "hp": 20000, "def": 3000, "support_only": true, "aura": { "stat": "atk", "value": 0.4 } },
@@ -1227,13 +1227,13 @@
       { "name": "聚灵器魂", "shape": 25009, "role": "enemy", "order": 14, "difficulties": ["普通"],
         "hp": 12000, "support_only": true, "aura": { "stat": "atk", "value": 0.2 } },
       { "name": "龙尾龟", "shape": 21007, "role": "enemy", "order": 7, "hp_ratio_of_boss": 0.2,
-        "atk_by_difficulty": { "普通": 1680, "困难": 1960, "神话": 2240 },
+        "atk_by_difficulty": { "普通": 2000, "困难": 2400, "神话": 2800 },
         "def_by_difficulty": { "普通": 2000, "困难": 2500, "神话": 3000 },
-        "speed": 70, "grade": 70 },
+        "speed": 70, "grade": 70, "skills": ["1110104"] },
       { "name": "龙尾龟", "shape": 21007, "role": "enemy", "order": 17, "hp_ratio_of_boss": 0.2,
-        "atk_by_difficulty": { "普通": 1680, "困难": 1960, "神话": 2240 },
+        "atk_by_difficulty": { "普通": 2000, "困难": 2400, "神话": 2800 },
         "def_by_difficulty": { "普通": 2000, "困难": 2500, "神话": 3000 },
-        "speed": 70, "grade": 70 }
+        "speed": 70, "grade": 70, "skills": ["1110104"] }
      ],
      "phases": [
       { "hp_ratio": 0.7,
@@ -1242,25 +1242,25 @@
         "spawn": [
          { "name": "敖丙之刃", "shape": 32050, "role": "enemy", "order": 11,
            "hp_by_difficulty": { "普通": 6000, "困难": 12000, "神话": 18000 },
-           "atk_by_difficulty": { "普通": 480, "困难": 560, "神话": 640 },
-           "def": 1500, "speed": 140, "grade": 70, "bubble": "刀来！" },
+           "atk_by_difficulty": { "普通": 2200, "困难": 2600, "神话": 3000 },
+           "def": 1500, "speed": 140, "grade": 70, "skills": ["1110104"], "bubble": "刀来！" },
          { "name": "青龙", "shape": 32013, "role": "enemy", "order": 22, "difficulties": ["困难", "神话"],
            "hp_by_difficulty": { "普通": 4500, "困难": 9000, "神话": 13500 },
-           "atk_by_difficulty": { "普通": 1440, "困难": 1680, "神话": 1920 },
+           "atk_by_difficulty": { "普通": 2000, "困难": 2400, "神话": 2800 },
            "def_by_difficulty": { "普通": 1200, "困难": 1500, "神话": 1800 },
-           "speed": 170, "grade": 70, "bubble": "奉三太子令，取尔等首级！" },
+           "speed": 170, "grade": 70, "skills": ["1110104"], "bubble": "奉三太子令，取尔等首级！" },
          { "name": "绿龙", "shape": 32013, "role": "enemy", "order": 23, "difficulties": ["困难", "神话"],
            "hp_by_difficulty": { "普通": 4500, "困难": 9000, "神话": 13500 },
-           "atk_by_difficulty": { "普通": 1440, "困难": 1680, "神话": 1920 },
+           "atk_by_difficulty": { "普通": 2000, "困难": 2400, "神话": 2800 },
            "def_by_difficulty": { "普通": 1200, "困难": 1500, "神话": 1800 },
-           "speed": 140, "grade": 70, "skills": ["1420404"],
+           "speed": 140, "grade": 70, "skills": ["1310403"],
            "qiang_by_difficulty": { "普通": { "iQiangshui": 400 }, "困难": { "iQiangshui": 600 }, "神话": { "iQiangshui": 800 } },
            "bubble": "毒染碧波，碰者皆腐！" },
          { "name": "白龙", "shape": 32013, "role": "enemy", "order": 24, "difficulties": ["困难", "神话"],
            "hp_by_difficulty": { "普通": 4500, "困难": 9000, "神话": 13500 },
-           "atk_by_difficulty": { "普通": 1440, "困难": 1680, "神话": 1920 },
+           "atk_by_difficulty": { "普通": 2000, "困难": 2400, "神话": 2800 },
            "def_by_difficulty": { "普通": 1200, "困难": 1500, "神话": 1800 },
-           "speed": 130, "grade": 70, "skills": ["1420104"],
+           "speed": 130, "grade": 70, "skills": ["1420104", "1110104"],
            "qiang_by_difficulty": { "普通": { "iQiangshui": 400 }, "困难": { "iQiangshui": 600 }, "神话": { "iQiangshui": 800 } },
            "bubble": "寒水凝身，你们的治疗，停一停。" }
         ] },

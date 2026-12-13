@@ -60,9 +60,9 @@ func TestDonghaiHPUntouched(t *testing.T) {
 func TestDonghaiAttrsByDifficulty(t *testing.T) {
 	flow, _ := loadDonghai(t)
 	want := map[string][3]int32{
-		"普通": {1800, 3000, 105},
-		"困难": {2200, 4000, 115},
-		"神话": {2600, 5000, 125},
+		"普通": {3200, 3000, 105},
+		"困难": {3900, 4000, 115},
+		"神话": {4600, 5000, 125},
 	}
 	for diff, w := range want {
 		es, ok := BuildShajieFightEnemies(flow, "东海", "sj_dhM002", diff)
