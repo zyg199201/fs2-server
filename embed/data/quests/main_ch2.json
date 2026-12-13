@@ -13,21 +13,22 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "找姬发接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1001,
+          "x": 147,
+          "y": 211,
+          "hint": "前往轩辕所在之地"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
+          "npc_scene": 1001,
+          "npc_name": "轩辕",
+          "hint": "向轩辕复命"
         }
       ],
       "reward": {
@@ -120,9 +121,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
+          "npc_scene": 1001,
+          "npc_name": "轩辕",
+          "hint": "找轩辕接取任务"
         },
         {
           "kind": "fight",
@@ -131,6 +132,13 @@
           "fight_hp": 220,
           "enemy_name": "妖物",
           "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -196,12 +204,6 @@
           "npc_scene": 1005,
           "npc_name": "朝歌商人",
           "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
         },
         {
           "kind": "talk_npc",
@@ -396,9 +398,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -430,9 +439,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
+          "npc_scene": 1001,
+          "npc_name": "轩辕",
+          "hint": "找轩辕接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -503,12 +519,6 @@
           "hint": "找驿丞接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1005,
           "npc_name": "朝歌商人",
@@ -540,12 +550,6 @@
           "npc_scene": 1005,
           "npc_name": "驿丞",
           "hint": "找驿丞接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
         },
         {
           "kind": "talk_npc",
@@ -581,12 +585,6 @@
           "hint": "找商捷才接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1005,
           "npc_name": "商亥明",
@@ -615,15 +613,22 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
+          "npc_scene": 5001,
+          "npc_name": "散宜生",
+          "hint": "找散宜生接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1002,
+          "x": 483,
+          "y": 327,
+          "hint": "前往姬发所在之地"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "向姬发复命"
         }
       ],
       "reward": {
@@ -647,15 +652,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "马龙",
+          "hint": "找马龙接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -700,12 +706,6 @@
           "hint": "找朝歌商人接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1005,
           "npc_name": "朝歌商人",
@@ -733,15 +733,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "马龙",
+          "hint": "找马龙接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -773,9 +774,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
+          "npc_scene": 1001,
+          "npc_name": "轩辕",
+          "hint": "找轩辕接取任务"
         },
         {
           "kind": "fight",
@@ -786,10 +787,17 @@
           "hint": "击败是轩辕坟洞的"
         },
         {
+          "kind": "travel",
+          "scene": 1002,
+          "x": 367,
+          "y": 375,
+          "hint": "前往伯安所在之地"
+        },
+        {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "向伯安复命"
         }
       ],
       "reward": {
@@ -813,15 +821,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "马龙",
+          "hint": "找马龙接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -851,21 +860,15 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "npc_scene": 1002,
+          "npc_name": "杨戬",
+          "hint": "找杨戬接取任务"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "向姬发复命"
         }
       ],
       "reward": {
@@ -889,9 +892,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "杨戬",
+          "hint": "找杨戬接取任务"
         },
         {
           "kind": "fight",
@@ -900,6 +903,13 @@
           "fight_hp": 220,
           "enemy_name": "全部任务",
           "hint": "击败全部任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1025,12 +1035,6 @@
           "npc_scene": 1002,
           "npc_name": "界海天",
           "hint": "找界海天接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
         },
         {
           "kind": "talk_npc",
@@ -1175,12 +1179,6 @@
           "hint": "找姬发接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1002,
           "npc_name": "司政",
@@ -1211,12 +1209,6 @@
           "npc_scene": 1002,
           "npc_name": "姬发",
           "hint": "找姬发接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
         },
         {
           "kind": "talk_npc",
@@ -1394,12 +1386,6 @@
           "hint": "找馆驿接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1006,
           "npc_name": "鬼方的密探",
@@ -1424,9 +1410,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1006,
-          "npc_name": "姬正",
-          "hint": "找姬正接取任务"
+          "npc_scene": 2301,
+          "npc_name": "敖丙",
+          "hint": "找敖丙接取任务"
         },
         {
           "kind": "fight",
@@ -1435,6 +1421,13 @@
           "fight_hp": 220,
           "enemy_name": "目的",
           "hint": "击败目的"
+        },
+        {
+          "kind": "travel",
+          "scene": 1006,
+          "x": 308,
+          "y": 236,
+          "hint": "前往酒徒所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1461,9 +1454,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1006,
-          "npc_name": "姬梁",
-          "hint": "找姬梁接取任务"
+          "npc_scene": 1002,
+          "npc_name": "粮草官",
+          "hint": "找粮草官接取任务"
         },
         {
           "kind": "fight",
@@ -1472,6 +1465,13 @@
           "fight_hp": 220,
           "enemy_name": "伙食来源都是",
           "hint": "击败伙食来源都是"
+        },
+        {
+          "kind": "travel",
+          "scene": 1006,
+          "x": 228,
+          "y": 236,
+          "hint": "前往村民所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1501,12 +1501,6 @@
           "npc_scene": 1002,
           "npc_name": "界海天",
           "hint": "找界海天接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
         },
         {
           "kind": "talk_npc",
@@ -1599,12 +1593,6 @@
           "hint": "找叔夜接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1002,
           "npc_name": "百晓生",
@@ -1632,12 +1620,6 @@
           "npc_scene": 1002,
           "npc_name": "卫道",
           "hint": "找卫道接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
         },
         {
           "kind": "talk_npc",
@@ -1669,12 +1651,6 @@
           "hint": "找黄飞虎接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1002,
           "npc_name": "司政",
@@ -1702,9 +1678,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "申时",
-          "hint": "找申时接取任务"
+          "npc_scene": 2301,
+          "npc_name": "敖丙",
+          "hint": "找敖丙接取任务"
         },
         {
           "kind": "fight",
@@ -1713,6 +1689,13 @@
           "fight_hp": 220,
           "enemy_name": "目的",
           "hint": "击败目的"
+        },
+        {
+          "kind": "travel",
+          "scene": 1002,
+          "x": 620,
+          "y": 181,
+          "hint": "前往西岐告示牌所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1856,9 +1839,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "申刻",
-          "hint": "找申刻接取任务"
+          "npc_scene": 2301,
+          "npc_name": "敖丙",
+          "hint": "找敖丙接取任务"
         },
         {
           "kind": "fight",
@@ -1867,6 +1850,13 @@
           "fight_hp": 220,
           "enemy_name": "目的",
           "hint": "击败目的"
+        },
+        {
+          "kind": "travel",
+          "scene": 1002,
+          "x": 638,
+          "y": 173,
+          "hint": "前往叔夜所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1898,12 +1888,6 @@
           "hint": "找集市管理员接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1002,
           "npc_name": "百晓生",
@@ -1931,15 +1915,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "祭祀",
-          "hint": "找祭祀接取任务"
+          "npc_scene": 5003,
+          "npc_name": "仲忽",
+          "hint": "找仲忽接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1002,
+          "x": 292,
+          "y": 225,
+          "hint": "前往陈靖仇所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1969,15 +1954,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "云齐正",
-          "hint": "找云齐正接取任务"
+          "npc_scene": 5003,
+          "npc_name": "仲忽",
+          "hint": "找仲忽接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1002,
+          "x": 361,
+          "y": 16,
+          "hint": "前往东市商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -2007,15 +1993,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "卫道",
-          "hint": "找卫道接取任务"
+          "npc_scene": 5003,
+          "npc_name": "仲忽",
+          "hint": "找仲忽接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1002,
+          "x": 196,
+          "y": 282,
+          "hint": "前往西市商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -2045,15 +2032,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "申时",
-          "hint": "找申时接取任务"
+          "npc_scene": 5003,
+          "npc_name": "仲忽",
+          "hint": "找仲忽接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1002,
+          "x": 620,
+          "y": 181,
+          "hint": "前往西岐告示牌所在之地"
         },
         {
           "kind": "talk_npc",
@@ -2086,12 +2074,6 @@
           "npc_scene": 1002,
           "npc_name": "洛溪",
           "hint": "找洛溪接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
         },
         {
           "kind": "talk_npc",
@@ -2188,12 +2170,6 @@
           "npc_scene": 1002,
           "npc_name": "姬发",
           "hint": "找姬发接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
         },
         {
           "kind": "talk_npc",
@@ -2357,15 +2333,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "归农",
-          "hint": "找归农接取任务"
+          "npc_scene": 5003,
+          "npc_name": "仲忽",
+          "hint": "找仲忽接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1002,
+          "x": 661,
+          "y": 172,
+          "hint": "前往界海天所在之地"
         },
         {
           "kind": "talk_npc",

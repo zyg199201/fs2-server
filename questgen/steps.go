@@ -45,8 +45,10 @@ type NPCRef struct {
 }
 
 var (
-	fightWords   = regexp.MustCompile(`妖|怪|魔|杀|斩|战|斗|击|讨伐|剿`)
-	collectWords = regexp.MustCompile(`寻|找|取|采|收集|带回|拾`)
+	fightWords = regexp.MustCompile(`妖|怪|魔|杀|斩|战|斗|击|讨伐|剿`)
+	// collectWords 只认真实「捡东西」的说法：早先包含「找/取」，导致「找岐老打听」
+	// 也被判成收集，玩家被要求交 RW01 才能推进（传记任务的假步骤）。
+	collectWords = regexp.MustCompile(`采|收集|拾取|带回|找回|寻获`)
 	enemyNameRe  = regexp.MustCompile(`([\p{Han}]{2,6})的([\p{Han}]{2,6})`)
 )
 
@@ -69,11 +71,24 @@ func BindNPC(n Node, pool []NPCRef, anchor int32) (giver, target NPCRef) {
 
 // matchNPC 在文案里扫 NPC 名；earliest=true 取最靠前的，否则取最靠后的。
 // 同一位置命中多个名字时取最长的（避免「姜」抢「姜子牙」）。
+// 先只在 anchor 场景里找；该场景没有这个 NPC 时再跨场景找（传记任务里
+// 「找仲突」这类 NPC 不在西岐城，玩家需要跑去别的场景，不能就此回落到告示牌）。
 func matchNPC(text string, pool []NPCRef, anchor int32, earliest bool) NPCRef {
+	if p := scanNPC(text, pool, anchor, earliest); p.Name != "" {
+		return p
+	}
+	if p := scanNPC(text, pool, 0, earliest); p.Name != "" {
+		return p
+	}
+	return NPCRef{}
+}
+
+// scanNPC 只在指定场景（0 = 不限）里扫 NPC 名。
+func scanNPC(text string, pool []NPCRef, scene int32, earliest bool) NPCRef {
 	best := NPCRef{}
 	bestIdx := -1
 	for _, p := range pool {
-		if p.Scene != anchor || p.Name == "" {
+		if p.Name == "" || (scene != 0 && p.Scene != scene) {
 			continue
 		}
 		idx := strings.Index(text, p.Name)

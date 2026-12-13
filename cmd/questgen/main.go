@@ -16,6 +16,7 @@ import (
 
 func main() {
 	tasksPath := flag.String("tasks", "../fs2_emu_dev/data/tasks.json", "客户端任务表路径")
+	missionDir := flag.String("mission", "../_offline/exported/data/info/mission", "客户端任务脚本目录（info/mission/*.lua.dec，补全传记/挑战等文本）")
 	npcsPath := flag.String("npcs", "embed/data/npcs.json", "服务端 NPC 表路径（供任务使者挂载）")
 	basePath := flag.String("base", "embed/data/quest_config.json", "已手调的任务配置（保留其步骤/奖励）")
 	stats := flag.Bool("stats", false, "只打印章回/节点统计")
@@ -31,6 +32,15 @@ func main() {
 	tasks, err := questgen.ParseTasks(raw)
 	if err != nil {
 		fail("解析客户端任务表: %v", err)
+	}
+	if *missionDir != "" {
+		lua, err := questgen.ParseLuaTaskDir(*missionDir)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "任务脚本不可用，跳过（只影响传记/挑战类文本）: %v\n", err)
+		} else {
+			added, filled := questgen.MergeLuaTasks(tasks, lua)
+			fmt.Printf("mission=%d 条脚本任务（新增 %d，补全 %d）\n", len(lua), added, filled)
+		}
 	}
 
 	nodes := questgen.ExtractNodes(tasks)

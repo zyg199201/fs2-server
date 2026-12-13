@@ -50,7 +50,12 @@ go run ./cmd/questgen -out embed/data/quests -side -event
 - `-npcs`：服务端 NPC 表（默认 `embed/data/npcs.json`）；
 - `-base`：已手调的任务配置（默认 `embed/data/quest_config.json`）；
 - `-side`：同时写 `side.json`（支线 + 日常 + 引导）；
-- `-event`：同时写 `event.json`（节日 / 周末 / 公测庆典）。
+- `-event`：同时写 `event.json`（节日 / 周末 / 公测庆典）；
+- `-mission`：任务脚本文本目录（默认 `../_offline/exported/data/info/mission`）。
+  客户端 `tasks.json` 里有 165 条空壳（`zj_*` 传记 76 条、`xuzhang*` 32 条、
+  `newbie_jq*` 17 条等，只有 id 没有名字/类别/背景/描述），名字与文案的唯一权威来源
+  是这些 `const_task_table` 脚本；`-mission` 只**补空**（缺什么补什么，已有内容不动、
+  无名字不新增），补全结果同时喂给支线/传记/挑战的文案抽取。
 
 `-base` 的作用是**保留手调内容**：基础配置里步骤 ≥2 的节点（真实怪物 id、真实坐标、
 482 LookNpc 链接）原样搬进分片，只换 prev/next；单步 `talk_npc` 的空壳节点会被
@@ -72,12 +77,13 @@ go run ./cmd/questgen -out embed/data/quests -side -event
 
 | kind | 客户端来源 | 是否串链 | 完成记录 | 次数 |
 |---|---|---|---|---|
-| `side` | `【支线剧情】` | 族内串链（`zhixian_11M001→M002…`） | `CompletedQuests` 永久 | 一次 |
+| `side` | `【支线剧情】`/`【传记】`/`【挑战任务】` | 族内串链（`zhixian_11M001→M002…`） | `CompletedQuests` 永久 | 一次 |
 | `daily` | `【日行一善】`/`【赏金任务】`/`【日常任务】`/`【每日随机】` 前缀；`【常规任务】` 且名字以 `[常规` 开头或为 `[传闻任务]` | 不串链 | `DailyDone` 只记次数 | `daily_limit=1`，跨天清零 |
 | `guide` | `新手指引` | 不串链 | `CompletedQuests` 永久 | 一次 |
 
-不归生成器管的：护送（`cg_hs*`）由 `escort_config.go` + 万兽护送流程负责，
-`OwnedByOtherSystem` 会跳过它们，否则 473 面板没有奖励文案。
+不归生成器管的（`OwnedByOtherSystem`）：护送（`cg_hs*`，`escort_config.go` + 万兽护送）、
+序章二回（`xuzhang*`，`newbie.go`）、限时副本玩法（`tz_dgtm*` 地宫探秘、`tz_sjz*` 十绝阵）。
+被接管的任务若让生成器重写，473 面板会丢奖励文案，护送流程也会挂。
 
 两个必须注意的口径：
 
@@ -90,7 +96,7 @@ go run ./cmd/questgen -out embed/data/quests -side -event
 ## event.json：活动任务
 
 活动任务（`【节日活动】`/`【周末活动】`/`【公测庆典】`）在客户端属于活动页签，
-原版靠真实节日时间开放。私服没有运营日历，直接照抄等于把 89 条内容永久锁死，
+原版靠真实节日时间开放。私服没有运营日历，直接照抄等于把这些内容永久锁死，
 所以本项目自定两档窗口（**不是客户端数据**）：
 
 - `event_kind=weekend`：周六、周日全天开放（【周末活动】原意如此）；
@@ -109,4 +115,5 @@ go run ./cmd/questgen -out embed/data/quests -side -event
   引导一次性、活动窗口。
 
 改客户端表或改生成规则后，必须重跑「生成 + 上面几条」，并确认节点数仍是
-主线 324 / 支线 92 / 日常 68 / 引导 43 / 活动 89（变了先查去重与折叠口径）。
+主线 324 / 支线 182（含传记 76 + 挑战 14）/ 日常 70 / 引导 43 / 活动 91（变了先查去重与折叠口径）。
+

@@ -26,6 +26,10 @@ type ClientTask struct {
 	Exp        int32    `json:"exp"`
 	Money      int32    `json:"money"`
 	Items      []string `json:"items"`
+	// Desc 是任务脚本里的「任务描述」逐行文本（tasks.json 里没有这一列，
+	// 由 MergeLuaTasks 从 info/mission/*.lua.dec 补进来）。步骤合成优先用它，
+	// 因为它写的是「去哪、找谁、做什么」，比背景文案精确。
+	Desc []string `json:"desc,omitempty"`
 }
 
 // Node 是一条去重后的主线节点。

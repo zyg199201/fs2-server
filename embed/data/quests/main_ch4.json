@@ -235,15 +235,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1009,
-          "npc_name": "绝龙岭商人",
-          "hint": "找绝龙岭商人接取任务"
+          "npc_scene": 1011,
+          "npc_name": "古殇阳",
+          "hint": "找古殇阳接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1009,
+          "x": 87,
+          "y": 167,
+          "hint": "前往绝龙岭商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -273,15 +274,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1009,
-          "npc_name": "绝龙岭商人",
-          "hint": "找绝龙岭商人接取任务"
+          "npc_scene": 1011,
+          "npc_name": "古殇阳",
+          "hint": "找古殇阳接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1009,
+          "x": 87,
+          "y": 167,
+          "hint": "前往绝龙岭商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -316,12 +318,6 @@
           "npc_scene": 1009,
           "npc_name": "绝龙岭商人",
           "hint": "找绝龙岭商人接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
         },
         {
           "kind": "talk_npc",
@@ -425,12 +421,6 @@
           "hint": "找东市商人接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1002,
           "npc_name": "战无双",
@@ -455,9 +445,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "西市商人",
-          "hint": "找西市商人接取任务"
+          "npc_scene": 1006,
+          "npc_name": "鲤鱼精",
+          "hint": "找鲤鱼精接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1002,
+          "x": 341,
+          "y": 320,
+          "hint": "前往司政所在之地"
         },
         {
           "kind": "talk_npc",
@@ -721,12 +718,6 @@
           "hint": "找西市商人接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1002,
           "npc_name": "司政",
@@ -846,9 +837,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "祭祀",
-          "hint": "找祭祀接取任务"
+          "npc_scene": 1007,
+          "npc_name": "疯老头",
+          "hint": "找疯老头接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1002,
+          "x": 292,
+          "y": 225,
+          "hint": "前往陈靖仇所在之地"
         },
         {
           "kind": "talk_npc",
@@ -991,9 +989,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "找崇城商人接取任务"
+          "npc_scene": 2103,
+          "npc_name": "申公豹",
+          "hint": "找申公豹接取任务"
         },
         {
           "kind": "fight",
@@ -1002,6 +1000,13 @@
           "fight_hp": 220,
           "enemy_name": "妖物",
           "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1011,
+          "x": 109,
+          "y": 82,
+          "hint": "前往崇城商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1028,9 +1033,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "找崇城商人接取任务"
+          "npc_scene": 2103,
+          "npc_name": "申公豹",
+          "hint": "找申公豹接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1011,
+          "x": 109,
+          "y": 82,
+          "hint": "前往崇城商人所在之地"
         },
         {
           "kind": "talk_npc",

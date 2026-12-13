@@ -70,10 +70,20 @@ var placeScenes = []struct {
 }
 
 // OwnedByOtherSystem 返回「由别的系统负责、生成器不得插手」的客户端任务 id。
-// 目前只有护送（cg_hs*）：它们由 escort_config.go 定义起点/终点/品质/收益，
-// 接交走万兽护送流程；生成器若把它们改写成普通对话任务，473 面板就没有奖励文案了。
+// 目前三类：
+//   - 护送 cg_hs*：由 escort_config.go 定义起点/终点/品质，接交走万兽护送流程；
+//   - 序章二回 xuzhang1_jq*：走新手引路（newbie.go）的序章流程，按门派分支；
+//   - 地宫探秘 / 十绝阵 tz_dgtm*、tz_sjz*：限时副本玩法，完成条件是「打到第几个首领」，
+//     不是对话/击杀，硬接只会变成点一下就完成的假任务。
 func OwnedByOtherSystem(id string) bool {
-	return strings.HasPrefix(id, "cg_hs")
+	switch {
+	case strings.HasPrefix(id, "cg_hs"),
+		strings.HasPrefix(id, "xuzhang"),
+		strings.HasPrefix(id, "tz_dgtm"),
+		strings.HasPrefix(id, "tz_sjz"):
+		return true
+	}
+	return false
 }
 
 // ExtractSideNodes 抽取支线/日常节点：按 id 去重（同一 id 只算一条），
@@ -105,8 +115,8 @@ func ExtractSideNodes(tasks map[string]ClientTask) []SideNode {
 			}
 			byID[id] = n
 		}
-		if len(t.Background) > len(n.Background) {
-			n.Background = t.Background
+		if txt := TaskText(t); len(txt) > len(n.Background) {
+			n.Background = txt
 		}
 		if n.Name == "" {
 			n.Name = t.Name
@@ -207,6 +217,11 @@ func sideKindOf(category, name string) (string, bool) {
 		if c == f || strings.HasPrefix(c, f) {
 			return "side", true
 		}
+	}
+	// 任务脚本里的类别：传记（zj_*，按角色成链）、挑战任务（tz_*，缘生/旋照/筑基成链）。
+	// 地宫探秘、十绝阵同属 tz_*，但它们不是对话剧情，已在 OwnedByOtherSystem 里挡掉。
+	if strings.HasPrefix(c, "【传记】") || strings.HasPrefix(c, "【挑战任务】") {
+		return "side", true
 	}
 	return "", false
 }

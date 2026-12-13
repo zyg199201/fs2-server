@@ -13,21 +13,15 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1006,
-          "npc_name": "酒徒",
-          "hint": "找酒徒接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1006,
-          "npc_name": "鲤鱼精",
-          "hint": "向鲤鱼精复命"
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "向姬发复命"
         }
       ],
       "reward": {
@@ -55,9 +49,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1006,
-          "npc_name": "殷商斥候",
-          "hint": "找殷商斥候接取任务"
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
         },
         {
           "kind": "fight",
@@ -66,6 +60,13 @@
           "fight_hp": 220,
           "enemy_name": "妖物",
           "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1006,
+          "x": 221,
+          "y": 135,
+          "hint": "前往馆驿所在之地"
         },
         {
           "kind": "talk_npc",
@@ -95,21 +96,22 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1006,
-          "npc_name": "黄河祭司",
-          "hint": "找黄河祭司接取任务"
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1003,
+          "x": 86,
+          "y": 160,
+          "hint": "前往李靖所在之地"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1006,
-          "npc_name": "姬正",
-          "hint": "向姬正复命"
+          "npc_scene": 1003,
+          "npc_name": "李靖",
+          "hint": "向李靖复命"
         }
       ],
       "reward": {
@@ -139,15 +141,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1006,
-          "npc_name": "驴",
-          "hint": "找驴接取任务"
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1006,
+          "x": 131,
+          "y": 229,
+          "hint": "前往刀客所在之地"
         },
         {
           "kind": "talk_npc",
@@ -183,9 +186,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1006,
-          "npc_name": "殷商斥候",
-          "hint": "找殷商斥候接取任务"
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1006,
+          "x": 221,
+          "y": 135,
+          "hint": "前往馆驿所在之地"
         },
         {
           "kind": "talk_npc",
@@ -281,9 +291,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 1007,
+          "npc_name": "西岐关兵",
+          "hint": "找西岐关兵接取任务"
         },
         {
           "kind": "fight",
@@ -292,6 +302,13 @@
           "fight_hp": 220,
           "enemy_name": "妖物",
           "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1008,
+          "x": 67,
+          "y": 214,
+          "hint": "前往灵兽仙子所在之地"
         },
         {
           "kind": "talk_npc",
@@ -749,9 +766,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 1011,
+          "npc_name": "师冰月",
+          "hint": "找师冰月接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1008,
+          "x": 67,
+          "y": 214,
+          "hint": "前往灵兽仙子所在之地"
         },
         {
           "kind": "talk_npc",
@@ -823,15 +847,15 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 1011,
+          "npc_name": "古殇阳",
+          "hint": "找古殇阳接取任务"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "向灵兽仙子复命"
+          "npc_scene": 1011,
+          "npc_name": "拓跋奚",
+          "hint": "向拓跋奚复命"
         }
       ],
       "reward": {
@@ -855,9 +879,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 1011,
+          "npc_name": "古殇阳",
+          "hint": "找古殇阳接取任务"
         },
         {
           "kind": "fight",
@@ -866,6 +890,13 @@
           "fight_hp": 220,
           "enemy_name": "妖物",
           "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1008,
+          "x": 67,
+          "y": 214,
+          "hint": "前往灵兽仙子所在之地"
         },
         {
           "kind": "talk_npc",
@@ -895,15 +926,15 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 1011,
+          "npc_name": "古殇阳",
+          "hint": "找古殇阳接取任务"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "向灵兽仙子复命"
+          "npc_scene": 1011,
+          "npc_name": "拓跋奚",
+          "hint": "向拓跋奚复命"
         }
       ],
       "reward": {
@@ -927,21 +958,22 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 1011,
+          "npc_name": "古殇阳",
+          "hint": "找古殇阳接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1002,
+          "x": 221,
+          "y": 248,
+          "hint": "前往巫少木所在之地"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "向灵兽仙子复命"
+          "npc_scene": 1002,
+          "npc_name": "巫少木",
+          "hint": "向巫少木复命"
         }
       ],
       "reward": {
@@ -965,15 +997,15 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 1011,
+          "npc_name": "拓跋奚",
+          "hint": "找拓跋奚接取任务"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "向灵兽仙子复命"
+          "npc_scene": 1011,
+          "npc_name": "古殇阳",
+          "hint": "向古殇阳复命"
         }
       ],
       "reward": {
@@ -997,9 +1029,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 1011,
+          "npc_name": "拓跋奚",
+          "hint": "找拓跋奚接取任务"
         },
         {
           "kind": "fight",
@@ -1011,9 +1043,9 @@
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "向灵兽仙子复命"
+          "npc_scene": 1011,
+          "npc_name": "古殇阳",
+          "hint": "向古殇阳复命"
         }
       ],
       "reward": {
@@ -1037,9 +1069,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 5026,
+          "npc_name": "韩进",
+          "hint": "找韩进接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1008,
+          "x": 67,
+          "y": 214,
+          "hint": "前往灵兽仙子所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1069,9 +1108,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 1002,
+          "npc_name": "姜子牙",
+          "hint": "找姜子牙接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1008,
+          "x": 67,
+          "y": 214,
+          "hint": "前往灵兽仙子所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1144,9 +1190,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 1011,
+          "npc_name": "古殇阳",
+          "hint": "找古殇阳接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1008,
+          "x": 67,
+          "y": 214,
+          "hint": "前往灵兽仙子所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1269,9 +1322,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1008,
-          "npc_name": "灵兽仙子",
-          "hint": "找灵兽仙子接取任务"
+          "npc_scene": 2103,
+          "npc_name": "申公豹",
+          "hint": "找申公豹接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1008,
+          "x": 67,
+          "y": 214,
+          "hint": "前往灵兽仙子所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1376,12 +1436,6 @@
           "hint": "找首阳山商人接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1007,
           "npc_name": "首阳山商人",
@@ -1411,9 +1465,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 5001,
+          "npc_name": "散宜生",
+          "hint": "找散宜生接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1450,12 +1511,6 @@
           "hint": "找首阳山商人接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
           "kind": "talk_npc",
           "npc_scene": 1007,
           "npc_name": "首阳山商人",
@@ -1489,9 +1544,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "马龙",
+          "hint": "找马龙接取任务"
         },
         {
           "kind": "fight",
@@ -1500,6 +1555,13 @@
           "fight_hp": 220,
           "enemy_name": "妖物",
           "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1529,9 +1591,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1561,9 +1630,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1593,15 +1669,15 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 1003,
+          "npc_name": "孟安",
+          "hint": "找孟安接取任务"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
+          "npc_scene": 1003,
+          "npc_name": "李靖",
+          "hint": "向李靖复命"
         }
       ],
       "reward": {
@@ -1625,9 +1701,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "找平灵王接取任务"
         },
         {
           "kind": "fight",
@@ -1638,10 +1714,17 @@
           "hint": "击败妖物"
         },
         {
+          "kind": "travel",
+          "scene": 1003,
+          "x": 86,
+          "y": 160,
+          "hint": "前往李靖所在之地"
+        },
+        {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
+          "npc_scene": 1003,
+          "npc_name": "李靖",
+          "hint": "向李靖复命"
         }
       ],
       "reward": {
@@ -1665,15 +1748,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 1003,
+          "npc_name": "孟安",
+          "hint": "找孟安接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1703,15 +1787,22 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 2106,
+          "x": 142,
+          "y": 115,
+          "hint": "前往平灵王所在之地"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "向平灵王复命"
         }
       ],
       "reward": {
@@ -1735,9 +1826,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 1002,
+          "npc_name": "索善",
+          "hint": "找索善接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1767,9 +1865,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "找平灵王接取任务"
         },
         {
           "kind": "fight",
@@ -1778,6 +1876,13 @@
           "fight_hp": 220,
           "enemy_name": "妖怪",
           "hint": "击败妖怪"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1807,9 +1912,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "找平灵王接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1839,15 +1951,16 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 1001,
+          "npc_name": "轩辕",
+          "hint": "找轩辕接取任务"
         },
         {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1877,9 +1990,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 1005,
+          "npc_name": "阿紫",
+          "hint": "找阿紫接取任务"
         },
         {
           "kind": "fight",
@@ -1888,6 +2001,13 @@
           "fight_hp": 220,
           "enemy_name": "妖物",
           "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1949,9 +2069,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "找平灵王接取任务"
         },
         {
           "kind": "fight",
@@ -1960,6 +2080,13 @@
           "fight_hp": 220,
           "enemy_name": "围攻之下",
           "hint": "击败围攻之下"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -1989,9 +2116,9 @@
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "找平灵王接取任务"
         },
         {
           "kind": "fight",
@@ -2000,6 +2127,13 @@
           "fight_hp": 220,
           "enemy_name": "妖物",
           "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
         },
         {
           "kind": "talk_npc",
@@ -2066,12 +2200,6 @@
           "npc_scene": 1002,
           "npc_name": "姬发",
           "hint": "找姬发接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
         },
         {
           "kind": "talk_npc",
