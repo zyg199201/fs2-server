@@ -74,6 +74,17 @@ type QuestConfig struct {
 	Next       string         `json:"next"` // 下一环 quest_id（链尾为空串或 null）
 	Steps      []QuestStepCfg `json:"steps"`
 	Reward     QuestReward    `json:"reward"`
+	// ClientKnown=true 表示客户端本地任务表（const_task_table）里已有这个 id 的
+	// 名字/类别/奖励。此时**不能**发 471：471 是整表覆盖，服务端没有的字段会被
+	// 置 0（奖励显示 0 的历史 bug）。
+	ClientKnown bool `json:"client_known,omitempty"`
+	// Category/Background 供 471 使用：客户端表里没有的任务靠它补类别与背景。
+	Category   string `json:"category,omitempty"`
+	Background string `json:"background,omitempty"`
+	// Cancelable=true 允许玩家用 483 放弃（主线默认 false）。
+	Cancelable bool `json:"cancelable,omitempty"`
+	// Lyric 交任务时要播的歌词（477/475 面板用，取自客户端任务表“歌词”列）。
+	Lyric []string `json:"lyric,omitempty"`
 }
 
 // questConfigFile 是 JSON 的顶层结构。

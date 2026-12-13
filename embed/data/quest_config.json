@@ -6,6 +6,7 @@
     {
       "id": "jq_newM015",
       "name": "[主线]除暴安良",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "",
@@ -40,6 +41,7 @@
     {
       "id": "jq_newM016",
       "name": "[主线]调查安阳",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM015",
@@ -74,6 +76,7 @@
     {
       "id": "jq_newM017",
       "name": "[主线]初入轩辕坟",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM016",
@@ -110,6 +113,7 @@
     {
       "id": "jq_newM018",
       "name": "[主线]西岐见闻",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM017",
@@ -140,6 +144,7 @@
     {
       "id": "jq_newM019",
       "name": "[主线]拜访贤者",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM018",
@@ -169,6 +174,7 @@
     {
       "id": "jq_newM020",
       "name": "[主线]大贤风范",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM019",
@@ -198,6 +204,7 @@
     {
       "id": "jq_newM021",
       "name": "[主线]回到师门",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM020",
@@ -221,6 +228,7 @@
     {
       "id": "jq_newM027",
       "name": "[主线]拜访友人",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM021",
@@ -248,6 +256,7 @@
     {
       "id": "jq_newM028",
       "name": "[主线]降服小妖",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM027",
@@ -288,6 +297,7 @@
     {
       "id": "jq_newM029",
       "name": "[主线]培养灵兽",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM028",
@@ -309,6 +319,7 @@
     {
       "id": "jq_newM030",
       "name": "[主线]培养灵兽",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM029",
@@ -330,6 +341,7 @@
     {
       "id": "jq_newM031",
       "name": "[主线]伯邑考之梦",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM030",
@@ -370,6 +382,7 @@
     {
       "id": "jq_newM032",
       "name": "[主线]竹马青梅",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM031",
@@ -391,6 +404,7 @@
     {
       "id": "jq_newM033",
       "name": "[主线]三件宝物",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM032",
@@ -412,6 +426,7 @@
     {
       "id": "jq_newM034",
       "name": "[主线]七香车",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM033",
@@ -452,6 +467,7 @@
     {
       "id": "jq_newM035",
       "name": "[主线]醒酒毡",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM034",
@@ -492,6 +508,7 @@
     {
       "id": "jq_newM036",
       "name": "[主线]白面猿猴",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM035",
@@ -532,6 +549,7 @@
     {
       "id": "jq_newM037",
       "name": "[主线]为情赴商",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM036",
@@ -553,6 +571,7 @@
     {
       "id": "jq_newM038",
       "name": "[主线]姬发之虑",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM037",
@@ -574,6 +593,7 @@
     {
       "id": "jq_newM039",
       "name": "[主线]朝歌难民",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM038",
@@ -595,6 +615,7 @@
     {
       "id": "jq_newM040",
       "name": "[主线]盘查难民",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM039",
@@ -616,6 +637,7 @@
     {
       "id": "jq_newM041",
       "name": "[主线]盘查难民",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM040",
@@ -637,6 +659,7 @@
     {
       "id": "jq_newM042",
       "name": "[主线]神秘女子",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM041",
@@ -658,6 +681,7 @@
     {
       "id": "jq_newM043",
       "name": "[主线]降服恶鬼",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM042",
@@ -679,6 +703,7 @@
     {
       "id": "jq_newM044",
       "name": "[主线]伯安的恶行",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM043",
@@ -700,6 +725,7 @@
     {
       "id": "jq_newM045",
       "name": "[主线]伯安的恶行",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM044",
@@ -721,6 +747,7 @@
     {
       "id": "jq_newM046",
       "name": "[主线]解救青君",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM045",
@@ -742,6 +769,7 @@
     {
       "id": "jq_newM047",
       "name": "[主线]解救青君",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM046",
@@ -763,6 +791,7 @@
     {
       "id": "jq_newM048",
       "name": "[主线]轩辕坟妖乱",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM047",
@@ -784,6 +813,7 @@
     {
       "id": "jq_newM049",
       "name": "[主线]解救百姓",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM048",
@@ -805,6 +835,7 @@
     {
       "id": "jq_newM050",
       "name": "[主线]解救百姓",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM049",
@@ -826,6 +857,7 @@
     {
       "id": "jq_newM051",
       "name": "[主线]驿站风波",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM050",
@@ -847,6 +879,7 @@
     {
       "id": "jq_newM052",
       "name": "[主线]奇怪的路线",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM051",
@@ -868,6 +901,7 @@
     {
       "id": "jq_newM053",
       "name": "[主线]官吏贡品",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM052",
@@ -889,6 +923,7 @@
     {
       "id": "jq_newM054",
       "name": "[主线]发指的行径",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM053",
@@ -910,6 +945,7 @@
     {
       "id": "jq_newM055",
       "name": "[主线]安阳现状",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM054",
@@ -931,6 +967,7 @@
     {
       "id": "jq_newM056",
       "name": "[主线]安阳的消息",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM055",
@@ -952,6 +989,7 @@
     {
       "id": "jq_newM057",
       "name": "[主线]妖孽为乱",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM056",
@@ -973,6 +1011,7 @@
     {
       "id": "jq_newM058",
       "name": "[主线]再遇姜尚",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM057",
@@ -994,6 +1033,7 @@
     {
       "id": "jq_newM059",
       "name": "[主线]阿紫的请求",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM058",
@@ -1015,6 +1055,7 @@
     {
       "id": "jq_newM060",
       "name": "[主线]寻找妖洞",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM059",
@@ -1036,6 +1077,7 @@
     {
       "id": "jq_newM061",
       "name": "[主线]背后的真相",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM060",
@@ -1057,6 +1099,7 @@
     {
       "id": "jq_newM062",
       "name": "[主线]为民除害",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM061",
@@ -1078,6 +1121,7 @@
     {
       "id": "jq_newM063",
       "name": "[主线]突破实力",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM062",
@@ -1099,6 +1143,7 @@
     {
       "id": "jq_newM064",
       "name": "[主线]师门秘辛",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM063",
@@ -1120,6 +1165,7 @@
     {
       "id": "jq_newM065",
       "name": "[主线]传说中的战魂",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM064",
@@ -1141,6 +1187,7 @@
     {
       "id": "jq_newM066",
       "name": "[主线]俗世尘修",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM065",
@@ -1162,6 +1209,7 @@
     {
       "id": "jq_newM067",
       "name": "[主线]西岐农场",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM066",
@@ -1183,6 +1231,7 @@
     {
       "id": "jq_newM068",
       "name": "[主线]生活职业",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM067",
@@ -1204,6 +1253,7 @@
     {
       "id": "jq_newM069",
       "name": "[主线]失落的图腾",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM068",
@@ -1225,6 +1275,7 @@
     {
       "id": "jq_newM070",
       "name": "[主线]珍稀光武",
+      "client_known": true,
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_newM069",

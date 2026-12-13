@@ -155,3 +155,27 @@ func TestAcceptUnimplementedQuestIsRejected(t *testing.T) {
 		t.Fatal("不得下发 467")
 	}
 }
+
+// client_known=true 的任务客户端本地表已有定义，不得再发 471（否则整表覆盖、奖励清 0）。
+func TestRefreshTrackSkipsMissionInfoForKnownQuest(t *testing.T) {
+	setupQuestTest(t) // 测试配置里 jq_newM015 默认 client_known=false
+	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	sess, ch := captureSession(t, srv)
+	st := &PlayerState{UID: 5, Level: 20, JIngjie: 3, SceneID: 1002, PosX: 10, PosY: 10}
+	sess.actor = &PlayerActor{UID: 5, State: st}
+	NormalizeQuest(st)
+	srv.AcceptQuest(sess, "jq_newM015")
+	drainFrames(ch, 50*time.Millisecond)
+
+	q, _ := QuestByID("jq_newM015")
+	q.ClientKnown = true
+	srv.refreshQuestTrack(sess, st)
+	frames := drainFrames(ch, 50*time.Millisecond)
+
+	if hasPID(frames, 471) {
+		t.Fatal("client_known=true 时不得发 471")
+	}
+	if !hasPID(frames, 482) {
+		t.Fatal("仍应发 482 追踪")
+	}
+}

@@ -169,6 +169,11 @@ func (s *Server) autoAcceptNextQuest(sess *session, st *PlayerState) bool {
 	return false
 }
 
+// questNeedsMissionInfo 判断是否需要下发 471（客户端本地表里没有该任务才发）。
+func questNeedsMissionInfo(q *QuestConfig) bool {
+	return q != nil && !q.ClientKnown
+}
+
 // refreshQuestTrack 重新下发当前 step 的 482 追踪条（任务名 + 带 LookNpc 链接的步骤行），
 // 供 travel/fight/collect 步骤自动完成、QuestStepIndex 推进后即时刷新任务小窗。
 func (s *Server) refreshQuestTrack(sess *session, st *PlayerState) {
@@ -198,10 +203,17 @@ func (s *Server) refreshQuestTrack(sess *session, st *PlayerState) {
 			target = TrackTarget{st.SceneID, 0, 0, cur.Hint}
 		}
 	}
-	// 每步刷新都重发 471 覆盖本地任务表：清掉「客户端任务指引=追踪」，
-	// 否则小窗会再次长出“点击下划线内容自动寻路”提示。
-	s.sendPacket(sess, BuildMissionInfo(st.ActiveQuestID, q.Name, "【一章一回】商纣无道民生怨", "",
-		[][2]interface{}{{0, desc}}))
+	// 471 只有「客户端本地表没有这个任务」时才发（client_known=false）：
+	// 471 是整表覆盖，服务端缺的字段会被客户端置 0——历史上奖励全 0、章节归属
+	// 写错成「【一章一回】商纣无道民生怨」都是这条造成的。
+	if questNeedsMissionInfo(q) {
+		cat := q.Category
+		if cat == "" {
+			cat = q.Name
+		}
+		s.sendPacket(sess, BuildMissionInfo(st.ActiveQuestID, q.Name, cat, q.Background,
+			[][2]interface{}{{0, desc}}))
+	}
 	s.sendPacket(sess, BuildTrackDesc(st.ActiveQuestID, 0, desc,
 		[]string{q.Name, questStepTrackLine(desc, cur)}, []TrackTarget{target}))
 	log.Printf("quest_engine: uid=%d 刷新追踪 quest=%q step=%d kind=%s", st.UID, st.ActiveQuestID, idx, cur.Kind)
