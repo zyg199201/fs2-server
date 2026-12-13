@@ -182,12 +182,16 @@ func IsQuestUnlocked(st *PlayerState, questID string) bool {
 	if !ok {
 		return false
 	}
-	// 日常/周常可重复：不看永久完成，只看当天的次数上限。
-	if q.Kind == "daily" {
+	// 日常/活动可重复：不看永久完成，只看当天的次数上限。
+	if questRepeatable(q) {
 		if dailyLimitReached(st, q) {
 			return false
 		}
 	} else if st.CompletedQuests[questID] {
+		return false
+	}
+	// 活动任务只在开放窗口内可接。
+	if !questEventOpen(q) {
 		return false
 	}
 	if st.Level < uint32(q.LevelReq) {
@@ -197,8 +201,8 @@ func IsQuestUnlocked(st *PlayerState, questID string) bool {
 		return false
 	}
 	if q.Prev != "" {
-		// 日常链的前置是**今天做过**，不是永久完成（日常不进 CompletedQuests）。
-		if q.Kind == "daily" {
+		// 日常/活动链的前置是**今天做过**，不是永久完成（它们不进 CompletedQuests）。
+		if questRepeatable(q) {
 			if DailyQuestUsed(st, q.Prev) == 0 {
 				return false
 			}

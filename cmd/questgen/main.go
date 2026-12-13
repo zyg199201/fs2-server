@@ -20,7 +20,8 @@ func main() {
 	basePath := flag.String("base", "embed/data/quest_config.json", "已手调的任务配置（保留其步骤/奖励）")
 	stats := flag.Bool("stats", false, "只打印章回/节点统计")
 	out := flag.String("out", "", "分片输出目录（为空则不写盘）")
-	side := flag.Bool("side", false, "生成支线分片 side.json（与主线一起写）")
+	side := flag.Bool("side", false, "生成支线/日常分片 side.json（与主线一起写）")
+	event := flag.Bool("event", false, "生成活动分片 event.json（与主线一起写）")
 	flag.Parse()
 
 	raw, err := os.ReadFile(*tasksPath)
@@ -48,6 +49,12 @@ func main() {
 		}
 		fmt.Printf("chapters=%d nodes=%d\n", len(questgen.Chapters(nodes)), len(nodes))
 		fmt.Printf("side_nodes=%d side_families=%d\n", len(sideNodes), len(fams))
+		evNodes := questgen.ExtractEventNodes(tasks)
+		evGroups := map[string]int{}
+		for _, n := range evNodes {
+			evGroups[n.EventKind+"/"+n.Group]++
+		}
+		fmt.Printf("event_nodes=%d event_groups=%d\n", len(evNodes), len(evGroups))
 		return
 	}
 
@@ -78,6 +85,15 @@ func main() {
 			fail("生成支线分片: %v", err)
 		}
 		for name, data := range sideShards {
+			shards[name] = data
+		}
+	}
+	if *event {
+		eventShards, err := questgen.EmitEvent(questgen.ExtractEventNodes(tasks), pool)
+		if err != nil {
+			fail("生成活动分片: %v", err)
+		}
+		for name, data := range eventShards {
 			shards[name] = data
 		}
 	}

@@ -89,6 +89,13 @@ type QuestConfig struct {
 	// DailyLimit/WeeklyLimit 是日常任务当日/当周可完成次数（0 = 不限）。
 	DailyLimit  int32 `json:"daily_limit,omitempty"`
 	WeeklyLimit int32 `json:"weekly_limit,omitempty"`
+	// 活动任务的投放窗口（kind=event）：
+	//   EventKind=weekend → 周六/周日全天开放；
+	//   EventKind=rotate  → ISO 周号 % EventCycle == EventSlot 时开放；
+	//   空 → 不限制（老配置/非活动任务）。
+	EventKind  string `json:"event_kind,omitempty"`
+	EventSlot  int32  `json:"event_slot,omitempty"`
+	EventCycle int32  `json:"event_cycle,omitempty"`
 	// Lyric 交任务时要播的歌词（477/475 面板用，取自客户端任务表“歌词”列）。
 	Lyric []string `json:"lyric,omitempty"`
 }

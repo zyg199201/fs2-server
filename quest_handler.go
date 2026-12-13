@@ -41,8 +41,12 @@ func (s *Server) AcceptQuest(sess *session, taskID string) {
 		s.tipQuest(sess, "已有主线任务进行中，先交完再来。")
 		return
 	}
-	if q.Kind == "daily" && dailyLimitReached(st, q) {
+	if questRepeatable(q) && dailyLimitReached(st, q) {
 		s.tipQuest(sess, "今天的次数已经用完了，明天再来。")
+		return
+	}
+	if q.Kind == "event" && !questEventOpen(q) {
+		s.tipQuest(sess, "这个活动还没开放，留意一下开放时间。")
 		return
 	}
 	if !IsQuestUnlocked(st, taskID) {
@@ -122,8 +126,8 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 	if st.QuestLog == nil {
 		st.QuestLog = map[string]int64{}
 	}
-	// 日常/周常是**可重复**任务：只记次数，不写永久完成，否则第二天接不到。
-	if q.Kind == "daily" {
+	// 日常/活动是**可重复**任务：只记次数，不写永久完成，否则下次（第二天/下个窗口）接不到。
+	if questRepeatable(q) {
 		AddDailyQuestDone(st, taskID)
 	} else {
 		st.CompletedQuests[taskID] = true
@@ -282,11 +286,11 @@ func (s *Server) grantQuestReward(sess *session, q *QuestConfig) {
 	}
 	if q.Reward.Exp > 0 {
 		GrantExp(sess, uint32(q.Reward.Exp))
-	} else if q.Kind == "daily" && sess.actor != nil && sess.actor.State != nil {
-		// 日常配置经验为 0（客户端表如此），按等级补一份，否则每天做完没有收益。
+	} else if questRepeatable(q) && sess.actor != nil && sess.actor.State != nil {
+		// 日常/活动配置经验为 0（客户端表如此），按等级补一份，否则做完没有收益。
 		if bonus := dailyQuestBonusExp(sess.actor.State); bonus > 0 {
 			GrantExp(sess, bonus)
-			log.Printf("quest_engine: uid=%d 日常 %q 补发经验 +%d（等级 %d 的 1/10 升级经验）",
+			log.Printf("quest_engine: uid=%d 日常/活动 %q 补发经验 +%d（等级 %d 的 1/10 升级经验）",
 				sess.actor.State.UID, q.ID, bonus, sess.actor.State.Level)
 		}
 	}
