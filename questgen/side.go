@@ -69,6 +69,13 @@ var placeScenes = []struct {
 	{[]string{"西岐城郊", "界海"}, 1002},
 }
 
+// OwnedByOtherSystem 返回「由别的系统负责、生成器不得插手」的客户端任务 id。
+// 目前只有护送（cg_hs*）：它们由 escort_config.go 定义起点/终点/品质/收益，
+// 接交走万兽护送流程；生成器若把它们改写成普通对话任务，473 面板就没有奖励文案了。
+func OwnedByOtherSystem(id string) bool {
+	return strings.HasPrefix(id, "cg_hs")
+}
+
 // ExtractSideNodes 抽取支线/日常节点：按 id 去重（同一 id 只算一条），
 // 同 id 多行时取名字/背景最完整的一行。
 func ExtractSideNodes(tasks map[string]ClientTask) []SideNode {
@@ -86,6 +93,9 @@ func ExtractSideNodes(tasks map[string]ClientTask) []SideNode {
 		}
 		if strings.HasPrefix(id, "tpl_test") {
 			continue // 客户端测试数据，不实现
+		}
+		if OwnedByOtherSystem(id) {
+			continue // 护送等由别的系统负责
 		}
 		n, ok2 := byID[id]
 		if !ok2 {

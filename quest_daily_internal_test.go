@@ -133,7 +133,7 @@ func dailyQuestIDs() []string {
 }
 
 func TestDailyQuestsLoaded(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	ids := dailyQuestIDs()
 	if len(ids) < 25 {
 		t.Fatalf("日常节点只有 %d 条，side.json 日常部分可能没加载", len(ids))
@@ -153,7 +153,7 @@ func TestDailyQuestsLoaded(t *testing.T) {
 }
 
 func TestDailyQuestPlayableAndRepeatableNextDay(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
 	srv.DisableNPCPush = true
 	sess, frames := captureSession(t, srv)

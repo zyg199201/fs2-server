@@ -15,7 +15,7 @@ func guideQuestIDs() []string {
 }
 
 func TestGuideQuestsLoaded(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	ids := guideQuestIDs()
 	if len(ids) < 35 {
 		t.Fatalf("新手引导只有 %d 条，side.json 引导部分可能没加载", len(ids))
@@ -38,7 +38,7 @@ func TestGuideQuestsLoaded(t *testing.T) {
 }
 
 func TestGuideQuestCompletesOnce(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
 	sess, frames := captureSession(t, srv)
 	done := make(chan struct{})

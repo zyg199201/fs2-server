@@ -18,7 +18,7 @@ func eventQuestIDs() []string {
 }
 
 func TestEventQuestsLoaded(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	ids := eventQuestIDs()
 	if len(ids) < 80 {
 		t.Fatalf("活动任务只有 %d 条，event.json 可能没加载", len(ids))
@@ -85,7 +85,7 @@ func TestRotateEventWindow(t *testing.T) {
 }
 
 func TestEventQuestAcceptRespectsWindow(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
 	sess, frames := captureSession(t, srv)
 	done := make(chan struct{})

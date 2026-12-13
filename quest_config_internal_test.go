@@ -14,6 +14,19 @@ func resetQuestConfigForTest() {
 	questCfgErr = nil
 }
 
+// mustLoadRealQuestConfig 强制加载**真实嵌入配置**（embed/data/quest_config.json
+// + 全部任务分片），用完重置单例。
+//
+// 为什么不能只调 MustLoadQuestConfig：同一包里别的测试会往全局单例塞「两条任务」的
+// 内存配置（setupQuestTest / registerTestQuest），一旦残留，按 id 遍历全表的完整性
+// 测试就会看到 0 条支线并误报「分片没加载」。
+func mustLoadRealQuestConfig(t *testing.T) {
+	t.Helper()
+	resetQuestConfigForTest()
+	MustLoadQuestConfig()
+	t.Cleanup(resetQuestConfigForTest)
+}
+
 // testNPC 是测试里统一用的真实 NPC（姬发 / 1002 场景 / icon=31005）。
 // 必须真实存在于 embed/data/npcs.json，否则启动期校验会拦住。
 const (

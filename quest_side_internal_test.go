@@ -20,7 +20,7 @@ func sideQuestIDs() []string {
 }
 
 func TestSideQuestsPresent(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	ids := sideQuestIDs()
 	if len(ids) < 90 {
 		t.Fatalf("支线节点数 %d 偏少，side.json 可能没加载", len(ids))
@@ -37,7 +37,7 @@ func TestSideQuestsPresent(t *testing.T) {
 }
 
 func TestSideFamiliesEachHaveOneHead(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	heads := map[string]int{}
 	for _, id := range sideQuestIDs() {
 		if q, _ := QuestByID(id); q.Prev == "" {
@@ -67,7 +67,7 @@ func TestSideFamiliesEachHaveOneHead(t *testing.T) {
 }
 
 func TestSideQuestsPlayableFromHeads(t *testing.T) {
-	MustLoadQuestConfig()
+	mustLoadRealQuestConfig(t)
 	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
 	srv.DisableNPCPush = true
 	sess, frames := captureSession(t, srv)

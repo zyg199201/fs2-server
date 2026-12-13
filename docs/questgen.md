@@ -40,15 +40,17 @@
 # 只看统计（不写盘）
 go run ./cmd/questgen -stats
 
-# 重新生成分片
-go run ./cmd/questgen -out embed/data/quests
+# 重新生成全部任务分片（主线 + 支线日常引导 + 活动）
+go run ./cmd/questgen -out embed/data/quests -side -event
 ```
 
 参数：
 
 - `-tasks`：客户端任务表路径（默认 `../fs2_emu_dev/data/tasks.json`）；
 - `-npcs`：服务端 NPC 表（默认 `embed/data/npcs.json`）；
-- `-base`：已手调的任务配置（默认 `embed/data/quest_config.json`）。
+- `-base`：已手调的任务配置（默认 `embed/data/quest_config.json`）；
+- `-side`：同时写 `side.json`（支线 + 日常 + 引导）；
+- `-event`：同时写 `event.json`（节日 / 周末 / 公测庆典）。
 
 `-base` 的作用是**保留手调内容**：基础配置里步骤 ≥2 的节点（真实怪物 id、真实坐标、
 482 LookNpc 链接）原样搬进分片，只换 prev/next；单步 `talk_npc` 的空壳节点会被
@@ -62,14 +64,49 @@ go run ./cmd/questgen -out embed/data/quests
 - 等级门槛按章回 1→50 递增，境界 1→5，写在 `ChapterConfigs()`；
 - 任务使者挂载三级回落：文案点名的 NPC（且在该场景存在）→ 该场景 `常规任务` NPC →
   西岐告示牌（321）。324 节点只有 276 个 NPC，所以一个 NPC 会挂多条，
-  由 `questsOnNPC` 聚合（最多 5 条）。
+  由 `questsOnNPC` 聚合（最多 5 条，且主线优先于支线、支线优先于日常）。
+
+## side.json：支线 / 日常 / 引导
+
+`kind` 决定任务生命周期，**这是三套不同的结算规则，不要混用**：
+
+| kind | 客户端来源 | 是否串链 | 完成记录 | 次数 |
+|---|---|---|---|---|
+| `side` | `【支线剧情】` | 族内串链（`zhixian_11M001→M002…`） | `CompletedQuests` 永久 | 一次 |
+| `daily` | `【日行一善】`/`【赏金任务】`/`【日常任务】`/`【每日随机】` 前缀；`【常规任务】` 且名字以 `[常规` 开头或为 `[传闻任务]` | 不串链 | `DailyDone` 只记次数 | `daily_limit=1`，跨天清零 |
+| `guide` | `新手指引` | 不串链 | `CompletedQuests` 永久 | 一次 |
+
+不归生成器管的：护送（`cg_hs*`）由 `escort_config.go` + 万兽护送流程负责，
+`OwnedByOtherSystem` 会跳过它们，否则 473 面板没有奖励文案。
+
+两个必须注意的口径：
+
+1. **同族同名折叠**：`cg_mrsjM001–M009` 全叫「[随机]大侠风范」、`cg_smllM003/M0031`
+   全叫「[常规-师门]拜访友人」，它们是等级档/变体，不是连续九环。按「族 + 名字」
+   折成一条，其余 id 写进 `equiv`（服务端加载时把这些 id 从配置里剔除）。
+2. **日常不进 `CompletedQuests`**：写进去玩家第二天就再也接不到；日常链的前置判定
+   是「今天做过」，靠 `DailyQuestUsed`。
+
+## event.json：活动任务
+
+活动任务（`【节日活动】`/`【周末活动】`/`【公测庆典】`）在客户端属于活动页签，
+原版靠真实节日时间开放。私服没有运营日历，直接照抄等于把 89 条内容永久锁死，
+所以本项目自定两档窗口（**不是客户端数据**）：
+
+- `event_kind=weekend`：周六、周日全天开放（【周末活动】原意如此）；
+- `event_kind=rotate`：`ISO 周号 % event_cycle == event_slot` 时开放。生成时按组名排序，
+  **每周开 3 组**（`EventPerWeek=3`），29 个历史节日组摊成 10 周一轮。
+
+活动按可重复任务结算（记 `DailyDone`，不写永久完成），所以下一个窗口还能再做一次。
 
 ## 回归
 
-- `go test ./questgen`：抽取 / 步骤合成 / 章回配置 / 分片生成；
+- `go test ./questgen`：抽取 / 步骤合成 / 章回配置 / 分片生成 / 日常与活动抽取；
 - `go test ./ -run TestMainQuestChainPlayable`：把 324 节从头到尾真跑一遍接/交；
 - `go test ./ -run TestMainline`：链结构（链头唯一、prev/next 双向、步骤可执行、
-  等级曲线铺开）。
+  等级曲线铺开）；
+- `go test ./ -run "TestSide|TestDaily|TestGuide|TestEvent"`：支线逐族串跑、日常跨天重置、
+  引导一次性、活动窗口。
 
-改客户端表或改生成规则后，必须重跑「生成 + 上面三条」，并确认节点数仍是 324
-（变了就说明去重口径被破坏，先查 `ExtractNodes` 的 `betterBase`）。
+改客户端表或改生成规则后，必须重跑「生成 + 上面几条」，并确认节点数仍是
+主线 324 / 支线 92 / 日常 68 / 引导 43 / 活动 89（变了先查去重与折叠口径）。
