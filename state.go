@@ -1,8 +1,10 @@
 package fs2server
 
 import (
+	"log"
 	"math"
 	"math/rand"
+	"strings"
 )
 
 // EquipCollectNotice 装备集部位首次点亮通知（S2C 621 rpc_client_slot_equip_active）。
@@ -64,6 +66,16 @@ type PlayerState struct {
 	// 选中三个不同 item id；矿石（gem == 0）仍走 Items 堆叠。
 	// msgpack 按字段名编码，老档缺字段读出来是 nil，Normalize 惰性建表并拆分。
 	GemItems map[uint32]string
+	// GemAttrs 背包宝石实例 → 实例属性（属性池 key + 极品度）。与 GemItems 并行，
+	// 老档缺字段读出 nil，Normalize 按哈希确定性补齐。
+	GemAttrs map[uint32]GemAttr
+	// EquipGemAttrs 装备实例 → 孔位（1 基）→ 已镶嵌宝石属性。
+	// Holes 仍存 cType；属性单独旁挂，避免修改旧字段类型破坏 msgpack 兼容。
+	EquipGemAttrs map[uint32]map[int32]GemAttr
+	// GemSessions 宝石操作待确认会话（结晶/切换属性/批量结晶），只存内存。
+	GemSessions map[uint32]GemSession `msgpack:"-"`
+	// GemSessionSeq 会话 id 自增游标，只存内存。
+	GemSessionSeq uint32 `msgpack:"-"`
 	// 客户端包裹位号分配游标：登录回放后重置为已回放数量，之后只增不减。
 	// 不能用 len(ItemInst) 当位号 —— 扣物会让长度回退，导致新物品覆盖旧栏位。
 	ItemPosSeq uint32
@@ -75,6 +87,9 @@ type PlayerState struct {
 	// 1 获得经验 / 2 获得亲密 / 3 存储经验。由 895 写入，GrantExp 消费。
 	TrainSummonID uint32
 	TrainType     uint32
+	// SummonTalentDraft 炼妖预览草稿（443/459 写入，463/460 确认后清空）。
+	// 不落盘：玩家直接关面板时草稿随内存丢弃，与客户端「关闭不保存」的提示一致。
+	SummonTalentDraft *SummonTalentDraft `msgpack:"-"`
 	// GourdExp 灵葫存量：cType → 已存经验/亲密，上限 1e9。
 	// 灵兽经验灵葫 RW01130 / 灵兽亲密灵葫 RW01169，Normalize 惰性初始化。
 	GourdExp map[string]uint64
@@ -82,6 +97,15 @@ type PlayerState struct {
 	Summons      []SummonInstance
 	FightFabaoID uint32
 	FabaoList    []FabaoInstance
+	// ShoulongSkills 兽笼道具实例 id → 技能列表（base id，与 SkillLib 同形态）。
+	// 兽笼融合 454 / 兽笼技能查询 456 使用；老档缺字段读出 nil，首次访问惰性生成。
+	ShoulongSkills map[uint32][]string
+	// ShoulongPets 兽笼道具实例 id → 绑定的“将开出的灵兽”（预览 455 与开笼 466 共用）。
+	// 首次预览/开笼时随机生成并落库，保证预览即所得；开笼后清理。
+	ShoulongPets map[uint32]ShoulongRoll
+	// EggPets 蛋道具实例 id → 候选灵兽（单蛋 1 只 / 批量 6 只）。
+	// 439/437 生成并下发 401，438 取出第 idx 只后清理。
+	EggPets map[uint32][]ShoulongRoll
 	// FabaoGiftDone 是法宝一次性补发标记（2026-12-06）：现有账号首次登录时
 	// 补发 info_fabao_config 的全部法宝后置 true；新建角色建号时直接置 true。
 	// msgpack 按字段名编码，老档缺字段读出来是 false，天然兼容。
@@ -103,7 +127,7 @@ type PlayerState struct {
 	FlySpeed    int32 `msgpack:"-"`
 	FlyGiftDone bool
 	NeidanPack  []NeidanSlot
-	// NeidanCap 是内丹收纳格已开数（零值按 8，上限 20）。
+	// NeidanCap 是内丹收纳格已开数（0 = 一格都没开启；上限 20）。
 	NeidanCap       int32
 	LongyuTimePast  uint32
 	LongyuTotalTime uint32
@@ -160,6 +184,14 @@ type PlayerState struct {
 	QuestStepIndex  int32
 	QuestProgress   map[string]int32
 	QuestDoneFlags  map[string]bool
+	// —— 任务槽（P0，2026-12-13，见 quest_runtime.go）——
+	// Quests 是任务状态的唯一权威（支持主线/支线/日常并行）；上面五个旧字段
+	// 保留读兼容，迁移后只有 ActiveQuestID 继续写（作主线镜像）。
+	// QuestLog 记录任务完成时刻（unix 秒），供次数/周常判定。
+	// QuestMigrated 标记已从旧字段迁移过（幂等）。
+	Quests        map[string]*QuestRuntime
+	QuestLog      map[string]int64
+	QuestMigrated bool
 	// 灵隐护送（2026-12-09）：每日 2 次、四档对象、刷新/召唤、进行中任务。
 	// 与 QuestID 分开存，斩妖/杀劫任务可并存；msgpack 按字段名编码，老档零值兼容。
 	//   - EscortDate/EscortDone/EscortFreeRefresh：每日计数与免费刷新，跨天重置；
@@ -341,6 +373,10 @@ type PlayerState struct {
 	// 新版套装同一 setid 的 12 个部位各有 3 个门派版本，装备包裹面板按门派
 	// 分别统计；EquipCollected 仍是"所有门派并集"，供收集奖励与旧界面使用。
 	EquipCollectedByDept map[int32]map[string]map[int32]bool
+	// EquipCollectedByLevel 再叠一层「等级档」：key = setid*100 + 等级档下标
+	// （CollectLevels 1 起），值仍是 门派 → 部位。新版套装 100002/100003
+	// 覆盖 30~110 全部等级，不分档会让 70 级收一件点亮 30 级同部位。
+	EquipCollectedByLevel map[int32]map[string]map[int32]bool
 	// PendingEquipCollect 是本次会话待下发的 621（装备集部位点亮）通知，不持久化。
 	PendingEquipCollect []EquipCollectNotice `msgpack:"-"`
 	// EquipStrengthen 旧装备（GE/BE/...）的强化次数：装备 key → 次数。
@@ -353,6 +389,14 @@ type PlayerState struct {
 	EquipProps map[string]EquipPropSet
 	// EquipTempProps 旧装备熔炼后尚未替换的临时属性：装备 key → 属性集合。
 	EquipTempProps map[string]EquipPropSet
+	// LegacyEquipInstances 旧装备（GE/BE/PE/OE/BT/PT）独立实例表：实例 id → 实例。
+	// 背包与穿戴共用同一实例：单形态不变量——Bag/Pos>0 ⇔ 不在任何
+	// LegacyWornByGroup 组内，二者互斥。msgpack 按字段名编码，老档读出 nil，
+	// Normalize 惰性建表；详见 equip_legacy_state.go。
+	LegacyEquipInstances map[uint32]LegacyEquipInst
+	// LegacyWornByGroup 旧装备穿戴状态：装备组 id → 该组内已穿戴的旧装备实例 id 集合。
+	// 与 EquipGroups（新版装备）完全隔离，不参与 1634/1635 新版面板。
+	LegacyWornByGroup map[int32]map[uint32]bool
 	// Mailbox 玩家邮箱（GM 邮件发放控制台）：含未领取附件的邮件列表。
 	// msgpack 按字段名编码，老档缺字段读出来是 nil，EnsureMailbox 惰性初始化。
 	// 随 SavePlayer 落盘，在线/离线统一；详见 mailbox.go。
@@ -367,18 +411,19 @@ type BagStack struct {
 	Slot   int32 // 1..BagSize，0 表示尚未分配
 }
 
-// BagRef 统一栏位引用，覆盖普通物品、宝石与装备实例。
+// BagRef 统一栏位引用，覆盖普通物品、宝石、装备实例与旧装备实例。
 type BagRef struct {
-	Kind   uint8 // 0=普通堆叠 1=宝石 2=新版装备
+	Kind   uint8 // 0=普通堆叠 1=宝石 2=新版装备 3=旧装备
 	CType  string
 	InstID uint32
 }
 
 // 栏位引用类型（BagRef.Kind）。
 const (
-	BagRefStack uint8 = 0
-	BagRefGem   uint8 = 1
-	BagRefEquip uint8 = 2
+	BagRefStack       uint8 = 0
+	BagRefGem         uint8 = 1
+	BagRefEquip       uint8 = 2
+	BagRefLegacyEquip uint8 = 3
 )
 
 // EquipPropValue 一条熔炼属性（对齐 rpc.cfg equip_attr_info_t{key,value,grow}）。
@@ -392,6 +437,19 @@ type EquipPropValue struct {
 type EquipPropSet struct {
 	Fix []EquipPropValue // 固定属性（可被锁定）
 	Add []string         // 附加效果文案
+}
+
+// LegacyEquipInst 一件旧装备的独立实例。
+// 实例 id 与普通堆/宝石/新版装备共享同一 id 空间（客户端 iItemId 全局唯一）；
+// 背包与穿戴共用同一实例：Bag/Pos>0 表示在背包，否则（均为 0）表示已穿戴。
+type LegacyEquipInst struct {
+	ID   uint32 // 实例 id
+	Type string // 旧装备 key，如 GE11101（必命中 LegacyEquipConfigByKey）
+	Bag  int32  // 背包页；穿戴中为 0
+	Pos  int32  // 背包格；穿戴中为 0
+	// Last 当前耐久。旧装备统一上限 legacyEquipDurabilityMax(120)，
+	// 与新版 EquipInst.Last 同口径，修理/损耗共用一套算法。
+	Last int32
 }
 
 // FriendApply 是一条待答复的好友申请（对应客户端 527 的三个参数）。
@@ -476,6 +534,55 @@ type SummonInstance struct {
 	SkillVer uint32
 }
 
+// SummonTalentDraft 是一次炼妖算出的 14 项新资质草稿（7 慧根 + 7 资质）。
+//
+// 为什么要草稿：客户端确认面板（panel2/summon/summon_lianyao_confirm_panel.lua.dec:331）
+// 明确提示「关闭会导致新属性无法保存」，所以 443/459 只能算、不能落库；
+// 玩家点「替换」（463/460）时才把草稿写回实例，直接关面板即丢弃。
+// 草稿只存内存（PlayerState.SummonTalentDraft 标了 msgpack:"-"），不落盘。
+type SummonTalentDraft struct {
+	SummonID                                                       uint32
+	IniHP, IniMP, IniAtt, IniFangyu, IniSpe, IniQiangfa, IniKangfa uint32
+	ZzHP, ZzMP, ZzAtt, ZzFangyu, ZzSpe, ZzQiangfa, ZzKangfa        uint32
+	// LockAtMax 记录本次是否为高级炼妖（已满项自动锁定），仅用于日志排查。
+	LockAtMax bool
+}
+
+// applyFields 只覆盖 14 项资质，不重算派生属性（Preview 用）。
+func (d *SummonTalentDraft) applyFields(s *SummonInstance) {
+	if d == nil || s == nil {
+		return
+	}
+	s.IniHP, s.IniMP, s.IniAtt = d.IniHP, d.IniMP, d.IniAtt
+	s.IniFangyu, s.IniSpe = d.IniFangyu, d.IniSpe
+	s.IniQiangfa, s.IniKangfa = d.IniQiangfa, d.IniKangfa
+	s.ZzHP, s.ZzMP, s.ZzAtt = d.ZzHP, d.ZzMP, d.ZzAtt
+	s.ZzFangyu, s.ZzSpe = d.ZzFangyu, d.ZzSpe
+	s.ZzQiangfa, s.ZzKangfa = d.ZzQiangfa, d.ZzKangfa
+}
+
+// ApplyTo 把草稿写回实例并重算派生属性（确认「替换」时调用）。
+// 草稿与实例 id 不匹配时返回 false（防止串到另一只灵兽）。
+func (d *SummonTalentDraft) ApplyTo(s *SummonInstance) bool {
+	if d == nil || s == nil || d.SummonID != s.SummonID {
+		return false
+	}
+	d.applyFields(s)
+	ApplySummonGrowth(s)
+	return true
+}
+
+// Preview 返回套用草稿后的副本，供 427/426/425 组包使用（不改实例）。
+// 派生属性（MaxHP/Att 等）不重算：这几个包只读 14 项资质与 lianyao。
+func (d *SummonTalentDraft) Preview(s *SummonInstance) SummonInstance {
+	if s == nil {
+		return SummonInstance{}
+	}
+	tmp := *s
+	d.applyFields(&tmp)
+	return tmp
+}
+
 // FabaoInstance 法宝实例，必须用 NewFabaoInstance 创建（保证 Props/Fazhen 非 nil）。
 // Name 为法阵名（fabao_set_chant 修改）。
 type FabaoInstance struct {
@@ -518,25 +625,39 @@ type NeidanSlot struct {
 }
 
 const (
-	// NeidanDefaultCap 内丹收纳格默认已开数（旧档 NeidanCap 零值时使用）。
-	NeidanDefaultCap int32 = 8
-	// NeidanMaxCap 内丹收纳格上限。
+	// NeidanMaxCap 内丹收纳格上限（客户端格子总数）。
 	NeidanMaxCap int32 = 20
 	// neidanMaxLevel 内丹等级上限（info_neidan_exp 只有 grade_1..grade_12）。
 	neidanMaxLevel uint32 = 12
 )
 
-// NeidanCapOf 返回内丹收纳格已开数（零值/越界兜底）。
+// neidanUsedCap 收纳区已放内丹占用的最大格位（旧档兼容：已放丹的格子视为已开）。
+func neidanUsedCap(st *PlayerState) int32 {
+	var max int32
+	for _, s := range st.NeidanPack {
+		if s.OwnerID == NeidanStorageOwnerID && s.Pos > max {
+			max = s.Pos
+		}
+	}
+	return max
+}
+
+// NeidanCapOf 返回内丹收纳格已开数：未开格就是 0（用户口径 2026-12-12：
+// 孔位没开启时不凭空给格子，炼化按已开孔位数量生成）。
+// 旧档已有内丹的格子一律视为已开，避免内丹落在“未开格”里被隐藏。
 func NeidanCapOf(st *PlayerState) int32 {
 	if st == nil {
-		return NeidanDefaultCap
+		return 0
 	}
 	c := st.NeidanCap
-	if c <= 0 {
-		return NeidanDefaultCap
+	if c < 0 {
+		c = 0
+	}
+	if used := neidanUsedCap(st); used > c {
+		c = used
 	}
 	if c > NeidanMaxCap {
-		return NeidanMaxCap
+		c = NeidanMaxCap
 	}
 	return c
 }
@@ -600,14 +721,12 @@ func (st *PlayerState) NormalizeNeidan() {
 	if st == nil {
 		return
 	}
-	if st.NeidanCap <= 0 {
-		st.NeidanCap = NeidanDefaultCap
+	// 孔位 0 = 一格都没开启（由玩家在内丹面板逐个开格），不再凭空补默认格数。
+	if st.NeidanCap < 0 {
+		st.NeidanCap = 0
 	}
 	if st.NeidanCap > NeidanMaxCap {
 		st.NeidanCap = NeidanMaxCap
-	}
-	if st.NeidanCap < 1 {
-		st.NeidanCap = 1
 	}
 
 	valid := map[int32]bool{-1: true}
@@ -865,22 +984,85 @@ func randomizeSummonTalent(s *SummonInstance) {
 // （用户 2026-12-12 确认的规则）。
 const lianyaoRerollFloorRatio = 0.8
 
-// RerollSummonTalentForLianyao 炼妖重随：资质 7 项与慧根 7 项各自落在
-// [ceil(上限×0.8), 上限]。lockAtMax=true（高级炼妖）时，已达上限的项保持原值
-// ——即"高级炼妖自动锁定已满属性"（用户 2026-12-12 口径）。
+// summonTalentLockCanon 把客户端 lock_set 里的属性名归一成 14 个规范键之一，
+// 无法识别时返回空串。
 //
-// 不修改 Grade（等级只由经验成长）与 Lianyao（次数由调用方累加）。
-func RerollSummonTalentForLianyao(s *SummonInstance, lockAtMax bool) {
+// 为什么要归一：客户端在不同面板/版本里传的名字并不统一——正式属性名
+// （panel2/summon/summon_lianyao_ex_panel.lua.dec:311-368 的 real_prop，如
+// iZZSpeed、iIniFangYu）与模板 tmp 名（iZZSpeed_tmp、iInitDefence_tmp）都可能
+// 出现，大小写也随实现变化。旧实现按精确字符串比对，日志里出现过
+// 「未知炼妖锁定项 key="iIniFangYu"」——锁定直接失效。
+// 这里统一：小写、去掉下划线与 tmp 后缀，再把两种拼写都映射到同一键。
+func summonTalentLockCanon(name string) string {
+	k := strings.ToLower(strings.TrimSpace(name))
+	k = strings.ReplaceAll(k, "_", "")
+	k = strings.TrimSuffix(k, "tmp")
+	switch k {
+	case "iinihp", "iinithp":
+		return "iinihp"
+	case "izzhp":
+		return "izzhp"
+	case "iinimp", "iinitmp":
+		return "iinimp"
+	case "izzmp":
+		return "izzmp"
+	case "iiniatt", "iinitattack":
+		return "iiniatt"
+	case "izzatt", "izzattack":
+		return "izzatt"
+	case "iinifangyu", "iinitdefence":
+		return "iinifangyu"
+	case "izzfangyu", "izzdefence":
+		return "izzfangyu"
+	case "iinispe", "iinitspeed":
+		return "iinispe"
+	case "izzspe", "izzspeed":
+		return "izzspe"
+	case "iiniqiangfa", "iinitqiangfa":
+		return "iiniqiangfa"
+	case "izzqiangfa":
+		return "izzqiangfa"
+	case "iinikangfa", "iinitkangfa":
+		return "iinikangfa"
+	case "izzkangfa":
+		return "izzkangfa"
+	}
+	return ""
+}
+
+// RollSummonTalentDraft 计算一次炼妖的新资质草稿（**不修改实例**）。
+//
+// 规则（用户 2026-12-12）：
+//   - 14 项各自落在 [ceil(上限×0.8), 上限]；
+//   - lockAtMax=true（高级炼妖）时，已达上限的项保持原值（自动锁定）；
+//   - locked 是客户端 lock_set 里的属性名（如 iZZSpeed、iIniFangYu，也可能是
+//     iZZSpeed_tmp 这类模板名），命中的项一律保持原值——玩家用炼妖值解锁的
+//     手动锁定必须生效。
+//
+// 结果由 463/460 确认时才写回（见 SummonTalentDraft.ApplyTo）。
+func RollSummonTalentDraft(s *SummonInstance, lockAtMax bool, locked map[string]bool) *SummonTalentDraft {
 	if s == nil {
-		return
+		return nil
 	}
 	cfg := SummonProp(s.TypeID)
-	roll := func(cur, max uint32) uint32 {
+	norm := make(map[string]bool, len(locked))
+	for k := range locked {
+		if key := summonTalentLockCanon(k); key != "" {
+			norm[key] = true
+		} else if k != "" {
+			log.Printf("summon: 未知炼妖锁定项 key=%q（已忽略）", k)
+		}
+	}
+	lockedQ := func(name string) bool { return norm[summonTalentLockCanon(name)] }
+	roll := func(cur, max uint32, name string) uint32 {
 		if max == 0 {
 			return cur // 该类型无此上限：保持原值
 		}
+		if lockedQ(name) {
+			return cur // 玩家手动锁定
+		}
 		if lockAtMax && cur >= max {
-			return cur
+			return cur // 高级炼妖自动锁定已满项
 		}
 		lo := uint32(math.Ceil(float64(max) * lianyaoRerollFloorRatio))
 		if lo < 1 {
@@ -892,21 +1074,33 @@ func RerollSummonTalentForLianyao(s *SummonInstance, lockAtMax bool) {
 		return lo + uint32(rand.Intn(int(max-lo+1)))
 	}
 
+	d := &SummonTalentDraft{SummonID: s.SummonID, LockAtMax: lockAtMax}
 	// 慧根：上限 max_init_*（统一 140）。
-	s.IniHP, s.IniMP, s.IniAtt = roll(s.IniHP, cfg.Init.HP), roll(s.IniMP, cfg.Init.MP), roll(s.IniAtt, cfg.Init.Attack)
-	s.IniFangyu, s.IniSpe = roll(s.IniFangyu, cfg.Init.Def), roll(s.IniSpe, cfg.Init.Speed)
-	s.IniQiangfa, s.IniKangfa = roll(s.IniQiangfa, cfg.Init.Qiang), roll(s.IniKangfa, cfg.Init.Kang)
+	d.IniHP, d.IniMP, d.IniAtt = roll(s.IniHP, cfg.Init.HP, "iIniHP"),
+		roll(s.IniMP, cfg.Init.MP, "iIniMP"), roll(s.IniAtt, cfg.Init.Attack, "iIniAtt")
+	d.IniFangyu, d.IniSpe = roll(s.IniFangyu, cfg.Init.Def, "iIniFangYu"),
+		roll(s.IniSpe, cfg.Init.Speed, "iIniSpe")
+	d.IniQiangfa, d.IniKangfa = roll(s.IniQiangfa, cfg.Init.Qiang, "iIniQiangfa"),
+		roll(s.IniKangfa, cfg.Init.Kang, "iIniKangfa")
 
 	// 资质：上限按成长档缩放（与面板下发的 cur_ex_prop_set 同源）。
-	s.ZzHP, s.ZzMP, s.ZzAtt = roll(s.ZzHP, SummonZZMax(cfg.Grow.HP, s.Grow)),
-		roll(s.ZzMP, SummonZZMax(cfg.Grow.MP, s.Grow)),
-		roll(s.ZzAtt, SummonZZMax(cfg.Grow.Attack, s.Grow))
-	s.ZzFangyu, s.ZzSpe = roll(s.ZzFangyu, SummonZZMax(cfg.Grow.Def, s.Grow)),
-		roll(s.ZzSpe, SummonZZMax(cfg.Grow.Speed, s.Grow))
-	s.ZzQiangfa, s.ZzKangfa = roll(s.ZzQiangfa, SummonZZMax(cfg.Grow.Qiang, s.Grow)),
-		roll(s.ZzKangfa, SummonZZMax(cfg.Grow.Kang, s.Grow))
+	d.ZzHP, d.ZzMP, d.ZzAtt = roll(s.ZzHP, SummonZZMax(cfg.Grow.HP, s.Grow), "iZZHP"),
+		roll(s.ZzMP, SummonZZMax(cfg.Grow.MP, s.Grow), "iZZMP"),
+		roll(s.ZzAtt, SummonZZMax(cfg.Grow.Attack, s.Grow), "iZZAtt")
+	d.ZzFangyu, d.ZzSpe = roll(s.ZzFangyu, SummonZZMax(cfg.Grow.Def, s.Grow), "iZZFangYu"),
+		roll(s.ZzSpe, SummonZZMax(cfg.Grow.Speed, s.Grow), "iZZSpe")
+	d.ZzQiangfa, d.ZzKangfa = roll(s.ZzQiangfa, SummonZZMax(cfg.Grow.Qiang, s.Grow), "iZZQiangfa"),
+		roll(s.ZzKangfa, SummonZZMax(cfg.Grow.Kang, s.Grow), "iZZKangfa")
+	return d
+}
 
-	ApplySummonGrowth(s)
+// RerollSummonTalentForLianyao 立即重随并写回实例（无草稿版本）。
+// 仅用于不需要确认面板的场景（测试/运维脚本）；协议链路一律走
+// RollSummonTalentDraft + ApplyTo，避免「关闭面板也保存」。
+func RerollSummonTalentForLianyao(s *SummonInstance, lockAtMax bool) {
+	if d := RollSummonTalentDraft(s, lockAtMax, nil); d != nil {
+		d.ApplyTo(s)
+	}
 }
 
 // migrateSummonToTalentModel 把旧口径实例迁到新模型：
@@ -1234,6 +1428,10 @@ func (st *PlayerState) Normalize() {
 		if s.SkillVer != summonSkillVerCurrent {
 			migrateSummonSkillVer(s)
 		}
+		// 点亮技能不得超过灵兽自身境界（用户口径 2026-12-13）：早期版本曾按
+		// 全境界池点亮，老存档里会残留高于当前境界的条目，客户端页签会凭空
+		// 多出高境界。幂等，裁干净后每次 Normalize 都是空操作。
+		trimSummonSkillLibToJingjie(s)
 		// 属性/形象/技能统一按配置与等级重建：resid 缺 → 头像白块；五维、
 		// rarity、old_type_id 缺 → 客户端面板查表异常、点击灵兽无响应。
 		if s.Att == 0 || s.Resid == 0 || s.Name == "" || len(s.SkillLib) == 0 {
@@ -1285,11 +1483,26 @@ func (st *PlayerState) Normalize() {
 	if st.GourdExp == nil {
 		st.GourdExp = map[string]uint64{}
 	}
+	if st.ShoulongSkills == nil {
+		st.ShoulongSkills = map[uint32][]string{}
+	}
+	if st.ShoulongPets == nil {
+		st.ShoulongPets = map[uint32]ShoulongRoll{}
+	}
+	if st.EggPets == nil {
+		st.EggPets = map[uint32][]ShoulongRoll{}
+	}
 	st.normalizeXinfa()
 	st.normalizeEquipState()
+	// 宝石实例属性：老档无属性字段，按哈希确定性补齐；同时清理悬空项。
+	// 放在装备归一之后，孔位数组稳定后再对齐 EquipGemAttrs。
+	normalizeGemAttrs(st)
 	// 背包栏位迁移必须放在装备迁移之后：新版装备已从 Items 拆成实例，
 	// 这里只处理剩余的普通堆叠与宝石/装备栏位。
 	st.NormalizeBag()
+	// 旧装备存量迁移放在背包迁移之后：此时栏位占用准确，便于把
+	// "1 堆 N 件"原子拆成"N 个实例"（净增 N-1 栏位）；空位不足则保留堆形态。
+	st.NormalizeLegacyEquipState()
 	// 内丹槽位迁移放在灵兽实例迁移之后：OwnerID 合法性依赖 Summons，
 	// 灵兽格数依赖等级派生的境界。
 	st.NormalizeNeidan()
