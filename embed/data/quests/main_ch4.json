@@ -347,7 +347,7 @@
       "level_req": 33,
       "jingjie_req": 4,
       "prev": "jq_4z1M011",
-      "next": "jq_4z3M001",
+      "next": "jq_4z2M001",
       "steps": [
         {
           "kind": "talk_npc",
@@ -377,12 +377,266 @@
       ]
     },
     {
+      "id": "jq_4z2M001",
+      "name": "[主线]御驾亲征",
+      "client_known": true,
+      "level_req": 36,
+      "jingjie_req": 4,
+      "prev": "jq_4z1M014",
+      "next": "jq_4z2M002",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "找崇城商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "向崇城商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_4z2M002",
+      "name": "[主线]昆仑山",
+      "client_known": true,
+      "level_req": 36,
+      "jingjie_req": 4,
+      "prev": "jq_4z2M001",
+      "next": "jq_4z2M003",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "找崇城商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "向崇城商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_4z2M003",
+      "name": "[主线]击败申公豹",
+      "client_known": true,
+      "level_req": 36,
+      "jingjie_req": 4,
+      "prev": "jq_4z2M002",
+      "next": "jq_4z2M004",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 2103,
+          "npc_name": "申公豹",
+          "hint": "找申公豹接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1011,
+          "x": 109,
+          "y": 82,
+          "hint": "前往崇城商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "向崇城商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_4z2M004",
+      "name": "[主线]拖延申公豹",
+      "client_known": true,
+      "level_req": 36,
+      "jingjie_req": 4,
+      "prev": "jq_4z2M003",
+      "next": "jq_4z2M005",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 2103,
+          "npc_name": "申公豹",
+          "hint": "找申公豹接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1011,
+          "x": 109,
+          "y": 82,
+          "hint": "前往崇城商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "向崇城商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_4z2M005",
+      "name": "[主线]南极仙翁",
+      "client_known": true,
+      "level_req": 36,
+      "jingjie_req": 4,
+      "prev": "jq_4z2M004",
+      "next": "jq_4z2M006",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "找崇城商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "向崇城商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_4z2M006",
+      "name": "[主线]封印结界",
+      "client_known": true,
+      "level_req": 36,
+      "jingjie_req": 4,
+      "prev": "jq_4z2M005",
+      "next": "jq_4z2M007",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "找崇城商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "向崇城商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_4z2M007",
+      "name": "[主线]子牙收徒",
+      "client_known": true,
+      "level_req": 36,
+      "jingjie_req": 4,
+      "prev": "jq_4z2M006",
+      "next": "jq_4z2M008",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "找崇城商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "向崇城商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_4z2M008",
+      "name": "[主线]离开结界",
+      "client_known": true,
+      "level_req": 36,
+      "jingjie_req": 4,
+      "prev": "jq_4z2M007",
+      "next": "jq_4z3M001",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "找崇城商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "向崇城商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
       "id": "jq_4z3M001",
       "name": "[主线]金鸡岭传令",
       "client_known": true,
       "level_req": 40,
       "jingjie_req": 4,
-      "prev": "jq_4z1M014",
+      "prev": "jq_4z2M008",
       "next": "jq_4z3M002",
       "steps": [
         {
@@ -898,7 +1152,7 @@
       "level_req": 40,
       "jingjie_req": 4,
       "prev": "jq_4z3M017",
-      "next": "jq_4z2M001",
+      "next": "jq_4z4M001",
       "steps": [
         {
           "kind": "talk_npc",
@@ -921,25 +1175,25 @@
       "kind": "mainline"
     },
     {
-      "id": "jq_4z2M001",
-      "name": "[主线]御驾亲征",
+      "id": "jq_4z4M001",
+      "name": "[主线]火攻岐山",
       "client_known": true,
-      "level_req": 36,
-      "jingjie_req": 4,
+      "level_req": 45,
+      "jingjie_req": 5,
       "prev": "jq_4z3M018",
-      "next": "jq_4z2M002",
+      "next": "jq_4z4M002",
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "找崇城商人接取任务"
+          "npc_scene": 1009,
+          "npc_name": "绝龙岭商人",
+          "hint": "找绝龙岭商人接取任务"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "向崇城商人复命"
+          "npc_scene": 1009,
+          "npc_name": "绝龙岭商人",
+          "hint": "向绝龙岭商人复命"
         }
       ],
       "reward": {
@@ -950,25 +1204,25 @@
       "kind": "mainline"
     },
     {
-      "id": "jq_4z2M002",
-      "name": "[主线]昆仑山",
+      "id": "jq_4z4M002",
+      "name": "[主线]两仪宝鼎",
       "client_known": true,
-      "level_req": 36,
-      "jingjie_req": 4,
-      "prev": "jq_4z2M001",
-      "next": "jq_4z2M003",
+      "level_req": 45,
+      "jingjie_req": 5,
+      "prev": "jq_4z4M001",
+      "next": "jq_4z4M003",
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "找崇城商人接取任务"
+          "npc_scene": 1009,
+          "npc_name": "绝龙岭商人",
+          "hint": "找绝龙岭商人接取任务"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "向崇城商人复命"
+          "npc_scene": 1009,
+          "npc_name": "绝龙岭商人",
+          "hint": "向绝龙岭商人复命"
         }
       ],
       "reward": {
@@ -979,192 +1233,25 @@
       "kind": "mainline"
     },
     {
-      "id": "jq_4z2M003",
-      "name": "[主线]击败申公豹",
+      "id": "jq_4z4M003",
+      "name": "[主线]轮回之阵",
       "client_known": true,
-      "level_req": 36,
-      "jingjie_req": 4,
-      "prev": "jq_4z2M002",
-      "next": "jq_4z2M004",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 2103,
-          "npc_name": "申公豹",
-          "hint": "找申公豹接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "妖物",
-          "hint": "击败妖物"
-        },
-        {
-          "kind": "travel",
-          "scene": 1011,
-          "x": 109,
-          "y": 82,
-          "hint": "前往崇城商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "向崇城商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 0,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_4z2M004",
-      "name": "[主线]拖延申公豹",
-      "client_known": true,
-      "level_req": 36,
-      "jingjie_req": 4,
-      "prev": "jq_4z2M003",
-      "next": "jq_4z2M005",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 2103,
-          "npc_name": "申公豹",
-          "hint": "找申公豹接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1011,
-          "x": 109,
-          "y": 82,
-          "hint": "前往崇城商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "向崇城商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 0,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_4z2M005",
-      "name": "[主线]南极仙翁",
-      "client_known": true,
-      "level_req": 36,
-      "jingjie_req": 4,
-      "prev": "jq_4z2M004",
-      "next": "jq_4z2M006",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "找崇城商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "向崇城商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 0,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_4z2M006",
-      "name": "[主线]封印结界",
-      "client_known": true,
-      "level_req": 36,
-      "jingjie_req": 4,
-      "prev": "jq_4z2M005",
-      "next": "jq_4z2M007",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "找崇城商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "向崇城商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 0,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_4z2M007",
-      "name": "[主线]子牙收徒",
-      "client_known": true,
-      "level_req": 36,
-      "jingjie_req": 4,
-      "prev": "jq_4z2M006",
-      "next": "jq_4z2M008",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "找崇城商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "向崇城商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 0,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_4z2M008",
-      "name": "[主线]离开结界",
-      "client_known": true,
-      "level_req": 36,
-      "jingjie_req": 4,
-      "prev": "jq_4z2M007",
+      "level_req": 45,
+      "jingjie_req": 5,
+      "prev": "jq_4z4M002",
       "next": "jq_4z5M001",
       "steps": [
         {
           "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "找崇城商人接取任务"
+          "npc_scene": 1009,
+          "npc_name": "绝龙岭商人",
+          "hint": "找绝龙岭商人接取任务"
         },
         {
           "kind": "talk_npc",
-          "npc_scene": 1011,
-          "npc_name": "崇城商人",
-          "hint": "向崇城商人复命"
+          "npc_scene": 1009,
+          "npc_name": "绝龙岭商人",
+          "hint": "向绝龙岭商人复命"
         }
       ],
       "reward": {
@@ -1172,7 +1259,10 @@
         "money": 0,
         "items": []
       },
-      "kind": "mainline"
+      "kind": "mainline",
+      "equiv": [
+        "jq_4z4M004"
+      ]
     },
     {
       "id": "jq_4z5M001",
@@ -1180,7 +1270,7 @@
       "client_known": true,
       "level_req": 50,
       "jingjie_req": 5,
-      "prev": "jq_4z2M008",
+      "prev": "jq_4z4M003",
       "next": "jq_4z5M002",
       "steps": [
         {
@@ -1421,7 +1511,7 @@
       "level_req": 50,
       "jingjie_req": 5,
       "prev": "jq_4z5M008",
-      "next": "jq_4z4M001",
+      "next": "",
       "steps": [
         {
           "kind": "talk_npc",
@@ -1442,96 +1532,6 @@
         "items": []
       },
       "kind": "mainline"
-    },
-    {
-      "id": "jq_4z4M001",
-      "name": "[主线]火攻岐山",
-      "client_known": true,
-      "level_req": 45,
-      "jingjie_req": 5,
-      "prev": "jq_4z5M009",
-      "next": "jq_4z4M002",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1009,
-          "npc_name": "绝龙岭商人",
-          "hint": "找绝龙岭商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1009,
-          "npc_name": "绝龙岭商人",
-          "hint": "向绝龙岭商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 0,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_4z4M002",
-      "name": "[主线]两仪宝鼎",
-      "client_known": true,
-      "level_req": 45,
-      "jingjie_req": 5,
-      "prev": "jq_4z4M001",
-      "next": "jq_4z4M003",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1009,
-          "npc_name": "绝龙岭商人",
-          "hint": "找绝龙岭商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1009,
-          "npc_name": "绝龙岭商人",
-          "hint": "向绝龙岭商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 0,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_4z4M003",
-      "name": "[主线]轮回之阵",
-      "client_known": true,
-      "level_req": 45,
-      "jingjie_req": 5,
-      "prev": "jq_4z4M002",
-      "next": "",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1009,
-          "npc_name": "绝龙岭商人",
-          "hint": "找绝龙岭商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1009,
-          "npc_name": "绝龙岭商人",
-          "hint": "向绝龙岭商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 0,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_4z4M004"
-      ]
     }
   ]
 }

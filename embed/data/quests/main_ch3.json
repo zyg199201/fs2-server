@@ -8,7 +8,7 @@
       "client_known": true,
       "level_req": 22,
       "jingjie_req": 3,
-      "prev": "jq_xfyz2M019",
+      "prev": "jq_xfyz3M015",
       "next": "jq_3z1M004",
       "steps": [
         {
@@ -182,7 +182,7 @@
       "level_req": 22,
       "jingjie_req": 3,
       "prev": "jq_3z1M009",
-      "next": "jq_3z3M001",
+      "next": "jq_3z2M001",
       "steps": [
         {
           "kind": "talk_npc",
@@ -217,12 +217,744 @@
       ]
     },
     {
+      "id": "jq_3z2M001",
+      "name": "[主线]夜梦飞熊",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z1M013",
+      "next": "jq_3z2M003",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_3z2M002",
+        "jq_xf3z2M001",
+        "jq_xf3z2M002"
+      ]
+    },
+    {
+      "id": "jq_3z2M003",
+      "name": "[主线]初探磻溪",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M001",
+      "next": "jq_3z2M005",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 5001,
+          "npc_name": "散宜生",
+          "hint": "找散宜生接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_3z2M004",
+        "jq_xf3z2M003",
+        "jq_xf3z2M004"
+      ]
+    },
+    {
+      "id": "jq_3z2M005",
+      "name": "[主线]智寻贤士",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M003",
+      "next": "jq_3z2M009",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_3z2M006",
+        "jq_3z2M007",
+        "jq_3z2M008",
+        "jq_xf3z2M005",
+        "jq_xf3z2M006",
+        "jq_xf3z2M007",
+        "jq_xf3z2M008"
+      ]
+    },
+    {
+      "id": "jq_3z2M009",
+      "name": "[主线]陈塘关来信",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M005",
+      "next": "jq_3z2M010",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "马龙",
+          "hint": "找马龙接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M009"
+      ]
+    },
+    {
+      "id": "jq_3z2M010",
+      "name": "[主线]陈塘关告急",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M009",
+      "next": "jq_3z2M011",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M010"
+      ]
+    },
+    {
+      "id": "jq_3z2M011",
+      "name": "[主线]打探消息",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M010",
+      "next": "jq_3z2M012",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M011"
+      ]
+    },
+    {
+      "id": "jq_3z2M012",
+      "name": "[主线]询问缘由",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M011",
+      "next": "jq_3z2M013",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1003,
+          "npc_name": "孟安",
+          "hint": "找孟安接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1003,
+          "npc_name": "李靖",
+          "hint": "向李靖复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M012"
+      ]
+    },
+    {
+      "id": "jq_3z2M013",
+      "name": "[主线]不斩来使",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M012",
+      "next": "jq_3z2M014",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "找平灵王接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1003,
+          "x": 86,
+          "y": 160,
+          "hint": "前往李靖所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1003,
+          "npc_name": "李靖",
+          "hint": "向李靖复命"
+        }
+      ],
+      "reward": {
+        "exp": 24000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M013"
+      ]
+    },
+    {
+      "id": "jq_3z2M014",
+      "name": "[主线]严刑逼供",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M013",
+      "next": "jq_3z2M015",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1003,
+          "npc_name": "孟安",
+          "hint": "找孟安接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M014"
+      ]
+    },
+    {
+      "id": "jq_3z2M015",
+      "name": "[主线]哪吒回援",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M014",
+      "next": "jq_3z2M016",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "哪吒",
+          "hint": "找哪吒接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 2106,
+          "x": 142,
+          "y": 115,
+          "hint": "前往平灵王所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "向平灵王复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M015"
+      ]
+    },
+    {
+      "id": "jq_3z2M016",
+      "name": "[主线]猴儿酒",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M015",
+      "next": "jq_3z2M017",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "索善",
+          "hint": "找索善接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M016"
+      ]
+    },
+    {
+      "id": "jq_3z2M017",
+      "name": "[主线]引出酒公",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M016",
+      "next": "jq_3z2M018",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "找平灵王接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖怪",
+          "hint": "击败妖怪"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 16000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M017"
+      ]
+    },
+    {
+      "id": "jq_3z2M018",
+      "name": "[主线]酒公真身",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M017",
+      "next": "jq_3z2M019",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "找平灵王接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 24000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M018"
+      ]
+    },
+    {
+      "id": "jq_3z2M019",
+      "name": "[主线]暗访轩辕坟",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M018",
+      "next": "jq_3z2M020",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1001,
+          "npc_name": "轩辕",
+          "hint": "找轩辕接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M019"
+      ]
+    },
+    {
+      "id": "jq_3z2M020",
+      "name": "[主线]医救阿紫",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M019",
+      "next": "jq_3z2M021",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "阿紫",
+          "hint": "找阿紫接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M020"
+      ]
+    },
+    {
+      "id": "jq_3z2M021",
+      "name": "[主线]黄龙真人",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M020",
+      "next": "jq_3z2M022",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M021"
+      ]
+    },
+    {
+      "id": "jq_3z2M022",
+      "name": "[主线]战火",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M021",
+      "next": "jq_3z2M023",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "找平灵王接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "围攻之下",
+          "hint": "击败围攻之下"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M022"
+      ]
+    },
+    {
+      "id": "jq_3z2M023",
+      "name": "[主线]拯救陈塘关",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M022",
+      "next": "jq_3z3M001",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 2106,
+          "npc_name": "平灵王",
+          "hint": "找平灵王接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "travel",
+          "scene": 1007,
+          "x": 189,
+          "y": 146,
+          "hint": "前往首阳山商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 40000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xf3z2M023"
+      ]
+    },
+    {
       "id": "jq_3z3M001",
       "name": "[主线]崇州难民",
       "client_known": true,
       "level_req": 28,
       "jingjie_req": 3,
-      "prev": "jq_3z1M013",
+      "prev": "jq_3z2M023",
       "next": "jq_3z3M002",
       "steps": [
         {
@@ -1393,7 +2125,7 @@
       "level_req": 28,
       "jingjie_req": 3,
       "prev": "jq_3z3M046",
-      "next": "jq_3z2M001",
+      "next": "jq_3z4M001",
       "steps": [
         {
           "kind": "talk_npc",
@@ -1421,744 +2153,12 @@
       ]
     },
     {
-      "id": "jq_3z2M001",
-      "name": "[主线]夜梦飞熊",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z3M047",
-      "next": "jq_3z2M003",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_3z2M002",
-        "jq_xf3z2M001",
-        "jq_xf3z2M002"
-      ]
-    },
-    {
-      "id": "jq_3z2M003",
-      "name": "[主线]初探磻溪",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M001",
-      "next": "jq_3z2M005",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 5001,
-          "npc_name": "散宜生",
-          "hint": "找散宜生接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_3z2M004",
-        "jq_xf3z2M003",
-        "jq_xf3z2M004"
-      ]
-    },
-    {
-      "id": "jq_3z2M005",
-      "name": "[主线]智寻贤士",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M003",
-      "next": "jq_3z2M009",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_3z2M006",
-        "jq_3z2M007",
-        "jq_3z2M008",
-        "jq_xf3z2M005",
-        "jq_xf3z2M006",
-        "jq_xf3z2M007",
-        "jq_xf3z2M008"
-      ]
-    },
-    {
-      "id": "jq_3z2M009",
-      "name": "[主线]陈塘关来信",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M005",
-      "next": "jq_3z2M010",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "马龙",
-          "hint": "找马龙接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "妖物",
-          "hint": "击败妖物"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M009"
-      ]
-    },
-    {
-      "id": "jq_3z2M010",
-      "name": "[主线]陈塘关告急",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M009",
-      "next": "jq_3z2M011",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "哪吒",
-          "hint": "找哪吒接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M010"
-      ]
-    },
-    {
-      "id": "jq_3z2M011",
-      "name": "[主线]打探消息",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M010",
-      "next": "jq_3z2M012",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "哪吒",
-          "hint": "找哪吒接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M011"
-      ]
-    },
-    {
-      "id": "jq_3z2M012",
-      "name": "[主线]询问缘由",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M011",
-      "next": "jq_3z2M013",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1003,
-          "npc_name": "孟安",
-          "hint": "找孟安接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1003,
-          "npc_name": "李靖",
-          "hint": "向李靖复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M012"
-      ]
-    },
-    {
-      "id": "jq_3z2M013",
-      "name": "[主线]不斩来使",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M012",
-      "next": "jq_3z2M014",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 2106,
-          "npc_name": "平灵王",
-          "hint": "找平灵王接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "妖物",
-          "hint": "击败妖物"
-        },
-        {
-          "kind": "travel",
-          "scene": 1003,
-          "x": 86,
-          "y": 160,
-          "hint": "前往李靖所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1003,
-          "npc_name": "李靖",
-          "hint": "向李靖复命"
-        }
-      ],
-      "reward": {
-        "exp": 24000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M013"
-      ]
-    },
-    {
-      "id": "jq_3z2M014",
-      "name": "[主线]严刑逼供",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M013",
-      "next": "jq_3z2M015",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1003,
-          "npc_name": "孟安",
-          "hint": "找孟安接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M014"
-      ]
-    },
-    {
-      "id": "jq_3z2M015",
-      "name": "[主线]哪吒回援",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M014",
-      "next": "jq_3z2M016",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "哪吒",
-          "hint": "找哪吒接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 2106,
-          "x": 142,
-          "y": 115,
-          "hint": "前往平灵王所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 2106,
-          "npc_name": "平灵王",
-          "hint": "向平灵王复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M015"
-      ]
-    },
-    {
-      "id": "jq_3z2M016",
-      "name": "[主线]猴儿酒",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M015",
-      "next": "jq_3z2M017",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "索善",
-          "hint": "找索善接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M016"
-      ]
-    },
-    {
-      "id": "jq_3z2M017",
-      "name": "[主线]引出酒公",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M016",
-      "next": "jq_3z2M018",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 2106,
-          "npc_name": "平灵王",
-          "hint": "找平灵王接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "妖怪",
-          "hint": "击败妖怪"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 16000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M017"
-      ]
-    },
-    {
-      "id": "jq_3z2M018",
-      "name": "[主线]酒公真身",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M017",
-      "next": "jq_3z2M019",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 2106,
-          "npc_name": "平灵王",
-          "hint": "找平灵王接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 24000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M018"
-      ]
-    },
-    {
-      "id": "jq_3z2M019",
-      "name": "[主线]暗访轩辕坟",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M018",
-      "next": "jq_3z2M020",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1001,
-          "npc_name": "轩辕",
-          "hint": "找轩辕接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M019"
-      ]
-    },
-    {
-      "id": "jq_3z2M020",
-      "name": "[主线]医救阿紫",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M019",
-      "next": "jq_3z2M021",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "阿紫",
-          "hint": "找阿紫接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "妖物",
-          "hint": "击败妖物"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M020"
-      ]
-    },
-    {
-      "id": "jq_3z2M021",
-      "name": "[主线]黄龙真人",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M020",
-      "next": "jq_3z2M022",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "找首阳山商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M021"
-      ]
-    },
-    {
-      "id": "jq_3z2M022",
-      "name": "[主线]战火",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M021",
-      "next": "jq_3z2M023",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 2106,
-          "npc_name": "平灵王",
-          "hint": "找平灵王接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "围攻之下",
-          "hint": "击败围攻之下"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 8000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M022"
-      ]
-    },
-    {
-      "id": "jq_3z2M023",
-      "name": "[主线]拯救陈塘关",
-      "client_known": true,
-      "level_req": 25,
-      "jingjie_req": 3,
-      "prev": "jq_3z2M022",
-      "next": "jq_3z4M001",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 2106,
-          "npc_name": "平灵王",
-          "hint": "找平灵王接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "妖物",
-          "hint": "击败妖物"
-        },
-        {
-          "kind": "travel",
-          "scene": 1007,
-          "x": 189,
-          "y": 146,
-          "hint": "前往首阳山商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1007,
-          "npc_name": "首阳山商人",
-          "hint": "向首阳山商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 40000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xf3z2M023"
-      ]
-    },
-    {
       "id": "jq_3z4M001",
       "name": "[主线]伯安踪迹",
       "client_known": true,
       "level_req": 30,
       "jingjie_req": 3,
-      "prev": "jq_3z2M023",
+      "prev": "jq_3z3M047",
       "next": "jq_3z4M003",
       "steps": [
         {

@@ -2650,7 +2650,7 @@
       "level_req": 1,
       "jingjie_req": 1,
       "prev": "jq_fs1nbM0175",
-      "next": "jq_xz2M001",
+      "next": "jq_xz1M001",
       "steps": [
         {
           "kind": "talk_npc",
@@ -2683,12 +2683,1353 @@
       ]
     },
     {
+      "id": "jq_xz1M001",
+      "name": "[主线]初来乍到",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_fs1nbM0177",
+      "next": "jq_xz1M007",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "黄天正",
+          "hint": "找黄天正接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 350,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xz1M002",
+        "jq_xz1M003",
+        "jq_xz1M004",
+        "jq_xz1M005",
+        "jq_xz1M006",
+        "jq_xz1M033"
+      ]
+    },
+    {
+      "id": "jq_xz1M007",
+      "name": "[主线]技能考验",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M001",
+      "next": "jq_xz1M013",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": [
+          "nb012"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xz1M008",
+        "jq_xz1M009",
+        "jq_xz1M010",
+        "jq_xz1M011",
+        "jq_xz1M012"
+      ]
+    },
+    {
+      "id": "jq_xz1M013",
+      "name": "[主线]装备配合",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M007",
+      "next": "jq_newM018",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "黄天正",
+          "hint": "找黄天正接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 500,
+        "money": 0,
+        "items": [
+          "nb008",
+          "nb009"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xz1M014",
+        "jq_xz1M015",
+        "jq_xz1M016",
+        "jq_xz1M017",
+        "jq_xz1M018"
+      ]
+    },
+    {
+      "id": "jq_newM018",
+      "name": "[主线]西岐见闻",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M013",
+      "next": "jq_xz1M019",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "岐老",
+          "hint": "找岐老了解西岐"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "听周公旦讲述西岐之事"
+        }
+      ],
+      "reward": {
+        "exp": 170,
+        "money": 0,
+        "items": [
+          "nb010",
+          "nb011"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_newM019",
+        "jq_newM020",
+        "jq_xfnewM018",
+        "jq_xfnewM019",
+        "jq_xfnewM020",
+        "jq_xinshouM022",
+        "jq_xinshouM023",
+        "jq_xinshouM024",
+        "jq_xinshouM025"
+      ]
+    },
+    {
+      "id": "jq_xz1M019",
+      "name": "[主线]加入西岐",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM018",
+      "next": "jq_xz1M020",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "毛公遂",
+          "hint": "找毛公遂接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "召公奭",
+          "hint": "向召公奭复命"
+        }
+      ],
+      "reward": {
+        "exp": 350,
+        "money": 0,
+        "items": [
+          "nb014",
+          "nb015",
+          "nb013"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xz1M042"
+      ]
+    },
+    {
+      "id": "jq_xz1M020",
+      "name": "[主线]镇魂安民",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M019",
+      "next": "jq_newM021",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 350,
+        "money": 0,
+        "items": [
+          "nb010",
+          "nb011"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xz1M036"
+      ]
+    },
+    {
+      "id": "jq_newM021",
+      "name": "[主线]回到师门",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M020",
+      "next": "jq_xz1M021",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 1140,
+        "money": 0,
+        "items": [
+          "nb021"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_newM022",
+        "jq_newM023",
+        "jq_newM024",
+        "jq_newM025",
+        "jq_newM026",
+        "jq_xfnewM021",
+        "jq_xfnewM022",
+        "jq_xfnewM023",
+        "jq_xfnewM024",
+        "jq_xfnewM025",
+        "jq_xfnewM026",
+        "jq_xinshouM026",
+        "jq_xinshouM027",
+        "jq_xinshouM028",
+        "jq_xinshouM029",
+        "jq_xinshouM030",
+        "jq_xinshouM031"
+      ]
+    },
+    {
+      "id": "jq_xz1M021",
+      "name": "[主线]镇魂调查",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM021",
+      "next": "jq_xz1M022",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "技能",
+          "hint": "击败技能"
+        },
+        {
+          "kind": "travel",
+          "scene": 1001,
+          "x": 147,
+          "y": 211,
+          "hint": "前往轩辕所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1001,
+          "npc_name": "轩辕",
+          "hint": "向轩辕复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 100,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_xz1M022",
+      "name": "[主线]不明信物",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M021",
+      "next": "jq_xz1M023",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1001,
+          "npc_name": "轩辕",
+          "hint": "找轩辕接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "狐狸精信使",
+          "hint": "击败狐狸精信使"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": [
+          "nb016"
+        ]
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_xz1M023",
+      "name": "[主线]见伯邑考",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M022",
+      "next": "jq_xz1M024",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "玉玺竟是妲己",
+          "hint": "击败玉玺竟是妲己"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 350,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_xz1M024",
+      "name": "[主线]周公考验",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M023",
+      "next": "jq_newM0027",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "找周公旦接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 350,
+        "money": 0,
+        "items": [
+          "nb017"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xz1M025",
+        "jq_xz1M031",
+        "jq_xz1M034",
+        "jq_xz1M035",
+        "jq_xz1M043"
+      ]
+    },
+    {
+      "id": "jq_newM0027",
+      "name": "[主线]阴灵怨火",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M024",
+      "next": "jq_newM027",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xfnewM0027"
+      ]
+    },
+    {
+      "id": "jq_newM027",
+      "name": "[主线]拜访友人",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM0027",
+      "next": "jq_xz1M027",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "前往拜访武王姬发"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "向武王行礼并转达师门问候"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xfnewM027",
+        "jq_xinshouM032"
+      ]
+    },
+    {
+      "id": "jq_xz1M027",
+      "name": "[主线]送伯邑考",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM027",
+      "next": "jq_newM028",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 600,
+        "money": 20,
+        "items": [
+          "nb011"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xz1M028",
+        "jq_xz1M029",
+        "jq_xz1M030"
+      ]
+    },
+    {
+      "id": "jq_newM028",
+      "name": "[主线]降服小妖",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M027",
+      "next": "jq_newM029",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "领受降妖之命"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "32033",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "作乱小妖",
+          "scene": 1002,
+          "x": 520,
+          "y": 300,
+          "hint": "降服作乱的小妖"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "向武王回报降妖结果"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xfnewM028",
+        "jq_xinshouM033"
+      ]
+    },
+    {
+      "id": "jq_newM029",
+      "name": "[主线]培养灵兽",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM028",
+      "next": "jq_newM031",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": [
+          "nb052"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_newM030",
+        "jq_xfnewM029",
+        "jq_xfnewM030",
+        "jq_xinshouM037",
+        "jq_xinshouM038"
+      ]
+    },
+    {
+      "id": "jq_newM031",
+      "name": "[主线]伯邑考之梦",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM029",
+      "next": "jq_newM032",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "领受梦境朝歌之托"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "32044",
+          "enemy_count": 2,
+          "fight_hp": 260,
+          "enemy_name": "梦魇妖物",
+          "scene": 1002,
+          "x": 400,
+          "y": 229,
+          "hint": "击退梦境中的妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "回报梦境之行"
+        }
+      ],
+      "reward": {
+        "exp": 5000,
+        "money": 50,
+        "items": [
+          "nb012"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xfnewM031",
+        "jq_xinshouM040",
+        "jq_xz1M026"
+      ]
+    },
+    {
+      "id": "jq_newM032",
+      "name": "[主线]竹马青梅",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM031",
+      "next": "jq_xz1M032",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 3000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xfnewM032"
+      ]
+    },
+    {
+      "id": "jq_xz1M032",
+      "name": "[主线]修理装备",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM032",
+      "next": "jq_newM033",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "驿丞",
+          "hint": "找驿丞接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 350,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_newM033",
+      "name": "[主线]三件宝物",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M032",
+      "next": "jq_newM034",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "困扰",
+          "hint": "击败困扰"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 3000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xfnewM033"
+      ]
+    },
+    {
+      "id": "jq_newM034",
+      "name": "[主线]七香车",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM033",
+      "next": "jq_xinshouM034",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "领受寻回七香车之命"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "24001",
+          "enemy_count": 1,
+          "fight_hp": 300,
+          "enemy_name": "夺宝守卫",
+          "scene": 1002,
+          "x": 400,
+          "y": 229,
+          "hint": "夺回七香车"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "交还七香车"
+        }
+      ],
+      "reward": {
+        "exp": 4000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xfnewM034"
+      ]
+    },
+    {
+      "id": "jq_xinshouM034",
+      "name": "[主线]收集物资",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM034",
+      "next": "jq_newM035",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 2125,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xinshouM035"
+      ]
+    },
+    {
+      "id": "jq_newM035",
+      "name": "[主线]醒酒毡",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xinshouM034",
+      "next": "jq_newM036",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "向伯安讨要醒酒毡"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "24006",
+          "enemy_count": 1,
+          "fight_hp": 280,
+          "enemy_name": "伯安打手",
+          "scene": 1002,
+          "x": 367,
+          "y": 375,
+          "hint": "制服伯安的打手"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "取回醒酒毡"
+        }
+      ],
+      "reward": {
+        "exp": 5000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xfnewM035"
+      ]
+    },
+    {
+      "id": "jq_newM036",
+      "name": "[主线]白面猿猴",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM035",
+      "next": "jq_xinshouM036",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "寻找白面猿猴"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "24002",
+          "enemy_count": 1,
+          "fight_hp": 320,
+          "enemy_name": "白面猿猴",
+          "scene": 1002,
+          "x": 367,
+          "y": 375,
+          "hint": "收服白面猿猴"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "带回白面猿猴"
+        }
+      ],
+      "reward": {
+        "exp": 5000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xfnewM036"
+      ]
+    },
+    {
+      "id": "jq_xinshouM036",
+      "name": "[主线]提升等级",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM036",
+      "next": "jq_newM037",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 3000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_newM037",
+      "name": "[主线]为情赴商",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xinshouM036",
+      "next": "jq_xz1M037",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 4000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xfnewM037"
+      ]
+    },
+    {
+      "id": "jq_xz1M037",
+      "name": "[主线]烽火传音",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_newM037",
+      "next": "jq_xinshouM039",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 350,
+        "money": 0,
+        "items": [
+          "nb011"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xz1M038",
+        "jq_xz1M039",
+        "jq_xz1M040"
+      ]
+    },
+    {
+      "id": "jq_xinshouM039",
+      "name": "[主线]开启宝盒",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M037",
+      "next": "jq_xinshouM041",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 2000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_xinshouM041",
+      "name": "[主线]强化装备",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xinshouM039",
+      "next": "jq_xz1M041",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "找周公旦接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申时",
+          "hint": "向申时复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": [
+          "nb053",
+          "nb054"
+        ]
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xinshouM042"
+      ]
+    },
+    {
+      "id": "jq_xz1M041",
+      "name": "[主线]飞回西岐",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xinshouM041",
+      "next": "jq_xinshouM043",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "召公奭",
+          "hint": "找召公奭接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 350,
+        "money": 0,
+        "items": [
+          "nb008",
+          "nb009"
+        ]
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_xinshouM043",
+      "name": "[主线]伯邑考赴商",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M041",
+      "next": "jq_xinshouM044",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 600,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_xinshouM044",
+      "name": "[主线]伯邑考之托",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xinshouM043",
+      "next": "jq_xz1M044",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 5004,
+          "npc_name": "太姒",
+          "hint": "找太姒接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 600,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline",
+      "equiv": [
+        "jq_xinshouM045",
+        "jq_xinshouM046"
+      ]
+    },
+    {
+      "id": "jq_xz1M044",
+      "name": "[主线]镇魂升级",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xinshouM044",
+      "next": "jq_xinshouM047",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "周公旦",
+          "hint": "找周公旦接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1005,
+          "x": 150,
+          "y": 29,
+          "hint": "前往朝歌商人所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 500,
+        "money": 0,
+        "items": [
+          "nb011"
+        ]
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_xinshouM047",
+      "name": "[主线]传信朝歌",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xz1M044",
+      "next": "jq_xinshouM075",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 5001,
+          "npc_name": "散宜生",
+          "hint": "找散宜生接取任务"
+        },
+        {
+          "kind": "travel",
+          "scene": 1002,
+          "x": 565,
+          "y": 209,
+          "hint": "前往岐老所在之地"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "岐老",
+          "hint": "向岐老复命"
+        }
+      ],
+      "reward": {
+        "exp": 600,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
+      "id": "jq_xinshouM075",
+      "name": "[主线]祈雨",
+      "client_known": true,
+      "level_req": 5,
+      "jingjie_req": 1,
+      "prev": "jq_xinshouM047",
+      "next": "jq_xz2M001",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "找朝歌商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1005,
+          "npc_name": "朝歌商人",
+          "hint": "向朝歌商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 675,
+        "money": 0,
+        "items": []
+      },
+      "kind": "mainline"
+    },
+    {
       "id": "jq_xz2M001",
       "name": "[主线]勤奋修行",
       "client_known": true,
       "level_req": 8,
       "jingjie_req": 1,
-      "prev": "jq_fs1nbM0177",
+      "prev": "jq_xinshouM075",
       "next": "jq_xz2M007",
       "steps": [
         {
@@ -4322,7 +5663,7 @@
       "level_req": 8,
       "jingjie_req": 1,
       "prev": "jq_newM063",
-      "next": "jq_xz1M001",
+      "next": "jq_yz1M001",
       "steps": [
         {
           "kind": "talk_npc",
@@ -4354,1347 +5695,6 @@
       ],
       "reward": {
         "exp": 8200,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_xz1M001",
-      "name": "[主线]初来乍到",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xinshouM068",
-      "next": "jq_xz1M007",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "黄天正",
-          "hint": "找黄天正接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1005,
-          "x": 150,
-          "y": 29,
-          "hint": "前往朝歌商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 350,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xz1M002",
-        "jq_xz1M003",
-        "jq_xz1M004",
-        "jq_xz1M005",
-        "jq_xz1M006",
-        "jq_xz1M033"
-      ]
-    },
-    {
-      "id": "jq_xz1M007",
-      "name": "[主线]技能考验",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M001",
-      "next": "jq_xz1M013",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 1000,
-        "money": 0,
-        "items": [
-          "nb012"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xz1M008",
-        "jq_xz1M009",
-        "jq_xz1M010",
-        "jq_xz1M011",
-        "jq_xz1M012"
-      ]
-    },
-    {
-      "id": "jq_xz1M013",
-      "name": "[主线]装备配合",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M007",
-      "next": "jq_newM018",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "黄天正",
-          "hint": "找黄天正接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1005,
-          "x": 150,
-          "y": 29,
-          "hint": "前往朝歌商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 500,
-        "money": 0,
-        "items": [
-          "nb008",
-          "nb009"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xz1M014",
-        "jq_xz1M015",
-        "jq_xz1M016",
-        "jq_xz1M017",
-        "jq_xz1M018"
-      ]
-    },
-    {
-      "id": "jq_newM018",
-      "name": "[主线]西岐见闻",
-      "client_known": true,
-      "level_req": 1,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M013",
-      "next": "jq_xz1M019",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "岐老",
-          "hint": "找岐老了解西岐"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "周公旦",
-          "hint": "听周公旦讲述西岐之事"
-        }
-      ],
-      "reward": {
-        "exp": 170,
-        "money": 0,
-        "items": [
-          "nb010",
-          "nb011"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_newM019",
-        "jq_newM020",
-        "jq_xfnewM018",
-        "jq_xfnewM019",
-        "jq_xfnewM020",
-        "jq_xinshouM022",
-        "jq_xinshouM023",
-        "jq_xinshouM024",
-        "jq_xinshouM025"
-      ]
-    },
-    {
-      "id": "jq_xz1M019",
-      "name": "[主线]加入西岐",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_newM018",
-      "next": "jq_xz1M020",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "毛公遂",
-          "hint": "找毛公遂接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "召公奭",
-          "hint": "向召公奭复命"
-        }
-      ],
-      "reward": {
-        "exp": 350,
-        "money": 0,
-        "items": [
-          "nb014",
-          "nb015",
-          "nb013"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xz1M042"
-      ]
-    },
-    {
-      "id": "jq_xz1M020",
-      "name": "[主线]镇魂安民",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M019",
-      "next": "jq_newM021",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "叔夜",
-          "hint": "找叔夜接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1005,
-          "x": 150,
-          "y": 29,
-          "hint": "前往朝歌商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 350,
-        "money": 0,
-        "items": [
-          "nb010",
-          "nb011"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xz1M036"
-      ]
-    },
-    {
-      "id": "jq_newM021",
-      "name": "[主线]回到师门",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M020",
-      "next": "jq_xz1M021",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 1140,
-        "money": 0,
-        "items": [
-          "nb021"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_newM022",
-        "jq_newM023",
-        "jq_newM024",
-        "jq_newM025",
-        "jq_newM026",
-        "jq_xfnewM021",
-        "jq_xfnewM022",
-        "jq_xfnewM023",
-        "jq_xfnewM024",
-        "jq_xfnewM025",
-        "jq_xfnewM026",
-        "jq_xinshouM026",
-        "jq_xinshouM027",
-        "jq_xinshouM028",
-        "jq_xinshouM029",
-        "jq_xinshouM030",
-        "jq_xinshouM031"
-      ]
-    },
-    {
-      "id": "jq_xz1M021",
-      "name": "[主线]镇魂调查",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_newM021",
-      "next": "jq_xz1M022",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "叔夜",
-          "hint": "找叔夜接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "技能",
-          "hint": "击败技能"
-        },
-        {
-          "kind": "travel",
-          "scene": 1001,
-          "x": 147,
-          "y": 211,
-          "hint": "前往轩辕所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1001,
-          "npc_name": "轩辕",
-          "hint": "向轩辕复命"
-        }
-      ],
-      "reward": {
-        "exp": 1000,
-        "money": 100,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_xz1M022",
-      "name": "[主线]不明信物",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M021",
-      "next": "jq_xz1M023",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1001,
-          "npc_name": "轩辕",
-          "hint": "找轩辕接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "狐狸精信使",
-          "hint": "击败狐狸精信使"
-        },
-        {
-          "kind": "travel",
-          "scene": 1005,
-          "x": 150,
-          "y": 29,
-          "hint": "前往朝歌商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 1000,
-        "money": 0,
-        "items": [
-          "nb016"
-        ]
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_xz1M023",
-      "name": "[主线]见伯邑考",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M022",
-      "next": "jq_xz1M024",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "玉玺竟是妲己",
-          "hint": "击败玉玺竟是妲己"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 350,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_xz1M024",
-      "name": "[主线]周公考验",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M023",
-      "next": "jq_newM0027",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "周公旦",
-          "hint": "找周公旦接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1005,
-          "x": 150,
-          "y": 29,
-          "hint": "前往朝歌商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 350,
-        "money": 0,
-        "items": [
-          "nb017"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xz1M025",
-        "jq_xz1M031",
-        "jq_xz1M034",
-        "jq_xz1M035",
-        "jq_xz1M043"
-      ]
-    },
-    {
-      "id": "jq_newM0027",
-      "name": "[主线]阴灵怨火",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M024",
-      "next": "jq_newM027",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 1000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xfnewM0027"
-      ]
-    },
-    {
-      "id": "jq_newM027",
-      "name": "[主线]拜访友人",
-      "client_known": true,
-      "level_req": 1,
-      "jingjie_req": 1,
-      "prev": "jq_newM0027",
-      "next": "jq_xz1M027",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "姬发",
-          "hint": "前往拜访武王姬发"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "姬发",
-          "hint": "向武王行礼并转达师门问候"
-        }
-      ],
-      "reward": {
-        "exp": 1000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xfnewM027",
-        "jq_xinshouM032"
-      ]
-    },
-    {
-      "id": "jq_xz1M027",
-      "name": "[主线]送伯邑考",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_newM027",
-      "next": "jq_newM028",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 600,
-        "money": 20,
-        "items": [
-          "nb011"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xz1M028",
-        "jq_xz1M029",
-        "jq_xz1M030"
-      ]
-    },
-    {
-      "id": "jq_newM028",
-      "name": "[主线]降服小妖",
-      "client_known": true,
-      "level_req": 1,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M027",
-      "next": "jq_newM029",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "姬发",
-          "hint": "领受降妖之命"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "32033",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "作乱小妖",
-          "scene": 1002,
-          "x": 520,
-          "y": 300,
-          "hint": "降服作乱的小妖"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "姬发",
-          "hint": "向武王回报降妖结果"
-        }
-      ],
-      "reward": {
-        "exp": 1000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xfnewM028",
-        "jq_xinshouM033"
-      ]
-    },
-    {
-      "id": "jq_newM029",
-      "name": "[主线]培养灵兽",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_newM028",
-      "next": "jq_newM031",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 1000,
-        "money": 0,
-        "items": [
-          "nb052"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_newM030",
-        "jq_xfnewM029",
-        "jq_xfnewM030",
-        "jq_xinshouM037",
-        "jq_xinshouM038"
-      ]
-    },
-    {
-      "id": "jq_newM031",
-      "name": "[主线]伯邑考之梦",
-      "client_known": true,
-      "level_req": 1,
-      "jingjie_req": 1,
-      "prev": "jq_newM029",
-      "next": "jq_newM032",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "周公旦",
-          "hint": "领受梦境朝歌之托"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "32044",
-          "enemy_count": 2,
-          "fight_hp": 260,
-          "enemy_name": "梦魇妖物",
-          "scene": 1002,
-          "x": 400,
-          "y": 229,
-          "hint": "击退梦境中的妖物"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "周公旦",
-          "hint": "回报梦境之行"
-        }
-      ],
-      "reward": {
-        "exp": 5000,
-        "money": 50,
-        "items": [
-          "nb012"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xfnewM031",
-        "jq_xinshouM040",
-        "jq_xz1M026"
-      ]
-    },
-    {
-      "id": "jq_newM032",
-      "name": "[主线]竹马青梅",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_newM031",
-      "next": "jq_xz1M032",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 3000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xfnewM032"
-      ]
-    },
-    {
-      "id": "jq_xz1M032",
-      "name": "[主线]修理装备",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_newM032",
-      "next": "jq_newM033",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "驿丞",
-          "hint": "找驿丞接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 350,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_newM033",
-      "name": "[主线]三件宝物",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M032",
-      "next": "jq_newM034",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "shiguan",
-          "enemy_count": 3,
-          "fight_hp": 220,
-          "enemy_name": "困扰",
-          "hint": "击败困扰"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 3000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xfnewM033"
-      ]
-    },
-    {
-      "id": "jq_newM034",
-      "name": "[主线]七香车",
-      "client_known": true,
-      "level_req": 1,
-      "jingjie_req": 1,
-      "prev": "jq_newM033",
-      "next": "jq_xinshouM034",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "周公旦",
-          "hint": "领受寻回七香车之命"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "24001",
-          "enemy_count": 1,
-          "fight_hp": 300,
-          "enemy_name": "夺宝守卫",
-          "scene": 1002,
-          "x": 400,
-          "y": 229,
-          "hint": "夺回七香车"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "周公旦",
-          "hint": "交还七香车"
-        }
-      ],
-      "reward": {
-        "exp": 4000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xfnewM034"
-      ]
-    },
-    {
-      "id": "jq_xinshouM034",
-      "name": "[主线]收集物资",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_newM034",
-      "next": "jq_newM035",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "collect",
-          "item_id": "RW01",
-          "count": 2,
-          "hint": "收集任务物品"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 2125,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xinshouM035"
-      ]
-    },
-    {
-      "id": "jq_newM035",
-      "name": "[主线]醒酒毡",
-      "client_known": true,
-      "level_req": 1,
-      "jingjie_req": 1,
-      "prev": "jq_xinshouM034",
-      "next": "jq_newM036",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "伯安",
-          "hint": "向伯安讨要醒酒毡"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "24006",
-          "enemy_count": 1,
-          "fight_hp": 280,
-          "enemy_name": "伯安打手",
-          "scene": 1002,
-          "x": 367,
-          "y": 375,
-          "hint": "制服伯安的打手"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "伯安",
-          "hint": "取回醒酒毡"
-        }
-      ],
-      "reward": {
-        "exp": 5000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xfnewM035"
-      ]
-    },
-    {
-      "id": "jq_newM036",
-      "name": "[主线]白面猿猴",
-      "client_known": true,
-      "level_req": 1,
-      "jingjie_req": 1,
-      "prev": "jq_newM035",
-      "next": "jq_xinshouM036",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "伯安",
-          "hint": "寻找白面猿猴"
-        },
-        {
-          "kind": "fight",
-          "enemy_id": "24002",
-          "enemy_count": 1,
-          "fight_hp": 320,
-          "enemy_name": "白面猿猴",
-          "scene": 1002,
-          "x": 367,
-          "y": 375,
-          "hint": "收服白面猿猴"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "伯安",
-          "hint": "带回白面猿猴"
-        }
-      ],
-      "reward": {
-        "exp": 5000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xfnewM036"
-      ]
-    },
-    {
-      "id": "jq_xinshouM036",
-      "name": "[主线]提升等级",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_newM036",
-      "next": "jq_newM037",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 3000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_newM037",
-      "name": "[主线]为情赴商",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xinshouM036",
-      "next": "jq_xz1M037",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 4000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xfnewM037"
-      ]
-    },
-    {
-      "id": "jq_xz1M037",
-      "name": "[主线]烽火传音",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_newM037",
-      "next": "jq_xinshouM039",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 350,
-        "money": 0,
-        "items": [
-          "nb011"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xz1M038",
-        "jq_xz1M039",
-        "jq_xz1M040"
-      ]
-    },
-    {
-      "id": "jq_xinshouM039",
-      "name": "[主线]开启宝盒",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M037",
-      "next": "jq_xinshouM041",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 2000,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_xinshouM041",
-      "name": "[主线]强化装备",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xinshouM039",
-      "next": "jq_xz1M041",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "周公旦",
-          "hint": "找周公旦接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "申时",
-          "hint": "向申时复命"
-        }
-      ],
-      "reward": {
-        "exp": 1000,
-        "money": 0,
-        "items": [
-          "nb053",
-          "nb054"
-        ]
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xinshouM042"
-      ]
-    },
-    {
-      "id": "jq_xz1M041",
-      "name": "[主线]飞回西岐",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xinshouM041",
-      "next": "jq_xinshouM043",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "召公奭",
-          "hint": "找召公奭接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1005,
-          "x": 150,
-          "y": 29,
-          "hint": "前往朝歌商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 350,
-        "money": 0,
-        "items": [
-          "nb008",
-          "nb009"
-        ]
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_xinshouM043",
-      "name": "[主线]伯邑考赴商",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M041",
-      "next": "jq_xinshouM044",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 600,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_xinshouM044",
-      "name": "[主线]伯邑考之托",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xinshouM043",
-      "next": "jq_xz1M044",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 5004,
-          "npc_name": "太姒",
-          "hint": "找太姒接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1005,
-          "x": 150,
-          "y": 29,
-          "hint": "前往朝歌商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 600,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline",
-      "equiv": [
-        "jq_xinshouM045",
-        "jq_xinshouM046"
-      ]
-    },
-    {
-      "id": "jq_xz1M044",
-      "name": "[主线]镇魂升级",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xinshouM044",
-      "next": "jq_xinshouM047",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "周公旦",
-          "hint": "找周公旦接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1005,
-          "x": 150,
-          "y": 29,
-          "hint": "前往朝歌商人所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 500,
-        "money": 0,
-        "items": [
-          "nb011"
-        ]
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_xinshouM047",
-      "name": "[主线]传信朝歌",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xz1M044",
-      "next": "jq_xinshouM075",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 5001,
-          "npc_name": "散宜生",
-          "hint": "找散宜生接取任务"
-        },
-        {
-          "kind": "travel",
-          "scene": 1002,
-          "x": 565,
-          "y": 209,
-          "hint": "前往岐老所在之地"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1002,
-          "npc_name": "岐老",
-          "hint": "向岐老复命"
-        }
-      ],
-      "reward": {
-        "exp": 600,
-        "money": 0,
-        "items": []
-      },
-      "kind": "mainline"
-    },
-    {
-      "id": "jq_xinshouM075",
-      "name": "[主线]祈雨",
-      "client_known": true,
-      "level_req": 5,
-      "jingjie_req": 1,
-      "prev": "jq_xinshouM047",
-      "next": "jq_yz1M001",
-      "steps": [
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "找朝歌商人接取任务"
-        },
-        {
-          "kind": "talk_npc",
-          "npc_scene": 1005,
-          "npc_name": "朝歌商人",
-          "hint": "向朝歌商人复命"
-        }
-      ],
-      "reward": {
-        "exp": 675,
         "money": 0,
         "items": []
       },

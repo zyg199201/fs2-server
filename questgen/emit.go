@@ -86,8 +86,8 @@ func Emit(nodes []Node, opts EmitOptions) (map[string][]byte, error) {
 	out := map[string][]byte{}
 	for ch, list := range byChapter {
 		sort.SliceStable(list, func(i, j int) bool {
-			ri, _ := chapterNums(list[i].node.Chapter)
-			rj, _ := chapterNums(list[j].node.Chapter)
+			_, ri := chapterNums(list[i].node.Chapter)
+			_, rj := chapterNums(list[j].node.Chapter)
 			if ri != rj {
 				return ri < rj
 			}
@@ -115,6 +115,11 @@ func Emit(nodes []Node, opts EmitOptions) (map[string][]byte, error) {
 				}
 				b.ClientKnown = true
 				b.Kind = "mainline"
+				// 门槛必须跟随章回表：人工节点里 level_req 大多留空（默认 1），
+				// 若原样带出去，链上会出现「一章三回 lv=8 后接一章二回 lv=1」
+				// 的假回落，接任务时门槛忽高忽低。
+				b.LevelReq = e.cfg.LevelReq
+				b.JingjieReq = e.cfg.JingjieReq
 				b.Equiv = n.EquivIDs
 				doc.Quests = append(doc.Quests, b)
 				continue
