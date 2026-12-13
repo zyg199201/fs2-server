@@ -2637,6 +2637,1231 @@
       "daily_limit": 1
     },
     {
+      "id": "jq_xfzyM001",
+      "name": "[指引]装备强化",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西市商人",
+          "hint": "找西市商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "司政",
+          "hint": "向司政复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": [
+          "nb045"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_xgM001",
+      "name": "[指引]无极玄关",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "无极",
+          "hint": "找无极接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申时",
+          "hint": "向申时复命"
+        }
+      ],
+      "reward": {
+        "exp": 50000,
+        "money": 0,
+        "items": [
+          "nb136"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM001",
+      "name": "[指引]培养灵兽",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "东市商人",
+          "hint": "找东市商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "战无双",
+          "hint": "向战无双复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": [
+          "nb046"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM002",
+      "name": "[指引]灵兽炼妖",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西市商人",
+          "hint": "找西市商人接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "司政",
+          "hint": "向司政复命"
+        }
+      ],
+      "reward": {
+        "exp": 500,
+        "money": 0,
+        "items": [
+          "nb051"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM003",
+      "name": "[指引]灵兽融合",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西岐告示牌",
+          "hint": "找西岐告示牌接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "司礼",
+          "hint": "向司礼复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide",
+      "equiv": [
+        "jq_zyM022"
+      ]
+    },
+    {
+      "id": "jq_zyM0004",
+      "name": "[指引]升级体力",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "实力帮助那些",
+          "hint": "击败实力帮助那些"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "战无双",
+          "hint": "向战无双复命"
+        }
+      ],
+      "reward": {
+        "exp": 500,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM004",
+      "name": "[指引]镇魂调查",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "实力帮助那些",
+          "hint": "击败实力帮助那些"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM005",
+      "name": "[指引]镇魂训练",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "子民",
+          "hint": "击败子民"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 2400,
+        "money": 0,
+        "items": [
+          "nb041"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM006",
+      "name": "[指引]图腾训练",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "陈靖仇",
+          "hint": "向陈靖仇复命"
+        }
+      ],
+      "reward": {
+        "exp": 8200,
+        "money": 0,
+        "items": [
+          "nb049"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM007",
+      "name": "[指引]斩妖除害",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "修行作为立功",
+          "hint": "击败修行作为立功"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 14000,
+        "money": 0,
+        "items": [
+          "nb050"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM008",
+      "name": "[指引]西岐历练",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西市商人",
+          "hint": "向西市商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 500,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM009",
+      "name": "[指引]收集材料任务",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申时",
+          "hint": "找申时接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西岐告示牌",
+          "hint": "向西岐告示牌复命"
+        }
+      ],
+      "reward": {
+        "exp": 2000,
+        "money": 0,
+        "items": [
+          "nb045"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM010",
+      "name": "[指引]摆摊赚钱",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "东市商人",
+          "hint": "找东市商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "战无双",
+          "hint": "向战无双复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 500,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM011",
+      "name": "[指引]灵兽修炼",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "找崇城商人接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "向崇城商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM013",
+      "name": "[指引]赚钱之法",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "找界海天接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM014",
+      "name": "[指引]灵兽涅槃",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 4000,
+        "money": 0,
+        "items": [
+          "nb047"
+        ]
+      },
+      "kind": "guide",
+      "equiv": [
+        "jq_zyM023"
+      ]
+    },
+    {
+      "id": "jq_zyM015",
+      "name": "[指引]学习法术",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "陈靖仇",
+          "hint": "向陈靖仇复命"
+        }
+      ],
+      "reward": {
+        "exp": 600,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide",
+      "equiv": [
+        "jq_zyM016",
+        "jq_zyM017",
+        "jq_zyM018",
+        "jq_zyM019",
+        "jq_zyM020"
+      ]
+    },
+    {
+      "id": "jq_zyM021",
+      "name": "[指引]生活职业",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西岐告示牌",
+          "hint": "找西岐告示牌接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "司礼",
+          "hint": "向司礼复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM024",
+      "name": "[指引]师门历练",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "陈靖仇",
+          "hint": "向陈靖仇复命"
+        }
+      ],
+      "reward": {
+        "exp": 500,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM025",
+      "name": "[指引]日行一善",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM026",
+      "name": "[指引]派系-执言",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西市商人",
+          "hint": "向西市商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM027",
+      "name": "[指引]派系-问强",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申时",
+          "hint": "找申时接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西岐告示牌",
+          "hint": "向西岐告示牌复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM028",
+      "name": "[指引]派系-无忧",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "归农",
+          "hint": "找归农接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "向界海天复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM029",
+      "name": "[指引]派系-风乱",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申刻",
+          "hint": "找申刻接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "向叔夜复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM030",
+      "name": "[指引]派系-圣巫",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西岐告示牌",
+          "hint": "找西岐告示牌接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "司礼",
+          "hint": "向司礼复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM031",
+      "name": "[指引]派系-木正",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "找界海天接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM032",
+      "name": "[指引]派系-重明",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM033",
+      "name": "[指引]派系-霜骨",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "祭祀",
+          "hint": "找祭祀接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "陈靖仇",
+          "hint": "向陈靖仇复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM034",
+      "name": "[指引]派系-仁佑",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM035",
+      "name": "[指引]派系-天命",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西市商人",
+          "hint": "向西市商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM036",
+      "name": "[指引]派系-混仪",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申时",
+          "hint": "找申时接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西岐告示牌",
+          "hint": "向西岐告示牌复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM037",
+      "name": "[指引]派系-太上",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "归农",
+          "hint": "找归农接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "向界海天复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM038",
+      "name": "[指引]逍遥游戏",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "岐老",
+          "hint": "找岐老接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "向叔夜复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": [
+          "nb055"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM039",
+      "name": "[指引]传说中的元气珠",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "战无双",
+          "hint": "找战无双接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "祭祀",
+          "hint": "向祭祀复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": [
+          "nb056"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM040",
+      "name": "[指引]鲜花和人气",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "争妍",
+          "hint": "找争妍接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "诛邪",
+          "hint": "向诛邪复命"
+        }
+      ],
+      "reward": {
+        "exp": 2800,
+        "money": 0,
+        "items": [
+          "nb057"
+        ]
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "jq_zyM041",
+      "name": "[指引]技囊-灵兽融合",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "叔夜",
+          "hint": "找叔夜接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "向百晓生复命"
+        }
+      ],
+      "reward": {
+        "exp": 6000,
+        "money": 0,
+        "items": [
+          "nb059"
+        ]
+      },
+      "kind": "guide",
+      "equiv": [
+        "jq_zyM042"
+      ]
+    },
+    {
+      "id": "jq_zyM043",
+      "name": "[指引]参观封神猫之家",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "云齐正",
+          "hint": "找云齐正接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "东市商人",
+          "hint": "向东市商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 1000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide",
+      "equiv": [
+        "jq_zyM044"
+      ]
+    },
+    {
+      "id": "jq_zyM045",
+      "name": "[指引]灵兽亲密",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申时",
+          "hint": "找申时接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "西岐告示牌",
+          "hint": "向西岐告示牌复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
       "id": "xgshM001",
       "name": "[护送]护送星灵",
       "client_known": true,
@@ -2665,6 +3890,154 @@
       },
       "kind": "daily",
       "daily_limit": 1
+    },
+    {
+      "id": "xys_ydM001",
+      "name": "[指引]第一株仙缘树",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "司礼",
+          "hint": "找司礼接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "向卫道复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide",
+      "equiv": [
+        "xys_ydM006"
+      ]
+    },
+    {
+      "id": "xys_ydM002",
+      "name": "[指引]第一次灌溉",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "诛邪",
+          "hint": "找诛邪接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申时",
+          "hint": "向申时复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "xys_ydM003",
+      "name": "[指引]第一次收获",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "百晓生",
+          "hint": "找百晓生接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "归农",
+          "hint": "向归农复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "xys_ydM004",
+      "name": "[指引]第一颗种子",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "陈靖仇",
+          "hint": "找陈靖仇接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "申刻",
+          "hint": "向申刻复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
+    },
+    {
+      "id": "xys_ydM005",
+      "name": "[指引]第一次抽奖",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "东市商人",
+          "hint": "找东市商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "战无双",
+          "hint": "向战无双复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "kind": "guide"
     },
     {
       "id": "zhixian_11M001",

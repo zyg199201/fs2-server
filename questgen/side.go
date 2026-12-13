@@ -22,6 +22,10 @@ var SideFamilies = []string{"【支线剧情】"}
 // 所以不吃「永久完成」，只在玩家状态里按天累计次数。
 var DailyFamilies = []string{"【日行一善】", "【赏金任务】", "【日常任务】", "【每日随机】"}
 
+// GuideFamilies 是新手引导类：一次性小目标（装备强化、培养灵兽…），每条独立、
+// 不串链、做完永久完成。
+var GuideFamilies = []string{"新手指引"}
+
 // SideNode 是一条支线节点。
 type SideNode struct {
 	Family     string // 剧情族（id 里 M 号之前的部分，如 zhixian_11）
@@ -36,6 +40,12 @@ type SideNode struct {
 	Exp        int32
 	Money      int32
 	Items      []string
+}
+
+// foldableKind 判断该大类的「同族同名」是否要折叠成一条。
+// 日常/活动的同名条目是等级档/变体；引导任务的同名条目是不同职业或场景的同一目标。
+func foldableKind(kind string) bool {
+	return kind == "daily" || kind == "guide"
 }
 
 var (
@@ -117,23 +127,23 @@ func ExtractSideNodes(tasks map[string]ClientTask) []SideNode {
 	// 日常同族同名是**等级档变体**（如「[随机]大侠风范」M001–M009，奖励随档位不同），
 	// 不是九个连续的日常。这里按「族 + 名字」折叠成一条，其余 id 记进 equiv，
 	// 否则玩家会看到九条同名日常，且被串成一条九环长链。
-	dailyByName := map[string]*SideNode{}
+	foldByName := map[string]*SideNode{}
 	for _, n := range sorted {
-		if n.Kind != "daily" {
+		if !foldableKind(n.Kind) {
 			continue
 		}
 		key := n.Family + "\x00" + n.Name
-		if keep, ok := dailyByName[key]; ok {
+		if keep, ok := foldByName[key]; ok {
 			// 保留首条的奖励（与客户端表逐条对齐，`TestQuestConfigRewardsMatchClientTable`
 			// 会按 id 校验经验），只是把其余档位记进 equiv，不再各自成任务。
 			keep.EquivIDs = append(keep.EquivIDs, n.ID)
 			continue
 		}
-		dailyByName[key] = n
+		foldByName[key] = n
 	}
 	for _, n := range sorted {
-		if n.Kind == "daily" {
-			if dailyByName[n.Family+"\x00"+n.Name] != n {
+		if foldableKind(n.Kind) {
+			if foldByName[n.Family+"\x00"+n.Name] != n {
 				continue
 			}
 		}
@@ -174,8 +184,14 @@ func sideKindOf(category, name string) (string, bool) {
 			return "daily", true
 		}
 	}
-	if c == "【常规任务】" && strings.HasPrefix(strings.TrimSpace(name), "[常规") {
+	if c == "【常规任务】" && (strings.HasPrefix(strings.TrimSpace(name), "[常规") ||
+		strings.TrimSpace(name) == "[传闻任务]") {
 		return "daily", true
+	}
+	for _, f := range GuideFamilies {
+		if c == f {
+			return "guide", true
+		}
 	}
 	for _, f := range SideFamilies {
 		if c == f || strings.HasPrefix(c, f) {
@@ -246,7 +262,8 @@ func EmitSide(nodes []SideNode, pool []NPCRef) (map[string][]byte, error) {
 		})
 		idx := len(doc.Quests) - 1
 		// 日常互不串链：它们是并列可选的每日条目，串起来会变成「必须按顺序做完九条」。
-		if n.Kind == "daily" {
+		// 新手引导同理，每条都是独立小目标。
+		if n.Kind == "daily" || n.Kind == "guide" {
 			continue
 		}
 		if prev, ok := lastOfFamily[n.Family]; ok {

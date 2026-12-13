@@ -109,10 +109,10 @@ func TestExtractDailyNodes(t *testing.T) {
 		}
 		byID[n.ID] = n
 	}
-	// 4 条独立日常：当归M001、当归M002 名字不同不折叠；大侠风范 001/002 折成一条；
-	// 拜访友人 003/0031 折成一条；传闻任务（名字不以 [常规 开头）不算日常。
-	if len(nodes) != 5 {
-		t.Fatalf("应抽 5 条日常，实得 %d: %v", len(nodes), byID)
+	// 5 条常规日常 + 1 条传闻日常：当归M001/M002 名字不同不折叠；大侠风范 001/002
+	// 折成一条；拜访友人 003/0031 折成一条；传闻任务（{常规任务} + 名字 [传闻任务]）算日常。
+	if len(nodes) != 6 {
+		t.Fatalf("应抽 6 条日常，实得 %d: %v", len(nodes), byID)
 	}
 	if _, ok := byID["cg_mrsjM002"]; ok {
 		t.Fatal("同族同名档位应折叠成一条")
@@ -120,8 +120,8 @@ func TestExtractDailyNodes(t *testing.T) {
 	if got := byID["cg_mrsjM001"].EquivIDs; len(got) != 1 || got[0] != "cg_mrsjM002" {
 		t.Fatalf("折叠后的 equiv 应记录被折叠的 id，实得 %v", got)
 	}
-	if _, ok := byID["hd_macall_chefuM001"]; ok {
-		t.Fatal("传闻任务不该落成日常（名字没有 [常规 前缀）")
+	if _, ok := byID["hd_macall_chefuM001"]; !ok {
+		t.Fatal("传闻任务应落成日常（【常规任务】+ 名字 [传闻任务]）")
 	}
 }
 
