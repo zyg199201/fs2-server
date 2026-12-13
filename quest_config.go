@@ -129,6 +129,11 @@ func loadQuestConfigFromFS(fsys fs.FS) (*questConfigFile, error) {
 	if err := json.Unmarshal(raw, &f); err != nil {
 		return nil, fmt.Errorf("解析 quest_config.json: %w", err)
 	}
+	// 主线分片（cmd/questgen 生成）：embed/data/quests/*.json，按 id 覆盖基础配置。
+	// 分片优先，方便重新生成主线而不动手写的老 51 条。
+	if err := mergeQuestShards(fsys, &f); err != nil {
+		return nil, err
+	}
 	if len(f.Quests) == 0 {
 		return nil, fmt.Errorf("quest_config.json quests 为空")
 	}
@@ -153,6 +158,78 @@ func loadQuestConfigFromFS(fsys fs.FS) (*questConfigFile, error) {
 	}
 	questFile = &f // 让 QuestByID / QuestIDs 等查得到
 	return &f, nil
+}
+
+// questShardFile 是主线分片的顶层结构（与 questgen.shardDoc 一致）。
+type questShardFile struct {
+	SchemaVersion int                     `json:"_schema_version"`
+	Source        string                  `json:"_source"`
+	Quests        []questConfigShardQuest `json:"quests"`
+}
+
+// questConfigShardQuest 是分片里的一条任务（QuestConfig + 等价组）。
+type questConfigShardQuest struct {
+	QuestConfig
+	Equiv []string `json:"equiv,omitempty"`
+}
+
+// mergeQuestShards 把 embed/data/quests/*.json 合并进基础配置。
+//   - 同 id 时**分片覆盖**（分片是生成物，代表最新主线定义）；
+//   - 分片里声明的等价 id（同一剧情的旧版本 id）从基础配置里剔除，
+//     否则会以「链外的第二份剧情」留在配置里，导致多个链头、线索乱跳。
+func mergeQuestShards(fsys fs.FS, f *questConfigFile) error {
+	names, err := fs.Glob(fsys, "embed/data/quests/*.json")
+	if err != nil {
+		return fmt.Errorf("枚举任务分片: %w", err)
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	var shards []questShardFile
+	equiv := map[string]bool{}
+	for _, name := range names {
+		raw, err := fs.ReadFile(fsys, name)
+		if err != nil {
+			return fmt.Errorf("读任务分片 %s: %w", name, err)
+		}
+		var s questShardFile
+		if err := json.Unmarshal(raw, &s); err != nil {
+			return fmt.Errorf("解析任务分片 %s: %w", name, err)
+		}
+		for _, q := range s.Quests {
+			if q.ID == "" {
+				return fmt.Errorf("任务分片 %s 有节点缺 id", name)
+			}
+			for _, e := range q.Equiv {
+				equiv[e] = true
+			}
+		}
+		shards = append(shards, s)
+	}
+	// 先剔除等价旧节点，再按 id 覆盖/追加。
+	kept := f.Quests[:0]
+	for _, q := range f.Quests {
+		if equiv[q.ID] {
+			continue
+		}
+		kept = append(kept, q)
+	}
+	f.Quests = kept
+	byID := make(map[string]int, len(f.Quests))
+	for i := range f.Quests {
+		byID[f.Quests[i].ID] = i
+	}
+	for _, s := range shards {
+		for _, q := range s.Quests {
+			if i, ok := byID[q.ID]; ok {
+				f.Quests[i] = q.QuestConfig
+				continue
+			}
+			f.Quests = append(f.Quests, q.QuestConfig)
+			byID[q.ID] = len(f.Quests) - 1
+		}
+	}
+	return nil
 }
 
 // validateQuest 校验单个任务节点。客户端 Lua 提供的展示层元数据（任务名/经验/背景）

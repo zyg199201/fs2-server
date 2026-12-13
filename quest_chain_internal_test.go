@@ -22,7 +22,20 @@ func TestMainQuestChainPlayable(t *testing.T) {
 
 	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
 	srv.DisableNPCPush = true
-	sess, _ := captureSession(t, srv)
+	sess, frames := captureSession(t, srv)
+	// 324 个节点串跑会产生上千帧，超过 captureSession 的 512 缓冲后写入端会阻塞
+	// （整条链跑到一半死锁）。这里必须持续排空。
+	done := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-frames:
+			case <-done:
+				return
+			}
+		}
+	}()
+	t.Cleanup(func() { close(done) })
 	st := &PlayerState{UID: 10, Level: 60, JIngjie: 9, Cash: 0}
 	sess.actor = &PlayerActor{UID: 10, State: st}
 	NormalizeQuest(st)
@@ -77,7 +90,7 @@ func TestMainQuestChainPlayable(t *testing.T) {
 		}
 		cur = q.Next
 		steps++
-		if steps > 300 {
+		if steps > len(QuestIDs()) {
 			t.Fatal("链条疑似成环")
 		}
 	}

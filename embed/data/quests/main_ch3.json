@@ -1,0 +1,2194 @@
+{
+  "_schema_version": 1,
+  "_source": "cmd/questgen（生成物，勿手改）",
+  "quests": [
+    {
+      "id": "jq_3z1M001",
+      "name": "[主线]哪吒心愿",
+      "client_known": true,
+      "level_req": 22,
+      "jingjie_req": 3,
+      "prev": "jq_xfyz2M019",
+      "next": "jq_3z1M004",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1006,
+          "npc_name": "酒徒",
+          "hint": "找酒徒接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1006,
+          "npc_name": "鲤鱼精",
+          "hint": "向鲤鱼精复命"
+        }
+      ],
+      "reward": {
+        "exp": 6000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z1M002",
+        "jq_3z1M003",
+        "jq_xf3z1M001",
+        "jq_xf3z1M002",
+        "jq_xf3z1M003"
+      ]
+    },
+    {
+      "id": "jq_3z1M004",
+      "name": "[主线]哪吒闹海",
+      "client_known": true,
+      "level_req": 22,
+      "jingjie_req": 3,
+      "prev": "jq_3z1M001",
+      "next": "jq_3z1M005",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1006,
+          "npc_name": "殷商斥候",
+          "hint": "找殷商斥候接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1006,
+          "npc_name": "馆驿",
+          "hint": "向馆驿复命"
+        }
+      ],
+      "reward": {
+        "exp": 40000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z1M004"
+      ]
+    },
+    {
+      "id": "jq_3z1M005",
+      "name": "[主线]父子反目",
+      "client_known": true,
+      "level_req": 22,
+      "jingjie_req": 3,
+      "prev": "jq_3z1M004",
+      "next": "jq_3z1M009",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1006,
+          "npc_name": "黄河祭司",
+          "hint": "找黄河祭司接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1006,
+          "npc_name": "姬正",
+          "hint": "向姬正复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z1M006",
+        "jq_3z1M007",
+        "jq_3z1M008",
+        "jq_xf3z1M005",
+        "jq_xf3z1M006",
+        "jq_xf3z1M007",
+        "jq_xf3z1M008"
+      ]
+    },
+    {
+      "id": "jq_3z1M009",
+      "name": "[主线]哪吒重生",
+      "client_known": true,
+      "level_req": 22,
+      "jingjie_req": 3,
+      "prev": "jq_3z1M005",
+      "next": "jq_3z1M013",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1006,
+          "npc_name": "驴",
+          "hint": "找驴接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1006,
+          "npc_name": "刀客",
+          "hint": "向刀客复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z1M010",
+        "jq_3z1M011",
+        "jq_3z1M012",
+        "jq_xf3z1M009",
+        "jq_xf3z1M010",
+        "jq_xf3z1M011",
+        "jq_xf3z1M012"
+      ]
+    },
+    {
+      "id": "jq_3z1M013",
+      "name": "[主线]义闯玲珑塔",
+      "client_known": true,
+      "level_req": 22,
+      "jingjie_req": 3,
+      "prev": "jq_3z1M009",
+      "next": "jq_3z3M001",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1006,
+          "npc_name": "殷商斥候",
+          "hint": "找殷商斥候接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1006,
+          "npc_name": "馆驿",
+          "hint": "向馆驿复命"
+        }
+      ],
+      "reward": {
+        "exp": 40000,
+        "money": 500,
+        "items": [
+          "nb062"
+        ]
+      },
+      "equiv": [
+        "jq_xf3z1M013"
+      ]
+    },
+    {
+      "id": "jq_3z3M001",
+      "name": "[主线]崇州难民",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z1M013",
+      "next": "jq_3z3M002",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M001"
+      ]
+    },
+    {
+      "id": "jq_3z3M002",
+      "name": "[主线]首阳山关兵",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M001",
+      "next": "jq_3z3M003",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M002"
+      ]
+    },
+    {
+      "id": "jq_3z3M003",
+      "name": "[主线]计诱暗杀者",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M002",
+      "next": "jq_3z3M004",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M003"
+      ]
+    },
+    {
+      "id": "jq_3z3M004",
+      "name": "[主线]报应",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M003",
+      "next": "jq_3z3M005",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "踪迹",
+          "hint": "击败踪迹"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 24000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M004"
+      ]
+    },
+    {
+      "id": "jq_3z3M005",
+      "name": "[主线]军事机要",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M004",
+      "next": "jq_3z3M006",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "官员",
+          "hint": "击败官员"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M005"
+      ]
+    },
+    {
+      "id": "jq_3z3M006",
+      "name": "[主线]回禀召公",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M005",
+      "next": "jq_3z3M007",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M006"
+      ]
+    },
+    {
+      "id": "jq_3z3M007",
+      "name": "[主线]出征崇州",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M006",
+      "next": "jq_3z3M008",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M007"
+      ]
+    },
+    {
+      "id": "jq_3z3M008",
+      "name": "[主线]官道埋伏",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M007",
+      "next": "jq_3z3M009",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "诱敌之计",
+          "hint": "击败诱敌之计"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M008"
+      ]
+    },
+    {
+      "id": "jq_3z3M009",
+      "name": "[主线]威震四方",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M008",
+      "next": "jq_3z3M013",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "刀斧手",
+          "hint": "击败刀斧手"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z3M010",
+        "jq_3z3M011",
+        "jq_3z3M012",
+        "jq_xf3z3M009",
+        "jq_xf3z3M010",
+        "jq_xf3z3M011",
+        "jq_xf3z3M012"
+      ]
+    },
+    {
+      "id": "jq_3z3M013",
+      "name": "[主线]巨石阻道",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M009",
+      "next": "jq_3z3M014",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M013"
+      ]
+    },
+    {
+      "id": "jq_3z3M014",
+      "name": "[主线]持久之战",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M013",
+      "next": "jq_3z3M015",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "粮草以绝后顾",
+          "hint": "击败粮草以绝后顾"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M014"
+      ]
+    },
+    {
+      "id": "jq_3z3M015",
+      "name": "[主线]催粮",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M014",
+      "next": "jq_3z3M016",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M015"
+      ]
+    },
+    {
+      "id": "jq_3z3M016",
+      "name": "[主线]进军方略",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M015",
+      "next": "jq_3z3M020",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z3M017",
+        "jq_3z3M018",
+        "jq_3z3M019",
+        "jq_xf3z3M016",
+        "jq_xf3z3M017",
+        "jq_xf3z3M018",
+        "jq_xf3z3M019"
+      ]
+    },
+    {
+      "id": "jq_3z3M020",
+      "name": "[主线]点火的符鬼",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M016",
+      "next": "jq_3z3M021",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "火药已经被拆",
+          "hint": "击败火药已经被拆"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M020"
+      ]
+    },
+    {
+      "id": "jq_3z3M021",
+      "name": "[主线]崇州民情",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M020",
+      "next": "jq_3z3M027",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z3M022",
+        "jq_3z3M023",
+        "jq_3z3M024",
+        "jq_3z3M025",
+        "jq_3z3M026",
+        "jq_xf3z3M021",
+        "jq_xf3z3M022",
+        "jq_xf3z3M023",
+        "jq_xf3z3M024",
+        "jq_xf3z3M025",
+        "jq_xf3z3M026"
+      ]
+    },
+    {
+      "id": "jq_3z3M027",
+      "name": "[主线]秘密潜入",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M021",
+      "next": "jq_3z3M028",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M027"
+      ]
+    },
+    {
+      "id": "jq_3z3M028",
+      "name": "[主线]崇州军师",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M027",
+      "next": "jq_3z3M029",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M028"
+      ]
+    },
+    {
+      "id": "jq_3z3M029",
+      "name": "[主线]孤身涉险",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M028",
+      "next": "jq_3z3M030",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M029"
+      ]
+    },
+    {
+      "id": "jq_3z3M030",
+      "name": "[主线]师出同门",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M029",
+      "next": "jq_3z3M031",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M030"
+      ]
+    },
+    {
+      "id": "jq_3z3M031",
+      "name": "[主线]解药",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M030",
+      "next": "jq_3z3M032",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M031"
+      ]
+    },
+    {
+      "id": "jq_3z3M032",
+      "name": "[主线]兵法对弈",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M031",
+      "next": "jq_3z3M033",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M032"
+      ]
+    },
+    {
+      "id": "jq_3z3M033",
+      "name": "[主线]智擒崇黑虎",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M032",
+      "next": "jq_3z3M034",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M033"
+      ]
+    },
+    {
+      "id": "jq_3z3M034",
+      "name": "[主线]佯攻崇城",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M033",
+      "next": "jq_3z3M035",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M034"
+      ]
+    },
+    {
+      "id": "jq_3z3M035",
+      "name": "[主线]劝降崇黑虎",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M034",
+      "next": "jq_3z3M036",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M035"
+      ]
+    },
+    {
+      "id": "jq_3z3M036",
+      "name": "[主线]崇城之战",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M035",
+      "next": "jq_3z3M037",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "方法",
+          "hint": "击败方法"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 24000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z3M038",
+        "jq_3z3M041",
+        "jq_xf3z3M038",
+        "jq_xf3z3M041"
+      ]
+    },
+    {
+      "id": "jq_3z3M037",
+      "name": "[主线]天锁地魂",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M036",
+      "next": "jq_3z3M039",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M037"
+      ]
+    },
+    {
+      "id": "jq_3z3M039",
+      "name": "[主线]返回大营",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M037",
+      "next": "jq_3z3M040",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M039"
+      ]
+    },
+    {
+      "id": "jq_3z3M040",
+      "name": "[主线]异变根源",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M039",
+      "next": "jq_3z3M042",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M040"
+      ]
+    },
+    {
+      "id": "jq_3z3M042",
+      "name": "[事件]异变根源",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M040",
+      "next": "jq_3z3M043",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 30000,
+        "money": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "jq_3z3M043",
+      "name": "[主线]回营救援",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M042",
+      "next": "jq_3z3M046",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 30000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z3M044",
+        "jq_3z3M045",
+        "jq_xf3z3M043",
+        "jq_xf3z3M044",
+        "jq_xf3z3M045"
+      ]
+    },
+    {
+      "id": "jq_3z3M046",
+      "name": "[主线]报仇",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M043",
+      "next": "jq_3z3M047",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 60000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z3M046"
+      ]
+    },
+    {
+      "id": "jq_3z3M047",
+      "name": "[主线]文王陨落",
+      "client_known": true,
+      "level_req": 28,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M046",
+      "next": "jq_3z2M001",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "找灵兽仙子接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1008,
+          "npc_name": "灵兽仙子",
+          "hint": "向灵兽仙子复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": [
+          "nb064"
+        ]
+      },
+      "equiv": [
+        "jq_xf3z3M047"
+      ]
+    },
+    {
+      "id": "jq_3z2M001",
+      "name": "[主线]夜梦飞熊",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z3M047",
+      "next": "jq_3z2M003",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z2M002",
+        "jq_xf3z2M001",
+        "jq_xf3z2M002"
+      ]
+    },
+    {
+      "id": "jq_3z2M003",
+      "name": "[主线]初探磻溪",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M001",
+      "next": "jq_3z2M005",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z2M004",
+        "jq_xf3z2M003",
+        "jq_xf3z2M004"
+      ]
+    },
+    {
+      "id": "jq_3z2M005",
+      "name": "[主线]智寻贤士",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M003",
+      "next": "jq_3z2M009",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z2M006",
+        "jq_3z2M007",
+        "jq_3z2M008",
+        "jq_xf3z2M005",
+        "jq_xf3z2M006",
+        "jq_xf3z2M007",
+        "jq_xf3z2M008"
+      ]
+    },
+    {
+      "id": "jq_3z2M009",
+      "name": "[主线]陈塘关来信",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M005",
+      "next": "jq_3z2M010",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M009"
+      ]
+    },
+    {
+      "id": "jq_3z2M010",
+      "name": "[主线]陈塘关告急",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M009",
+      "next": "jq_3z2M011",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M010"
+      ]
+    },
+    {
+      "id": "jq_3z2M011",
+      "name": "[主线]打探消息",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M010",
+      "next": "jq_3z2M012",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M011"
+      ]
+    },
+    {
+      "id": "jq_3z2M012",
+      "name": "[主线]询问缘由",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M011",
+      "next": "jq_3z2M013",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M012"
+      ]
+    },
+    {
+      "id": "jq_3z2M013",
+      "name": "[主线]不斩来使",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M012",
+      "next": "jq_3z2M014",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 24000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M013"
+      ]
+    },
+    {
+      "id": "jq_3z2M014",
+      "name": "[主线]严刑逼供",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M013",
+      "next": "jq_3z2M015",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M014"
+      ]
+    },
+    {
+      "id": "jq_3z2M015",
+      "name": "[主线]哪吒回援",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M014",
+      "next": "jq_3z2M016",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M015"
+      ]
+    },
+    {
+      "id": "jq_3z2M016",
+      "name": "[主线]猴儿酒",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M015",
+      "next": "jq_3z2M017",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M016"
+      ]
+    },
+    {
+      "id": "jq_3z2M017",
+      "name": "[主线]引出酒公",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M016",
+      "next": "jq_3z2M018",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖怪",
+          "hint": "击败妖怪"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 16000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M017"
+      ]
+    },
+    {
+      "id": "jq_3z2M018",
+      "name": "[主线]酒公真身",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M017",
+      "next": "jq_3z2M019",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 24000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M018"
+      ]
+    },
+    {
+      "id": "jq_3z2M019",
+      "name": "[主线]暗访轩辕坟",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M018",
+      "next": "jq_3z2M020",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M019"
+      ]
+    },
+    {
+      "id": "jq_3z2M020",
+      "name": "[主线]医救阿紫",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M019",
+      "next": "jq_3z2M021",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M020"
+      ]
+    },
+    {
+      "id": "jq_3z2M021",
+      "name": "[主线]黄龙真人",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M020",
+      "next": "jq_3z2M022",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M021"
+      ]
+    },
+    {
+      "id": "jq_3z2M022",
+      "name": "[主线]战火",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M021",
+      "next": "jq_3z2M023",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "围攻之下",
+          "hint": "击败围攻之下"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 8000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M022"
+      ]
+    },
+    {
+      "id": "jq_3z2M023",
+      "name": "[主线]拯救陈塘关",
+      "client_known": true,
+      "level_req": 25,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M022",
+      "next": "jq_3z4M001",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "找首阳山商人接取任务"
+        },
+        {
+          "kind": "fight",
+          "enemy_id": "shiguan",
+          "enemy_count": 3,
+          "fight_hp": 220,
+          "enemy_name": "妖物",
+          "hint": "击败妖物"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1007,
+          "npc_name": "首阳山商人",
+          "hint": "向首阳山商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 40000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z2M023"
+      ]
+    },
+    {
+      "id": "jq_3z4M001",
+      "name": "[主线]伯安踪迹",
+      "client_known": true,
+      "level_req": 30,
+      "jingjie_req": 3,
+      "prev": "jq_3z2M023",
+      "next": "jq_3z4M003",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "找伯安接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "向界海天复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_3z4M002",
+        "jq_xf3z4M001",
+        "jq_xf3z4M002"
+      ]
+    },
+    {
+      "id": "jq_3z4M003",
+      "name": "[主线]丞相嘱托",
+      "client_known": true,
+      "level_req": 30,
+      "jingjie_req": 3,
+      "prev": "jq_3z4M001",
+      "next": "jq_3z4M004",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "找姬发接取任务"
+        },
+        {
+          "kind": "collect",
+          "item_id": "RW01",
+          "count": 2,
+          "hint": "收集任务物品"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "向界海天复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z4M003"
+      ]
+    },
+    {
+      "id": "jq_3z4M004",
+      "name": "[主线]青君失踪",
+      "client_known": true,
+      "level_req": 30,
+      "jingjie_req": 3,
+      "prev": "jq_3z4M003",
+      "next": "jq_3z4M005",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "伯安",
+          "hint": "找伯安接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "姬发",
+          "hint": "向姬发复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z4M004"
+      ]
+    },
+    {
+      "id": "jq_3z4M005",
+      "name": "[主线]十万火急",
+      "client_known": true,
+      "level_req": 30,
+      "jingjie_req": 3,
+      "prev": "jq_3z4M004",
+      "next": "jq_3z4M006",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "找界海天接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "向界海天复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z4M005"
+      ]
+    },
+    {
+      "id": "jq_3z4M006",
+      "name": "[主线]自食其果",
+      "client_known": true,
+      "level_req": 30,
+      "jingjie_req": 3,
+      "prev": "jq_3z4M005",
+      "next": "jq_3z4M007",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "找界海天接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "向界海天复命"
+        }
+      ],
+      "reward": {
+        "exp": 60000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z4M006"
+      ]
+    },
+    {
+      "id": "jq_3z4M007",
+      "name": "[主线]力挽狂澜",
+      "client_known": true,
+      "level_req": 30,
+      "jingjie_req": 3,
+      "prev": "jq_3z4M006",
+      "next": "jq_3z4M008",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "找界海天接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "向界海天复命"
+        }
+      ],
+      "reward": {
+        "exp": 80000,
+        "money": 0,
+        "items": []
+      },
+      "equiv": [
+        "jq_xf3z4M007"
+      ]
+    },
+    {
+      "id": "jq_3z4M008",
+      "name": "[主线]武王即位",
+      "client_known": true,
+      "level_req": 30,
+      "jingjie_req": 3,
+      "prev": "jq_3z4M007",
+      "next": "jq_4z1M001",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "找界海天接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "界海天",
+          "hint": "向界海天复命"
+        }
+      ],
+      "reward": {
+        "exp": 15000,
+        "money": 0,
+        "items": [
+          "nb065"
+        ]
+      },
+      "equiv": [
+        "jq_xf3z4M008"
+      ]
+    }
+  ]
+}

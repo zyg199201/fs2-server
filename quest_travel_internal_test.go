@@ -89,15 +89,33 @@ func TestMainQuestChainUnlockedForLowLevel(t *testing.T) {
 	st := newEscortTestState(1)
 	st.JIngjie = 1
 	st.CompletedQuests = map[string]bool{}
+	// 主线链头不再固定是 jq_newM015（P1 把 324 节点连成一条链），
+	// 按真实链头往后走两环，验证「低等级能起链、环环相接」。
+	head := ""
+	for _, id := range QuestIDs() {
+		if q, _ := QuestByID(id); q != nil && q.Prev == "" {
+			head = id
+			break
+		}
+	}
+	if head == "" {
+		t.Fatal("找不到主线链头")
+	}
 	prev := ""
-	for _, id := range []string{"jq_newM015", "jq_newM016", "jq_newM017"} {
+	cur := head
+	for i := 0; i < 3; i++ {
 		if prev != "" {
 			st.CompletedQuests[prev] = true
 		}
-		if !IsQuestUnlocked(st, id) {
-			t.Fatalf("1 级角色应可解锁 %s（prev=%q）", id, prev)
+		if !IsQuestUnlocked(st, cur) {
+			t.Fatalf("1 级角色应可解锁 %s（prev=%q）", cur, prev)
 		}
-		prev = id
+		q, _ := QuestByID(cur)
+		if q == nil || q.Next == "" {
+			break
+		}
+		prev = cur
+		cur = q.Next
 	}
 }
 
