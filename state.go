@@ -192,6 +192,15 @@ type PlayerState struct {
 	Quests        map[string]*QuestRuntime
 	QuestLog      map[string]int64
 	QuestMigrated bool
+	// —— 日常任务次数（P2，2026-12-13，见 quest_daily.go）——
+	// DailyDate/DailyDone：按日统计每个日常任务已完成次数，跨天清零；
+	// WeeklyKey/WeeklyDone：按 ISO 周（2026-W51）统计周常次数，跨周清零。
+	// 与 QuestLog 的区别：QuestLog 只记最后一次完成时刻，够判「今天做没做」，
+	// 不够判「今天做了几次」（日常可重复，上限来自配置 daily_limit）。
+	DailyDate  string
+	DailyDone  map[string]int32
+	WeeklyKey  string
+	WeeklyDone map[string]int32
 	// 灵隐护送（2026-12-09）：每日 2 次、四档对象、刷新/召唤、进行中任务。
 	// 与 QuestID 分开存，斩妖/杀劫任务可并存；msgpack 按字段名编码，老档零值兼容。
 	//   - EscortDate/EscortDone/EscortFreeRefresh：每日计数与免费刷新，跨天重置；
@@ -450,6 +459,10 @@ type LegacyEquipInst struct {
 	// Last 当前耐久。旧装备统一上限 legacyEquipDurabilityMax(120)，
 	// 与新版 EquipInst.Last 同口径，修理/损耗共用一套算法。
 	Last int32
+	// Holes 宝石孔：下标 i 对应第 i+1 孔，空串表示空孔，否则存宝石 cType。
+	// 孔数由 EquipGemSlotCount(该装备 key 首字母品质档 + 是否套装) 决定，
+	// 与新版 EquipInst.Holes 完全同构，宝石镶嵌/摘除/属性共用同一套算法。
+	Holes []string
 }
 
 // FriendApply 是一条待答复的好友申请（对应客户端 527 的三个参数）。

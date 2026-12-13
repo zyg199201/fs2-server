@@ -39,8 +39,10 @@ type QuestOut struct {
 	Steps       []Step `json:"steps"`
 	Reward      reward `json:"reward"`
 	Cancelable  bool   `json:"cancelable,omitempty"`
-	// Kind 是任务大类：mainline / side。服务端回归与面板按它分组。
+	// Kind 是任务大类：mainline / side / daily。服务端回归与面板按它分组。
 	Kind string `json:"kind,omitempty"`
+	// DailyLimit 日常任务每日次数上限（kind=daily 时生效，0 = 不限）。
+	DailyLimit int32 `json:"daily_limit,omitempty"`
 	// Equiv 是同一剧情的其它客户端 id（跨版本等价组）。服务端合并时要把这些
 	// id 的基础配置丢掉，否则它们会以「链外的第二份剧情」留在配置里。
 	Equiv []string `json:"equiv,omitempty"`

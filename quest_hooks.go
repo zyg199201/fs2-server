@@ -339,13 +339,30 @@ func questsOnNPC(st *PlayerState, sceneID int32, npcName string) []*QuestConfig 
 
 // sortQuestByLevel 同等级时按链序（prev 关系）不稳定，退化为 id 升序，保证
 // 同一玩家每次点开菜单顺序一致。
+// 先按大类排：主线 > 支线 > 日常。否则日常（level_req 常为 1）会把主线
+// 挤出「每人最多 5 条」的菜单窗口，玩家在主线使者那里就看不到主线了。
 func sortQuestByLevel(qs []*QuestConfig) {
 	sort.SliceStable(qs, func(i, j int) bool {
+		if ri, rj := questKindRank(qs[i]), questKindRank(qs[j]); ri != rj {
+			return ri < rj
+		}
 		if qs[i].LevelReq != qs[j].LevelReq {
 			return qs[i].LevelReq < qs[j].LevelReq
 		}
 		return qs[i].ID < qs[j].ID
 	})
+}
+
+// questKindRank 任务大类在菜单里的优先级：主线 0、支线/其它 1、日常 2。
+func questKindRank(q *QuestConfig) int {
+	switch q.Kind {
+	case "mainline", "":
+		return 0
+	case "daily":
+		return 2
+	default:
+		return 1
+	}
 }
 
 // questEngineNPCMenuMulti 把该 NPC 上的多条任务逐条列进菜单。

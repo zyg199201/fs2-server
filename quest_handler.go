@@ -28,21 +28,35 @@ func (s *Server) AcceptQuest(sess *session, taskID string) {
 		return
 	}
 	st := sess.actor.State
-	if st.ActiveQuestID != "" {
-		s.tipQuest(sess, "已有主线任务进行中，先交完再来。")
-		return
-	}
+	MigrateQuestState(st, time.Now().Unix())
 	q, ok := QuestByID(taskID)
 	if !ok {
 		s.tipQuest(sess, "服务器暂无此任务配置。")
+		return
+	}
+	mainline := q.Kind == "" || q.Kind == "mainline"
+	// 主线同一时刻只能有一条；支线/日常可以和主线并行（槽本来就支持多条，
+	// 这里只是把 ActiveQuestID 这个「显示位」留给主线）。
+	if mainline && st.ActiveQuestID != "" {
+		s.tipQuest(sess, "已有主线任务进行中，先交完再来。")
+		return
+	}
+	if q.Kind == "daily" && dailyLimitReached(st, q) {
+		s.tipQuest(sess, "今天的次数已经用完了，明天再来。")
 		return
 	}
 	if !IsQuestUnlocked(st, taskID) {
 		s.tipQuest(sess, "未满足接取条件（等级/境界/前置任务）。")
 		return
 	}
-	// 写入状态（P0：槽是权威，ActiveQuestID/QuestStepIndex 作镜像）。
-	st.SetMainQuest(taskID, time.Now().Unix())
+	if mainline || st.ActiveQuestID == "" {
+		// 写入状态（P0：槽是权威，ActiveQuestID/QuestStepIndex 作镜像）。
+		st.SetMainQuest(taskID, time.Now().Unix())
+	} else {
+		// 并行任务：只建槽，不动主线镜像。
+		st.EnsureQuestSlot(taskID, time.Now().Unix())
+		st.SetQuestStep(taskID, 0)
+	}
 	// 接任务前的旧 progress / done 位清掉（避免残留上一个任务）。
 	purgeQuestDoneFlags(st, taskID)
 	// 接任务本身就是 talk_npc 触发 → 如果 step[0] 是 talk_npc，
@@ -78,14 +92,14 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 	}
 	st := sess.actor.State
 	MigrateQuestState(st, time.Now().Unix())
-	if st.ActiveQuestID != taskID || st.QuestSlot(taskID) == nil {
+	if st.QuestSlot(taskID) == nil {
 		s.tipQuest(sess, "这不是你当前进行的主线任务。")
 		return
 	}
 	q, ok := QuestByID(taskID)
 	if !ok {
 		s.tipQuest(sess, "任务配置丢失。")
-		st.ClearMainQuest()
+		st.RemoveQuestSlot(taskID)
 		return
 	}
 	// FinishQuest 由玩家点交任务 NPC（talk_npc）触发 → 自动把最后一步
@@ -101,16 +115,25 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 		s.tipQuest(sess, "任务还没完成，继续加油。")
 		return
 	}
-	// 标记已完成 + 写完成时刻 + 清主线槽（槽删掉后重复交付会被门禁挡住）。
+	// 标记已完成 + 写完成时刻 + 清任务槽（槽删掉后重复交付会被门禁挡住）。
 	if st.CompletedQuests == nil {
 		st.CompletedQuests = map[string]bool{}
 	}
 	if st.QuestLog == nil {
 		st.QuestLog = map[string]int64{}
 	}
-	st.CompletedQuests[taskID] = true
+	// 日常/周常是**可重复**任务：只记次数，不写永久完成，否则第二天接不到。
+	if q.Kind == "daily" {
+		AddDailyQuestDone(st, taskID)
+	} else {
+		st.CompletedQuests[taskID] = true
+	}
 	st.QuestLog[taskID] = time.Now().Unix()
-	st.ClearMainQuest()
+	if st.ActiveQuestID == taskID {
+		st.ClearMainQuest()
+	} else {
+		st.RemoveQuestSlot(taskID)
+	}
 	delete(st.QuestProgress, taskID)
 	purgeQuestDoneFlags(st, taskID)
 
@@ -259,6 +282,13 @@ func (s *Server) grantQuestReward(sess *session, q *QuestConfig) {
 	}
 	if q.Reward.Exp > 0 {
 		GrantExp(sess, uint32(q.Reward.Exp))
+	} else if q.Kind == "daily" && sess.actor != nil && sess.actor.State != nil {
+		// 日常配置经验为 0（客户端表如此），按等级补一份，否则每天做完没有收益。
+		if bonus := dailyQuestBonusExp(sess.actor.State); bonus > 0 {
+			GrantExp(sess, bonus)
+			log.Printf("quest_engine: uid=%d 日常 %q 补发经验 +%d（等级 %d 的 1/10 升级经验）",
+				sess.actor.State.UID, q.ID, bonus, sess.actor.State.Level)
+		}
 	}
 	// 金钱直接进 Cash（客户端 471/477 面板展示的奖励数就是这个口径）。
 	if q.Reward.Money > 0 && sess.actor != nil && sess.actor.State != nil {

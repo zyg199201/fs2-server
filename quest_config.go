@@ -83,9 +83,12 @@ type QuestConfig struct {
 	Background string `json:"background,omitempty"`
 	// Cancelable=true 允许玩家用 483 放弃（主线默认 false）。
 	Cancelable bool `json:"cancelable,omitempty"`
-	// Kind 是任务大类：mainline（主线章回）/ side（支线剧情）。空 = 未标注（老配置）。
-	// 主线有唯一长链，支线按剧情族各自成链，回归与面板都靠它分组。
+	// Kind 是任务大类：mainline（主线章回）/ side（支线剧情）/ daily（日常周常）。
+	// 空 = 未标注（老配置）。主线有唯一长链，支线按剧情族各自成链，日常可重复。
 	Kind string `json:"kind,omitempty"`
+	// DailyLimit/WeeklyLimit 是日常任务当日/当周可完成次数（0 = 不限）。
+	DailyLimit  int32 `json:"daily_limit,omitempty"`
+	WeeklyLimit int32 `json:"weekly_limit,omitempty"`
 	// Lyric 交任务时要播的歌词（477/475 面板用，取自客户端任务表“歌词”列）。
 	Lyric []string `json:"lyric,omitempty"`
 }

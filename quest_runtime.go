@@ -174,6 +174,14 @@ func (st *PlayerState) ClearMainQuest() {
 	st.QuestStepIndex = 0
 }
 
+// RemoveQuestSlot 删掉一条任务槽（非主线任务交付/放弃时用；主线镜像不动）。
+func (st *PlayerState) RemoveQuestSlot(id string) {
+	if st == nil || id == "" || st.Quests == nil {
+		return
+	}
+	delete(st.Quests, id)
+}
+
 // MigrateQuestState 把老档的单任务字段搬进 Quests（幂等，只搬一次）。
 //
 // 搬运规则：

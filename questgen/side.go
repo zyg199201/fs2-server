@@ -18,6 +18,10 @@ import (
 // SideFamilies 是要收编的客户端类别（与设计 P3 的支线口径一致）。
 var SideFamilies = []string{"【支线剧情】"}
 
+// DailyFamilies 是可重复的日常类别：同一条任务每天能再做（受次数上限约束），
+// 所以不吃「永久完成」，只在玩家状态里按天累计次数。
+var DailyFamilies = []string{"【日行一善】", "【赏金任务】", "【日常任务】", "【每日随机】"}
+
 // SideNode 是一条支线节点。
 type SideNode struct {
 	Family     string // 剧情族（id 里 M 号之前的部分，如 zhixian_11）
@@ -25,7 +29,9 @@ type SideNode struct {
 	ID         string
 	Name       string
 	Background string
-	Scene      int32 // 推断出的场景（0 = 推断失败）
+	Scene      int32  // 推断出的场景（0 = 推断失败）
+	Kind       string // "side" / "daily"
+	DailyLimit int32  // 日常每日次数上限（kind=daily 时生效）
 	EquivIDs   []string
 	Exp        int32
 	Money      int32
@@ -53,14 +59,10 @@ var placeScenes = []struct {
 	{[]string{"西岐城郊", "界海"}, 1002},
 }
 
-// ExtractSideNodes 抽取支线节点：按 id 去重（同一 id 只算一条），
+// ExtractSideNodes 抽取支线/日常节点：按 id 去重（同一 id 只算一条），
 // 同 id 多行时取名字/背景最完整的一行。
 func ExtractSideNodes(tasks map[string]ClientTask) []SideNode {
 	byID := map[string]*SideNode{}
-	families := map[string]bool{}
-	for _, f := range SideFamilies {
-		families[f] = true
-	}
 	ids := make([]string, 0, len(tasks))
 	for id := range tasks {
 		ids = append(ids, id)
@@ -68,15 +70,19 @@ func ExtractSideNodes(tasks map[string]ClientTask) []SideNode {
 	sort.Strings(ids)
 	for _, id := range ids {
 		t := tasks[id]
-		if !families[strings.TrimSpace(t.Category)] {
+		kind, ok := sideKindOf(t.Category)
+		if !ok {
 			continue
 		}
 		if strings.HasPrefix(id, "tpl_test") {
 			continue // 客户端测试数据，不实现
 		}
-		n, ok := byID[id]
-		if !ok {
-			n = &SideNode{ID: id, Family: sideFamilyOf(id), Order: sideOrderOf(id)}
+		n, ok2 := byID[id]
+		if !ok2 {
+			n = &SideNode{ID: id, Family: sideFamilyOf(id), Order: sideOrderOf(id), Kind: kind}
+			if kind == "daily" {
+				n.DailyLimit = 1
+			}
 			byID[id] = n
 		}
 		if len(t.Background) > len(n.Background) {
@@ -91,9 +97,45 @@ func ExtractSideNodes(tasks map[string]ClientTask) []SideNode {
 		}
 	}
 	out := make([]SideNode, 0, len(byID))
+	sorted := make([]*SideNode, 0, len(byID))
 	for _, n := range byID {
 		if n.Name == "" {
 			n.Name = n.ID
+		}
+		sorted = append(sorted, n)
+	}
+	sort.Slice(sorted, func(i, j int) bool {
+		if sorted[i].Family != sorted[j].Family {
+			return sorted[i].Family < sorted[j].Family
+		}
+		if sorted[i].Order != sorted[j].Order {
+			return sorted[i].Order < sorted[j].Order
+		}
+		return sorted[i].ID < sorted[j].ID
+	})
+
+	// 日常同族同名是**等级档变体**（如「[随机]大侠风范」M001–M009，奖励随档位不同），
+	// 不是九个连续的日常。这里按「族 + 名字」折叠成一条，其余 id 记进 equiv，
+	// 否则玩家会看到九条同名日常，且被串成一条九环长链。
+	dailyByName := map[string]*SideNode{}
+	for _, n := range sorted {
+		if n.Kind != "daily" {
+			continue
+		}
+		key := n.Family + "\x00" + n.Name
+		if keep, ok := dailyByName[key]; ok {
+			// 保留首条的奖励（与客户端表逐条对齐，`TestQuestConfigRewardsMatchClientTable`
+			// 会按 id 校验经验），只是把其余档位记进 equiv，不再各自成任务。
+			keep.EquivIDs = append(keep.EquivIDs, n.ID)
+			continue
+		}
+		dailyByName[key] = n
+	}
+	for _, n := range sorted {
+		if n.Kind == "daily" {
+			if dailyByName[n.Family+"\x00"+n.Name] != n {
+				continue
+			}
 		}
 		n.Scene = InferScene(n.Name + "。" + n.Background)
 		out = append(out, *n)
@@ -120,6 +162,23 @@ func InferScene(text string) int32 {
 		}
 	}
 	return 0
+}
+
+// sideKindOf 判断客户端类别属于支线还是日常；两者都不属于时 ok=false。
+// 日常类别常写成「【日行一善】当归煲蛇」（方括号后跟子玩法名），所以按前缀匹配。
+func sideKindOf(category string) (string, bool) {
+	c := strings.TrimSpace(category)
+	for _, f := range DailyFamilies {
+		if strings.HasPrefix(c, f) {
+			return "daily", true
+		}
+	}
+	for _, f := range SideFamilies {
+		if c == f || strings.HasPrefix(c, f) {
+			return "side", true
+		}
+	}
+	return "", false
 }
 
 func sideFamilyOf(id string) string {
@@ -163,17 +222,29 @@ func EmitSide(nodes []SideNode, pool []NPCRef) (map[string][]byte, error) {
 		if items == nil {
 			items = []string{}
 		}
+		levelReq := int32(1)
+		if n.Kind == "daily" && n.Exp >= 200000 {
+			// 【每日随机】这类档位日常的奖励是 32–96 万经验（客户端按等级档给的），
+			// 门槛写 1 会让 1 级玩家接一条直接跳几十级，所以按高段日常放到 40 级。
+			levelReq = 40
+		}
 		doc.Quests = append(doc.Quests, QuestOut{
 			ID:          n.ID,
 			Name:        n.Name,
 			ClientKnown: true,
-			Kind:        "side",
-			LevelReq:    1,
+			Kind:        n.Kind,
+			LevelReq:    levelReq,
 			JingjieReq:  1,
+			DailyLimit:  n.DailyLimit,
+			Equiv:       n.EquivIDs,
 			Steps:       steps,
 			Reward:      reward{Exp: n.Exp, Money: n.Money, Items: items},
 		})
 		idx := len(doc.Quests) - 1
+		// 日常互不串链：它们是并列可选的每日条目，串起来会变成「必须按顺序做完九条」。
+		if n.Kind == "daily" {
+			continue
+		}
 		if prev, ok := lastOfFamily[n.Family]; ok {
 			doc.Quests[idx].Prev = doc.Quests[prev].ID
 			doc.Quests[prev].Next = doc.Quests[idx].ID

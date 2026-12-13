@@ -178,11 +178,16 @@ func IsQuestUnlocked(st *PlayerState, questID string) bool {
 	if st.ActiveQuestID == questID {
 		return false
 	}
-	if st.CompletedQuests[questID] {
-		return false
-	}
 	q, ok := QuestByID(questID)
 	if !ok {
+		return false
+	}
+	// 日常/周常可重复：不看永久完成，只看当天的次数上限。
+	if q.Kind == "daily" {
+		if dailyLimitReached(st, q) {
+			return false
+		}
+	} else if st.CompletedQuests[questID] {
 		return false
 	}
 	if st.Level < uint32(q.LevelReq) {
@@ -191,8 +196,15 @@ func IsQuestUnlocked(st *PlayerState, questID string) bool {
 	if st.JIngjie < uint32(q.JingjieReq) {
 		return false
 	}
-	if q.Prev != "" && !st.CompletedQuests[q.Prev] {
-		return false
+	if q.Prev != "" {
+		// 日常链的前置是**今天做过**，不是永久完成（日常不进 CompletedQuests）。
+		if q.Kind == "daily" {
+			if DailyQuestUsed(st, q.Prev) == 0 {
+				return false
+			}
+		} else if !st.CompletedQuests[q.Prev] {
+			return false
+		}
 	}
 	return true
 }
