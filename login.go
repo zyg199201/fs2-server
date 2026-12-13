@@ -1022,6 +1022,33 @@ func (s *Server) SendEnterSceneToUID(uid uint32, sceneID, x, y int32) bool {
 	return true
 }
 
+// ReenterSceneForAsync 是 ReenterSceneForWithAfterTimeout 的「绝不自等」版本：
+// 用 PlayerActor.Send 非阻塞投递 reenterSceneMsg，允许**在该玩家自己的 actor
+// goroutine 内**（也就是 handler 里）调用。
+//
+// 为什么必须单列：上面那三个同步入口都走 `sess.actor.In <- msg` 并带 2s 超时。
+// 若调用方正运行在该 actor 的 goroutine 内，消息永远投不进去（自己等自己），
+// 必然 2s 后走超时分支——只下发一个 28 兜底、**服务端 State 停在旧场景**。
+// 杀劫退本（handlers 的 OnTempLeave → exitShajieCopy）与 356 归队
+// （handlers 的 TeamReturnTeam → Hooks.ReenterSceneFor）都跑在 handler 里，
+// 踩的正是这条路径，真机表现为「客户端看着回城了，服务端场景没跟着走，
+// 队伍面板停在旧队长/暂离，重登才恢复」。
+//
+// In 缓冲 256（login.go 的 make(chan Msg, 256)），非阻塞 Send 在 In 满或
+// actor 已关闭时返回 false——调用方据此走 onTimeout 兜底，与同步版语义一致。
+func (s *Server) ReenterSceneForAsync(uid uint32, sceneID, x, y int32, after func()) bool {
+	sess := s.lookupSession(uid)
+	if sess == nil || sess.actor == nil || sess.actor.State == nil {
+		log.Printf("team: ReenterSceneForAsync 跳过 uid=%d scene=%d（会话/actor 不存在）", uid, sceneID)
+		return false
+	}
+	if !sess.actor.Send(reenterSceneMsg{s: s, sess: sess, sceneID: sceneID, x: x, y: y, after: after}) {
+		log.Printf("team: ReenterSceneForAsync 投递失败 uid=%d scene=%d（actor In 满/已关闭）", uid, sceneID)
+		return false
+	}
+	return true
+}
+
 // reenterSceneMsg 是"召回归队"的场景切换（S1-16）：在目标玩家自己的 goroutine 里
 // 写权威坐标、迁移场景成员表、重建 28/284/290/600ms/17/284/82 实体序列并落盘坐标。
 type reenterSceneMsg struct {

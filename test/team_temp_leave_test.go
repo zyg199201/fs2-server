@@ -25,6 +25,11 @@ import (
 type tlHooks struct {
 	inBattle  map[uint32]bool
 	reentered []string // "uid,scene,x,y" 记录，供断言
+	// deferAfter=true：把 ReenterSceneForAfter 的 after 收起来不执行，让用例能
+	// 分开断言「传送已投递、归队还没落地」与「after 跑完、面板已更新」。
+	deferAfter   bool
+	afterFail    bool // 模拟投递失败（In 满 / actor 已关闭）
+	pendingAfter func()
 }
 
 func tlSetup(t *testing.T, leaderScene int32, leaderX, leaderY int32) (
@@ -56,6 +61,21 @@ func tlSetup(t *testing.T, leaderScene int32, leaderX, leaderY int32) (
 		IsInBattle: func(uid uint32) bool { return h.inBattle[uid] },
 		ReenterSceneFor: func(uid uint32, sceneID, x, y int32) bool {
 			h.reentered = append(h.reentered, tlPosKey(uid, sceneID, x, y))
+			return true
+		},
+		// 生产注入的是 Server.ReenterSceneForAsync（非阻塞 Send）。这里默认
+		// 直接执行 after，保持既有 344/356 用例的"发完即广播"断言口径；
+		// 跨场景用例用 deferAfter 把它拦住，验证归队确实推迟到落地之后。
+		ReenterSceneForAfter: func(uid uint32, sceneID, x, y int32, after func()) bool {
+			h.reentered = append(h.reentered, tlPosKey(uid, sceneID, x, y))
+			if h.afterFail {
+				return false
+			}
+			if h.deferAfter {
+				h.pendingAfter = after
+				return true
+			}
+			after()
 			return true
 		},
 	}
@@ -303,5 +323,68 @@ func TestReturnTeamSelf(t *testing.T) {
 	dispatch[returnTeam.ID].Handle(member, nil)
 	if m := tm.ByUID(1).Members[2]; m == nil || m.State != fs2server.TeamMemberTempLeave {
 		t.Fatalf("战斗中归队不应生效: %+v", m)
+	}
+}
+
+// TestReturnTeamCrossSceneWaitsForAfter 356 跨场景归队：传送投递成功时**不立刻**
+// 归队，必须等传送落地（after）再切状态 + 广播 339。原因是 339 若在 28 之前发，
+// 客户端正在重建场景，会把整帧丢掉 —— 真机现象就是「队长端显示自己是队长但
+// 邀请被判非队长、队员端一直显示暂离、点回归队伍没反应」，重登才恢复。
+func TestReturnTeamCrossSceneWaitsForAfter(t *testing.T) {
+	dispatch, tm, cfg, leader, member, h := tlSetup(t, 1002, 483, 330)
+	returnTeam := cfg.ByName("rpc_server_return_team")
+	if returnTeam == nil || returnTeam.ID != 356 {
+		t.Fatalf("356 缺失: %v", returnTeam)
+	}
+	// 成员在另一个场景（玉虚宫 ↔ 西昆仑那种跨主城）。
+	member.State.SceneID = 1003
+	member.State.PosX, member.State.PosY = 10, 10
+	if !tm.HandleTempLeave(2) {
+		t.Fatal("前置暂离失败")
+	}
+	h.deferAfter = true
+
+	dispatch[returnTeam.ID].Handle(member, nil)
+
+	if m := tm.ByUID(1).Members[2]; m == nil || m.State != fs2server.TeamMemberTempLeave {
+		t.Fatalf("传送未落地时不应先归队，实得 %+v", m)
+	}
+	if len(h.reentered) != 1 || h.reentered[0] != tlPosKey(2, 1002, 483, 330) {
+		t.Fatalf("应以队长位置(2,1002,483,330)投递传送一次，实得 %v", h.reentered)
+	}
+	if h.pendingAfter == nil {
+		t.Fatal("未拿到 after：跨场景归队必须排在传送完成之后")
+	}
+	h.pendingAfter()
+	if m := tm.ByUID(1).Members[2]; m == nil || m.State != fs2server.TeamMemberNormal {
+		t.Fatalf("after 执行后成员 2 应为 normal，实得 %+v", m)
+	}
+	states := unpackTeamInfo(t, cfg, mustFrameFID(t, leader, 339))
+	if states[2] != fs2server.TeamMemberNormal {
+		t.Fatalf("after 后队长侧 339 状态错: %v", states)
+	}
+}
+
+// TestReturnTeamCrossSceneDeliverFail 356 跨场景但传送投递失败（In 满/会话已换）：
+// 保持暂离并回 337 远程归队面板，绝不出现「状态改成已归队、人却留在原地」。
+func TestReturnTeamCrossSceneDeliverFail(t *testing.T) {
+	dispatch, tm, cfg, _, member, h := tlSetup(t, 1002, 483, 330)
+	returnTeam := cfg.ByName("rpc_server_return_team")
+	if returnTeam == nil || returnTeam.ID != 356 {
+		t.Fatalf("356 缺失: %v", returnTeam)
+	}
+	member.State.SceneID = 1003
+	if !tm.HandleTempLeave(2) {
+		t.Fatal("前置暂离失败")
+	}
+	h.afterFail = true
+
+	dispatch[returnTeam.ID].Handle(member, nil)
+
+	if m := tm.ByUID(1).Members[2]; m == nil || m.State != fs2server.TeamMemberTempLeave {
+		t.Fatalf("投递失败必须保持暂离，实得 %+v", m)
+	}
+	if _, ok := readFrameFID(t, member, 337); !ok {
+		t.Fatal("投递失败应回 337 远程归队面板，实际没收到")
 	}
 }

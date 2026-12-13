@@ -306,6 +306,12 @@ func main() {
 	handlers.RegisterTeamHandlers(dispatch, rpcCfg, teams, handlers.TeamBattleHooks{
 		IsInBattle:      srv.IsInBattle,
 		ReenterSceneFor: srv.ReenterSceneFor,
+		// 356 归队 / 344 召回的传送由 handler 发起，handler 就运行在目标玩家
+		// 自己的 actor goroutine 内：ReenterSceneFor 是带 2s 超时的同步投递，
+		// 自己给自己投必然超时 → 传送永远返回 false，归队永远被回 337 面板
+		// （真机：「点回归队伍回归不了」）。这里注入非阻塞版，并让调用方把
+		// 「归队状态切换 + 339/341 广播」放进 after——客户端已在新场景才收帧。
+		ReenterSceneForAfter: srv.ReenterSceneForAsync,
 		// 飞行中的成员不能被跟随/召回直接改坐标（真机 bug 2026-12-07：
 		// uid=100003 飞行降落后卡在 549,195）。召回时改为先下发 784 让其落地。
 		IsFlying:   teams.IsFlying,
@@ -447,6 +453,14 @@ func main() {
 				if tempNPCID != 0 {
 					fs2server.RemoveNPCMenu(tempNPCID)
 				}
+			} else {
+				// 暂离回城后补一帧全量队伍面板（290+339+341+335，与登录补发同口径）：
+				// 暂离那一刻的 339 是在 28 之前发的，客户端正在重建场景会丢帧，
+				// 队长位/暂离标记就停在旧值——真机表现是「队长端显示自己是队长，
+				// 但邀请被服务端判成非队长；队员端显示暂离，归队后面板不变」，
+				// 重登走 ReplayTeamInfo 才恢复。切图完成后（这里已在新场景）
+				// 再补一次，客户端队伍 UI 已经重建好，帧能落住。
+				handlers.ReplayTeamInfo(a, rpcCfg, teams)
 			}
 			endLeave(uid)
 		}
@@ -458,8 +472,13 @@ func main() {
 			logger.Printf("shajie: 退本投递超时 uid=%d，仅下发 28 到 ExitPos；保留副本状态供重登重试", uid)
 			endLeave(uid)
 		}
-		if !srv.ReenterSceneForWithAfterTimeout(uid, cp.ExitPos[0], cp.ExitPos[1], cp.ExitPos[2], clear, onTimeout) {
-			return true // onTimeout 已兜底；绝不跨协程 clear()
+		// handler 运行在自己 actor 的 goroutine 内：同步版 ReenterSceneFor 会向
+		// 自己的 In 队列投递而死等 2s 超时，超时只下发一个 28、**服务端 State
+		// 仍停在副本地图**——真机表现为「打完点离开看着回城了，但队伍暂离/队长
+		// 与任务进度全错位，重登才恢复」。改走非阻塞 Send 版；投递失败才 onTimeout。
+		if !srv.ReenterSceneForAsync(uid, cp.ExitPos[0], cp.ExitPos[1], cp.ExitPos[2], clear) {
+			onTimeout()
+			return true // 绝不跨协程 clear()
 		}
 		return true
 	}

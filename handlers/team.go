@@ -314,6 +314,13 @@ type TeamBattleHooks struct {
 	// SendFlyEnd 由 main 注入：给目标下发 784 让他先落地（客户端 do_landing）。
 	// 召回遇到飞行中的成员时调用它，而不是硬切场景。
 	SendFlyEnd func(target *fs2server.PlayerActor)
+	// ReenterSceneForAfter 是 ReenterSceneFor 的「传送成功后再做事」版本：
+	// after 在该玩家自己的 actor goroutine 内、写完权威坐标并重建实体之后执行
+	// （main 注入 Server.ReenterSceneForAsync）。必须用它而不是同步版的原因：
+	// handler 本身就跑在目标玩家的 actor goroutine 里，同步版会向自己的 In 队列
+	// 投递而死等 2s 超时，传送恒为失败——真机 356「点回归队伍回归不了」、
+	// 344 召回「面板不变」都是这条路径。nil 时退化为同步版（仅测试用）。
+	ReenterSceneForAfter func(uid uint32, sceneID, x, y int32, after func()) bool
 }
 
 // flying 用钩子判定 uid 是否飞行中；钩子为 nil 时视为不在飞行。
@@ -324,6 +331,21 @@ func (h TeamBattleHooks) flying(uid uint32) bool {
 // inBattle 用钩子判定 uid 是否战斗中；钩子为 nil 时放行（视为不在战斗）。
 func (h TeamBattleHooks) inBattle(uid uint32) bool {
 	return h.IsInBattle != nil && h.IsInBattle(uid)
+}
+
+// reenterAfter 发起一次"传送 + 传送完成后执行 after"。
+// 优先用非阻塞的 ReenterSceneForAfter（handler 在 actor goroutine 内，同步版
+// 必然自投递超时）；只有测试/旧注入没有它时，才退化为同步版并在原地执行 after
+// （此时 after 里的广播会随场景重建丢帧，仅够单测断言状态）。
+func (h TeamBattleHooks) reenterAfter(uid uint32, sceneID, x, y int32, after func()) bool {
+	if h.ReenterSceneForAfter != nil {
+		return h.ReenterSceneForAfter(uid, sceneID, x, y, after)
+	}
+	if h.ReenterSceneFor == nil || !h.ReenterSceneFor(uid, sceneID, x, y) {
+		return false
+	}
+	after()
+	return true
 }
 
 // sendTeamInfo 给 a 发 339 team_info（S1-6）。
@@ -643,16 +665,32 @@ func (h TeamCallBackMember) Handle(a *fs2server.PlayerActor, args []interface{})
 		log.Printf("team: 344 召回 leader=%d target=%d ok=false（目标不存在/非暂离）", a.UID, tuid)
 		return
 	}
-	// 切场景失败（In 满/会话已换）不回滚 State：成员已算归队，只是留在原地。
-	reenter := h.Hooks.ReenterSceneFor(tuid, leader.State.SceneID, leader.State.PosX, leader.State.PosY)
-	log.Printf("team: 344 召回 leader=%d target=%d ok=true reenter=%v scene=%d pos=(%d,%d)",
-		a.UID, tuid, reenter, leader.State.SceneID, leader.State.PosX, leader.State.PosY)
-	uids := h.TM.MemberUIDs(a.UID)
-	broadcastTeamInfo(h.Cfg, h.TM, team.ID, uids)
-	broadcastTeamMemberPos(h.Cfg, h.TM, uids)
-	// 召回后同样不锁定（B 方案）：传送到位后由队长后续移动的 494 继续驱动跟随。
-	sendPlayerLockTo(tActor, h.Cfg, 0)
-	log.Printf("team: 291 lock=0 uid=%d reason=call_back_unlock", tuid)
+	// 成员在 HandleCallBackMember 里已经算归队，剩下的只是「把他搬到队长身边 +
+	// 让全队面板更新」。这两件事必须等传送落地再做：after 在目标自己的 actor
+	// goroutine 内、场景重建完才跑，339 才不会被 28 序列吃掉（真机 344 点完
+	// 面板不更新）。传送投递失败也照样广播：状态已归队，人留在原地，后续
+	// 队长移动的 494 会继续驱动跟随。
+	finish := func() {
+		uids := h.TM.MemberUIDs(a.UID)
+		broadcastTeamInfo(h.Cfg, h.TM, team.ID, uids)
+		broadcastTeamMemberPos(h.Cfg, h.TM, uids)
+		// 召回后同样不锁定（B 方案）：传送到位后由队长后续移动的 494 继续驱动跟随。
+		sendPlayerLockTo(tActor, h.Cfg, 0)
+		log.Printf("team: 291 lock=0 uid=%d reason=call_back_unlock", tuid)
+	}
+	if h.Hooks.ReenterSceneForAfter != nil {
+		if h.Hooks.ReenterSceneForAfter(tuid, leader.State.SceneID, leader.State.PosX, leader.State.PosY, finish) {
+			log.Printf("team: 344 召回 leader=%d target=%d ok=true 已投递传送 scene=%d pos=(%d,%d)",
+				a.UID, tuid, leader.State.SceneID, leader.State.PosX, leader.State.PosY)
+			return
+		}
+		log.Printf("team: 344 召回 leader=%d target=%d 传送投递失败（状态已归队，原地广播）", a.UID, tuid)
+		finish()
+		return
+	}
+	// 旧注入（仅同步版，测试用）：传送结果只影响人是否在场，状态已经改了。
+	_ = h.Hooks.ReenterSceneFor(tuid, leader.State.SceneID, leader.State.PosX, leader.State.PosY)
+	finish()
 }
 
 // TeamReturnTeam 处理 rpc_server_return_team（356，S1-17）：暂离成员自行归队。
@@ -685,34 +723,44 @@ func (h TeamReturnTeam) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	// 并保持暂离状态（玩家可选跑/飞/千里土行符）。已在身边（同场景 ≤5 格）
 	// 则走原有路径，不白白重建 600ms。
 	// 5 格 = 客户端 return_team_panel 的 distance 阈值。
+	// finish 是「归队落地」：状态切换 + 全队 339/341 + 解锁。抽出来是因为
+	// 跨场景要先传送，必须等 after（客户端已在新场景）再跑这一整套，否则
+	// 339 会被 28 的场景重建序列吃掉，队员端看着仍是暂离。
+	finish := func() {
+		if !h.TM.HandleReturnTeam(a.UID) {
+			log.Printf("team: 356 归队 uid=%d ok=false（非暂离/不在队）", a.UID)
+			return
+		}
+		log.Printf("team: 356 归队 uid=%d ok=true", a.UID)
+		uids := h.TM.MemberUIDs(a.UID)
+		broadcastTeamInfo(h.Cfg, h.TM, team.ID, uids)
+		broadcastTeamMemberPos(h.Cfg, h.TM, uids)
+		// 归队后同样不锁定（B 方案）。
+		sendPlayerLockTo(a, h.Cfg, 0)
+		log.Printf("team: 291 lock=0 uid=%d reason=return_team_unlock", a.UID)
+	}
 	if h.TM.World != nil && a.State != nil {
 		if leader := h.TM.World.ByUID(team.LeaderUID); leader != nil && leader.State != nil {
 			dx := int64(a.State.PosX - leader.State.PosX)
 			dy := int64(a.State.PosY - leader.State.PosY)
 			if a.State.SceneID != leader.State.SceneID || dx*dx+dy*dy > 25 {
-				reenter := h.Hooks.ReenterSceneFor != nil &&
-					h.Hooks.ReenterSceneFor(a.UID, leader.State.SceneID, leader.State.PosX, leader.State.PosY)
-				if !reenter {
+				// 传送必须走非阻塞版：本 handler 就在 a 自己的 actor goroutine 里，
+				// 同步版 ReenterSceneFor 是「自己给自己投递」，恒定 2s 超时返回 false
+				// → 每次点回归都被回 337 面板，玩家体感就是「回归不了」。
+				if !h.Hooks.reenterAfter(a.UID, leader.State.SceneID, leader.State.PosX, leader.State.PosY, finish) {
 					if err := sendReturnTeamPanel(a, h.Cfg, h.TM); err != nil {
 						log.Printf("team: 356 回 337 失败 uid=%d err=%v", a.UID, err)
 					}
-					log.Printf("team: 356 远端归队 uid=%d 传送失败，已回 337 面板（保持暂离）", a.UID)
-					return
+					log.Printf("team: 356 远端归队 uid=%d 传送投递失败，已回 337 面板（保持暂离）", a.UID)
+				} else {
+					log.Printf("team: 356 远端归队 uid=%d 已投递传送（归队在 after 内完成）scene=%d pos=(%d,%d)",
+						a.UID, leader.State.SceneID, leader.State.PosX, leader.State.PosY)
 				}
+				return
 			}
 		}
 	}
-	if !h.TM.HandleReturnTeam(a.UID) {
-		log.Printf("team: 356 归队 uid=%d ok=false（非暂离/不在队）", a.UID)
-		return
-	}
-	log.Printf("team: 356 归队 uid=%d ok=true", a.UID)
-	uids := h.TM.MemberUIDs(a.UID)
-	broadcastTeamInfo(h.Cfg, h.TM, team.ID, uids)
-	broadcastTeamMemberPos(h.Cfg, h.TM, uids)
-	// 归队后同样不锁定（B 方案）。
-	sendPlayerLockTo(a, h.Cfg, 0)
-	log.Printf("team: 291 lock=0 uid=%d reason=return_team_unlock", a.UID)
+	finish()
 }
 
 // TeamMemberPos 处理 rpc_server_team_member_pos（362）。args[0] = 请求方场景 id。
