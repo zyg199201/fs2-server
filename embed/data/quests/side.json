@@ -1500,6 +1500,41 @@
       ]
     },
     {
+      "id": "cg_wszdM001",
+      "name": "[常规]万兽之鼎",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "找崇城商人接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1011,
+          "npc_name": "崇城商人",
+          "hint": "向崇城商人复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "cg_wszdM002",
+        "cg_wszdM003",
+        "cg_wszdM004"
+      ]
+    },
+    {
       "id": "cg_xqllM001",
       "name": "降服小妖",
       "client_known": true,
@@ -1566,6 +1601,78 @@
       },
       "kind": "daily",
       "daily_limit": 1
+    },
+    {
+      "id": "cg_zbdzM001",
+      "name": "[常规]装备打造",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "司政",
+          "hint": "找司政接取任务"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "云齐正",
+          "hint": "向云齐正复命"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1
+    },
+    {
+      "id": "cg_bjzfM001",
+      "name": "[常规]阵法修炼",
+      "client_known": true,
+      "level_req": 1,
+      "jingjie_req": 1,
+      "prev": "",
+      "next": "",
+      "steps": [
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "找卫道接取任务"
+        },
+        {
+          "kind": "daily_party_kill",
+          "count": 5,
+          "hint": "组队赢下 5 场战斗（阵法需万众一心）"
+        },
+        {
+          "kind": "talk_npc",
+          "npc_scene": 1002,
+          "npc_name": "卫道",
+          "hint": "回卫道领奖"
+        }
+      ],
+      "reward": {
+        "exp": 0,
+        "money": 0,
+        "items": []
+      },
+      "kind": "daily",
+      "daily_limit": 1,
+      "equiv": [
+        "cg_hlzfM001",
+        "cg_jlzfM001",
+        "cg_xkzfM001",
+        "cg_yxzfM001",
+        "cg_zgzfM001"
+      ]
     },
     {
       "id": "cg_zhM001",

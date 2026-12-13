@@ -83,6 +83,23 @@ func TestRecommendQuestNeedsDailyCountsToFinish(t *testing.T) {
 	}
 }
 
+func TestPartyKillStepCountsTeamWins(t *testing.T) {
+	st := &PlayerState{UID: 3}
+	step := QuestStepCfg{Kind: "daily_party_kill", Count: 5}
+	if questStepDone(st, "cg_bjzfM001", 1, step) {
+		t.Fatal("没组队战斗时不该完成")
+	}
+	st.DailyTeamKillDate = questDayKey(time.Now())
+	st.DailyTeamKills = 4
+	if questStepDone(st, "cg_bjzfM001", 1, step) {
+		t.Fatal("4/5 不该完成")
+	}
+	st.DailyTeamKills = 5
+	if !questStepDone(st, "cg_bjzfM001", 1, step) {
+		t.Fatal("5/5 应完成")
+	}
+}
+
 func TestRecommendKillQuestNeedsFightWins(t *testing.T) {
 	setupQuestTest(t)
 	registerTestQuest(t, "cg_fs2tjM001", `{"id":"cg_fs2tjM001","name":"[推荐]每日历练","kind":"daily","daily_limit":1,"level_req":1,"jingjie_req":1,"steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"百晓生"},{"kind":"daily_kill","count":3},{"kind":"talk_npc","npc_scene":1002,"npc_name":"百晓生"}],"reward":{"exp":100}}`)
@@ -105,5 +122,3 @@ func TestRecommendKillQuestNeedsFightWins(t *testing.T) {
 		t.Fatal("打满 3 场后应该可以交")
 	}
 }
-
-

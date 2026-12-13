@@ -205,6 +205,10 @@ type PlayerState struct {
 	// 只给【升级推荐】的「每日历练」类清单用，跨天清零。
 	DailyKillDate string
 	DailyKills    int32
+	// DailyTeamKillDate/DailyTeamKills：按日统计「队伍≥2 人的普通战斗胜利」，
+	// 阵法修炼日常用它（原版是多人站阵，私服折算成组队作战）。
+	DailyTeamKillDate string
+	DailyTeamKills    int32
 	// 灵隐护送（2026-12-09）：每日 2 次、四档对象、刷新/召唤、进行中任务。
 	// 与 QuestID 分开存，斩妖/杀劫任务可并存；msgpack 按字段名编码，老档零值兼容。
 	//   - EscortDate/EscortDone/EscortFreeRefresh：每日计数与免费刷新，跨天重置；

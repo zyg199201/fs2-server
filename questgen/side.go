@@ -206,7 +206,7 @@ func sideKindOf(category, name string) (string, bool) {
 	}
 	// 传闻任务在客户端有两种写法：名字写成「[传闻任务]」，或类别【常规任务】+名字
 	// 直接叫「传闻任务」（hd_macall_* 那一批）。
-	if c == "【常规任务】" && (strings.HasPrefix(strings.TrimSpace(name), "[常规") ||
+	if strings.HasPrefix(c, "【常规任务】") && (strings.HasPrefix(strings.TrimSpace(name), "[常规") ||
 		strings.TrimSpace(name) == "[传闻任务]" || strings.TrimSpace(name) == "传闻任务") {
 		return "daily", true
 	}
@@ -238,6 +238,14 @@ func sideKindOf(category, name string) (string, bool) {
 }
 
 func sideFamilyOf(id string) string {
+	// 阵法修炼在客户端拆成 6 个族（bjzf/hlzf/jlzf/xkzf/yxzf/zgzf），
+	// 文案与玩法完全一样，统一折成 cg_zf 一条，否则会出 6 条同名日常。
+	switch {
+	case strings.HasPrefix(id, "cg_bjzf"), strings.HasPrefix(id, "cg_hlzf"),
+		strings.HasPrefix(id, "cg_jlzf"), strings.HasPrefix(id, "cg_xkzf"),
+		strings.HasPrefix(id, "cg_yxzf"), strings.HasPrefix(id, "cg_zgzf"):
+		return "cg_zf"
+	}
 	if m := sideFamilyRe.FindStringSubmatch(id); len(m) == 2 {
 		return m[1]
 	}
@@ -277,6 +285,9 @@ var recommendTemplates = map[string][]recommendGoal{
 	"cg_fs2tj1": {{Kind: "daily_done", Family: "cg_smll", Count: 3, Hint: "今天完成 3 次师门历练"}},
 	"cg_fs2tj":  {{Kind: "daily_kill", Count: 20, Hint: "今天赢下 20 场战斗"}},
 	"cg_fs2zd":  {{Kind: "daily_kill", Count: 10, Hint: "今天赢下 10 场战斗（组队更快）"}},
+	// 阵法修炼：原版要多人站阵，私服没有阵型系统，按「组队作战」折算：
+	// 队伍≥2 人、普通战斗胜利 5 场。文案本来就是「阵法之道，在乎万众一心」。
+	"cg_zf": {{Kind: "daily_party_kill", Count: 5, Hint: "组队赢下 5 场战斗（阵法需万众一心）"}},
 }
 
 // recommendSteps 按模板生成【升级推荐】任务步骤；不是推荐类任务时返回 nil。
@@ -357,4 +368,5 @@ func EmitSide(nodes []SideNode, pool []NPCRef) (map[string][]byte, error) {
 	}
 	return map[string][]byte{"side.json": append(raw, '\n')}, nil
 }
+
 

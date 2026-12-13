@@ -2151,6 +2151,10 @@ func (s *Server) onFightEnd(fs *BattleState, uid uint32, r FightResult) {
 		if s.World != nil {
 			if actor := s.World.ByUID(uid); actor != nil && actor.State != nil {
 				AddDailyKill(actor.State)
+				// 队伍≥2 人的胜利另记一份，给「阵法修炼」日常用。
+				if s.Teams != nil && len(s.Teams.MemberUIDs(uid)) >= 2 {
+					AddDailyTeamKill(actor.State)
+				}
 			}
 		}
 	}

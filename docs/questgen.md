@@ -92,6 +92,10 @@ go run ./cmd/questgen -out embed/data/quests -side -event
    折成一条，其余 id 写进 `equiv`（服务端加载时把这些 id 从配置里剔除）。
 2. **日常不进 `CompletedQuests`**：写进去玩家第二天就再也接不到；日常链的前置判定
    是「今天做过」，靠 `DailyQuestUsed`。
+3. **条件类日常**：`【升级推荐】`（`cg_mrtj`/`cg_fs2tj`/`cg_fs2tj1`/`cg_fs2zd`）与阵法修炼
+   （6 个 `cg_*zf` 折成 `cg_zf`）不是剧情，步骤用 `daily_done`（当天完成 N 条日常）、
+   `daily_kill`（当天胜利 N 场）、`daily_party_kill`（队伍≥2 人的胜利 N 场）。
+   模板在 `questgen/side.go` 的 `recommendTemplates`，统一挂卫道（1002）。
 
 ## event.json：活动任务
 
@@ -115,6 +119,7 @@ go run ./cmd/questgen -out embed/data/quests -side -event
   引导一次性、活动窗口。
 
 改客户端表或改生成规则后，必须重跑「生成 + 上面几条」，并确认节点数仍是
-主线 324 / 支线 182（含传记 76 + 挑战 14）/ 日常 86 / 引导 43 / 活动 91（变了先查去重与折叠口径）。
+主线 324 / 支线 182（含传记 76 + 挑战 14）/ 日常 93 / 引导 43 / 活动 91（变了先查去重与折叠口径）。
+
 
 

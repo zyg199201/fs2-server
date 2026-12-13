@@ -119,6 +119,9 @@ func questStepDone(st *PlayerState, questID string, i int, step QuestStepCfg) bo
 	case "daily_kill":
 		// 【升级推荐】每日历练：今天普通战斗胜利场次。
 		return DailyKillCount(st) >= step.Count
+	case "daily_party_kill":
+		// 阵法修炼：今天「队伍≥2 人」的普通战斗胜利场次。
+		return DailyTeamKillCount(st) >= step.Count
 	}
 	return true
 }

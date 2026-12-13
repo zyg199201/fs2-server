@@ -326,8 +326,13 @@ func validateStep(s QuestStepCfg, prevIsTravel bool) error {
 		if s.Count <= 0 {
 			return fmt.Errorf("daily_kill count 必须 > 0")
 		}
+	// daily_party_kill：当天「队伍≥2 人」的普通战斗胜利场次（阵法修炼）。
+	case "daily_party_kill":
+		if s.Count <= 0 {
+			return fmt.Errorf("daily_party_kill count 必须 > 0")
+		}
 	default:
-		return fmt.Errorf("kind=%q 非法（只允许 talk_npc / fight / travel / collect / daily_done / daily_kill）", s.Kind)
+		return fmt.Errorf("kind=%q 非法（只允许 talk_npc / fight / travel / collect / daily_done / daily_kill / daily_party_kill）", s.Kind)
 	}
 	return nil
 }

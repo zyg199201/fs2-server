@@ -180,3 +180,34 @@ func DailyKillCount(st *PlayerState) int32 {
 	NormalizeDailyKills(st, time.Now())
 	return st.DailyKills
 }
+
+// NormalizeDailyTeamKills 跨天清零组队战斗计数（幂等）。
+func NormalizeDailyTeamKills(st *PlayerState, now time.Time) {
+	if st == nil {
+		return
+	}
+	day := questDayKey(now)
+	if st.DailyTeamKillDate != day {
+		st.DailyTeamKillDate = day
+		st.DailyTeamKills = 0
+	}
+}
+
+// AddDailyTeamKill 记一场「队伍≥2 人」的普通战斗胜利，返回当天累计。
+func AddDailyTeamKill(st *PlayerState) int32 {
+	if st == nil {
+		return 0
+	}
+	NormalizeDailyTeamKills(st, time.Now())
+	st.DailyTeamKills++
+	return st.DailyTeamKills
+}
+
+// DailyTeamKillCount 返回当天组队战斗胜利场次。
+func DailyTeamKillCount(st *PlayerState) int32 {
+	if st == nil {
+		return 0
+	}
+	NormalizeDailyTeamKills(st, time.Now())
+	return st.DailyTeamKills
+}
