@@ -179,3 +179,22 @@ func TestRefreshTrackSkipsMissionInfoForKnownQuest(t *testing.T) {
 		t.Fatal("仍应发 482 追踪")
 	}
 }
+
+// 任务奖励必须真到账：经验 + 金钱（旧实现跳过 money，玩家交完任务钱不涨）。
+func TestQuestRewardGrantsCashAndExp(t *testing.T) {
+	setupQuestTest(t)
+	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	sess, _ := captureSession(t, srv)
+	st := &PlayerState{UID: 6, Level: 20, JIngjie: 3, Cash: 100, Exp: 0}
+	sess.actor = &PlayerActor{UID: 6, State: st}
+
+	q, _ := QuestByID("jq_newM015")
+	srv.grantQuestReward(sess, q)
+
+	if st.Cash != 100+uint64(q.Reward.Money) {
+		t.Fatalf("金钱未到账: got %d want %d", st.Cash, 100+q.Reward.Money)
+	}
+	if st.Exp == 0 {
+		t.Fatal("经验未到账")
+	}
+}

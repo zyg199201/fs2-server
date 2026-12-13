@@ -33,8 +33,8 @@
         }
       ],
       "reward": {
-        "exp": 4500,
-        "money": 1000,
+        "exp": 45,
+        "money": 0,
         "items": []
       }
     },
@@ -68,9 +68,11 @@
         }
       ],
       "reward": {
-        "exp": 4800,
-        "money": 1000,
-        "items": []
+        "exp": 45,
+        "money": 35,
+        "items": [
+          "nb075"
+        ]
       }
     },
     {
@@ -103,8 +105,8 @@
         }
       ],
       "reward": {
-        "exp": 5000,
-        "money": 1200,
+        "exp": 45,
+        "money": 0,
         "items": [
           "nb073"
         ]
@@ -248,7 +250,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 1000,
         "money": 0,
         "items": []
       }
@@ -289,7 +291,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 1000,
         "money": 0,
         "items": []
       }
@@ -311,9 +313,11 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 1000,
         "money": 0,
-        "items": []
+        "items": [
+          "nb052"
+        ]
       }
     },
     {
@@ -333,7 +337,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 1000,
         "money": 0,
         "items": []
       }
@@ -374,9 +378,11 @@
         }
       ],
       "reward": {
-        "exp": 0,
-        "money": 0,
-        "items": []
+        "exp": 5000,
+        "money": 50,
+        "items": [
+          "nb012"
+        ]
       }
     },
     {
@@ -396,7 +402,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 3000,
         "money": 0,
         "items": []
       }
@@ -418,7 +424,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 3000,
         "money": 0,
         "items": []
       }
@@ -459,7 +465,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -500,7 +506,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 5000,
         "money": 0,
         "items": []
       }
@@ -541,7 +547,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 5000,
         "money": 0,
         "items": []
       }
@@ -563,7 +569,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -585,7 +591,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -607,7 +613,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -629,7 +635,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -651,7 +657,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -673,7 +679,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -695,7 +701,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 8000,
         "money": 0,
         "items": []
       }
@@ -717,7 +723,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -739,7 +745,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -761,7 +767,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 8000,
         "money": 0,
         "items": []
       }
@@ -783,7 +789,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -805,7 +811,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -827,7 +833,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -849,7 +855,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 8000,
         "money": 0,
         "items": []
       }
@@ -871,7 +877,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -893,7 +899,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -915,7 +921,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -937,7 +943,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 8000,
         "money": 0,
         "items": []
       }
@@ -959,7 +965,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -981,7 +987,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -1003,7 +1009,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -1025,7 +1031,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -1047,7 +1053,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 8000,
         "money": 0,
         "items": []
       }
@@ -1069,7 +1075,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -1091,7 +1097,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 4000,
         "money": 0,
         "items": []
       }
@@ -1113,7 +1119,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 8000,
         "money": 0,
         "items": []
       }
@@ -1135,9 +1141,11 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 5000,
         "money": 0,
-        "items": []
+        "items": [
+          "nb076"
+        ]
       }
     },
     {
@@ -1157,7 +1165,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 3000,
         "money": 0,
         "items": []
       }
@@ -1179,7 +1187,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 3000,
         "money": 0,
         "items": []
       }
@@ -1201,7 +1209,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 3000,
         "money": 0,
         "items": []
       }
@@ -1223,7 +1231,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 3000,
         "money": 0,
         "items": []
       }
@@ -1245,7 +1253,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 3000,
         "money": 0,
         "items": []
       }
@@ -1267,7 +1275,7 @@
         }
       ],
       "reward": {
-        "exp": 0,
+        "exp": 3000,
         "money": 0,
         "items": []
       }
@@ -1289,9 +1297,11 @@
         }
       ],
       "reward": {
-        "exp": 0,
-        "money": 0,
-        "items": []
+        "exp": 3500,
+        "money": 200,
+        "items": [
+          "nb077"
+        ]
       }
     }
   ]

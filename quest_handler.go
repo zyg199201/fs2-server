@@ -255,7 +255,12 @@ func (s *Server) grantQuestReward(sess *session, q *QuestConfig) {
 	if q.Reward.Exp > 0 {
 		GrantExp(sess, uint32(q.Reward.Exp))
 	}
-	// money 暂时没实装到 PlayerState（现有 PlayerState 没有 Money 字段），跳过。
+	// 金钱直接进 Cash（客户端 471/477 面板展示的奖励数就是这个口径）。
+	if q.Reward.Money > 0 && sess.actor != nil && sess.actor.State != nil {
+		sess.actor.State.Cash += uint64(q.Reward.Money)
+		log.Printf("quest_engine: uid=%d 任务 %q 奖励金钱 +%d (Cash=%d)",
+			sess.actor.State.UID, q.ID, q.Reward.Money, sess.actor.State.Cash)
+	}
 	if s.ItemRewardFn != nil {
 		for _, itemID := range q.Reward.Items {
 			if itemID == "" {
