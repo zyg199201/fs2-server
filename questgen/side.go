@@ -70,7 +70,7 @@ func ExtractSideNodes(tasks map[string]ClientTask) []SideNode {
 	sort.Strings(ids)
 	for _, id := range ids {
 		t := tasks[id]
-		kind, ok := sideKindOf(t.Category)
+		kind, ok := sideKindOf(t.Category, t.Name)
 		if !ok {
 			continue
 		}
@@ -165,13 +165,17 @@ func InferScene(text string) int32 {
 }
 
 // sideKindOf 判断客户端类别属于支线还是日常；两者都不属于时 ok=false。
-// 日常类别常写成「【日行一善】当归煲蛇」（方括号后跟子玩法名），所以按前缀匹配。
-func sideKindOf(category string) (string, bool) {
+// 日常类别常写成「【日行一善】当归煲蛇」（方括号后跟子玩法名），所以按前缀匹配；
+// 「【常规任务】」里的师门/农场/家族循环在名字里写「[常规-师门]…」，按名字前缀认。
+func sideKindOf(category, name string) (string, bool) {
 	c := strings.TrimSpace(category)
 	for _, f := range DailyFamilies {
 		if strings.HasPrefix(c, f) {
 			return "daily", true
 		}
+	}
+	if c == "【常规任务】" && strings.HasPrefix(strings.TrimSpace(name), "[常规") {
+		return "daily", true
 	}
 	for _, f := range SideFamilies {
 		if c == f || strings.HasPrefix(c, f) {

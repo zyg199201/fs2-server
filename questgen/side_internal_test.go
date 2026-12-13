@@ -82,3 +82,71 @@ func TestInferSceneFallbackZero(t *testing.T) {
 		t.Fatalf("推不出时应返回 0，实得 %d", got)
 	}
 }
+
+// 日常族：前缀匹配 + 同族同名档位折叠 + 日常互不串链。
+func dailyFixture() map[string]ClientTask {
+	return map[string]ClientTask{
+		"fb_rxys_bhgM001":     {ID: "fb_rxys_bhgM001", Name: "[日行一善]安抚小颜", Category: "【日行一善】当归煲蛇", Background: "西岐小颜病了。"},
+		"fb_rxys_bhgM002":     {ID: "fb_rxys_bhgM002", Name: "[日行一善]采摘当归", Category: "【日行一善】当归煲蛇", Background: "西岐城外采当归。"},
+		"cg_mrsjM001":         {ID: "cg_mrsjM001", Name: "[随机]大侠风范", Category: "【每日随机】这些怪物都是渣渣", Background: "西岐来了个恶霸。", Exp: 640000},
+		"cg_mrsjM002":         {ID: "cg_mrsjM002", Name: "[随机]大侠风范", Category: "【每日随机】这些怪物都是渣渣", Background: "西岐来了个恶霸。", Exp: 640000},
+		"cg_smllM001":         {ID: "cg_smllM001", Name: "[常规-师门]降服小妖", Category: "【常规任务】", Background: "小妖跑到西岐城附近。"},
+		"cg_smllM003":         {ID: "cg_smllM003", Name: "[常规-师门]拜访友人", Category: "【常规任务】", Background: "代师门去西岐拜访友人。"},
+		"cg_smllM0031":        {ID: "cg_smllM0031", Name: "[常规-师门]拜访友人", Category: "【常规任务】", Background: "代师门去西岐拜访友人。"},
+		"hd_macall_chefuM001": {ID: "hd_macall_chefuM001", Name: "[传闻任务]", Category: "【常规任务】", Background: "过路费要涨价。"},
+	}
+}
+
+func TestExtractDailyNodes(t *testing.T) {
+	nodes := ExtractSideNodes(dailyFixture())
+	byID := map[string]SideNode{}
+	for _, n := range nodes {
+		if n.Kind != "daily" {
+			t.Fatalf("%s 应为 daily，实得 %q", n.ID, n.Kind)
+		}
+		if n.DailyLimit != 1 {
+			t.Fatalf("%s 每日上限应为 1，实得 %d", n.ID, n.DailyLimit)
+		}
+		byID[n.ID] = n
+	}
+	// 4 条独立日常：当归M001、当归M002 名字不同不折叠；大侠风范 001/002 折成一条；
+	// 拜访友人 003/0031 折成一条；传闻任务（名字不以 [常规 开头）不算日常。
+	if len(nodes) != 5 {
+		t.Fatalf("应抽 5 条日常，实得 %d: %v", len(nodes), byID)
+	}
+	if _, ok := byID["cg_mrsjM002"]; ok {
+		t.Fatal("同族同名档位应折叠成一条")
+	}
+	if got := byID["cg_mrsjM001"].EquivIDs; len(got) != 1 || got[0] != "cg_mrsjM002" {
+		t.Fatalf("折叠后的 equiv 应记录被折叠的 id，实得 %v", got)
+	}
+	if _, ok := byID["hd_macall_chefuM001"]; ok {
+		t.Fatal("传闻任务不该落成日常（名字没有 [常规 前缀）")
+	}
+}
+
+func TestEmitSideKeepsDailyIndependent(t *testing.T) {
+	nodes := ExtractSideNodes(dailyFixture())
+	pool := []NPCRef{{ID: 321, Scene: 1002, Name: "西岐告示牌", SubType: "常规任务"}}
+	shards, err := EmitSide(nodes, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Quests []struct {
+			ID, Prev, Next, Kind string
+			DailyLimit           int32 `json:"daily_limit"`
+		} `json:"quests"`
+	}
+	if err := json.Unmarshal(shards["side.json"], &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range doc.Quests {
+		if q.Prev != "" || q.Next != "" {
+			t.Fatalf("日常不能串链: %+v", q)
+		}
+		if q.Kind != "daily" || q.DailyLimit != 1 {
+			t.Fatalf("日常字段错误: %+v", q)
+		}
+	}
+}
