@@ -35,8 +35,8 @@ func (s *Server) HandleAcceptMission(sess *session, payload []byte) {
 		s.acceptWanshouQuest(sess, taskID)
 		return
 	}
-	st.QuestID = taskID
 	if taskID == zhanmoTask {
+		st.QuestID = taskID
 		st.ZhanmoKills = 0
 		st.ZhanmoNeed = zhanmoNeed
 		// 刷一只斩妖怪实体（可点击战斗，见 Task 9）
@@ -48,10 +48,11 @@ func (s *Server) HandleAcceptMission(sess *session, payload []byte) {
 			[]string{"击杀斩妖怪，然后回来复命"}, []TrackTarget{{st.SceneID, st.PosX, st.PosY, "斩妖怪"}}))
 		return
 	}
-	// 其它任务：入栏 + 追踪
-	s.sendPacket(sess, BuildAddMission(taskID, 0))
-	s.sendPacket(sess, BuildTrackDesc(taskID, 0, "到安阳各处走走，然后回来复命",
-		[]string{"到安阳各处走走，然后回来复命"}, []TrackTarget{{1001, 179, 80, "铁匠默风"}}))
+	// P0：删掉旧的「假兜底」——以前这里只记 QuestID 再发一句「到安阳各处走走」，
+	// 任务永远做不完也交不掉（cg_/zj_/hd_ 等 400+ 条全是这个下场）。
+	// 现在未实现的任务一律拒绝，状态零变更，等 P3 逐条接入。
+	s.tipQuest(sess, "该任务暂未开放。")
+	log.Printf("quest: uid=%d 接取未实现任务 %q，已拒绝", st.UID, taskID)
 }
 
 // HandleFinishMission 处理 pid=489：交任务。
@@ -87,6 +88,13 @@ func (s *Server) HandleFinishMission(sess *session, payload []byte) {
 	if taskID == zhanmoTask && st.ZhanmoKills < st.ZhanmoNeed {
 		s.sendPacket(sess, BuildNPCTalk(10001, "", "",
 			"斩妖还没完成，还需击杀 "+itoaI32(st.ZhanmoNeed-st.ZhanmoKills)+" 只斩妖怪。"))
+		return
+	}
+	// P0：只认已实现的三套引擎（斩妖 / 护送 / 万兽鼎）+ 主线，其余一律拒绝，
+	// 不再回 470/469 让客户端以为交成功了。
+	if taskID != zhanmoTask {
+		s.tipQuest(sess, "该任务暂未开放。")
+		log.Printf("quest: uid=%d 交付未实现任务 %q，已拒绝", st.UID, taskID)
 		return
 	}
 	s.sendPacket(sess, BuildFinishMission(taskID))
@@ -434,6 +442,8 @@ func GrantExp(sess *session, exp uint32) {
 			s.sendPacket(sess, BuildPlayerDetail(int32(st.UID), st.Icon, PlayerDetailVersion, int32(st.Level),
 				st.Name, st.Title, st.Faction, st.School, int32(st.JIngjie)))
 			s.sendPacket(sess, BuildIAttribute(CharAttributes(st)))
+			// 境界随等级重算，灵兽栏上限（3×境界）同步下发 424。
+			s.pushSummonMaxCount(sess, st)
 		}
 		log.Printf("quest: uid=%d 升 %d 级 -> Lv%d（下级经验 %d）", st.UID, levels, st.Level, st.ExpNext)
 	}

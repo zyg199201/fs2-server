@@ -125,3 +125,33 @@ func TestHooksAdvanceAllSlots(t *testing.T) {
 		t.Fatalf("主线步号异常: %d", st.QuestStepOf("jq_newM015"))
 	}
 }
+
+// acceptPayload 构造 488 接任务包：u32 pid + str task_id + i32 npcid。
+func acceptPayload(id string) []byte {
+	p := le32t(488)
+	p = append(p, le32t(uint32(len(id)))...)
+	p = append(p, []byte(id)...)
+	return append(p, le32t(0)...)
+}
+
+// 未配置的任务不得"假接取"（旧行为只记 QuestID + 发假追踪，永远做不完也交不掉）。
+func TestAcceptUnimplementedQuestIsRejected(t *testing.T) {
+	setupQuestTest(t)
+	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	sess, ch := captureSession(t, srv)
+	st := &PlayerState{UID: 4, Level: 20}
+	sess.actor = &PlayerActor{UID: 4, State: st}
+
+	srv.HandleAcceptMission(sess, acceptPayload("cg_ncjsM0045"))
+	frames := drainFrames(ch, 50*time.Millisecond)
+
+	if st.QuestID != "" {
+		t.Fatalf("不得写入假任务 QuestID: %q", st.QuestID)
+	}
+	if st.QuestSlot("cg_ncjsM0045") != nil {
+		t.Fatal("不得建槽")
+	}
+	if hasPID(frames, 467) {
+		t.Fatal("不得下发 467")
+	}
+}
