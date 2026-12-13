@@ -820,6 +820,14 @@ func (f *ShajieFlow) StartBossFight(uid uint32, bossName string) bool {
 		enemies = fs2server.BuildShajieEnemies(name, bossName)
 	}
 	winMode, phases := fs2server.BuildShajieFightOptions(f.Flow, name, cp.Process[step-1].Quest, diff)
+	// 战斗内任务追踪面板模板（649）：与编成同一份 fights 数据，{p}/{k} 由战斗
+	// 引擎按实时血量与器魂数替换。无配置 = 不刷面板。
+	panelDesc := ""
+	if f.Flow != nil {
+		if fx, ok := f.Flow.Fight(name, cp.Process[step-1].Quest); ok {
+			panelDesc = fx.PanelDesc
+		}
+	}
 	// 逐人解析本次要结算的关卡：优先按各自的当前任务链 quest 反推，
 	// 避免队友 steps 滞后（重登/守卫战补齐路径）导致结算成上一关、永远清不完。
 	usteps := make(map[uint32]int32, len(uids))
@@ -856,7 +864,7 @@ func (f *ShajieFlow) StartBossFight(uid uint32, bossName string) bool {
 		f.steps[u] = s
 	}
 	f.mu.Unlock()
-	f.StartFight(uid, participants, enemies, fs2server.FightOpts{CopyID: copyID, Step: step, WinMode: winMode, Phases: phases})
+	f.StartFight(uid, participants, enemies, fs2server.FightOpts{CopyID: copyID, Step: step, WinMode: winMode, Phases: phases, PanelDesc: panelDesc})
 	log.Printf("shajie_flow: 副本开战 uid=%d boss=%q name=%q step=%d diff=%q members=%d enemies=%d",
 		uid, bossName, name, step, diff, len(uids), len(enemies))
 	return true

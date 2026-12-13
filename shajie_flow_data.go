@@ -227,6 +227,10 @@ type ShajieFlowNode struct {
 	GrantOnComplete []ShajieFlowGrant `json:"grant_on_complete"`
 	// EnterSay：进入节点时自动弹出的 NPC 对话（任务提醒，避免玩家进本后一脸懵）。
 	EnterSay string `json:"enter_say"`
+	// PanelDesc 节点级任务面板模板（649）：支持 {n} = 进度计数。空 = 沿用旧描述。
+	PanelDesc string `json:"panel_desc"`
+	// PanelState 推 panel_desc 时带给客户端的 state 整数（进度区高亮用，0 = 无）。
+	PanelState int32 `json:"panel_state"`
 	// RequireItems：挑战本节点前必须持有的道具（如 M007 的冰晶 ≥1）。
 	RequireItems []ShajieFlowGrant `json:"require_items"`
 	// ConsumeItems：挑战本节点时按人扣除的道具（如 M007 每人扣 1 颗冰晶）。
@@ -451,7 +455,48 @@ type ShajieFlowUnit struct {
 	// Difficulties：只在这些难度出现（器魂数量差异）。空 = 全难度。
 	Difficulties []string `json:"difficulties"`
 	// Aura：存活时给 BOSS 的增益（器魂）。
-	Aura *ShajieFlowAura `json:"aura"`
+	Aura   *ShajieFlowAura `json:"aura"`
+	Atk    int32           `json:"atk"`    // 普攻/法强基准（0 = fightEnemyATK）
+	Def    int32           `json:"def"`    // 物理减伤（0 = 不减伤）
+	Speed  int32           `json:"speed"`  // 出手顺序覆盖（0 = 沿用 Order）
+	Grade  int32           `json:"grade"`  // iGrade 口径（0 = 60）
+	Skills []string        `json:"skills"` // 技能 id 列表（空 = 用 Skill 单技能）
+	// AtkByDifficulty / DefByDifficulty / SpeedByDifficulty 按难度分档的三围。
+	// 设计 §8.3 要求小怪攻击/防御随难度 ±20% 递增（李艮 1800/2200/2600、墨灵
+	// 0.70×BOSS…），而 atk/def/speed 是单值字段表达不了。缺该难度键 = 回退单值；
+	// 单值与字典同时缺 = 走引擎既有缺省（攻击 500 / 不减伤 / 沿用 Order）。
+	AtkByDifficulty   map[string]int32 `json:"atk_by_difficulty"`
+	DefByDifficulty   map[string]int32 `json:"def_by_difficulty"`
+	SpeedByDifficulty map[string]int32 `json:"speed_by_difficulty"`
+	// QiangByDifficulty 按难度的四系强法（键与 Qiang 相同：iQiangshui 等）。
+	// 技能公式吃的是强法而非常规攻击，单值会让三档伤害曲线一起平移。
+	QiangByDifficulty map[string]map[string]int32 `json:"qiang_by_difficulty"`
+	// Qiang 四系强法（iQianghuo/iQiangshui/iQiangfeng/iQiangdi）。零值 = enemySkillScope
+	// 回退 attack*2（既有口径；普通遇敌与既有杀劫战不受影响）。
+	Qiang map[string]int32 `json:"qiang"`
+	// Kangxing 法术抗性（iFashuKangxing + 四系抗）。零值 = 不吃额外减伤。
+	Kangxing map[string]int32 `json:"kangxing"`
+	// Chuantou 法术穿透（iFashuChuantou）。零值 = 不穿透。
+	Chuantou int32 `json:"chuantou"`
+	// Bubble 开场喊话：开战时该单位头顶喊一句（由 SendBattleSays 0.8s 错开广播）。
+	// 原版口径「说现象不说解法」——只宣布自己要干什么，破法由玩家判断。
+	Bubble string `json:"bubble"`
+	// DeathBubble 死亡喊话；HPBubble 血量跌破阈值时喊一次（每档只喊一次）。
+	DeathBubble string            `json:"death_bubble"`
+	HPBubble    []ShajieFlowBubble `json:"hp_bubble"`
+	// RallyBubble 同伴阵亡喊话：本单位存活时，任一**其他**敌方单位阵亡则喊一次
+	// （李艮「少了半边翅膀，也要拖你们下水！」/ 敖丙「……护我之物，竟碎了。」）。
+	// 全场只喊一次——那是「第一次被拆」的反馈，重复喊就成了碎碎念。
+	RallyBubble string `json:"rally_bubble"`
+	// SupportOnly 只挂增益、不出手（器魂口径）：存活即通过 aura 强化 BOSS，
+	// 自身不施放任何技能也不普攻。原版它们不是打手，是柱子。
+	SupportOnly bool `json:"support_only"`
+}
+
+// ShajieFlowBubble 是血量阈值喊话档：Pct 为血条百分比（(0,1]），跌破即喊一次。
+type ShajieFlowBubble struct {
+	Pct  float64 `json:"pct"`
+	Text string  `json:"text"`
 }
 
 // ShajieFlowAura 是器魂给 BOSS 的增益。
@@ -475,6 +520,11 @@ type ShajieFlowPhase struct {
 	Spawn     []ShajieFlowUnit     `json:"spawn"`
 	Transform *ShajieFlowTransform `json:"transform"`
 	Ally      *ShajieFlowAlly      `json:"ally"`
+	// Bubble 阶段切换喊话（BOSS 头顶）：宣布这一阶段战场发生了什么。
+	Bubble string `json:"bubble"`
+	// Skills 阶段切技能组：非空时 BOSS 本阶段改用这组技能（P2 换横扫+无为、
+	// P3 换凌梦）。空 = 沿用开战技能组。
+	Skills []string `json:"skills"`
 }
 
 // ShajieFlowFight 是一场副本战斗的敌方编成，按任务 id 索引（BOSS 节点与
@@ -488,6 +538,10 @@ type ShajieFlowFight struct {
 	Drops []ShajieFlowGrant `json:"drops"`
 	// Phases：按 BOSS 血量比例触发的阶段。
 	Phases []ShajieFlowPhase `json:"phases"`
+	// PanelDesc 战斗内任务追踪面板模板（649 rpc_client_group_update_task_desc）：
+	// 支持 {p} = BOSS 当前血量百分比、{k} = 存活器魂数。空 = 不推送面板。
+	// 客户端只有一段文本 + 一个 state 整数，不做多行排版，控制在 28 字内。
+	PanelDesc string `json:"panel_desc"`
 	// AllyDamage：阶段 3 的哪吒每回合助战伤害（由 phases[].ally 汇总到战斗实例）。
 	AllyDamage int32 `json:"-"`
 }
@@ -1050,6 +1104,44 @@ func validateShajieFlowFight(f ShajieFlowFight) error {
 		}
 		if err := validateSplitUnits(u.Name, u.Split, map[int32]bool{}, 1); err != nil {
 			return err
+		}
+	}
+	// 阶段增援会与主编成同时上场：站位同样不能撞，否则后入场的单位会顶掉别人，
+	// 客户端看到的是「增援来了但少了一个」，成就判定也会失真。
+	phaseSeen := seen
+	for pi, ph := range f.Phases {
+		if ph.HPRatio <= 0 || ph.HPRatio >= 1 {
+			return fmt.Errorf("阶段 %d 的 hp_ratio=%v 必须在 (0,1) 内", pi+1, ph.HPRatio)
+		}
+		for i, u := range ph.Spawn {
+			if u.Name == "" || u.Shape == 0 {
+				return fmt.Errorf("阶段 %d 第 %d 个增援缺 name/shape", pi+1, i+1)
+			}
+			if u.Order < 7 || u.Order > 36 {
+				return fmt.Errorf("阶段 %d 增援 %q 的 order=%d 越界（有效段 7-36）", pi+1, u.Name, u.Order)
+			}
+			for _, p := range phaseSeen {
+				if p.Order == u.Order && difficultySetsOverlap(u.Difficulties, p.Difficulties) {
+					return fmt.Errorf("阶段 %d 增援 %q 的 order=%d 与 %q 重复（同难度会同时上场）", pi+1, u.Name, u.Order, p.Name)
+				}
+			}
+			phaseSeen = append(phaseSeen, u)
+			src := 0
+			if u.HP > 0 {
+				src++
+			}
+			if len(u.HPByDifficulty) > 0 {
+				src++
+			}
+			if u.HPRatioOfBoss > 0 {
+				src++
+			}
+			if src != 1 {
+				return fmt.Errorf("阶段 %d 增援 %q 的 HP 口径必须恰好写一种，实得 %d 种", pi+1, u.Name, src)
+			}
+			if u.HPRatioOfBoss > 0 && !hasBoss {
+				return fmt.Errorf("阶段 %d 增援 %q 按 boss 比例取 HP，但本场没有 boss 单位", pi+1, u.Name)
+			}
 		}
 	}
 	if !hasEnemy {

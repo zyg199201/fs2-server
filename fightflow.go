@@ -114,15 +114,17 @@ type FightEnemy struct {
 	// —— 无极玄关职业化快照（2026-12-06 设计，全部零值兼容）——
 	// 属性快照：玄关敌人生成时算好；零值回退旧口径（普攻 fightEnemyATK、
 	// iSpeed=Order、grade=60），普通遇敌/杀劫完全不受影响。
-	Attack    int32            // 普攻与法术强度基准（0 = fightEnemyATK）
-	Defence   int32            // 物理减伤（0 = 不减伤）
-	Speed     int32            // 速度曲线快照（iSpeed 仍取 Order，见 enemyAttrs 注释）
-	Qiang     map[string]int32 // 四系强法：iQianghuo/iQiangshui/iQiangfeng/iQiangdi
-	Chuantou  int32            // iFashuChuantou 法术穿透
-	Kangxing  map[string]int32 // iFashuKangxing + iKanghuo/iKangshui/iKangfeng/iKangdi
-	Mingzhong int32            // iMingzhong 命中
-	Grade     int32            // iGrade 等级口径（0 = 60）
-	Jingjie   int32            // iJingjie 境界口径（0 = 60）
+	Attack  int32 // 普攻与法术强度基准（0 = fightEnemyATK）
+	Defence int32 // 物理减伤（0 = 不减伤）
+	Speed   int32 // 速度曲线快照（iSpeed 仍取 Order，见 enemyAttrs 注释）
+	// SpeedOverride 出手顺序覆盖（仅杀劫编成写入）；0 = enemyAttrs 仍取 Order。
+	SpeedOverride int32
+	Qiang         map[string]int32 // 四系强法：iQianghuo/iQiangshui/iQiangfeng/iQiangdi
+	Chuantou      int32            // iFashuChuantou 法术穿透
+	Kangxing      map[string]int32 // iFashuKangxing + iKanghuo/iKangshui/iKangfeng/iKangdi
+	Mingzhong     int32            // iMingzhong 命中
+	Grade         int32            // iGrade 等级口径（0 = 60）
+	Jingjie       int32            // iJingjie 境界口径（0 = 60）
 	// Faction 人形门派名；Race 怪物种族名；Role 定位（damage/control/support）。
 	Faction string
 	Race    string
@@ -164,6 +166,19 @@ type FightEnemy struct {
 	// AuraStat / AuraValue 器魂增益：存活时给主怪加成（atk/def/speed 比例，heal 每回合回血）。
 	AuraStat  string
 	AuraValue float64
+	// SupportOnly 只挂增益、不出手（器魂口径）：存活即通过 aura 强化 BOSS，自身不
+	// 施放任何技能也不普攻。原版东海的三具器魂是柱子，不是打手——它们若会打人，
+	// 玩家对「拆不拆」的判断就变了。
+	SupportOnly bool
+	// Bubble / DeathBubble / HPBubble 战斗内头顶喊话（389 rpc_client_npc_say）：
+	// 开场一句、死亡一句、血量跌破各档一句。去重表挂在 BattleState 上
+	// （bubbleSaid），每个单位每类事件全场只喊一次。
+	Bubble      string
+	DeathBubble string
+	HPBubble    []ShajieFlowBubble
+	// RallyBubble 同伴阵亡喊话（BOSS 看到自己的翼/器魂被拆）：任一其他敌方单位
+	// 阵亡时喊一次，全场只喊一次。
+	RallyBubble string
 }
 
 // SplitEnemySpec 是死亡分裂出的新单位（40 即时添加战士的编成）。
@@ -211,6 +226,18 @@ type BattleState struct {
 	Phases     []FightPhaseSpec
 	PhaseDone  []bool
 	AllyDamage int32
+	// bubbleMu / bubbleSaid 战斗内喊话去重（见 fight_bubble.go）：key 形如
+	// "open:900001" / "hp:900001:0.70" / "phase:0" / "die:900004"。惰性建表，
+	// 零值 BattleState（手工构图测试）可直接用，不需要额外初始化。
+	bubbleMu   sync.Mutex
+	bubbleSaid map[string]bool
+	// PanelDesc 战斗内任务追踪面板模板（649，见 fight_panel.go）：{p}=主怪血量
+	// 百分比、{k}=存活器魂数。空 = 不刷面板。
+	PanelDesc string
+	// panelMu / panelSig 面板去重签名（十个百分点台阶 + 器魂数）：只在台阶变化
+	// 或器魂被拆掉时才推 649，避免每回合刷同一条文本。
+	panelMu  sync.Mutex
+	panelSig string
 	// CopyID 副本/场景关联（FightOpts.CopyID 落库；成汤之乱战斗携带妖仆所在
 	// 场景 id，战胜战报用它查地图名。此前该字段一直未落库，本次启用）。
 	CopyID    int32
@@ -813,7 +840,11 @@ func (s *Server) applyAuraTick(fs *BattleState, sess *session) {
 // 否则全部 key=0 并列、按站位号升序兜底（fighttargets.go:525），风寒/星落的
 // 「敌方速度最高 4」会退化成「站位号最小 4」，与 desc 相反。
 func enemyAttrs(e *FightEnemy) map[string]uint64 {
-	m := map[string]uint64{"iSpeed": uint64(e.Order)}
+	spd := uint64(e.Order)
+	if e.SpeedOverride > 0 {
+		spd = uint64(e.SpeedOverride)
+	}
+	m := map[string]uint64{"iSpeed": spd}
 	// 玄关职业化快照（零值不注入，旧敌人仍只有 iSpeed——保持既有测试/语义）。
 	if e.Attack > 0 {
 		m["iAttack"] = uint64(e.Attack)
@@ -1553,6 +1584,9 @@ type FightOpts struct {
 	Phases []FightPhaseSpec
 	// AllyDamage 玩家侧助战每回合固定伤害（哪吒）。
 	AllyDamage int32
+	// PanelDesc 战斗内任务追踪面板模板（649）：支持 {p}=主怪血量百分比、
+	// {k}=存活器魂数。空 = 本场不刷面板（普通战斗零开销）。
+	PanelDesc string
 }
 
 // FightPhaseSpec 是一场战斗的一个阶段：BOSS 血量降到 HPRatio 及以下时触发。
@@ -1562,6 +1596,12 @@ type FightPhaseSpec struct {
 	TransformResID   int32
 	TransformHPRatio float64
 	AllyDamage       int32
+	// Bubble 阶段切换喊话（BOSS 头顶，由 shajie_flow_data.json 的 phases[].bubble 下沉）。
+	Bubble string
+	// Skills 阶段切技能组（phases[].skills）：非空时把 BOSS 的技能换成这一组。
+	// 敖丙 P1 用冰封+水击、P2 换横扫+无为、P3 换凌梦——不切组的话三个阶段
+	// 打法完全一样，「阶段」就只剩外形变化。
+	Skills []string
 }
 
 // FightResult 单名参战者的战斗结果（S4-1，决策 6）。
@@ -1646,6 +1686,7 @@ func (s *Server) StartPartyFight(leaderSess *session, participants []int32, enem
 	fs.WinMode = opts.WinMode
 	fs.Phases = opts.Phases
 	fs.AllyDamage = opts.AllyDamage
+	fs.PanelDesc = opts.PanelDesc
 	if len(fs.Phases) > 0 {
 		fs.PhaseDone = make([]bool, len(fs.Phases))
 	}
@@ -1757,6 +1798,13 @@ func (s *Server) StartPartyFight(leaderSess *session, participants []int32, enem
 	fs.beginTurn()
 	// 无极玄关：机制抽签/来源改名/开战喊话（普通战斗 Mode!=XuanGuan 时静默）。
 	s.xuanGuanBattleStart(fs)
+	// 编成开场喊话（设计 §13.2）：BOSS 与机制怪各揭第一句（「巡海夜叉在此！左护
+	// 海魂，右随海魄，谁敢近前！」「这片海，是我的墨池。」）。只对配了 bubble 的
+	// 单位发，普通战斗零开销。
+	s.fireBattleOpenBubbles(fs)
+	// 战斗内任务追踪面板首刷（649）：进战就看到「李艮 100% · 左海魂封治疗，右
+	// 海魄群伤」，玩家第一回合就知道该先处理谁。
+	s.refreshBattlePanel(fs)
 	s.armTurnFightTimer(leaderSess)
 	// 整场超时兜底：回合级/连接级都失效时，至少有一处能强制收场。
 	maxDur := s.FightMaxDuration

@@ -1,6 +1,9 @@
 package fs2server
 
-import "log"
+import (
+	"log"
+	"math/rand"
+)
 
 // shajie_bridge.go —— 乙阶段 E4/E5：根包侧的最小导出桥。
 //
@@ -115,29 +118,89 @@ func BuildShajieFightEnemies(flow *ShajieFlowDataFile, copyName, questID, diffic
 				copyName, questID, u.Name, difficulty)
 			return nil, false
 		}
-		out = append(out, &FightEnemy{
-			ID: fightEnemyBase + int32(i), Name: u.Name, Shape: u.Shape,
-			HP: hp, MaxHP: hp, MP: hp / 2, MaxMP: hp / 2,
-			Order: u.Order, SkillID: u.Skill,
-			Protected:  u.Role == ShajieUnitProtected,
-			Surrender:  u.Surrender,
-			Invincible: u.Invincible,
-			IsBoss:     u.Boss,
-		})
-		if u.Aura != nil {
-			out[len(out)-1].AuraStat = u.Aura.Stat
-			out[len(out)-1].AuraValue = u.Aura.Value
-		}
-		if t := u.Transform; t != nil {
-			out[len(out)-1].TransformResID = t.ResID
-			out[len(out)-1].TransformHPRatio = t.HPRatio
-		}
-		if len(u.Split) > 0 {
-			out[len(out)-1].SplitBoomRatio = u.SplitBoomRatio
-			out[len(out)-1].SplitInto = toSplitSpecs(u.Split)
-		}
+		out = append(out, shajieUnitToEnemy(u, hp, fightEnemyBase+int32(i), i, difficulty))
 	}
 	return out, true
+}
+
+// pickIntByDifficulty 取按难度分档的数值，缺键回退单值（回退是「不猜」：
+// 数据没写这一档就用作者给的统一值，而不是拿相邻难度凑）。
+func pickIntByDifficulty(m map[string]int32, difficulty string, fallback int32) int32 {
+	if len(m) == 0 {
+		return fallback
+	}
+	if v, ok := m[difficulty]; ok {
+		return v
+	}
+	return fallback
+}
+
+// shajieUnitToEnemy 把一条编成记录转成战斗单位。主编成与阶段增援共用同一口径：
+// 阶段增援若只映射 HP/Order，入场的就是「有血无攻」的白板（打不动人，一碰也不掉血），
+// 客户端看到 4 个增援却毫无威胁。属性、技能、增益、变身、分裂一次带全。
+func shajieUnitToEnemy(u ShajieFlowUnit, hp int32, id int32, index int, difficulty string) *FightEnemy {
+	atk := pickIntByDifficulty(u.AtkByDifficulty, difficulty, u.Atk)
+	def := pickIntByDifficulty(u.DefByDifficulty, difficulty, u.Def)
+	speed := pickIntByDifficulty(u.SpeedByDifficulty, difficulty, u.Speed)
+	qiang := u.Qiang
+	if m := u.QiangByDifficulty[difficulty]; len(m) > 0 {
+		qiang = m
+	}
+	e := &FightEnemy{
+		ID: id, Name: u.Name, Shape: u.Shape,
+		HP: hp, MaxHP: hp, MP: hp / 2, MaxMP: hp / 2,
+		Order: u.Order, SkillID: u.Skill,
+		Attack: atk, Defence: def, SpeedOverride: speed,
+		Qiang: qiang, Kangxing: u.Kangxing, Chuantou: u.Chuantou,
+		Grade:     u.Grade,
+		Protected: u.Role == ShajieUnitProtected,
+		Surrender: u.Surrender, Invincible: u.Invincible, IsBoss: u.Boss,
+		SupportOnly: u.SupportOnly,
+		Bubble:      u.Bubble, DeathBubble: u.DeathBubble, HPBubble: u.HPBubble,
+		RallyBubble: u.RallyBubble,
+	}
+	if len(u.Skills) > 0 {
+		applyEnemySkills(e, u.Skills, u.Boss, index)
+	}
+	if u.Aura != nil {
+		e.AuraStat = u.Aura.Stat
+		e.AuraValue = u.Aura.Value
+	}
+	if t := u.Transform; t != nil {
+		e.TransformResID = t.ResID
+		e.TransformHPRatio = t.HPRatio
+	}
+	if len(u.Split) > 0 {
+		e.SplitBoomRatio = u.SplitBoomRatio
+		e.SplitInto = toSplitSpecs(u.Split)
+	}
+	return e
+}
+
+// applyEnemySkills 把技能 id 列表落到战斗单位上（主编成与阶段切技能组共用）。
+// 1:1 下沉：数据列几个技能就产出几个 EnemySkill，顺序保持一致；buildEnemySkills
+// 会按分类/上限筛掉或重排，数量不一致时退化为逐 id 构造，解析不出的 id 保留最小
+// 占位 EnemySkill{ID: id}——宁可技能无效，也不要「数据里写了却没进战斗」。
+func applyEnemySkills(e *FightEnemy, ids []string, boss bool, index int) {
+	if e == nil || len(ids) == 0 {
+		return
+	}
+	data, err := LoadSkillData()
+	if err != nil {
+		return
+	}
+	skills := buildEnemySkills(data, ids, "", boss, rand.New(rand.NewSource(int64(index))), e.Grade)
+	if len(skills) != len(ids) {
+		skills = make([]EnemySkill, 0, len(ids))
+		for _, sid := range ids {
+			if sk, ok := newEnemySkill(data, sid, e.Grade); ok {
+				skills = append(skills, sk)
+			} else {
+				skills = append(skills, EnemySkill{ID: sid})
+			}
+		}
+	}
+	e.Skills = skills
 }
 
 // ShajieUnitAllowed 判断单位是否在指定难度出现（Difficulties 为空 = 全难度）。
@@ -165,7 +228,7 @@ func BuildShajieFightOptions(flow *ShajieFlowDataFile, copyName, questID, diffic
 	}
 	phases := make([]FightPhaseSpec, 0, len(fight.Phases))
 	for _, ph := range fight.Phases {
-		spec := FightPhaseSpec{HPRatio: ph.HPRatio}
+		spec := FightPhaseSpec{HPRatio: ph.HPRatio, Bubble: ph.Bubble, Skills: ph.Skills}
 		if ph.Transform != nil {
 			spec.TransformResID = ph.Transform.ResID
 			spec.TransformHPRatio = ph.Transform.HPRatio
@@ -185,11 +248,7 @@ func BuildShajieFightOptions(flow *ShajieFlowDataFile, copyName, questID, diffic
 				spec.Units = nil
 				break
 			}
-			spec.Units = append(spec.Units, &FightEnemy{
-				ID: fightEnemyBase + int32(i), Name: u.Name, Shape: u.Shape,
-				HP: hp, MaxHP: hp, MP: hp / 2, MaxMP: hp / 2,
-				Order: u.Order, SkillID: u.Skill, IsBoss: u.Boss,
-			})
+			spec.Units = append(spec.Units, shajieUnitToEnemy(u, hp, fightEnemyBase+int32(i), i, difficulty))
 		}
 		phases = append(phases, spec)
 	}

@@ -489,7 +489,9 @@ func (f *ShajieFlow) startItemUseHostileFight(uid uint32, copyName string, node 
 		copyName: copyName, quest: node.Quest, kind: stageFightItemUse, entityID: -int32(refIdx + 1),
 	}
 	f.mu.Unlock()
-	f.StartFight(uid, parts, enemies, fs2server.FightOpts{})
+	f.StartFight(uid, parts, enemies, fs2server.FightOpts{
+		PanelDesc: fightPanelDesc(f.Flow, copyName, node.ItemUse.Countdown.Fight),
+	})
 	log.Printf("shajie_itemuse: 幻化敌对侍卫开战 uid=%d quest=%s 点=%d", uid, node.Quest, refIdx)
 	return true
 }

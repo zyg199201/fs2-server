@@ -96,6 +96,56 @@ func TestShajieFlowData_Guard(t *testing.T) {
 	}
 }
 
+// TestShajieFlowData_DonghaiFightGuard 东海七场战斗的编成守卫：站位、技能 id、
+// BOSS 位置、提示文本。只查东海——其它副本存量的历史编成不在本任务范围。
+func TestShajieFlowData_DonghaiFightGuard(t *testing.T) {
+	flow, err := LoadShajieFlowData()
+	if err != nil {
+		t.Fatalf("加载阶段流程: %v", err)
+	}
+	skills, err := LoadSkillData()
+	if err != nil {
+		t.Fatalf("加载技能表: %v", err)
+	}
+	cp := flow.Copy("东海")
+	if cp == nil {
+		t.Fatal("阶段流程里没有东海")
+	}
+	diffs := []string{"普通", "困难", "神话"}
+	for _, f := range cp.Fights {
+		for _, diff := range diffs {
+			orders := map[int32]string{}
+			hasBoss := false
+			for _, u := range f.Units {
+				if !ShajieUnitAllowed(u, diff) {
+					continue
+				}
+				if prev, dup := orders[u.Order]; dup {
+					t.Fatalf("%s 难度 %s order=%d 重复：%q 与 %q", f.Quest, diff, u.Order, prev, u.Name)
+				}
+				orders[u.Order] = u.Name
+				if u.Boss && u.Order == 13 {
+					hasBoss = true
+				}
+				ids := append([]string{}, u.Skills...)
+				if u.Skill != "" {
+					ids = append(ids, u.Skill)
+				}
+				for _, sid := range ids {
+					if skills.ByID[sid] == nil {
+						t.Fatalf("%s 难度 %s 单位 %q 的技能 %q 在 skills_data 里不存在", f.Quest, diff, u.Name, sid)
+					}
+				}
+			}
+			// 只有「主怪死即胜」的场次才要求 BOSS 占 13 位；小战斗是全灭即胜，
+			// 场上只有普通敌人，不设主怪。
+			if f.WinMode == "boss" && !hasBoss {
+				t.Fatalf("%s 难度 %s 是 win_mode=boss 但没有 BOSS 占 13 位", f.Quest, diff)
+			}
+		}
+	}
+}
+
 func TestShajieFlowData_InvalidRejected(t *testing.T) {
 	bad := []string{
 		`{"copies":[{"name":"x","nodes":[{"quest":"q","kind":"unknown"}]}]}`,

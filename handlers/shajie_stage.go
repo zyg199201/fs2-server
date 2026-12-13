@@ -860,6 +860,22 @@ func (f *ShajieFlow) teleportEntity(uid uint32, copyName string, ent fs2server.S
 	return true
 }
 
+// fightPanelDesc 取某场编成的战斗内任务面板模板（649，支持 {p}/{k}）。
+// 取不到（无该场编成 / 未配 panel_desc）返回空串，战斗引擎据此不刷面板。
+//
+// 抽出来是为了三个开战入口共用：boss 节点（StartBossFight）、实体节点
+// （startEntityFight）、幻化超时侍卫（startItemUseHostileFight）。漏传的
+// 后果是数据里写了 panel_desc 却只在某一场生效。
+func fightPanelDesc(flow *fs2server.ShajieFlowDataFile, copyName, quest string) string {
+	if flow == nil || quest == "" {
+		return ""
+	}
+	if fx, ok := flow.Fight(copyName, quest); ok {
+		return fx.PanelDesc
+	}
+	return ""
+}
+
 // startEntityFight 开一场实体战斗（胜利才算处理掉该实体）。
 // 队伍局互斥（真机 2026-12-05 教训）：任一成员在战斗中/有未结算阶段战斗时拒绝，
 // 防止「战斗还没结束又触发战斗」。
@@ -890,17 +906,25 @@ func (f *ShajieFlow) startEntityFight(uid uint32, copyName string, node fs2serve
 	//   2. 实体级编成（fights[].quest = 实体的 enemy 显示名）；
 	//   3. 通用模板兜底（老行为，仅替换首只敌人的显示名）。
 	difficulty := f.currentDifficulty(uid)
-	enemies, ok := fs2server.BuildShajieFightEnemies(f.Flow, copyName, node.Quest, difficulty)
+	fightQuest := node.Quest
+	enemies, ok := fs2server.BuildShajieFightEnemies(f.Flow, copyName, fightQuest, difficulty)
 	if !ok {
-		enemies, ok = fs2server.BuildShajieFightEnemies(f.Flow, copyName, ent.Enemy, difficulty)
+		fightQuest = ent.Enemy
+		enemies, ok = fs2server.BuildShajieFightEnemies(f.Flow, copyName, fightQuest, difficulty)
 	}
 	if !ok {
 		enemies = fs2server.BuildShajieEnemies(copyName, ent.Enemy)
 	}
 	// 智取守卫（官方 2011-05 玩法口径）：节点配了 defend_win_turns 时传给战斗
 	// 引擎——全队主动防御连续该回合数守卫放行。
-	winMode, phases := fs2server.BuildShajieFightOptions(f.Flow, copyName, node.Quest, difficulty)
-	f.StartFight(uid, parts, enemies, fs2server.FightOpts{AllDefendWin: node.DefendWinTurns, WinMode: winMode, Phases: phases})
+	//
+	// 阶段/面板必须与**实际用的那份编成**同 key：节点级编成缺失时会退到实体名
+	// 编成，若这里仍按 node.Quest 取，阶段与 panel_desc 会对上一份不存在的编成。
+	winMode, phases := fs2server.BuildShajieFightOptions(f.Flow, copyName, fightQuest, difficulty)
+	f.StartFight(uid, parts, enemies, fs2server.FightOpts{
+		AllDefendWin: node.DefendWinTurns, WinMode: winMode, Phases: phases,
+		PanelDesc: fightPanelDesc(f.Flow, copyName, fightQuest),
+	})
 	// 站位号（order）必须与客户端战斗格一致，否则玩家技能会「目标寻址失败」打空
 	// （真机 2026-12-05：M003 写成 8/12 → 客户端点第一个目标发 order=13 → 打空判负）。
 	orders := make([]int32, 0, len(enemies))

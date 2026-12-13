@@ -959,10 +959,16 @@ func (s *Server) spawnPhases(sess *session, tables *FightTables) {
 			boss.TransformResID = ph.TransformResID
 			boss.TransformHPRatio = ph.TransformHPRatio
 		}
+		// 阶段切技能组：敖丙 P2 换横扫+无为、P3 换凌梦。放在 spawn 之前，新单位
+		// 入场时 BOSS 已经是新打法，玩家看到的是「同一回合内画风突变」。
+		if len(ph.Skills) > 0 {
+			applyEnemySkills(boss, ph.Skills, true, int(i))
+		}
 		if ph.AllyDamage > 0 {
 			fs.AllyDamage = ph.AllyDamage
 		}
 		rows := make([]FighterRow, 0, len(ph.Units))
+		spawned := make([]int32, 0, len(ph.Units))
 		attrs := make([]PercentRow, 0, len(ph.Units)*6)
 		for _, tmpl := range ph.Units {
 			if tmpl == nil {
@@ -975,6 +981,7 @@ func (s *Server) spawnPhases(sess *session, tables *FightTables) {
 			ne.MaxHP = ne.HP
 			ne.MP, ne.MaxMP = mp, mp
 			fs.Enemies = append(fs.Enemies, &ne)
+			spawned = append(spawned, id)
 			fs.Ctx.RegisterAt(id, UnitEnemy, 2, ne.Order)
 			rows = append(rows, FighterRow{
 				FighterID: id, Name: ne.Name, Force: 2, Order: ne.Order, ShapeID: ne.Shape,
@@ -989,6 +996,9 @@ func (s *Server) spawnPhases(sess *session, tables *FightTables) {
 			)
 		}
 		if len(rows) == 0 {
+			// 纯变身/纯助战阶段（敖丙 40%「三太子本相——现！」没有新单位入场）：
+			// 没有 40 包可发，但台词必须喊——否则玩家只看到外形突变、没有任何解释。
+			s.firePhaseBubble(fs, i, ph)
 			continue
 		}
 		groups := []ActionGroup{{AddFighters: rows}}
@@ -997,6 +1007,13 @@ func (s *Server) spawnPhases(sess *session, tables *FightTables) {
 		}
 		plan := &CastPlan{Tick: true, CasterID: boss.ID, SkillID: tickShellSkillID, Groups: groups}
 		s.castPlan(sess, plan, tables)
+		// 增援登场喊话（设计 §13.2）：青龙/绿龙/白龙各自揭一句（「毒染碧波，碰者
+		// 皆腐！」）。放在 castPlan 之后，实体已经进场，台词才落得上头。
+		s.fireSpawnBubbles(fs, spawned)
+		// 阶段喊话（设计 §13.2）：BOSS 本人在头顶揭一句（「龙鳞已开！刀来——三将
+		// 出阵！」「三太子本相——现！」）。放在 castPlan 之后，保证增援先落地，
+		// 玩家看到新单位的同时听到解释，而不是「莫名其妙多出几个人」。
+		s.firePhaseBubble(fs, i, ph)
 		log.Printf("fight: 阶段 %d 触发（BOSS HP=%d/%d），补入 %d 个单位", i+1, boss.HP, boss.MaxHP, len(rows))
 	}
 }
@@ -1219,6 +1236,11 @@ func (s *Server) settleTurn(fs *BattleState, sess *session, ops []int32, cmds ma
 	// 掠骨补发：实时包之后客户端可能因宠物离场演绎丢掉刷新，回合末按当前
 	// 资源值再发一次（无变化则跳过）。
 	s.refreshSkulls(sess, tables)
+	// 血量档喊话（设计 §13）：BOSS 跌破 70%/40% 的台词。判"当前比例"不判"本回合
+	// 跨档"，暴跌一次跨两档会连着补喊，玩家不会漏掉中间那句。
+	s.tickBubbles(fs)
+	// 战斗内任务追踪面板（649）：主怪血量台阶 / 器魂在位数变化时才推。
+	s.refreshBattlePanel(fs)
 	// 化魄补发：与骷髅同款，回合末按当前灵魂数强制重发一次（无变化跳过），
 	// 防客户端清帧后 74 图标消失不再回来。
 	s.refreshSouls(sess, tables)
@@ -2521,6 +2543,13 @@ func (s *Server) castPlan(sess *session, plan *CastPlan, tables *FightTables) bo
 	// 状态/标记/挂账清理。递归深度 3 防连环尸爆死循环。
 	died := planDiedIDs(plan)
 	if len(died) > 0 {
+		// 死亡喊话（设计 §13.2）：本批死亡里配了 death_bubble 的单位在头顶留一句
+		// （「哪吒小儿……你赢了……」「碎！」）。放在死亡记账之前——玩家看到它倒下
+		// 的同时听到这句，叙事才连贯；晚到下一回合就成了没来由的鬼话。
+		s.fireDeathBubbles(sess.getBattle(), died)
+		// 器魂被拆：面板立刻改口（「器魂 2 具在位」→「1 具」），不等回合末——
+		// 拆完的即时反馈正是设计里那个核心博弈的奖励。
+		s.refreshBattlePanel(sess.getBattle())
 		// 掠骨 131060：死亡当刻实时入账并下发 50/52（用户口径：任意单位死亡
 		// +1、自己本系技能击杀共 +2，战斗内必须实时可见）。放在 runOnDeath
 		// 之前：本组直接击杀先结算，on_death 连锁打死的单位由递归 castPlan
@@ -3309,6 +3338,12 @@ func (s *Server) enemyTurn(sess *session, tables *FightTables) []*CastPlan {
 		}
 		// 保护单位（殿下）不出手：敌方 AI 也不以其为目标（设计方案 §9 A6）。
 		if e.Protected {
+			continue
+		}
+		// 器魂（support_only）只挂增益、绝不出手：存活即通过 aura 强化 BOSS，自身
+		// 不施放技能也不普攻。原版东海三器魂是柱子——它们若会打人，玩家「先拆还是
+		// 先打本体」的判断就失效了。仍可被玩家攻击（拆器魂正是设计里的核心博弈）。
+		if e.SupportOnly {
 			continue
 		}
 		// 封印控制（①修复：冰封术/凌梦冰冻的敌人仍可行动）：applyControl 给
