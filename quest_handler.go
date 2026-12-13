@@ -290,7 +290,7 @@ func (s *Server) grantQuestReward(sess *session, q *QuestConfig) {
 		// 日常/活动配置经验为 0（客户端表如此），按等级补一份，否则做完没有收益。
 		if bonus := dailyQuestBonusExp(sess.actor.State); bonus > 0 {
 			GrantExp(sess, bonus)
-			log.Printf("quest_engine: uid=%d 日常/活动 %q 补发经验 +%d（等级 %d 的 1/10 升级经验）",
+			log.Printf("quest_engine: uid=%d 日常/活动 %q 补发经验 +%d（等级 %d 的 1/20 升级经验）",
 				sess.actor.State.UID, q.ID, bonus, sess.actor.State.Level)
 		}
 	}

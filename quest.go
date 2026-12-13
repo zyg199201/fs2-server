@@ -10,11 +10,25 @@ import (
 // 任务 id / 经验取自 embed/data/tasks.json 的 zhixian_zyM001（exp=10000）。
 
 const (
-	zhanmoTask  = "zhixian_zyM001"
-	zhanmoNeed  = int32(5)
-	zhanmoExp   = uint32(10000)
-	questIDTest = "stub_test_mission_1"
+	zhanmoTask     = "zhixian_zyM001"
+	zhanmoNeed     = int32(5)
+	zhanmoDailyCap = int32(6)
+	questIDTest    = "stub_test_mission_1"
 )
+
+// zhanmoExpFor 返回交一次斩妖的经验：当前等级升级需求的 10%。
+//
+// 原值固定 10000（客户端表 zhixian_zyM001 的 exp）：1 级玩家交一次就从 1 级
+// 跳到 4 级（1→4 只要 1700），37 级才 7%——前后价值差 50 倍，前期完全盖过主线。
+// 改成按等级缩放后 1 级给 20、37 级给 13710，再配 zhanmoDailyCap（每天 6 次
+// ≈ 0.6 级），斩妖回到「练级辅助」，不再是跳级捷径。
+func zhanmoExpFor(level uint32) uint32 {
+	need := ExpNextForLevel(level)
+	if need == 0 {
+		return 0
+	}
+	return need / 10
+}
 
 // HandleAcceptMission 处理 pid=488：接任务。
 // payload: [str task_id][i32 npcid]。
@@ -36,6 +50,11 @@ func (s *Server) HandleAcceptMission(sess *session, payload []byte) {
 		return
 	}
 	if taskID == zhanmoTask {
+		// 每日次数上限：斩妖可以反复接，不设上限就是无限经验泵。
+		if used := ActivityDailyUsed(st, ActivityZhanYaoFinish); used >= zhanmoDailyCap {
+			s.tipQuest(sess, "今日斩妖次数已用完（"+itoaI32(zhanmoDailyCap)+" 次），明天再来。")
+			return
+		}
 		st.QuestID = taskID
 		st.ZhanmoKills = 0
 		st.ZhanmoNeed = zhanmoNeed
@@ -108,7 +127,7 @@ func (s *Server) HandleFinishMission(sess *session, payload []byte) {
 	// 发经验
 	exp := uint32(0)
 	if taskID == zhanmoTask {
-		exp = zhanmoExp
+		exp = zhanmoExpFor(st.Level)
 	}
 	GrantExp(sess, exp)
 	// 经验可能已转移到灵兽（万兽鼎），与任务状态一起立即落盘，

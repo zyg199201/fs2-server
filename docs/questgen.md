@@ -169,3 +169,30 @@ data/info/mission/jq_4z*.lua.dec` 里就是 `任务经验奖励 = 0`、`任务�
 `TestMainlineExpCurveAudit`（`quest_curve_audit_internal_test.go`）守这条线：
 顺 prev/next 走完整条链，**任何一级缺口都失败**；`TestQuestConfigRewardsMatch
 ClientTable` 相应放宽为「客户端 exp>0 必须严格一致；客户端 exp=0 只允许主线补发」。
+
+
+## 升级节奏（经验供给上限，2026-12-13）
+
+经验补平解决了「主线撑不到 50 级」，但反过来的问题更严重：日常 93 条 + 活动 91 条
+全部 `level_req=1`、全部「每天 1 次」，原来每条补「当前级升级需求的 10%」，
+斩妖又固定给 10000 —— 1 级玩家交一次斩妖就从 1 级跳到 4 级（1→4 只要 1700），
+一天把日常刷满能拿 9 级以上。等级曲线在这种情况下没有意义。
+
+现在三条供给加上限：
+
+| 来源 | 单次经验 | 每日上限 | 满额折算 |
+| --- | --- | --- | --- |
+| 日常 / 活动 | 当前级升级需求的 **5%**（`dailyQuestBonusExp`） | 日常+活动合计 **10 条**（`dailyQuestKindCap`，共用一份预算） | ≈ 0.5 级/天 |
+| 斩妖 | 当前级升级需求的 **10%**（`zhanmoExpFor`，不再固定 10000） | **6 次**（`zhanmoDailyCap`，读 `ActivityDailyUsed(38)`） | ≈ 0.6 级/天 |
+| 主线 | 客户端原值 + 缺口补平 | 一次性 324 节点 | 1→50 全程 4,047,400 经验 |
+
+日常+斩妖满打满算 ≈ 1.1 级/天，且按当前等级同比缩放，到 50 级仍是这个比例，
+不会出现「低等级一次跳几级、高等级一天升不了」。主线仍是主要升级路径。
+
+上限判定落在 `dailyLimitReachedAt` 和斩妖接取处：
+`IsQuestUnlocked` / `questsOnNPC` 都会走这条路径，所以做满之后任务使者菜单里
+**直接不再显示**，不会出现「菜单里有、点了说已用完」。
+
+守门测试：`TestDailyQuestKindCapBlocksExtraDailies`、`TestDailyBonusExpIsOneTwentiethOfLevel`、
+`TestZhanmoExpScalesWithLevel`、`TestZhanmoDailyCapBlocksAccept`、
+`TestQuestAcceptFinishAndLevelUp`（1 级斩妖只给 20、不升级）。

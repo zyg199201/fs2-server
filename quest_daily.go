@@ -90,6 +90,14 @@ func AddDailyQuestDone(st *PlayerState, id string) {
 	AddDailyQuestDoneAt(st, id, time.Now())
 }
 
+// dailyQuestKindCap 是每天最多完成的日常/活动条数（跨类别共用一份预算）。
+//
+// 日常 93 条 + 活动 91 条全部 level_req=1、全部「每天 1 次」，不设总量上限时
+// 玩家一天能把 184 条全做一遍，按每条 5% 升级经验就是 9 级多——升级节奏会被
+// 日常彻底打穿，主线设计的等级曲线失去意义。锁 10 条后日常的日产出约半级，
+// 主线仍然是主要升级路径。
+const dailyQuestKindCap = 10
+
 // dailyLimitReachedAt 判断该任务在指定时刻是否已到今日/本周上限（0 = 不限）。
 func dailyLimitReachedAt(st *PlayerState, q *QuestConfig, now time.Time) bool {
 	if st == nil || q == nil {
@@ -99,6 +107,10 @@ func dailyLimitReachedAt(st *PlayerState, q *QuestConfig, now time.Time) bool {
 		return true
 	}
 	if q.WeeklyLimit > 0 && WeeklyQuestUsedAt(st, q.ID, now) >= q.WeeklyLimit {
+		return true
+	}
+	// 日常/活动共用每日总量预算：不管挑哪条，当天做满 dailyQuestKindCap 条就收工。
+	if questRepeatable(q) && DailyDoneCountAt(st, "", now) >= dailyQuestKindCap {
 		return true
 	}
 	return false
@@ -111,8 +123,12 @@ func dailyLimitReached(st *PlayerState, q *QuestConfig) bool {
 
 // dailyQuestBonusExp 日常任务的补发经验。
 // 客户端任务表里日常的经验普遍是 0（真实奖励由活动面板按场次另发），照抄配置
-// 会让「每天做一次」毫无收益。这里按「当前等级升下一级所需经验的 10%」补，
+// 会让「每天做一次」毫无收益。这里按「当前等级升下一级所需经验的 5%」补，
 // 随等级自动放大，不写死任何绝对数字。
+//
+// 为什么是 5% 而不是 10%：日常/活动每天共有 dailyQuestKindCap 条可做，
+// 10 条 × 5% ≈ 半级/天，主线仍是主要升级路径；写 10% 时一天就能刷掉 1 级，
+// 叠上活动窗口会更快，玩家会直接从门槛以下跳到下一章。
 func dailyQuestBonusExp(st *PlayerState) uint32 {
 	if st == nil {
 		return 0
@@ -121,7 +137,7 @@ func dailyQuestBonusExp(st *PlayerState) uint32 {
 	if need == 0 {
 		return 0
 	}
-	return need / 10
+	return need / 20
 }
 
 // DailyDoneCountAt 返回某时刻当天**已完成的不同日常任务条数**。

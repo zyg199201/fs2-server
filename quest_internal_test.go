@@ -35,7 +35,8 @@ func TestQuestAcceptFinishAndLevelUp(t *testing.T) {
 	srv.DisableNPCPush = true
 	sess, ch := newQuestSession(t, srv)
 	st := sess.actor.State
-	// 斩妖任务固定 10000 经验；降到 1 级（门槛 200）才能验证升级链路。
+	// 斩妖经验按当前等级升级需求的 10% 给（1 级 = 20）：交一次不足以升级，
+	// 这条断言守住「不能靠反复斩妖一步好几级」的节奏约束。
 	st.Level, st.JIngjie, st.ExpNext = 1, 1, ExpNextForLevel(1)
 
 	// 488 接斩妖任务
@@ -51,26 +52,26 @@ func TestQuestAcceptFinishAndLevelUp(t *testing.T) {
 		t.Fatal("未杀够就交任务不应完成")
 	}
 
-	// 杀够 5 只后交任务 -> 470/469 + 经验 10000 -> 升级
+	// 杀够 5 只后交任务 -> 470/469 + 经验 20（1 级的 1/10）
 	st.ZhanmoKills = 5
 	srv.HandleFinishMission(sess, missionPayload(zhanmoTask))
 	if st.QuestID != "" || st.ZhanmoKills != 0 {
 		t.Fatalf("交任务后状态未清: %+v", st)
 	}
-	if st.Level <= 1 {
-		t.Fatalf("应升级，实得 Lv%d", st.Level)
+	if st.Level != 1 || st.Exp != 20 {
+		t.Fatalf("1 级斩妖应只给 20 经验、不升级，实得 Lv%d exp=%d", st.Level, st.Exp)
 	}
-	// ch 里至少有 470/469（不严格断言顺序，防止 NPC 推送干扰）
+	// ch 里至少有 470/469（不严格断言顺序，防止 NPC 推送干扰）。
+	// 发包是异步的，混跑整套测试时非阻塞读会漏包，所以带超时等齐。
 	seen := map[uint32]bool{}
-	for i := 0; i < 20; i++ {
+	deadline := time.After(2 * time.Second)
+	for !seen[470] || !seen[469] {
 		select {
 		case p := <-ch:
 			seen[payloadPID(p)] = true
-		default:
+		case <-deadline:
+			t.Fatalf("交任务应发 470/469，实得 %v", seen)
 		}
-	}
-	if !seen[470] || !seen[469] {
-		t.Fatalf("交任务应发 470/469，实得 %v", seen)
 	}
 }
 
@@ -489,5 +490,39 @@ func TestBuildShowQuestPanelWireFormat(t *testing.T) {
 		if content != "任务："+taskID {
 			t.Fatalf("pid=%d content=%q 应 %q", p, content, "任务："+taskID)
 		}
+	}
+}
+// TestZhanmoExpScalesWithLevel 斩妖经验随等级缩放（当前级升级需求的 10%），
+// 不再是固定 10000：固定值在 1 级等于 50 倍升级需求，交一次就跳 3 级。
+func TestZhanmoExpScalesWithLevel(t *testing.T) {
+	for _, lv := range []uint32{1, 10, 37, 50} {
+		want := ExpNextForLevel(lv) / 10
+		if got := zhanmoExpFor(lv); got != want {
+			t.Fatalf("lv=%d 斩妖经验=%d want %d", lv, got, want)
+		}
+	}
+	if zhanmoExpFor(1) >= ExpNextForLevel(1) {
+		t.Fatal("1 级斩妖一次不该顶一整级")
+	}
+}
+
+// TestZhanmoDailyCapBlocksAccept 每日斩妖次数用完后不再可接，避免无限刷经验。
+func TestZhanmoDailyCapBlocksAccept(t *testing.T) {
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, _ := newQuestSession(t, srv)
+	st := sess.actor.State
+	st.Level, st.JIngjie, st.ExpNext = 20, 1, ExpNextForLevel(20)
+	AddActivityDaily(st, ActivityZhanYaoFinish, zhanmoDailyCap)
+	srv.HandleAcceptMission(sess, missionPayload(zhanmoTask))
+	if st.QuestID == zhanmoTask {
+		t.Fatalf("每日 %d 次用完仍接上了斩妖", zhanmoDailyCap)
+	}
+	// 次数没用完时照常可接。
+	st2 := sess.actor.State
+	st2.ActivityDaily[ActivityZhanYaoFinish] = 0
+	srv.HandleAcceptMission(sess, missionPayload(zhanmoTask))
+	if st2.QuestID != zhanmoTask {
+		t.Fatal("次数未用完时应可接斩妖")
 	}
 }

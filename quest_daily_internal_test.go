@@ -228,3 +228,51 @@ func TestQuestMenuPrefersMainlineOverDaily(t *testing.T) {
 		}
 	}
 }
+// TestDailyQuestKindCapBlocksExtraDailies 日常/活动共用每日 10 条预算（P3，2026-12-13）：
+// 93 条日常 + 91 条活动全部 level_req=1、全部「每天 1 次」，不设总量上限时
+// 一天能把 184 条全刷一遍，升级节奏会被日常打穿；做满 10 条后第 11 条必须接不到。
+func TestDailyQuestKindCapBlocksExtraDailies(t *testing.T) {
+	mustLoadRealQuestConfig(t)
+	var daily *QuestConfig
+	for _, id := range QuestIDs() {
+		if q, ok := QuestByID(id); ok && q.Kind == "daily" {
+			daily = q
+			break
+		}
+	}
+	if daily == nil {
+		t.Skip("配置里没有日常任务")
+	}
+	now := time.Now()
+	// 做满 dailyQuestKindCap 条：第 11 条判上限。
+	st := &PlayerState{Level: 30, JIngjie: 1}
+	for i := 0; i < dailyQuestKindCap; i++ {
+		AddDailyQuestDoneAt(st, "cap_probe_"+itoaI32(int32(i)), now)
+	}
+	if !dailyLimitReachedAt(st, daily, now) {
+		t.Fatalf("做满 %d 条日常后 %s 应判上限", dailyQuestKindCap, daily.ID)
+	}
+	// 差一条时仍可接。
+	st2 := &PlayerState{Level: 30, JIngjie: 1}
+	for i := 0; i < dailyQuestKindCap-1; i++ {
+		AddDailyQuestDoneAt(st2, "cap_probe_"+itoaI32(int32(i)), now)
+	}
+	if dailyLimitReachedAt(st2, daily, now) {
+		t.Fatalf("%d 条时 %s 不该判上限", dailyQuestKindCap-1, daily.ID)
+	}
+	// 跨天清零后重新可接。
+	if dailyLimitReachedAt(st, daily, now.AddDate(0, 0, 1)) {
+		t.Fatal("跨天后应重新可接")
+	}
+}
+
+// TestDailyBonusExpIsOneTwentiethOfLevel 日常/活动补发经验 = 当前级升级需求的 5%。
+func TestDailyBonusExpIsOneTwentiethOfLevel(t *testing.T) {
+	for _, lv := range []uint32{1, 10, 37, 50} {
+		st := &PlayerState{Level: lv}
+		want := ExpNextForLevel(lv) / 20
+		if got := dailyQuestBonusExp(st); got != want {
+			t.Fatalf("lv=%d 日常补发=%d want %d", lv, got, want)
+		}
+	}
+}
