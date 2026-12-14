@@ -129,6 +129,12 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 	// 日常/活动是**可重复**任务：只记次数，不写永久完成，否则下次（第二天/下个窗口）接不到。
 	if questRepeatable(q) {
 		AddDailyQuestDone(st, taskID)
+		// 日常任务池：完成一次 → 活动账本 +1（满额自动结算赏金，同一天只发一次）。
+		if isDailyPoolQuest(q) {
+			if aid, ok := PoolActivityIDForQuest(st, taskID); ok {
+				ActivityProgress(st, aid, 1)
+			}
+		}
 	} else {
 		st.CompletedQuests[taskID] = true
 	}
@@ -186,7 +192,7 @@ func questRewardSummary(q *QuestConfig, st *PlayerState) string {
 	parts := []string{"任务完成"}
 	if q.Reward.Exp > 0 {
 		parts = append(parts, "经验 "+itoaI32(q.Reward.Exp))
-	} else if questRepeatable(q) && st != nil {
+	} else if questRepeatable(q) && st != nil && !isDailyPoolQuest(q) {
 		if bonus := dailyQuestBonusExp(st); bonus > 0 {
 			parts = append(parts, "经验 "+itoaI32(int32(bonus)))
 		}
@@ -316,8 +322,9 @@ func (s *Server) grantQuestReward(sess *session, q *QuestConfig) {
 	}
 	if q.Reward.Exp > 0 {
 		GrantExp(sess, uint32(q.Reward.Exp))
-	} else if questRepeatable(q) && sess.actor != nil && sess.actor.State != nil {
+	} else if questRepeatable(q) && sess.actor != nil && sess.actor.State != nil && !isDailyPoolQuest(q) {
 		// 日常/活动配置经验为 0（客户端表如此），按等级补一份，否则做完没有收益。
+		// 活动任务池除外：真实奖励是活动面板赏金，再补经验会让「师门 20 次/天」打穿升级曲线。
 		if bonus := dailyQuestBonusExp(sess.actor.State); bonus > 0 {
 			GrantExp(sess, bonus)
 			log.Printf("quest_engine: uid=%d 日常/活动 %q 补发经验 +%d（等级 %d 的 1/20 升级经验）",

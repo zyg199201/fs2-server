@@ -172,7 +172,17 @@ func TestDailyQuestPlayableAndRepeatableNextDay(t *testing.T) {
 	st := &PlayerState{UID: 41, Level: 60, JIngjie: 5}
 	sess.actor = &PlayerActor{UID: 41, State: st}
 	NormalizeQuest(st)
-	id := dailyQuestIDs()[0]
+	// 选一条非任务池的日常（池任务的重复上限走活动面板，语义不同，另测）。
+	id := ""
+	for _, candidate := range dailyQuestIDs() {
+		if q, ok := QuestByID(candidate); ok && !isDailyPoolQuest(q) {
+			id = candidate
+			break
+		}
+	}
+	if id == "" {
+		t.Skip("配置里没有非任务池的日常任务")
+	}
 	q, _ := QuestByID(id)
 
 	srv.AcceptQuest(sess, id)
@@ -235,13 +245,13 @@ func TestDailyQuestKindCapBlocksExtraDailies(t *testing.T) {
 	mustLoadRealQuestConfig(t)
 	var daily *QuestConfig
 	for _, id := range QuestIDs() {
-		if q, ok := QuestByID(id); ok && q.Kind == "daily" {
+		if q, ok := QuestByID(id); ok && q.Kind == "daily" && !isDailyPoolQuest(q) {
 			daily = q
 			break
 		}
 	}
 	if daily == nil {
-		t.Skip("配置里没有日常任务")
+		t.Skip("配置里没有非任务池的日常任务")
 	}
 	now := time.Now()
 	// 做满 dailyQuestKindCap 条：第 11 条判上限。

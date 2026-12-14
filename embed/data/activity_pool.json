@@ -1,0 +1,31 @@
+{
+  "_schema_version": 1,
+  "_note": "活动任务池：quest_id 前缀 → 活动面板下标（info_fs2_view_activity 的数组位置）。池任务的可重复上限读活动 act_acount，不再读 quest 自己的 daily_limit=1。",
+  "pools": [
+    {
+      "pool_id": "shangjin",
+      "quest_prefix": "fb_sjrw",
+      "activity_id": 20
+    },
+    {
+      "pool_id": "shimen",
+      "quest_prefix": "cg_smll",
+      "activity_by_school": { "1": 21, "2": 22, "3": 23, "4": 24, "5": 25, "6": 26 }
+    },
+    {
+      "pool_id": "chuanwen",
+      "quest_prefix": "hd_macall",
+      "activity_id": 69
+    },
+    {
+      "pool_id": "wabao",
+      "quest_prefix": "cg_cbt",
+      "activity_id": 44
+    },
+    {
+      "pool_id": "daxia",
+      "quest_prefix": "cg_mrsj",
+      "activity_id": 59
+    }
+  ]
+}

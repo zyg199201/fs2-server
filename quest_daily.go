@@ -103,6 +103,15 @@ func dailyLimitReachedAt(st *PlayerState, q *QuestConfig, now time.Time) bool {
 	if st == nil || q == nil {
 		return false
 	}
+	// 活动任务池（赏金/师门/传闻/寻宝/大侠）：可重复上限读活动面板剩余次数
+	// （act_acount），不看 quest 自己的 daily_limit=1，也不占 dailyQuestKindCap 的
+	// 10 条预算（师门 20 次是同一族任务的重复，不是 20 条不同日常）。
+	if isDailyPoolQuest(q) {
+		if pool, ok := PoolForQuest(q.ID); ok {
+			left := ActivityRemaining(st, PoolActivityID(st, pool))
+			return left == 0 // 仅当明确无剩余次数时拦截；-1（不限）不拦
+		}
+	}
 	if q.DailyLimit > 0 && DailyQuestUsedAt(st, q.ID, now) >= q.DailyLimit {
 		return true
 	}

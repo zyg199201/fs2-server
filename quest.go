@@ -67,6 +67,13 @@ func (s *Server) HandleAcceptMission(sess *session, payload []byte) {
 			[]string{"击杀斩妖怪，然后回来复命"}, []TrackTarget{{st.SceneID, st.PosX, st.PosY, "斩妖怪"}}))
 		return
 	}
+	// 日常/活动任务（kind=daily/event）：路由到 QuestEngine（AcceptQuest）。
+	// 赏金(20)/师门(21-26)/传闻(69)/寻宝(44)/大侠(59) 等任务池全部走这里，
+	// 池上限由 dailyLimitReached 读活动剩余次数，不写永久完成。
+	if q, ok := QuestByID(taskID); ok && (q.Kind == "daily" || q.Kind == "event") {
+		s.AcceptQuest(sess, taskID)
+		return
+	}
 	// P0：删掉旧的「假兜底」——以前这里只记 QuestID 再发一句「到安阳各处走走」，
 	// 任务永远做不完也交不掉（cg_/zj_/hd_ 等 400+ 条全是这个下场）。
 	// 现在未实现的任务一律拒绝，状态零变更，等 P3 逐条接入。
@@ -107,6 +114,11 @@ func (s *Server) HandleFinishMission(sess *session, payload []byte) {
 	if taskID == zhanmoTask && st.ZhanmoKills < st.ZhanmoNeed {
 		s.sendPacket(sess, BuildNPCTalk(10001, "", "",
 			"斩妖还没完成，还需击杀 "+itoaI32(st.ZhanmoNeed-st.ZhanmoKills)+" 只斩妖怪。"))
+		return
+	}
+	// 日常/活动任务：走 QuestEngine（FinishQuest）交任务 + 计数。
+	if q, ok := QuestByID(taskID); ok && (q.Kind == "daily" || q.Kind == "event") {
+		s.FinishQuest(sess, taskID)
 		return
 	}
 	// P0：只认已实现的三套引擎（斩妖 / 护送 / 万兽鼎）+ 主线，其余一律拒绝，

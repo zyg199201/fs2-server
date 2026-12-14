@@ -397,6 +397,18 @@ func NPCMenuFor(id int32, n NPC) NPCMenu {
 			{Kind: "talk", Args: []interface{}{getDialogOrDefault(name, "护送任务是高额经验奖励的常规任务，品质越高经验越多。")}},
 			{Kind: "nothing"},
 		}
+	case n.NpcID == answerNPCID || name == answerNPCName:
+		// 纪灵：每日答题（活动 42）领取人。问答走菜单四选一降级版，
+		// 入口 action=answer_start，由 HandleMenuReturn 分派。
+		m.Title = "今日答题涨涨知识，还能拿赏金。"
+		m.Options = []MenuOption{
+			textOpt("每日答题"), textOpt("说说话"), textOpt("算了"),
+		}
+		m.Actions = []MenuAction{
+			{Kind: "answer_start"},
+			{Kind: "talk", Args: []interface{}{getDialogOrDefault(name, "每天回答 5 个账号安全小问题，可得经验与赏金。")}},
+			{Kind: "nothing"},
+		}
 	default:
 		m.Title = "有什么能帮你的？"
 		m.Options = []MenuOption{textOpt("说说话"), textOpt("算了")}
@@ -868,6 +880,17 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 		if shop := NPCShopForName(m.Name); shop != nil {
 			s.sendPacket(sess, BuildNPCGoodsList(npcID, shop))
 		}
+	case "answer_start":
+		// 每日答题入口（纪灵）：校验等级与剩余次数后下发第一题菜单。
+		s.handleAnswerStart(sess, m)
+	case "answer":
+		// 每日答题四选一：判对错、记 ActivityProgress(42,1)、推进下一题或收尾。
+		var qNum, chosen int32
+		if len(act.Args) >= 2 {
+			qNum, _ = act.Args[0].(int32)
+			chosen, _ = act.Args[1].(int32)
+		}
+		s.handleAnswerChoice(sess, m, qNum, chosen)
 	case "start_xuanguan":
 		// 无极玄关挑战入口：先判断每日次数，0 次直接提示，避免打开无用面板。
 		if can, _ := CheckXuanGuanDailyLimit(st); !can {
