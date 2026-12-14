@@ -34,6 +34,49 @@ func activityToday() string {
 	return time.Now().In(activityCST).Format("2006-01-02")
 }
 
+// activityWeekKey 返回本周一（北京时间）的日期键，用于周常活动的跨周重置。
+// Monday 记 0、Sunday 记 6，往前推 offset 天就是本周一。
+func activityWeekKey() string {
+	t := time.Now().In(activityCST)
+	offset := (int(t.Weekday()) + 6) % 7
+	return t.AddDate(0, 0, -offset).Format("2006-01-02")
+}
+
+// isWeeklyActivityID 判断活动下标是否周常（act_type_text=="周常"）。
+// 配置加载失败时返回 false，退化按日常处理（宁可多清、不可漏清）。
+func isWeeklyActivityID(id int32) bool {
+	c, ok := ActivityByID(id)
+	return ok && c.IsWeekly()
+}
+
+// dropDailyActivityEntries 清掉「日常」条目，保留「周常」条目。
+func dropDailyActivityEntries(st *PlayerState) {
+	for id := range st.ActivityDaily {
+		if !isWeeklyActivityID(id) {
+			delete(st.ActivityDaily, id)
+		}
+	}
+	for id := range st.ActivitySettled {
+		if !isWeeklyActivityID(id) {
+			delete(st.ActivitySettled, id)
+		}
+	}
+}
+
+// dropWeeklyActivityEntries 清掉「周常」条目，保留「日常」条目。
+func dropWeeklyActivityEntries(st *PlayerState) {
+	for id := range st.ActivityDaily {
+		if isWeeklyActivityID(id) {
+			delete(st.ActivityDaily, id)
+		}
+	}
+	for id := range st.ActivitySettled {
+		if isWeeklyActivityID(id) {
+			delete(st.ActivitySettled, id)
+		}
+	}
+}
+
 // NormalizeActivityDaily 初始化活动每日计数，并在跨天时清零。
 // 满额赏金结算标记（ActivitySettled）与计数同一把日期键，一起清。
 func NormalizeActivityDaily(st *PlayerState) {
@@ -41,24 +84,33 @@ func NormalizeActivityDaily(st *PlayerState) {
 		return
 	}
 	today := activityToday()
+	week := activityWeekKey()
 	if st.ActivityDaily == nil {
 		st.ActivityDaily = map[int32]int32{}
 	}
 	if st.ActivitySettled == nil {
 		st.ActivitySettled = map[int32]bool{}
 	}
+
+	// 跨天：只清「日常」条目，保留「周常」条目（周常跨周才清）。
 	if st.ActivityDailyDate != today {
-		st.ActivityDaily = map[int32]int32{}
-		st.ActivitySettled = map[int32]bool{}
+		dropDailyActivityEntries(st)
 		st.ActivityDailyDate = today
 		st.ActivitySettledDate = today
-		return
-	}
-	// 计数已经是今天：只补结算标记的日期，绝不能把今天的计数清掉
-	// （老档 ActivitySettledDate 是空串，会在第一次登录时走到这里）。
-	if st.ActivitySettledDate != today {
-		st.ActivitySettled = map[int32]bool{}
+	} else if st.ActivitySettledDate != today {
+		// 老档：计数已是今天、结算日期却为空 → 只补日常结算标记的日期，不清计数。
+		for id := range st.ActivitySettled {
+			if !isWeeklyActivityID(id) {
+				delete(st.ActivitySettled, id)
+			}
+		}
 		st.ActivitySettledDate = today
+	}
+
+	// 跨周：清「周常」条目。
+	if st.ActivityWeekDate != week {
+		dropWeeklyActivityEntries(st)
+		st.ActivityWeekDate = week
 	}
 }
 

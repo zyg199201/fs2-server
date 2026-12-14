@@ -34,9 +34,16 @@ type ActivityCfg struct {
 	School    int32  // act_school 门派限制（0 = 不限）
 	Unlimit   int32  // act_unlimit：1 = 次数用完后仍可继续
 	CountStr  string // act_count_str 次数单位（次/层…）
+	TypeText  string // act_type_text 展示分类（推荐/活动/周常…），周常用它判别
 	// LiliangPoint 是 liliang_point：该活动当日做满 act_acount 时发的赏金点数
 	// （面板「赏金」列）。0 表示策划未配赏金，做满也不发。
 	LiliangPoint int32
+}
+
+// IsWeekly 返回该活动是否周常（act_type_text=="周常"，如 61/62/88）。
+// 周常的 ActivityDaily 按周（周一）重置，而不是按天。
+func (c *ActivityCfg) IsWeekly() bool {
+	return c != nil && c.TypeText == "周常"
 }
 
 var (
@@ -51,6 +58,7 @@ var (
 
 	activityNameRe     = regexp.MustCompile(`act_name\s*=\s*TEXT\("(.*?)"\)`)
 	activityCountStrRe = regexp.MustCompile(`act_count_str\s*=\s*TEXT\("(.*?)"\)`)
+	activityTypeTextRe = regexp.MustCompile(`act_type_text\s*=\s*TEXT\("(.*?)"\)`)
 	activityTypeRe     = regexp.MustCompile(`\bact_type\s*=\s*(-?\d+)`)
 	activityACountRe   = regexp.MustCompile(`\bact_acount\s*=\s*(-?\d+)`)
 	activityDownRe     = regexp.MustCompile(`\bact_down_count\s*=\s*(-?\d+)`)
@@ -113,6 +121,9 @@ func loadActivityConfigs() {
 		}
 		if v := activityCountStrRe.FindStringSubmatch(body); v != nil {
 			c.CountStr = decodeLuaStr(v[1])
+		}
+		if v := activityTypeTextRe.FindStringSubmatch(body); v != nil {
+			c.TypeText = decodeLuaStr(v[1])
 		}
 		activityCfgs = append(activityCfgs, c)
 	}

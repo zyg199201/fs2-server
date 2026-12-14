@@ -323,6 +323,18 @@ type PlayerState struct {
 	// msgpack 按字段名编码，老档缺字段读出来是 nil，Normalize 惰性建表。
 	ActivityDaily     map[int32]int32
 	ActivityDailyDate string
+	// ActivitySettled 是「当日满额赏金已结算」的活动下标集合：同一活动一天只发一次，
+	// 与 ActivityDaily 同一把日期键（ActivityDailyDate）跨天清空。
+	// ActivitySettledDate 独立于 ActivityDailyDate，用于老档或单独改动时兜底判日。
+	ActivitySettled     map[int32]bool
+	ActivitySettledDate string
+	// ActivityWeekDate 是周常活动（act_type_text=="周常"，如 61/62/88）的周重置键：
+	// 存本周一（北京时间 YYYY-MM-DD）。周常的 ActivityDaily/ActivitySettled 跨周才清，
+	// 日常仍按 ActivityDailyDate 跨天清。老档缺字段按空串处理（首登即重置）。
+	ActivityWeekDate string
+	// LiliangClaimed 是当日已领取的赏金足迹档位（899 的 j=1..4），
+	// 随 LiliangDate 跨天清空（见 NormalizeLiliang）。
+	LiliangClaimed []int32
 	// 无极玄关进度（单人挑战玩法）：
 	//   - XuanGuanLevel：当前挑战层（0=未开始，1-100）；
 	//   - XuanGuanBestLevel：历史最好成绩（用于排行榜和跳层限制）；
