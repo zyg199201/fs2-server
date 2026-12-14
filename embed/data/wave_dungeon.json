@@ -1,0 +1,49 @@
+{
+    "_schema_version": 1,
+    "meta": {
+        "note": "波次类玩法（周常）配置：十绝阵88（单人10波）、开光地宫61（3人逐层5首领）。敌人名复用 xuanguan 怪物别名表；exp/cash 为占位平衡值，上线前按客户端战利品表核对。"
+    },
+    "dungeons": [
+        {
+            "id": "shijuezhen",
+            "name": "十绝阵",
+            "activity_id": 88,
+            "scene_id": 5033,
+            "entry_npc_id": 324,
+            "entry_npc_name": "剑豪",
+            "level_req": 60,
+            "team_min": 1,
+            "reset": "weekly",
+            "stages": [
+                {"stage": 1, "name": "第一阵", "monsters": ["山贼"], "monster_count": 3, "monster_level": 60, "exp_reward": 2000, "cash_reward": 12000},
+                {"stage": 2, "name": "第二阵", "monsters": ["野狼"], "monster_count": 3, "monster_level": 60, "exp_reward": 2400, "cash_reward": 14000},
+                {"stage": 3, "name": "第三阵", "monsters": ["骷髅兵"], "monster_count": 3, "monster_level": 61, "exp_reward": 2800, "cash_reward": 16000},
+                {"stage": 4, "name": "第四阵", "monsters": ["妖狐"], "monster_count": 3, "monster_level": 61, "exp_reward": 3200, "cash_reward": 18000},
+                {"stage": 5, "name": "第五阵", "monsters": ["黑风怪"], "monster_count": 3, "monster_level": 62, "exp_reward": 3600, "cash_reward": 20000},
+                {"stage": 6, "name": "第六阵", "monsters": ["冰魔"], "monster_count": 3, "monster_level": 62, "exp_reward": 4000, "cash_reward": 22000},
+                {"stage": 7, "name": "第七阵", "monsters": ["火妖"], "monster_count": 3, "monster_level": 63, "exp_reward": 5000, "cash_reward": 26000},
+                {"stage": 8, "name": "第八阵", "monsters": ["雷兽"], "monster_count": 3, "monster_level": 63, "exp_reward": 6000, "cash_reward": 30000},
+                {"stage": 9, "name": "第九阵", "monsters": ["罗刹"], "monster_count": 3, "monster_level": 64, "exp_reward": 8000, "cash_reward": 36000},
+                {"stage": 10, "name": "阵主", "monsters": ["魔将"], "monster_count": 1, "monster_level": 65, "exp_reward": 20000, "cash_reward": 120000}
+            ]
+        },
+        {
+            "id": "kaiguang_digong",
+            "name": "开光地宫",
+            "activity_id": 61,
+            "scene_id": 5033,
+            "entry_npc_id": 270,
+            "entry_npc_name": "神秘道人",
+            "level_req": 60,
+            "team_min": 3,
+            "reset": "weekly",
+            "stages": [
+                {"stage": 1, "name": "第一层·妖窟", "monsters": ["夜叉"], "monster_count": 1, "monster_level": 60, "exp_reward": 8000, "cash_reward": 40000},
+                {"stage": 2, "name": "第二层·岩牢", "monsters": ["罗刹"], "monster_count": 1, "monster_level": 61, "exp_reward": 10000, "cash_reward": 50000},
+                {"stage": 3, "name": "第三层·刀狱", "monsters": ["修罗"], "monster_count": 1, "monster_level": 62, "exp_reward": 12000, "cash_reward": 60000},
+                {"stage": 4, "name": "第四层·魔殿", "monsters": ["魔将"], "monster_count": 1, "monster_level": 63, "exp_reward": 15000, "cash_reward": 75000},
+                {"stage": 5, "name": "第五层·凶兽镇", "monsters": ["上古凶兽"], "monster_count": 1, "monster_level": 65, "exp_reward": 25000, "cash_reward": 150000}
+            ]
+        }
+    ]
+}
