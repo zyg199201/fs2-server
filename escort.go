@@ -71,10 +71,8 @@ func NormalizeEscort(st *PlayerState) {
 		st.EscortEndScene = 0
 		st.EscortArrived = false
 	}
-	if st.LiliangDate != today {
-		st.LiliangDate = today
-		st.LiliangToday = 0
-	}
+	// 赏金跨天归一（今日清零、已领档位清空，累计保留）。
+	NormalizeLiliang(st)
 }
 
 // escortDailyLeft 返回今日剩余可完成的护送次数。
@@ -709,14 +707,12 @@ func (s *Server) completeEscort(st *PlayerState, sess *session) {
 			GrantExp(sess, exp)
 		}
 		// 活动面板 897/882 的计数（与玩家侧 EscortDone 同一口径，镜像写入）。
-		AddActivityDaily(st, ActivityEscort, 1)
+		// 赏金由账本在「做满 act_acount」时统一结算，这里不再手工加，
+		// 否则会与 ActivitySettle 重复发两次。
+		_, settled := ActivityProgress(st, ActivityEscort, 1)
 		st.EscortDone++
-		if st.EscortDone == EscortDailyMax && st.EscortExtra == 0 {
-			st.LiliangToday += EscortLiliangPerDay
-			st.LiliangTotal += EscortLiliangPerDay
-			if s.SystemTip != nil {
-				s.SystemTip(sess.actor, "今日完成 2 次护送，获得 15 赏金！")
-			}
+		if settled && s.SystemTip != nil {
+			s.SystemTip(sess.actor, "今日完成 2 次护送，获得 15 赏金！")
 		}
 		if s.SystemTip != nil {
 			s.SystemTip(sess.actor, "护送完成：经验 +"+itoaI32(int32(exp)))

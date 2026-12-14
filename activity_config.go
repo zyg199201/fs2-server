@@ -34,6 +34,9 @@ type ActivityCfg struct {
 	School    int32  // act_school 门派限制（0 = 不限）
 	Unlimit   int32  // act_unlimit：1 = 次数用完后仍可继续
 	CountStr  string // act_count_str 次数单位（次/层…）
+	// LiliangPoint 是 liliang_point：该活动当日做满 act_acount 时发的赏金点数
+	// （面板「赏金」列）。0 表示策划未配赏金，做满也不发。
+	LiliangPoint int32
 }
 
 var (
@@ -56,6 +59,7 @@ var (
 	activityLevel2Re   = regexp.MustCompile(`\bact_level2\s*=\s*(-?\d+)`)
 	activitySchoolRe   = regexp.MustCompile(`\bact_school\s*=\s*(-?\d+)`)
 	activityUnlimitRe  = regexp.MustCompile(`\bact_unlimit\s*=\s*(-?\d+)`)
+	activityLiliangRe  = regexp.MustCompile(`\bliliang_point\s*=\s*(-?\d+)`)
 )
 
 // ActivityConfigs 返回按 ID 升序的全量活动配置。
@@ -101,6 +105,8 @@ func loadActivityConfigs() {
 			Level2:    num(activityLevel2Re, body),
 			School:    num(activitySchoolRe, body),
 			Unlimit:   num(activityUnlimitRe, body),
+
+			LiliangPoint: num(activityLiliangRe, body),
 		}
 		if v := activityNameRe.FindStringSubmatch(body); v != nil {
 			c.Name = decodeLuaStr(v[1])

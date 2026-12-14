@@ -350,6 +350,8 @@ func (h FabaoJilian) Handle(a *fs2server.PlayerActor, args []interface{}) {
 
 		slot := ensureFazhenSlot(f, idx)
 		rollFazhenProps(slot, fs2server.FazhenPropRange(cfg.Jingjie), int(level), locks)
+		// 活动面板「法宝升级」每次成功祭炼计 1 次（act_acount=1，做满发赏金）。
+		fs2server.ActivityProgress(st, fs2server.ActivityFabaoJilian, 1)
 		hh.reply(a, fnClientFabaoFazhenInfo, fs2server.BuildFabaoFazhenValues(id, slot))
 		if len(types) > 0 {
 			sendMaterialCount(a, hh.Cfg, st, types)

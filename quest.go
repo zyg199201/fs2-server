@@ -122,7 +122,7 @@ func (s *Server) HandleFinishMission(sess *session, payload []byte) {
 	st.ZhanmoKills = 0
 	// 活动面板「斩妖」按交任务次数计次，与任务状态一起在下方落盘。
 	if taskID == zhanmoTask {
-		AddActivityDaily(st, ActivityZhanYaoFinish, 1)
+		ActivityProgress(st, ActivityZhanYaoFinish, 1)
 	}
 	// 发经验
 	exp := uint32(0)
@@ -158,6 +158,12 @@ func (s *Server) acceptWanshouQuest(sess *session, taskID string) {
 	}
 	if wanshouRewardTarget(st) == nil {
 		s.sendWanshouTip(sess, "请先将灵兽放入万兽鼎或设置参战灵兽，再领取万兽鼎任务。")
+		return
+	}
+	if ActivityRemaining(st, ActivityWanshouDing) == 0 {
+		// 每日 6 轮上限（info_fs2_view_activity 45 的 act_acount），跨天自动恢复。
+		s.sendWanshouTip(sess, "今日万兽鼎 6 轮已满，明天再来。")
+		s.saveWanshouState(st)
 		return
 	}
 	if st.WanshouQuestID != "" && st.WanshouQuestID != taskID {
@@ -236,6 +242,8 @@ func (s *Server) advanceWanshouAfterKill(sess *session, st *PlayerState, stageID
 		st.WanshouQuestID = ""
 		st.WanshouKills = 0
 		st.WanshouFinishCount++
+		// 活动面板「万兽之鼎」每完成一轮计 1 次（act_acount=6，做满发赏金）。
+		ActivityProgress(st, ActivityWanshouDing, 1)
 		if sess != nil {
 			s.sendPacket(sess, BuildDelMission(stageID, 1)) // 469 清任务栏
 			s.sendWanshouTip(sess, "万兽鼎任务一轮完成，回灵兽仙子可领取下一轮。")

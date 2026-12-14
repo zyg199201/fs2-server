@@ -64,8 +64,7 @@ func (f *activityFixture) invoke(t *testing.T, fid int, values []interface{}) {
 	h.Handle(f.actor, args)
 }
 
-func (f *activityFixture) drain() map[int][]interface{} {
-	res := map[int][]interface{}{}
+func (f *activityFixture) drain() map[int][]interface{} {	res := map[int][]interface{}{}
 	for {
 		select {
 		case raw := <-f.actor.Out:
@@ -163,5 +162,125 @@ func TestTaskFinishTimesDownCount(t *testing.T) {
 	m, _ := rows[0].(map[string]interface{})
 	if cnt, _ := m["cnt"].(int32); cnt != 0 {
 		t.Fatalf("剩余次数应钳到 0，实得 %d", cnt)
+	}
+}
+
+// ---- 赏金闭环（887 / 899 / 901 / 898） ----
+
+func asInt32Slice(v interface{}) []int32 {
+	switch x := v.(type) {
+	case []int32:
+		return x
+	case []interface{}:
+		out := make([]int32, 0, len(x))
+		for _, e := range x {
+			if n, ok := e.(int32); ok {
+				out = append(out, n)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+// TestLiliangInfoFrame 887 必须是 (今日赏金, 已领档位[], 服务器时间)：
+// 第三参传 160 会让客户端面板时钟停在 1970 年。
+func TestLiliangInfoFrame(t *testing.T) {
+	f := newActivityFixture(t)
+	f.st.LiliangToday = 40
+	f.st.LiliangDate = activityTodayForTest()
+	f.invoke(t, f.cfg.ByName(fnServerTaskFinishTimes).ID,
+		[]interface{}{[]interface{}{int32(19)}})
+	frames := f.drain()
+
+	got, ok := frames[f.cfg.ByName(fnClientLiliangInfo).ID]
+	if !ok || len(got) != 3 {
+		t.Fatalf("887 应为 3 个值，实得 %v", frames)
+	}
+	if day, _ := got[0].(int32); day != 40 {
+		t.Fatalf("今日赏金应为 40，实得 %v", got[0])
+	}
+	if step := asInt32Slice(got[1]); len(step) != 0 {
+		t.Fatalf("未领档位时应为空数组，实得 %v", step)
+	}
+	if itime, _ := got[2].(int32); int64(itime) < 1600000000 {
+		t.Fatalf("第三参应是 unix 秒，实得 %v", got[2])
+	}
+}
+
+// TestGetLiliangReward 899：达档可领、重复领被拒。
+func TestGetLiliangReward(t *testing.T) {
+	f := newActivityFixture(t)
+	f.st.LiliangToday = 40
+	f.st.LiliangDate = activityTodayForTest()
+	f.st.LiliangTotal = 40
+
+	f.invoke(t, f.cfg.ByName(fnServerGetLiliangReward).ID, []interface{}{int32(1)})
+	frames := f.drain()
+	if _, ok := frames[f.cfg.ByName(fnClientLiliangInfo).ID]; !ok {
+		t.Fatalf("领取后应回 887 刷新，实得 %v", frames)
+	}
+	if got := f.st.Items["ZH00414"]; got < 1 {
+		t.Fatalf("40 档应发千里土行符，实得 %d", got)
+	}
+	if len(f.st.LiliangClaimed) != 1 || f.st.LiliangClaimed[0] != 1 {
+		t.Fatalf("已领档位应记为 [1]，实得 %v", f.st.LiliangClaimed)
+	}
+
+	// 重复领取：不应再发物品，档位仍只有 1。
+	itemBefore := f.st.Items["ZH00414"]
+	f.invoke(t, f.cfg.ByName(fnServerGetLiliangReward).ID, []interface{}{int32(1)})
+	_ = f.drain()
+	if f.st.Items["ZH00414"] != itemBefore {
+		t.Fatalf("重复领取不应再发物品，%d -> %d", itemBefore, f.st.Items["ZH00414"])
+	}
+
+	// 赏金不足档位：不发货、不记档位。
+	f.st.LiliangToday = 10
+	f.invoke(t, f.cfg.ByName(fnServerGetLiliangReward).ID, []interface{}{int32(3)})
+	_ = f.drain()
+	if len(f.st.LiliangClaimed) != 1 {
+		t.Fatalf("赏金不足不应记档位，实得 %v", f.st.LiliangClaimed)
+	}
+}
+
+// TestBuyLiliangItem 898：扣累计赏金、发物品；余额不足时一分不扣。
+func TestBuyLiliangItem(t *testing.T) {
+	f := newActivityFixture(t)
+	f.st.LiliangTotal = 30
+	f.st.Items = map[string]uint32{}
+
+	f.invoke(t, f.cfg.ByName(fnServerBuyItem).ID, []interface{}{"ZH00004", int32(1)})
+	frames := f.drain()
+	if got := f.st.Items["ZH00004"]; got != 1 {
+		t.Fatalf("应得 1 个炼妖石，实得 %d（frames=%v）", got, frames)
+	}
+	if f.st.LiliangTotal != 0 {
+		t.Fatalf("应扣 30 赏金，实得余额 %d", f.st.LiliangTotal)
+	}
+	if _, ok := frames[f.cfg.ByName(fnClientOpenShop).ID]; !ok {
+		t.Fatalf("兑换后应回 888 余额，实得 %v", frames)
+	}
+
+	// 余额不足：不扣、不发。
+	f.invoke(t, f.cfg.ByName(fnServerBuyItem).ID, []interface{}{"ZH00004", int32(1)})
+	_ = f.drain()
+	if f.st.Items["ZH00004"] != 1 || f.st.LiliangTotal != 0 {
+		t.Fatalf("余额不足不应改状态，items=%d total=%d", f.st.Items["ZH00004"], f.st.LiliangTotal)
+	}
+}
+
+// TestOpenLiliangShop 901：打开商店只回余额，不改状态。
+func TestOpenLiliangShop(t *testing.T) {
+	f := newActivityFixture(t)
+	f.st.LiliangTotal = 120
+	f.invoke(t, f.cfg.ByName(fnServerOpenShop).ID, nil)
+	frames := f.drain()
+	got, ok := frames[f.cfg.ByName(fnClientOpenShop).ID]
+	if !ok || len(got) != 1 {
+		t.Fatalf("901 应回 888 一个值，实得 %v", frames)
+	}
+	if v, _ := got[0].(int32); v != 120 {
+		t.Fatalf("余额应为 120，实得 %v", got[0])
 	}
 }

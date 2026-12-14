@@ -3,9 +3,11 @@ package handlers
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"fs2server"
@@ -149,6 +151,27 @@ func (f *summonFixture) noMoreFrames(t *testing.T) {
 	}
 }
 
+// nextFrameOf 跳过前置通知帧（367/365 等），返回目标 fid 的解包参数。
+func (f *summonFixture) nextFrameOf(t *testing.T, wantFID int) []interface{} {
+	t.Helper()
+	for i := 0; i < 8; i++ {
+		select {
+		case b := <-f.actor.Out:
+			p, err := proto.ParseFPacket(b)
+			if err != nil {
+				t.Fatalf("解析 S2C: %v", err)
+			}
+			if int(p.PID()) == wantFID {
+				return f.frameArgs(t, wantFID, p)
+			}
+		default:
+			t.Fatalf("未收到 S2C fid=%d", wantFID)
+		}
+	}
+	t.Fatalf("帧过多仍未找到 fid=%d", wantFID)
+	return nil
+}
+
 func (f *summonFixture) frameArgs(t *testing.T, fid int, p *proto.FPacket) []interface{} {
 	t.Helper()
 	args, err := proto.UnpackCall(f.cfg, fid, p)
@@ -191,6 +214,20 @@ func asStrings(t *testing.T, v interface{}, where string) []interface{} {
 		t.Fatalf("%s 不是 []interface{}：%T", where, v)
 	}
 	return s
+}
+
+// ifaceJoin 把 S2C 解出来的字符串数组压成 "a,b,c"，便于和 PlayerState 里的
+// []string 直接比对（两边元素类型不同，reflect.DeepEqual 会误判）。
+func ifaceJoin(v interface{}) string {
+	a, ok := v.([]interface{})
+	if !ok {
+		return fmt.Sprintf("<%T>", v)
+	}
+	parts := make([]string, 0, len(a))
+	for _, x := range a {
+		parts = append(parts, fmt.Sprint(x))
+	}
+	return strings.Join(parts, ",")
 }
 
 // ---- 重点 6 条端到端 ----
@@ -282,8 +319,11 @@ func TestSummonSwap(t *testing.T) {
 	f.noMoreFrames(t)
 }
 
-// TestSummonLianyao 覆盖 443：重随资质/慧根（不低于上限 80%）、等级不变、
-// 扣炼妖石 1 个、次数 +1，回 406 且字段一致（反馈第 3 条）。
+// TestSummonLianyao 覆盖 443（只算草稿）+ 463（确认才写回）。
+//
+// 客户端确认面板明确提示「关闭会导致新属性无法保存」
+// （summon_lianyao_confirm_panel.lua.dec:331），所以 443 不能直接改实例资质：
+// 玩家关掉面板时服务端不得留下任何属性变化。
 func TestSummonLianyao(t *testing.T) {
 	f := newSummonFixture(t)
 	fid := f.fidOf("rpc_server_summon_lianyao")
@@ -296,7 +336,6 @@ func TestSummonLianyao(t *testing.T) {
 	f.st.BagStacks = []fs2server.BagStack{{InstID: 9001, CType: "ZH00004", Amount: 3, Slot: 1}}
 
 	before := f.st.Summons[0]
-	wantLianyao := before.Lianyao + 1
 	cfg := fs2server.SummonProp(before.TypeID)
 
 	f.call(t, fid, []interface{}{int32(1)})
@@ -306,10 +345,20 @@ func TestSummonLianyao(t *testing.T) {
 	if s.Grade != before.Grade {
 		t.Fatalf("炼妖不应改变等级：grade=%d want=%d", s.Grade, before.Grade)
 	}
-	if s.Lianyao != wantLianyao {
-		t.Fatalf("lianyao=%d want=%d", s.Lianyao, wantLianyao)
+	if s.Lianyao != before.Lianyao+1 {
+		t.Fatalf("lianyao=%d want=%d", s.Lianyao, before.Lianyao+1)
 	}
-	// 资质落在 [ceil(上限×0.8), 上限]。
+	// 确认前实例资质必须原样（关闭面板即等于放弃）。
+	if s.ZzHP != before.ZzHP || s.IniAtt != before.IniAtt || s.IniKangfa != before.IniKangfa {
+		t.Fatalf("443 不应直接改实例资质：zzHP %d→%d iniAtt %d→%d",
+			before.ZzHP, s.ZzHP, before.IniAtt, s.IniAtt)
+	}
+	draft := f.st.SummonTalentDraft
+	if draft == nil || draft.SummonID != s.SummonID {
+		t.Fatalf("443 应留下炼妖草稿，实际 %+v", draft)
+	}
+
+	// 草稿落在 [ceil(上限×0.8), 上限]。
 	checkZZ := func(name string, got, max uint32) {
 		t.Helper()
 		lo := uint32(math.Ceil(float64(max) * 0.8))
@@ -317,25 +366,20 @@ func TestSummonLianyao(t *testing.T) {
 			t.Fatalf("%s=%d 超出炼妖区间 [%d, %d]", name, got, lo, max)
 		}
 	}
-	checkZZ("ZzHP", s.ZzHP, fs2server.SummonZZMax(cfg.Grow.HP, s.Grow))
-	checkZZ("ZzMP", s.ZzMP, fs2server.SummonZZMax(cfg.Grow.MP, s.Grow))
-	checkZZ("ZzAtt", s.ZzAtt, fs2server.SummonZZMax(cfg.Grow.Attack, s.Grow))
-	checkZZ("ZzFangyu", s.ZzFangyu, fs2server.SummonZZMax(cfg.Grow.Def, s.Grow))
-	checkZZ("ZzSpe", s.ZzSpe, fs2server.SummonZZMax(cfg.Grow.Speed, s.Grow))
-	checkZZ("ZzQiangfa", s.ZzQiangfa, fs2server.SummonZZMax(cfg.Grow.Qiang, s.Grow))
-	checkZZ("ZzKangfa", s.ZzKangfa, fs2server.SummonZZMax(cfg.Grow.Kang, s.Grow))
-	checkZZ("IniHP", s.IniHP, cfg.Init.HP)
-	checkZZ("IniAtt", s.IniAtt, cfg.Init.Attack)
-	checkZZ("IniKangfa", s.IniKangfa, cfg.Init.Kang)
+	checkZZ("ZzHP", draft.ZzHP, fs2server.SummonZZMax(cfg.Grow.HP, s.Grow))
+	checkZZ("ZzMP", draft.ZzMP, fs2server.SummonZZMax(cfg.Grow.MP, s.Grow))
+	checkZZ("ZzAtt", draft.ZzAtt, fs2server.SummonZZMax(cfg.Grow.Attack, s.Grow))
+	checkZZ("ZzFangyu", draft.ZzFangyu, fs2server.SummonZZMax(cfg.Grow.Def, s.Grow))
+	checkZZ("ZzSpe", draft.ZzSpe, fs2server.SummonZZMax(cfg.Grow.Speed, s.Grow))
+	checkZZ("ZzQiangfa", draft.ZzQiangfa, fs2server.SummonZZMax(cfg.Grow.Qiang, s.Grow))
+	checkZZ("ZzKangfa", draft.ZzKangfa, fs2server.SummonZZMax(cfg.Grow.Kang, s.Grow))
+	checkZZ("IniHP", draft.IniHP, cfg.Init.HP)
+	checkZZ("IniAtt", draft.IniAtt, cfg.Init.Attack)
+	checkZZ("IniKangfa", draft.IniKangfa, cfg.Init.Kang)
 
 	// 炼妖石扣 1 个。
 	if got := f.st.BagStacks[0].Amount; got != 2 {
 		t.Fatalf("炼妖石应剩 2 个，实际 %d", got)
-	}
-	// 属性按新资质重算：Att = IniAtt + ZzAtt×(Grade-1)。
-	wantAtt := s.IniAtt + s.ZzAtt*(s.Grade-1)
-	if s.Att != wantAtt {
-		t.Fatalf("att=%d want=%d（应按新资质重算）", s.Att, wantAtt)
 	}
 
 	// 扣物品会先发 366/367 背包更新帧，跳过它们再取 427（v_talent 预览包）。
@@ -361,13 +405,123 @@ func TestSummonLianyao(t *testing.T) {
 	if len(reply) != 2 {
 		t.Fatalf("427 参数数=%d，期望 2", len(reply))
 	}
-	// 427 的 talent_info 是 summon_talent_t（15 字段），客户端据此显示新旧对比。
+	// 427 下发的是**草稿**值（客户端据此画新旧对比），不是实例现值。
 	talent := asMap(t, reply[1], "427 summon_talent_t")
-	summonWantI32(t, talent["zz_hp"], int32(s.ZzHP), "427 zz_hp")
-	summonWantI32(t, talent["zz_att"], int32(s.ZzAtt), "427 zz_att")
-	summonWantI32(t, talent["ini_att"], int32(s.IniAtt), "427 ini_att")
+	summonWantI32(t, talent["zz_hp"], int32(draft.ZzHP), "427 zz_hp")
+	summonWantI32(t, talent["zz_att"], int32(draft.ZzAtt), "427 zz_att")
+	summonWantI32(t, talent["ini_att"], int32(draft.IniAtt), "427 ini_att")
 	summonWantI32(t, talent["lianyao"], int32(s.Lianyao), "427 lianyao")
 	f.noMoreFrames(t)
+
+	// ---- 463 确认「替换」：草稿写回实例并重算派生属性 ----
+	confirmFID := f.fidOf("rpc_server_summon_talent_confirm")
+	if confirmFID != 463 {
+		t.Fatalf("summon_talent_confirm fid=%d want=463", confirmFID)
+	}
+	f.call(t, confirmFID, []interface{}{int32(1), int32(0)})
+	s = f.st.Summons[0]
+	if s.ZzHP != draft.ZzHP || s.IniAtt != draft.IniAtt || s.IniKangfa != draft.IniKangfa {
+		t.Fatalf("确认后资质应等于草稿：zzHP=%d want=%d iniAtt=%d want=%d",
+			s.ZzHP, draft.ZzHP, s.IniAtt, draft.IniAtt)
+	}
+	if f.st.SummonTalentDraft != nil {
+		t.Fatal("确认后草稿应清空")
+	}
+	if want := s.IniAtt + s.ZzAtt*(s.Grade-1); s.Att != want {
+		t.Fatalf("att=%d want=%d（应按新资质重算）", s.Att, want)
+	}
+	f.frameArgs(t, 425, f.nextFrame(t, 425))
+	f.frameArgs(t, 406, f.nextFrame(t, 406))
+	f.noMoreFrames(t)
+}
+
+// TestSummonSuperLianyaoLocks 459：客户端 lock_set 里手动锁定的项不重随，
+// 高级炼妖活动次数按 30 计（用户 2026-12-12 口径）。
+func TestSummonSuperLianyaoLocks(t *testing.T) {
+	f := newSummonFixture(t)
+	fid := f.fidOf("rpc_server_summon_super_lianyao")
+	if fid != 459 {
+		t.Fatalf("summon_super_lianyao fid=%d want=459", fid)
+	}
+	f.st.Items = map[string]uint32{"ZH00004": 30}
+	f.st.BagStacks = []fs2server.BagStack{{InstID: 9002, CType: "ZH00004", Amount: 30, Slot: 1}}
+	before := f.st.Summons[0]
+
+	// 第三参数是 string 数组（rpc.cfg 459 arg_type:1 + array:-1）。
+	f.call(t, fid, []interface{}{int32(1), []interface{}{"iZZHP", "iIniAtt"}})
+
+	draft := f.st.SummonTalentDraft
+	if draft == nil {
+		t.Fatal("459 应留下炼妖草稿")
+	}
+	if draft.ZzHP != before.ZzHP {
+		t.Fatalf("锁定的 iZZHP 不应重随：%d -> %d", before.ZzHP, draft.ZzHP)
+	}
+	if draft.IniAtt != before.IniAtt {
+		t.Fatalf("锁定的 iIniAtt 不应重随：%d -> %d", before.IniAtt, draft.IniAtt)
+	}
+	// 未锁定的项仍应落在 80% 区间。
+	if cfg := fs2server.SummonProp(before.TypeID); cfg.Grow.MP > 0 {
+		if max := fs2server.SummonZZMax(cfg.Grow.MP, before.Grow); draft.ZzMP > max {
+			t.Fatalf("未锁定项溢出上限：zzMP=%d max=%d", draft.ZzMP, max)
+		}
+	}
+	if f.st.Summons[0].ZzHP != before.ZzHP || f.st.Summons[0].IniAtt != before.IniAtt {
+		t.Fatal("459 不应直接改实例资质（确认 460 才写回）")
+	}
+	// 30 个全扣完，整堆会被移除（ConsumeItem 归零即删堆）。
+	remain := uint32(0)
+	if len(f.st.BagStacks) > 0 {
+		remain = f.st.BagStacks[0].Amount
+	}
+	if remain != 0 || f.st.Items["ZH00004"] != 0 {
+		t.Fatalf("高级炼妖应扣光 30 个炼妖石，剩余堆=%d items=%d", remain, f.st.Items["ZH00004"])
+	}
+	// 活动面板按「1 点 = 1 颗炼妖石」记 30 点，但面板上限 act_acount=10，
+	// 账本钳到 10（一次高级炼妖即把当日额度打满，属预期）。
+	if got := fs2server.ActivityDailyUsed(f.st, fs2server.ActivitySummonLianyao); got != 10 {
+		t.Fatalf("高级炼妖活动次数应钳到面板上限 10，实际 %d", got)
+	}
+}
+
+// TestSummonSuperLianyaoUsesDraftAsBase 连续炼妖时以「面板当前显示值」(草稿) 为基准：
+// 锁定项必须保持草稿里的值，不能退回存档旧值——否则玩家把速度刷到上限并锁定后，
+// 下一轮"保持"的会是旧值（真机「锁了还随机」）。
+func TestSummonSuperLianyaoUsesDraftAsBase(t *testing.T) {
+	f := newSummonFixture(t)
+	fid := f.fidOf("rpc_server_summon_super_lianyao")
+	if fid != 459 {
+		t.Fatalf("summon_super_lianyao fid=%d want=459", fid)
+	}
+	f.st.Items = map[string]uint32{"ZH00004": 60}
+	f.st.BagStacks = []fs2server.BagStack{{InstID: 9003, CType: "ZH00004", Amount: 60, Slot: 1}}
+
+	s := &f.st.Summons[0]
+	cfg := fs2server.SummonProp(s.TypeID)
+	capped := fs2server.SummonZZMax(cfg.Grow.Speed, s.Grow)
+	if s.ZzSpe == capped {
+		t.Skip("fixture 速度已在上限，无法区分基准来源")
+	}
+
+	// 模拟面板上已刷到上限但尚未确认的草稿。
+	f.st.SummonTalentDraft = &fs2server.SummonTalentDraft{
+		SummonID: s.SummonID,
+		IniHP:    s.IniHP, IniMP: s.IniMP, IniAtt: s.IniAtt, IniFangyu: s.IniFangyu,
+		IniSpe: s.IniSpe, IniQiangfa: s.IniQiangfa, IniKangfa: s.IniKangfa,
+		ZzHP: s.ZzHP, ZzMP: s.ZzMP, ZzAtt: s.ZzAtt, ZzFangyu: s.ZzFangyu,
+		ZzSpe: capped, ZzQiangfa: s.ZzQiangfa, ZzKangfa: s.ZzKangfa,
+	}
+
+	f.call(t, fid, []interface{}{int32(1), []interface{}{"iZZSpeed"}})
+
+	got := f.st.SummonTalentDraft
+	if got == nil {
+		t.Fatal("应产生新草稿")
+	}
+	if got.ZzSpe != capped {
+		t.Fatalf("锁定的速度应保持面板值 %d，实际 %d（基准退回了存档旧值 %d）",
+			capped, got.ZzSpe, s.ZzSpe)
+	}
 }
 
 // TestSummonStruct063AndInfo 覆盖 406：34 字段顺序 + struct66 原始技能 id。
@@ -572,6 +726,9 @@ func TestSummonAllHandlers(t *testing.T) {
 	for name, fid := range summonC2SNames {
 		t.Run(name, func(t *testing.T) {
 			f := newSummonFixture(t)
+			if fid == 430 {
+				f.st.Level = 20 // 放生要求角色 ≥15 级
+			}
 			before, err := json.Marshal(f.st)
 			if err != nil {
 				t.Fatalf("快照 state: %v", err)
@@ -690,6 +847,9 @@ func TestOpenShoulongKeepsGrow(t *testing.T) {
 	f := newSummonFixture(t)
 	f.st.Summons = nil
 	f.st.FightSummonID = 0
+	// 开笼要求玩家境界 ≥ 携带境界（2026-12-13），先给足境界再验档位。
+	f.st.Level = 100
+	f.st.JIngjie = fs2server.JingjieByLevel(f.st.Level)
 	f.st.Items["LS00025"] = 1 // grow=3 的兽笼
 	if f.st.ItemInst == nil {
 		f.st.ItemInst = map[string]uint32{}
@@ -701,10 +861,10 @@ func TestOpenShoulongKeepsGrow(t *testing.T) {
 	}
 	s := &f.st.Summons[0]
 	prop := fs2server.SummonProp(s.TypeID)
-	wantGrade := fs2server.SummonGradeByJingjie(prop.Jingjie)
-	if s.Grow != 3 || s.Grade != wantGrade || s.Jingjie != prop.Jingjie {
-		t.Fatalf("兽笼档位/境界等级错误: grow=%d grade=%d(jingjie=%d) 期望 grade=%d jingjie=%d",
-			s.Grow, s.Grade, s.Jingjie, wantGrade, prop.Jingjie)
+	// 用户口径 2026-12-13：兽笼开出的灵兽初始 1 级；成长档/品级仍按兽笼配置。
+	if s.Grow != 3 || s.Grade != 1 || s.Jingjie != 1 {
+		t.Fatalf("兽笼档位错误: grow=%d grade=%d(jingjie=%d) 期望 grow=3 grade=1 jingjie=1",
+			s.Grow, s.Grade, s.Jingjie)
 	}
 	cfg := prop
 	if s.Rarity != cfg.Rarity {
@@ -953,8 +1113,10 @@ func TestSummonNiepanTalents(t *testing.T) {
 
 	fs2server.SummonNiepanTalents(s)
 
-	if s.IniAtt != oldIniAtt+10 {
-		t.Fatalf("IniAtt 应 +10：%d -> %d", oldIniAtt, s.IniAtt)
+	// 用户口径（2026-12-12 修订）：涅槃只加资质上限（Zz*），不加慧根（Ini*）——
+	// 慧根面板上限是配置的 max_init_*（140），再往上加只会画出越界条。
+	if s.IniAtt != oldIniAtt {
+		t.Fatalf("涅槃不应改慧根：IniAtt %d -> %d", oldIniAtt, s.IniAtt)
 	}
 	if s.ZzAtt != oldZzAtt+10 {
 		t.Fatalf("ZzAtt 应 +10：%d -> %d", oldZzAtt, s.ZzAtt)
@@ -1204,7 +1366,8 @@ func TestJinhuaKind1ProgressToGrow(t *testing.T) {
 		t.Fatalf("4 次后应 Grow=%d 进度=40，实际 Grow=%d 进度=%d", oldGrow, s.Grow, s.Usefeather)
 	}
 
-	// 第 5 次满 50 → 品质 +1、进度归零、资质 +10。
+	// 第 5 次满 50 → 品质 +1、进度归零、资质（Zz*）+10（慧根不动，2026-12-12 口径）。
+	oldZzAtt := s.ZzAtt
 	invokeSummon(t, h, a, "rpc_server_summon_jinhua", []interface{}{int32(1), int32(1)})
 	if s.Grow != oldGrow+1 {
 		t.Fatalf("满进度后 Grow 应 +1：%d -> %d", oldGrow, s.Grow)
@@ -1212,8 +1375,11 @@ func TestJinhuaKind1ProgressToGrow(t *testing.T) {
 	if s.Usefeather != 0 {
 		t.Fatalf("提升品质后进度应清零，实际 %d", s.Usefeather)
 	}
-	if s.IniAtt != oldIniAtt+10 {
-		t.Fatalf("涅槃后 IniAtt 应 +10：%d -> %d", oldIniAtt, s.IniAtt)
+	if s.IniAtt != oldIniAtt {
+		t.Fatalf("涅槃不应改慧根 IniAtt：%d -> %d", oldIniAtt, s.IniAtt)
+	}
+	if s.ZzAtt != oldZzAtt+10 {
+		t.Fatalf("涅槃后 ZzAtt 应 +10：%d -> %d", oldZzAtt, s.ZzAtt)
 	}
 }
 
@@ -1365,51 +1531,10 @@ func TestSummonFuseLearnableEmpty(t *testing.T) {
 	}
 }
 
-// TestSummonFusePickSkillsRange 随机合并数量必须落在 0..3 且是候选子集。
-func TestSummonFusePickSkillsRange(t *testing.T) {
-	cand := []string{"s1", "s2", "s3", "s4", "s5"}
-	seen := map[int]bool{}
-	for i := 0; i < 300; i++ {
-		got := summonFusePickSkills(cand, 3)
-		if len(got) > 3 {
-			t.Fatalf("合并数量 %d 超过上限 3", len(got))
-		}
-		seen[len(got)] = true
-		// 必须是候选子集且无重复
-		idx := map[string]bool{}
-		for _, g := range got {
-			if idx[g] {
-				t.Fatalf("重复技能 %q", g)
-			}
-			idx[g] = true
-			found := false
-			for _, c := range cand {
-				if c == g {
-					found = true
-					break
-				}
-			}
-			if !found {
-				t.Fatalf("技能 %q 不在候选里", g)
-			}
-		}
-	}
-	// 300 次里应观察到多种数量（0/1/2/3 至少出现 2 种）
-	if len(seen) < 2 {
-		t.Fatalf("300 次只出现 %d 种数量，随机性异常：%v", len(seen), seen)
-	}
-}
-
-// TestSummonFusePickSkillsEmptyCandidates 无候选时返回 nil。
-func TestSummonFusePickSkillsEmptyCandidates(t *testing.T) {
-	if got := summonFusePickSkills(nil, 3); got != nil {
-		t.Fatalf("无候选应返回 nil，实得 %v", got)
-	}
-}
-
-// TestRongheMergesSkillLib 融合后主宠 SkillLib 必须增长（可能 0~3 个）。
+// TestRongheMergesSkillLib 融合后主宠 SkillLib 必须增长（逐个掷骰，可能 0 个）。
 func TestRongheMergesSkillLib(t *testing.T) {
 	h, st, a := newStorageFixture(t)
+	st.Items["ZH00007"] = 1 // 普通融合消耗融合石
 	// 主宠 1 号会 a/b；副宠 2 号会 a/c/d/e（c/d/e 可领悟）
 	st.Summons[0].SkillLib = []string{"a", "b"}
 	st.Summons[1].SkillLib = []string{"a", "c", "d", "e"}
@@ -1421,6 +1546,9 @@ func TestRongheMergesSkillLib(t *testing.T) {
 	// 副宠被消耗
 	if len(st.Summons) != 1 {
 		t.Fatalf("融合后应只剩主宠，实得 %d 只", len(st.Summons))
+	}
+	if st.Items["ZH00007"] != 0 {
+		t.Fatalf("融合石未消耗：%d", st.Items["ZH00007"])
 	}
 	s := st.Summons[0]
 	if len(s.SkillLib) < before {
@@ -1439,17 +1567,21 @@ func TestRongheMergesSkillLib(t *testing.T) {
 	}
 }
 
-// TestRongheKeepsSkillLibWhenNoLearnable 副宠没有可领悟技能时，SkillLib 不变。
+// TestRongheKeepsSkillLibWhenNoLearnable 副宠没有可领悟技能时拒绝：不删副宠、不扣材料。
 func TestRongheKeepsSkillLibWhenNoLearnable(t *testing.T) {
 	h, st, a := newStorageFixture(t)
+	st.Items["ZH00007"] = 1
 	st.Summons[0].SkillLib = []string{"a", "b"}
 	st.Summons[1].SkillLib = []string{"a", "b"}
 
 	invokeSummon(t, h, a, "rpc_server_summon_ronghe",
 		[]interface{}{int32(1), int32(2), int32(0)})
 
-	if len(st.Summons) != 1 {
-		t.Fatalf("融合后应只剩主宠，实得 %d 只", len(st.Summons))
+	if len(st.Summons) != 2 {
+		t.Fatalf("无可领悟技能应拒绝且不消耗副宠，实得 %d 只", len(st.Summons))
+	}
+	if st.Items["ZH00007"] != 1 {
+		t.Fatalf("无可领悟技能不应扣融合石：%d", st.Items["ZH00007"])
 	}
 	if got := st.Summons[0].SkillLib; len(got) != 2 {
 		t.Fatalf("无可领悟技能时 SkillLib 不应变：%v", got)
@@ -1501,5 +1633,371 @@ func TestWieldSkillRejectsDuplicate(t *testing.T) {
 
 	if st.Summons[0].Skills[1] == "1110101" {
 		t.Fatalf("同一技能不应占两个栏位：%v", st.Summons[0].Skills)
+	}
+}
+
+// TestSummonMaxCount 灵兽栏上限 = max(3, 3×境界)。
+func TestSummonMaxCount(t *testing.T) {
+	cases := []struct {
+		jingjie uint32
+		want    int32
+	}{{0, 3}, {1, 3}, {2, 6}, {5, 15}}
+	for _, c := range cases {
+		st := &fs2server.PlayerState{JIngjie: c.jingjie}
+		if got := fs2server.SummonMaxCount(st); got != c.want {
+			t.Fatalf("境界 %d 上限=%d want %d", c.jingjie, got, c.want)
+		}
+	}
+	if got := fs2server.SummonMaxCount(nil); got != 3 {
+		t.Fatalf("nil 上限=%d want 3", got)
+	}
+}
+
+// TestDropSummonCompactsPos 430 放生后重排 Pos 并发 417。
+func TestDropSummonCompactsPos(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Level = 20
+	f.st.Summons[0].Pos = 1
+	f.st.Summons[1].Pos = 2
+	f.st.FightSummonID = 1
+
+	f.call(t, 430, []interface{}{int32(1)})
+	if len(f.st.Summons) != 1 || f.st.Summons[0].SummonID != 2 {
+		t.Fatalf("放生后剩余灵兽=%+v", f.st.Summons)
+	}
+	if f.st.Summons[0].Pos != 1 {
+		t.Fatalf("剩余灵兽 Pos=%d want 1", f.st.Summons[0].Pos)
+	}
+	// 先 400 删除，再 417 重排。
+	del := f.frameArgs(t, 400, f.nextFrame(t, 400))
+	summonWantI32(t, del[0], 1, "400.summon_id")
+	pos := f.frameArgs(t, 417, f.nextFrame(t, 417))
+	summonWantI32(t, pos[0], 2, "417.summon_id")
+	summonWantI32(t, pos[1], 1, "417.pos")
+	f.noMoreFrames(t)
+}
+
+// TestDropSummonRejectsLowLevel 430 角色不足 15 级拒绝，不改档不回包。
+func TestDropSummonRejectsLowLevel(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Level = 10
+	f.st.Summons[0].Pos = 1
+	f.st.Summons[1].Pos = 2
+
+	f.call(t, 430, []interface{}{int32(1)})
+	if len(f.st.Summons) != 2 {
+		t.Fatalf("低等级不应放生：%+v", f.st.Summons)
+	}
+	f.noMoreFrames(t)
+}
+
+// TestSummonRongheResReturnsMerged 453 高级融合：扣高级融合石、420 回实际领悟的技能。
+func TestSummonRongheResReturnsMerged(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Summons[0].Pos = 1
+	f.st.Summons[1].Pos = 2
+	f.st.Items["ZH00068"] = 1
+	f.st.Normalize()
+	mainID := f.st.Summons[0].SummonID
+	matID := f.st.Summons[1].SummonID
+	f.st.Summons[1].SkillLib = []string{"skill_new_1", "skill_new_2", "skill_new_3"}
+
+	f.call(t, 453, []interface{}{int32(mainID), int32(matID), int32(1)})
+	if f.st.Items["ZH00068"] != 0 {
+		t.Fatalf("高级融合石未消耗：%d", f.st.Items["ZH00068"])
+	}
+	args := f.nextFrameOf(t, 420)
+	if len(args) != 1 {
+		t.Fatalf("420 参数数=%d want 1", len(args))
+	}
+	merged := asStrings(t, args[0], "420.skill_list")
+	// 高级融合石保底领悟 1 个，且必须已合并进主宠 SkillLib。
+	if len(merged) == 0 {
+		t.Fatal("高级融合应保底领悟 1 个技能")
+	}
+	owned := map[string]bool{}
+	for _, id := range f.st.Summons[0].SkillLib {
+		owned[id] = true
+	}
+	for _, v := range merged {
+		id, _ := v.(string)
+		if !owned[id] {
+			t.Fatalf("420 技能 %q 未合并进主宠：%v", id, f.st.Summons[0].SkillLib)
+		}
+	}
+}
+
+// TestSummonRongheRejectsWhenNoStone 无融合石时拒绝：不删副宠、不改档。
+func TestSummonRongheRejectsWhenNoStone(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Summons[0].Pos = 1
+	f.st.Summons[1].Pos = 2
+	f.st.Normalize()
+	mainID := f.st.Summons[0].SummonID
+	matID := f.st.Summons[1].SummonID
+	f.st.Summons[1].SkillLib = []string{"skill_new_1"}
+	libBefore := len(f.st.Summons[0].SkillLib)
+
+	f.call(t, 453, []interface{}{int32(mainID), int32(matID), int32(0)})
+	if len(f.st.Summons) != 2 {
+		t.Fatalf("无融合石不应消耗副宠：%+v", f.st.Summons)
+	}
+	if len(f.st.Summons[0].SkillLib) != libBefore {
+		t.Fatalf("无融合石不应增加技能：%v", f.st.Summons[0].SkillLib)
+	}
+	args := f.nextFrameOf(t, 420)
+	if n := len(asStrings(t, args[0], "420.skill_list")); n != 0 {
+		t.Fatalf("拒绝时 420 应为空，实得 %d", n)
+	}
+}
+
+// TestSummonRongheShoulongConsumesCage 454 消耗兽笼道具、清理实例技能并回 420+406。
+func TestSummonRongheShoulongConsumesCage(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Summons[0].Pos = 1
+	f.st.Summons[1].Pos = 2
+	f.st.Items["LS00020"] = 1
+	f.st.Items["ZH00068"] = 1
+	f.st.Normalize()
+	if len(f.st.Summons) != 2 {
+		t.Fatalf("Normalize 后灵兽=%d：%+v", len(f.st.Summons), f.st.Summons)
+	}
+	mainID := f.st.Summons[0].SummonID
+	var instID uint32
+	for _, s := range f.st.BagStacks {
+		if s.CType == "LS00020" {
+			instID = s.InstID
+		}
+	}
+	if instID == 0 {
+		t.Fatalf("兽笼实例未生成：%+v", f.st.BagStacks)
+	}
+	f.call(t, 454, []interface{}{int32(mainID), int32(instID), int32(1)})
+	if f.st.Items["LS00020"] != 0 {
+		t.Fatalf("兽笼未消耗：%d", f.st.Items["LS00020"])
+	}
+	if f.st.Items["ZH00068"] != 0 {
+		t.Fatalf("高级融合石未消耗：%d", f.st.Items["ZH00068"])
+	}
+	if _, ok := f.st.ShoulongSkills[instID]; ok {
+		t.Fatal("消耗后兽笼技能应清理")
+	}
+	// 扣融合石/兽笼会先发 367（背包删除），再回 420 + 406；高级融合保底 1 个技能。
+	args := f.nextFrameOf(t, 420)
+	if len(args) != 1 {
+		t.Fatalf("420 参数数=%d want 1", len(args))
+	}
+	if n := len(asStrings(t, args[0], "420.skill_list")); n == 0 {
+		t.Fatal("高级融合应保底领悟 1 个技能")
+	}
+	f.frameArgs(t, 406, f.nextFrame(t, 406))
+	f.noMoreFrames(t)
+}
+
+// TestSummonRongheShoulongRejectsWhenNoLearnedSkill 兽笼技能主宠全会时拒绝融合且不扣道具。
+func TestSummonRongheShoulongRejectsWhenNoLearnedSkill(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Summons[0].Pos = 1
+	f.st.Summons[1].Pos = 2
+	f.st.Items["LS00020"] = 1
+	f.st.Items["ZH00007"] = 1
+	f.st.Normalize()
+	mainID := f.st.Summons[0].SummonID
+	var instID uint32
+	for _, s := range f.st.BagStacks {
+		if s.CType == "LS00020" {
+			instID = s.InstID
+		}
+	}
+	if instID == 0 {
+		t.Fatalf("兽笼实例未生成：%+v", f.st.BagStacks)
+	}
+	// 先让主宠学会该兽笼的全部技能（客户端据此把兽笼置灰）。
+	for _, sk := range fs2server.ShoulongSkillList(f.st, instID, "LS00020") {
+		f.st.Summons[0].SkillLib = append(f.st.Summons[0].SkillLib, sk)
+	}
+
+	f.call(t, 454, []interface{}{int32(mainID), int32(instID), int32(0)})
+	if f.st.Items["LS00020"] != 1 {
+		t.Fatalf("无可学技能不应消耗兽笼：%d", f.st.Items["LS00020"])
+	}
+	if f.st.Items["ZH00007"] != 1 {
+		t.Fatalf("无可学技能不应消耗融合石：%d", f.st.Items["ZH00007"])
+	}
+	args := f.nextFrameOf(t, 420)
+	if n := len(asStrings(t, args[0], "420.skill_list")); n != 0 {
+		t.Fatalf("拒绝时 420 应为空数组，实得 %d", n)
+	}
+	f.noMoreFrames(t)
+}
+
+// TestEggBatchAndGet 439 生成 6 只候选，438 取出其中一只并扣蛋。
+func TestEggBatchAndGet(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Summons[0].Pos = 1
+	f.st.Summons[1].Pos = 2
+	f.st.Items["ZH00436"] = 1 // 精良灵兽蛋（grow=2）
+	f.st.Normalize()
+	var instID uint32
+	for _, s := range f.st.BagStacks {
+		if s.CType == "ZH00436" {
+			instID = s.InstID
+		}
+	}
+	if instID == 0 {
+		t.Fatalf("蛋实例未生成：%+v", f.st.BagStacks)
+	}
+
+	f.call(t, 439, []interface{}{int32(instID)})
+	args := f.nextFrameOf(t, 401)
+	if len(args) != 3 {
+		t.Fatalf("401 参数数=%d want 3", len(args))
+	}
+	infos := asStrings(t, args[1], "401.infos")
+	if len(infos) != 6 {
+		t.Fatalf("批量候选=%d want 6", len(infos))
+	}
+	first := asMap(t, infos[0], "401.infos[0]")
+	typeID, _ := first["iSummonType"].(int32)
+	if typeID == 0 {
+		t.Fatalf("候选 iSummonType=0：%v", first)
+	}
+
+	f.call(t, 438, []interface{}{int32(instID), int32(1)})
+	if f.st.Items["ZH00436"] != 0 {
+		t.Fatalf("蛋未消耗：%d", f.st.Items["ZH00436"])
+	}
+	if len(f.st.Summons) != 3 {
+		t.Fatalf("取出后灵兽数=%d want 3", len(f.st.Summons))
+	}
+	if got := int32(f.st.Summons[2].TypeID); got != typeID {
+		t.Fatalf("取出灵兽 typeid=%d，与候选 %d 不一致", got, typeID)
+	}
+	if g := f.st.Summons[2].Grade; g != 1 {
+		t.Fatalf("蛋开出灵兽等级=%d，期望 1", g)
+	}
+	if _, ok := f.st.EggPets[instID]; ok {
+		t.Fatal("取出后蛋候选应清理")
+	}
+}
+
+// TestEggRenewConsumesFeather 452 刷新单蛋候选扣 1 根凤凰之羽并回 412。
+func TestEggRenewConsumesFeather(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Summons[0].Pos = 1
+	f.st.Summons[1].Pos = 2
+	f.st.Items["ZH00436"] = 1
+	f.st.Items["ZH00008"] = 1
+	f.st.Normalize()
+	var instID uint32
+	for _, s := range f.st.BagStacks {
+		if s.CType == "ZH00436" {
+			instID = s.InstID
+		}
+	}
+	if instID == 0 {
+		t.Fatalf("蛋实例未生成：%+v", f.st.BagStacks)
+	}
+
+	f.call(t, 452, []interface{}{int32(instID)})
+	if f.st.Items["ZH00008"] != 0 {
+		t.Fatalf("凤凰之羽未消耗：%d", f.st.Items["ZH00008"])
+	}
+	args := f.nextFrameOf(t, 412)
+	if len(args) != 4 {
+		t.Fatalf("412 参数数=%d want 4", len(args))
+	}
+	if n := len(f.st.EggPets[instID]); n != 1 {
+		t.Fatalf("单蛋候选=%d want 1", n)
+	}
+}
+
+// TestShoulongSkillsByItemInstance 435 按兽笼道具实例返回技能（不再回主宠）。
+func TestShoulongSkillsByItemInstance(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Summons[0].Pos = 1
+	f.st.Items["LS00020"] = 1
+	f.st.Normalize()
+	var instID uint32
+	for _, s := range f.st.BagStacks {
+		if s.CType == "LS00020" {
+			instID = s.InstID
+		}
+	}
+	if instID == 0 {
+		t.Fatalf("兽笼实例未生成：%+v", f.st.BagStacks)
+	}
+
+	f.call(t, 435, []interface{}{int32(instID)})
+	args := f.nextFrameOf(t, 398)
+	if len(args) != 3 {
+		t.Fatalf("398 参数数=%d want 3", len(args))
+	}
+	skillInfo := asMap(t, args[2], "398.skill_info")
+	lib := asStrings(t, skillInfo["SkillLib"], "398.SkillLib")
+	if len(lib) == 0 {
+		t.Fatal("兽笼技能不应为空")
+	}
+}
+// TestSummonShoulongPreviewMatchesOpen 455 预览稳定，且 466 开出的灵兽与预览一致。
+func TestSummonShoulongPreviewMatchesOpen(t *testing.T) {
+	f := newSummonFixture(t)
+	f.st.Summons[0].Pos = 1
+	f.st.Summons[1].Pos = 2
+	f.st.Items["LS00020"] = 1
+	// 开笼/预览要求玩家境界 ≥ 携带境界（2026-12-13）。
+	f.st.Level = 100
+	f.st.JIngjie = fs2server.JingjieByLevel(f.st.Level)
+	f.st.Normalize()
+	var instID uint32
+	for _, s := range f.st.BagStacks {
+		if s.CType == "LS00020" {
+			instID = s.InstID
+		}
+	}
+	if instID == 0 {
+		t.Fatalf("兽笼实例未生成：%+v", f.st.BagStacks)
+	}
+
+	// 预览两次必须一致（同一实例绑定同一只灵兽）。
+	f.call(t, 455, []interface{}{int32(instID)})
+	first := f.frameArgs(t, 421, f.nextFrame(t, 421))
+	if len(first) != 3 {
+		t.Fatalf("421 参数数=%d want 3", len(first))
+	}
+	f.call(t, 455, []interface{}{int32(instID)})
+	second := f.frameArgs(t, 421, f.nextFrame(t, 421))
+	if second[0] != first[0] || second[1] != first[1] {
+		t.Fatalf("重复预览不一致：%v vs %v", first[:2], second[:2])
+	}
+
+	// 开笼后的灵兽类型/成长必须与预览一致。
+	f.call(t, 466, []interface{}{int32(instID)})
+	if len(f.st.Summons) != 3 {
+		t.Fatalf("开笼后灵兽数=%d want 3", len(f.st.Summons))
+	}
+	opened := f.st.Summons[2]
+	if int32(opened.TypeID) != first[0].(int32) || int32(opened.Grow) != first[1].(int32) {
+		t.Fatalf("开出 %d/%d 与预览 %v 不一致", opened.TypeID, opened.Grow, first[:2])
+	}
+	if opened.Grade != 1 {
+		t.Fatalf("兽笼开出灵兽等级=%d，期望 1", opened.Grade)
+	}
+
+	// 用户口径 2026-12-13：预览面板 9 格满配 —— 技能区公共 3 + 专精 3（都从 SkillLib
+	// 按种族表拆）、现有技能 3 格（Skills）。三处数字必须与开出的实物逐项相同，
+	// 否则玩家会看到「预览 5 个、开出 3 个」。
+	pm := asMap(t, first[2], "421.struct66")
+	if got, want := ifaceJoin(pm["SkillLib"]), strings.Join(opened.SkillLib, ","); got != want {
+		t.Fatalf("预览技能库=%q 与开出 %q 不一致", got, want)
+	}
+	if got, want := ifaceJoin(pm["Skills"]), strings.Join(opened.Skills, ","); got != want {
+		t.Fatalf("预览现有技能=%q 与开出 %q 不一致", got, want)
+	}
+	if len(opened.SkillLib) > 6 {
+		t.Fatalf("点亮技能=%d 超出 6 格（公共 3 + 专精 3）：%v", len(opened.SkillLib), opened.SkillLib)
+	}
+	if len(opened.Skills) > 3 {
+		t.Fatalf("现有技能=%d 超出 3 格：%v", len(opened.Skills), opened.Skills)
 	}
 }

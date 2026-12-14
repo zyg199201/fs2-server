@@ -1,0 +1,43 @@
+{
+  "_note": "赏金足迹档位奖励（j=1..4 对应 info_view_activity_footprint 的第 2/4/6/8 档：40/80/120/160 点）。原表只有 item_str_tips 中文文案，没有结构化字段，故在此落表。文案里的「活力」暂不发：服务端无活力属性，等生活职业批次。",
+  "_source": "data/info/info_view_activity_footprint.lua.dec 的 item_str_tips",
+  "tiers": [
+    {
+      "j": 1,
+      "value_limit": 40,
+      "items": [
+        { "type": "ZH00414", "count": 1 },
+        { "type": "ZH00004", "count": 1 },
+        { "type": "ZH00072", "count": 1 }
+      ]
+    },
+    {
+      "j": 2,
+      "value_limit": 80,
+      "items": [
+        { "type": "ZH00413", "count": 1 },
+        { "type": "ZH00004", "count": 2 },
+        { "type": "ZH00072", "count": 1 }
+      ]
+    },
+    {
+      "j": 3,
+      "value_limit": 120,
+      "items": [
+        { "type": "ZH00029", "count": 3 },
+        { "type": "ZH00386", "count": 1 },
+        { "type": "ZH00004", "count": 3 },
+        { "type": "ZH00072", "count": 1 }
+      ]
+    },
+    {
+      "j": 4,
+      "value_limit": 160,
+      "items": [
+        { "type": "ZH00029", "count": 6 },
+        { "type": "ZH00004", "count": 4 },
+        { "type": "ZH00072", "count": 2 }
+      ]
+    }
+  ]
+}
