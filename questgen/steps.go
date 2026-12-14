@@ -155,7 +155,7 @@ func SynthesizeSteps(n Node, giver, target NPCRef, anchor int32) []Step {
 			name = m[2]
 		}
 		mid = append(mid, Step{Kind: "fight", EnemyID: "shiguan", EnemyName: name,
-			EnemyCount: 3, FightHP: 220, Hint: "击败" + name})
+			EnemyCount: 3, FightHP: 220, Hint: "击败" + name, Scene: giver.Scene})
 	case collectWords.MatchString(text):
 		mid = append(mid, Step{Kind: "collect", ItemID: "RW01", Count: 2,
 			Hint: "收集任务物品"})

@@ -55,6 +55,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1005,
           "hint": "击败妖物"
         },
         {
@@ -395,6 +396,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "全新副本玩法",
+          "scene": 1002,
           "hint": "击败全新副本玩法"
         },
         {
@@ -603,6 +605,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "常规组队任务",
+          "scene": 1002,
           "hint": "击败常规组队任务"
         },
         {
@@ -643,6 +646,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "消息",
+          "scene": 1001,
           "hint": "击败消息"
         },
         {
@@ -690,6 +694,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
           "hint": "击败妖物"
         },
         {
@@ -737,6 +742,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
           "hint": "击败妖物"
         },
         {
@@ -787,6 +793,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "考验",
+          "scene": 1001,
           "hint": "击败考验"
         },
         {
@@ -834,6 +841,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
           "hint": "击败妖物"
         },
         {
@@ -881,6 +889,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
           "hint": "击败妖物"
         },
         {
@@ -928,6 +937,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
           "hint": "击败妖物"
         },
         {
@@ -968,6 +978,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "奖励与绝版称",
+          "scene": 1001,
           "hint": "击败奖励与绝版称"
         },
         {
@@ -1015,6 +1026,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
           "hint": "击败妖物"
         },
         {
@@ -1127,6 +1139,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "培养智慧果按",
+          "scene": 1002,
           "hint": "击败培养智慧果按"
         },
         {
@@ -1536,6 +1549,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖怪",
+          "scene": 1002,
           "hint": "击败妖怪"
         },
         {
@@ -1829,6 +1843,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "汤碗是什么来",
+          "scene": 1001,
           "hint": "击败汤碗是什么来"
         },
         {
@@ -1985,6 +2000,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "下落",
+          "scene": 1002,
           "hint": "击败下落"
         },
         {
@@ -2026,6 +2042,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "你当然要帮忙",
+          "scene": 1002,
           "hint": "击败你当然要帮忙"
         },
         {
@@ -2213,6 +2230,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "钝斧头",
+          "scene": 1002,
           "hint": "击败钝斧头"
         },
         {
@@ -2334,6 +2352,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "西岐城管队长",
+          "scene": 1002,
           "hint": "击败西岐城管队长"
         },
         {
@@ -2465,6 +2484,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "习惯",
+          "scene": 1002,
           "hint": "击败习惯"
         },
         {
@@ -2584,6 +2604,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
           "hint": "击败妖物"
         },
         {
@@ -2851,6 +2872,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "队员的层数打",
+          "scene": 1002,
           "hint": "击败队员的层数打"
         },
         {
@@ -2890,6 +2912,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "队员的层数打",
+          "scene": 1002,
           "hint": "击败队员的层数打"
         },
         {
@@ -2991,6 +3014,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
           "hint": "击败妖物"
         },
         {
@@ -3219,6 +3243,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1009,
           "hint": "击败妖物"
         },
         {
@@ -3265,6 +3290,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
           "hint": "击败妖物"
         },
         {
@@ -3335,6 +3361,7 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "埋骨之地",
+          "scene": 1002,
           "hint": "击败埋骨之地"
         },
         {

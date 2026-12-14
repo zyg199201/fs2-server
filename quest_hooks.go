@@ -86,8 +86,11 @@ func (s *Server) QuestOnFightWin(sess *session, st *PlayerState, win bool) {
 		}
 		log.Printf("quest_engine: uid=%d fight progress %d/%d (quest=%q)", st.UID, total, need, id)
 		if total < need {
-			// 还差几场：主线继续自动开战；支线只计数，不抢战斗。
-			if id == st.ActiveQuestID {
+			// 还差几场：有落点的主线改成「刷出剩下的怪，等玩家走过去点」；
+			// 没落点 / 非主线仍自动续战（旧行为，避免旧配置卡死）。
+			if id == st.ActiveQuestID && questFightHasSpot(step) {
+				s.questFightSpawn(sess, st)
+			} else {
 				s.scheduleQuestFight(sess, st, step)
 			}
 			continue
@@ -96,6 +99,7 @@ func (s *Server) QuestOnFightWin(sess *session, st *PlayerState, win bool) {
 		log.Printf("quest_engine: uid=%d fight step %d done (quest=%q)", st.UID, idx, id)
 		s.advanceQuestSlot(st, id)
 		if id == st.ActiveQuestID {
+			// refreshQuestTrack 里会按新步骤重刷/清掉战斗实体。
 			s.refreshQuestTrack(sess, st)
 		}
 	}
@@ -103,6 +107,8 @@ func (s *Server) QuestOnFightWin(sess *session, st *PlayerState, win bool) {
 
 // startQuestFight 按 fight step 的配置发起一场主线战斗。
 // 敌人形象/名字/血量都来自 quest_config，缺省有兜底（不会 panic）。
+// 有落点（scene/x/y）时一场只打一只——落点上的每只怪对应一次点击；
+// 没落点的旧配置仍按 enemy_count 一次打一群。
 func (s *Server) startQuestFight(sess *session, st *PlayerState, step QuestStepCfg) {
 	if s == nil || sess == nil || st == nil {
 		return
@@ -128,6 +134,9 @@ func (s *Server) startQuestFight(sess *session, st *PlayerState, step QuestStepC
 	}
 	if n > 5 {
 		n = 5
+	}
+	if questFightHasSpot(step) {
+		n = 1
 	}
 	orders := []int32{13, 8, 18, 12, 14}
 	enemies := make([]*FightEnemy, 0, n)
@@ -170,11 +179,13 @@ func (s *Server) scheduleQuestFight(sess *session, st *PlayerState, step QuestSt
 	})
 }
 
-// QuestOnSceneEnter 玩家进入场景时调用，推进**所有**目标场景匹配的 travel step。
+// QuestOnSceneEnter 玩家进入场景时调用，推进**所有**目标场景匹配的 travel step，
+// 并把主线战斗实体刷到当前场景（进图就有怪可点，而不是等他重新刷新追踪）。
 func (s *Server) QuestOnSceneEnter(sess *session, st *PlayerState) {
 	if st == nil {
 		return
 	}
+	s.questFightSpawn(sess, st)
 	ids := s.questSlotsMatching(st, func(q *QuestConfig, step QuestStepCfg) bool {
 		return step.Kind == "travel" && step.Scene == st.SceneID
 	})
@@ -445,3 +456,5 @@ func questEngineNPCMenu(st *PlayerState, id int32, n NPC, q *QuestConfig, isAcce
 	m.Actions = acts
 	return m
 }
+
+

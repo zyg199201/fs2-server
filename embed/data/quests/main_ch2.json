@@ -131,6 +131,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -339,6 +342,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "基础",
+          "scene": 1005,
+          "x": 107,
+          "y": 112,
           "hint": "击败基础"
         },
         {
@@ -784,6 +790,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "是轩辕坟洞的",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败是轩辕坟洞的"
         },
         {
@@ -902,6 +911,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "全部任务",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败全部任务"
         },
         {
@@ -1036,6 +1048,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "目的",
+          "scene": 2301,
+          "x": 185,
+          "y": 62,
           "hint": "击败目的"
         },
         {
@@ -1080,6 +1095,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "伙食来源都是",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败伙食来源都是"
         },
         {
@@ -1304,6 +1322,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "目的",
+          "scene": 2301,
+          "x": 185,
+          "y": 62,
           "hint": "击败目的"
         },
         {
@@ -1348,6 +1369,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "有古怪",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败有古怪"
         },
         {
@@ -1388,6 +1412,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "伙食来源都是",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败伙食来源都是"
         },
         {
@@ -1425,6 +1452,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "伙食来源都是",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败伙食来源都是"
         },
         {
@@ -1465,6 +1495,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "目的",
+          "scene": 2301,
+          "x": 185,
+          "y": 62,
           "hint": "击败目的"
         },
         {
@@ -2130,6 +2163,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "所有任务",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败所有任务"
         },
         {
@@ -2302,6 +2338,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "诅咒却无法解",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败诅咒却无法解"
         },
         {
@@ -2342,6 +2381,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败妖物"
         },
         {

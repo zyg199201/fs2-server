@@ -59,6 +59,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败妖物"
         },
         {
@@ -350,6 +353,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败妖物"
         },
         {
@@ -507,6 +513,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 2106,
+          "x": 158,
+          "y": 125,
           "hint": "击败妖物"
         },
         {
@@ -671,6 +680,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖怪",
+          "scene": 2106,
+          "x": 158,
+          "y": 125,
           "hint": "击败妖怪"
         },
         {
@@ -796,6 +808,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1005,
+          "x": 107,
+          "y": 112,
           "hint": "击败妖物"
         },
         {
@@ -875,6 +890,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "围攻之下",
+          "scene": 2106,
+          "x": 158,
+          "y": 125,
           "hint": "击败围攻之下"
         },
         {
@@ -922,6 +940,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 2106,
+          "x": 158,
+          "y": 125,
           "hint": "击败妖物"
         },
         {
@@ -1033,6 +1054,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1007,
+          "x": 35,
+          "y": 76,
           "hint": "击败妖物"
         },
         {
@@ -1080,6 +1104,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "踪迹",
+          "scene": 1008,
+          "x": 85,
+          "y": 249,
           "hint": "击败踪迹"
         },
         {
@@ -1120,6 +1147,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "官员",
+          "scene": 1008,
+          "x": 85,
+          "y": 249,
           "hint": "击败官员"
         },
         {
@@ -1192,6 +1222,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1008,
+          "x": 85,
+          "y": 249,
           "hint": "击败妖物"
         },
         {
@@ -1232,6 +1265,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "诱敌之计",
+          "scene": 1008,
+          "x": 85,
+          "y": 249,
           "hint": "击败诱敌之计"
         },
         {
@@ -1272,6 +1308,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "刀斧手",
+          "scene": 1008,
+          "x": 85,
+          "y": 249,
           "hint": "击败刀斧手"
         },
         {
@@ -1350,6 +1389,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "粮草以绝后顾",
+          "scene": 1008,
+          "x": 85,
+          "y": 249,
           "hint": "击败粮草以绝后顾"
         },
         {
@@ -1390,6 +1432,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1008,
+          "x": 85,
+          "y": 249,
           "hint": "击败妖物"
         },
         {
@@ -1468,6 +1513,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "火药已经被拆",
+          "scene": 1008,
+          "x": 85,
+          "y": 249,
           "hint": "击败火药已经被拆"
         },
         {
@@ -1621,6 +1669,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1011,
+          "x": 39,
+          "y": 22,
           "hint": "击败妖物"
         },
         {
@@ -1771,6 +1822,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1011,
+          "x": 39,
+          "y": 22,
           "hint": "击败妖物"
         },
         {
@@ -1889,6 +1943,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "方法",
+          "scene": 1008,
+          "x": 85,
+          "y": 249,
           "hint": "击败方法"
         },
         {

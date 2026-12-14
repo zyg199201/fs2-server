@@ -623,6 +623,11 @@ func (s *Server) pushSceneNPCsImpl(sess *session, sceneID int32) {
 	// 成汤之乱妖仆补推（常驻世界 boss）：进妖仆所在图时补发实体
 	//（配置未命中时为空操作；菜单已在启动时注册）。
 	s.chengtangPushForScene(sess, sceneID)
+	// 主线战斗实体：进场景/战斗回场/重登都是同一个生成时点，
+	// 玩家接完「降服小妖」走到场景里就能看见可点击的怪。
+	if sess.actor != nil && sess.actor.State != nil {
+		s.questFightSpawn(sess, sess.actor.State)
+	}
 }
 
 // BuildNPCTalk 构造 pid=327 npc_talk（单页）。
@@ -883,6 +888,19 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 		if s.ShajieStageEntityAction == nil || !s.ShajieStageEntityAction(st.UID, entityID, action) {
 			s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, "", "现在还不能这样做。"))
 		}
+	case "quest_fight":
+		// 主线战斗实体「动手」：只有当前步骤确实是要打的怪、且玩家在任务场景才开战，
+		// 防止点了别的任务残留在屏上的实体（2026-12-14：暗雷改实体）。
+		_, _, step, ok := questFightCurrentStep(st)
+		if !ok || !questFightIsEntity(npcID) {
+			s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, "", "现在还不是动手的时候。"))
+			break
+		}
+		if step.Scene != 0 && step.Scene != st.SceneID {
+			s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, "", "回到任务地点再动手。"))
+			break
+		}
+		s.startQuestFight(sess, st, step)
 	case "newbie_fight":
 		// 序章动态 NPC「动手」：按当前 fight/count 步骤配置开战（M005 抓宝宝 / M006 抓蛇）。
 		// npcID - newbieNPCEntityBase = 实体 slot（抓蛇环逐条打死记账）；静态目标为 0。

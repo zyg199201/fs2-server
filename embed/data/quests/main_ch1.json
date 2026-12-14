@@ -59,6 +59,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "哭喊一阵阵传",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败哭喊一阵阵传"
         },
         {
@@ -163,6 +166,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "能力",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败能力"
         },
         {
@@ -320,6 +326,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -393,6 +402,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -430,6 +442,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -472,6 +487,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "不足",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败不足"
         },
         {
@@ -541,6 +559,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "主人",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败主人"
         },
         {
@@ -581,6 +602,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -621,6 +645,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -658,6 +685,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "所有武备为你",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败所有武备为你"
         },
         {
@@ -697,6 +727,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "装备",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败装备"
         },
         {
@@ -802,6 +835,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "主人",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败主人"
         },
         {
@@ -846,6 +882,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "魔爪伸向了美",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败魔爪伸向了美"
         },
         {
@@ -951,6 +990,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "女子究竟是不",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败女子究竟是不"
         },
         {
@@ -993,6 +1035,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "来帮助他的",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败来帮助他的"
         },
         {
@@ -1198,6 +1243,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -1318,6 +1366,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "刺灵",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败刺灵"
         },
         {
@@ -1390,6 +1441,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "石场出现了石",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败石场出现了石"
         },
         {
@@ -1608,6 +1662,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "幻象",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败幻象"
         },
         {
@@ -1791,6 +1848,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "驿站被妖魔侵",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败驿站被妖魔侵"
         },
         {
@@ -1879,6 +1939,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "指引下",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败指引下"
         },
         {
@@ -1952,6 +2015,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "事情交给你处",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败事情交给你处"
         },
         {
@@ -2051,6 +2117,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "怒火",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败怒火"
         },
         {
@@ -2091,6 +2160,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -2128,6 +2200,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -2165,6 +2240,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -2302,6 +2380,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -2371,6 +2452,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -2536,6 +2620,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "手下",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败手下"
         },
         {
@@ -2617,6 +2704,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "敖丙竟然大开",
+          "scene": 2301,
+          "x": 185,
+          "y": 62,
           "hint": "击败敖丙竟然大开"
         },
         {
@@ -3002,6 +3092,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "技能",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败技能"
         },
         {
@@ -3046,6 +3139,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "狐狸精信使",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败狐狸精信使"
         },
         {
@@ -3092,6 +3188,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "玉玺竟是妲己",
+          "scene": 1005,
+          "x": 107,
+          "y": 112,
           "hint": "击败玉玺竟是妲己"
         },
         {
@@ -3465,6 +3564,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "困扰",
+          "scene": 1005,
+          "x": 107,
+          "y": 112,
           "hint": "击败困扰"
         },
         {
@@ -4044,6 +4146,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "所有任务",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败所有任务"
         },
         {
@@ -4098,6 +4203,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "所有任务",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败所有任务"
         },
         {
@@ -4149,6 +4257,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "所有任务",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败所有任务"
         },
         {
@@ -4195,6 +4306,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "所有任务",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败所有任务"
         },
         {
@@ -4241,6 +4355,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "生计命脉",
+          "scene": 1003,
+          "x": 102,
+          "y": 170,
           "hint": "击败生计命脉"
         },
         {
@@ -4281,6 +4398,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败妖物"
         },
         {
@@ -4401,6 +4521,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1003,
+          "x": 102,
+          "y": 170,
           "hint": "击败妖物"
         },
         {
@@ -4480,6 +4603,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "是商丞相留给",
+          "scene": 1003,
+          "x": 102,
+          "y": 170,
           "hint": "击败是商丞相留给"
         },
         {
@@ -4602,6 +4728,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "瘴气滋生了一",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败瘴气滋生了一"
         },
         {
@@ -4649,6 +4778,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖气比起之前",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖气比起之前"
         },
         {
@@ -4732,6 +4864,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "声音",
+          "scene": 1003,
+          "x": 102,
+          "y": 170,
           "hint": "击败声音"
         },
         {
@@ -4885,6 +5020,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -4925,6 +5063,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "原因",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败原因"
         },
         {
@@ -4969,6 +5110,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1005,
+          "x": 107,
+          "y": 112,
           "hint": "击败妖物"
         },
         {
@@ -5016,6 +5160,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "狐妖",
+          "scene": 5001,
+          "x": 58,
+          "y": 51,
           "hint": "击败狐妖"
         },
         {
@@ -5136,6 +5283,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "真相",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败真相"
         },
         {
@@ -5222,6 +5372,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖气渐盛",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖气渐盛"
         },
         {
@@ -5262,6 +5415,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "官吏与轩辕坟",
+          "scene": 1006,
+          "x": 431,
+          "y": 125,
           "hint": "击败官吏与轩辕坟"
         },
         {
@@ -5309,6 +5465,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖魔铲除",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖魔铲除"
         },
         {
@@ -5353,6 +5512,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1006,
+          "x": 431,
+          "y": 125,
           "hint": "击败妖物"
         },
         {
@@ -5401,6 +5563,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "冲动",
+          "scene": 1003,
+          "x": 102,
+          "y": 170,
           "hint": "击败冲动"
         },
         {
@@ -5438,6 +5603,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "阿紫",
+          "scene": 1005,
+          "x": 107,
+          "y": 112,
           "hint": "击败阿紫"
         },
         {
@@ -5485,6 +5653,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "汉子",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败汉子"
         },
         {
@@ -5564,6 +5735,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败妖物"
         },
         {
@@ -5677,6 +5851,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "嘴脸",
+          "scene": 1001,
+          "x": 183,
+          "y": 246,
           "hint": "击败嘴脸"
         },
         {

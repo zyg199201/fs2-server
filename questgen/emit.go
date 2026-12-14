@@ -121,11 +121,13 @@ func Emit(nodes []Node, opts EmitOptions) (map[string][]byte, error) {
 				b.LevelReq = e.cfg.LevelReq
 				b.JingjieReq = e.cfg.JingjieReq
 				b.Equiv = n.EquivIDs
+				ensureFightSpots(b.Steps, opts.Pool)
 				doc.Quests = append(doc.Quests, b)
 				continue
 			}
 			giver, target := BindNPC(n, opts.Pool, e.cfg.Anchor)
 			steps := SynthesizeSteps(n, giver, target, e.cfg.Anchor)
+			ensureFightSpots(steps, opts.Pool)
 			items := n.Items
 			if items == nil {
 				items = []string{}
@@ -303,6 +305,69 @@ func parseInt32(s string) (int32, error) {
 	var v int32
 	_, err := fmt.Sscan(strings.TrimSpace(s), &v)
 	return v, err
+}
+
+// ---- 主线战斗落点 ----
+//
+// 【2026-12-14】用户口径：主线战斗不能是「暗雷」（接完任务自动进战斗），
+// 必须在场景里**刷出怪物 NPC**，玩家走过去点它才开战。
+// 客户端 add_npc 只需要 scene + x/y，所以每个 fight step 都必须带坐标，
+// 否则服务端没有落点可刷。合成器原先只填 enemy_id，这里统一补齐：
+//   1. scene 缺失时取本任务第一个 talk_npc 的 npc_scene（其次 travel 的 scene）；
+//   2. x/y 缺失时取该场景一个 NPC 的坐标，再偏移到 NPC 之外（避免与接取人重叠）。
+
+// ensureFightSpots 原地补齐 fight step 的刷怪场景与坐标。
+func ensureFightSpots(steps []Step, pool []NPCRef) {
+	if len(steps) == 0 {
+		return
+	}
+	scene := int32(0)
+	for _, s := range steps {
+		if s.Kind == "talk_npc" && s.NPCScene != 0 {
+			scene = s.NPCScene
+			break
+		}
+	}
+	if scene == 0 {
+		for _, s := range steps {
+			if s.Scene != 0 {
+				scene = s.Scene
+				break
+			}
+		}
+	}
+	idx := 0
+	for i := range steps {
+		s := &steps[i]
+		if s.Kind != "fight" {
+			continue
+		}
+		if s.Scene == 0 {
+			s.Scene = scene
+		}
+		if s.X == 0 || s.Y == 0 {
+			s.X, s.Y = fightSpot(pool, s.Scene, idx)
+		}
+		idx++
+	}
+}
+
+// fightSpot 返回某个场景里可刷怪的落点：借用该场景一个 NPC 的坐标，
+// 按序号往右下错开，避免多个怪物（以及接取人）叠在一起。
+func fightSpot(pool []NPCRef, scene int32, idx int) (int32, int32) {
+	var base NPCRef
+	found := false
+	for _, p := range pool {
+		if p.Scene == scene && p.X != 0 && p.Y != 0 {
+			base, found = p, true
+			break
+		}
+	}
+	if !found {
+		// 场景里没有带坐标的 NPC（多为兜底告示牌场景）：用西岐广场的固定点。
+		return 520 + int32(idx%3)*8, 300 + int32(idx/3)*8
+	}
+	return base.X + 16 + int32(idx%3)*7, base.Y + 10 + int32(idx/3)*7
 }
 
 // ---- 主线经验补平 ----

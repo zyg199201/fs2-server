@@ -249,9 +249,14 @@ func (s *Server) refreshQuestTrack(sess *session, st *PlayerState) {
 	s.sendPacket(sess, BuildTrackDesc(st.ActiveQuestID, 0, desc,
 		[]string{q.Name, questStepTrackLine(desc, cur)}, []TrackTarget{target}))
 	log.Printf("quest_engine: uid=%d 刷新追踪 quest=%q step=%d kind=%s", st.UID, st.ActiveQuestID, idx, cur.Kind)
-	// 当前步骤是战斗：自动开战（延迟到 482 下发后，避免与场景重建/收场动画打架）。
+	// 当前步骤是战斗：有落点的刷出怪物实体，等玩家点「动手」；没落点的才自动开战
+	//（2026-12-14 用户口径：不要暗雷，要看得见、点得到的怪）。
 	if cur.Kind == "fight" {
-		s.scheduleQuestFight(sess, st, cur)
+		if questFightHasSpot(cur) {
+			s.questFightSpawn(sess, st)
+		} else {
+			s.scheduleQuestFight(sess, st, cur)
+		}
 	}
 }
 
@@ -339,3 +344,4 @@ func (s *Server) SaveQuestProgress(st *PlayerState) {
 func errQuestInternal(format string, args ...any) error {
 	return fmt.Errorf(format, args...)
 }
+

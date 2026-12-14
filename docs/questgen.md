@@ -196,3 +196,29 @@ ClientTable` 相应放宽为「客户端 exp>0 必须严格一致；客户端 ex
 守门测试：`TestDailyQuestKindCapBlocksExtraDailies`、`TestDailyBonusExpIsOneTwentiethOfLevel`、
 `TestZhanmoExpScalesWithLevel`、`TestZhanmoDailyCapBlocksAccept`、
 `TestQuestAcceptFinishAndLevelUp`（1 级斩妖只给 20、不升级）。
+
+
+## 主线战斗改为「刷怪实体 + 点击开战」（2026-12-14）
+
+用户口径：主线战斗不能是「暗雷」（接完任务 1.5 秒自动进战斗、屏上看不见怪），
+必须在场景里刷出怪物 NPC，玩家走过去点它才开战。
+
+**生成侧**（`questgen/steps.go` / `emit.go`）：
+
+- `SynthesizeSteps` 的 fight 分支填 `scene = giver.Scene`；
+- `ensureFightSpots` 再补齐 x/y：取该场景一个 NPC 的坐标，按序号往右下错开
+  （`+16/+10 + 7 格步长`），场景里没有带坐标 NPC 时回落到西岐广场 (520,300)，
+  人工节点（`quest_config.json`）也走同一套补点。
+- 结果：主线 103 个 fight 步骤**全部**带 scene/x/y（改前只有 5 个）。
+
+**运行侧**（新文件 `quest_fight_npc.go`）：
+
+- 当前主线 step 是 fight 且玩家在 `step.scene` 时，在 (x,y) 附近刷出
+  `enemy_count − 已完成场次` 个怪物实体（id 段 320000+，与承唐 299980/299990、
+  护送 300000、序章 310000 不冲突），每个登记「动手 / 离开」菜单；
+- 点「动手」（菜单 action `quest_fight`）→ `startQuestFight`，一场只打一只；
+- 胜利后 `QuestOnFightWin` 计数 +1：未打满**不再自动续战**，只把剩下的怪重刷出来；
+  打满则推进到下一步并清掉实体；
+- 刷怪时机：进场景 / 战斗回场 / 重登（`pushSceneNPCs`）、场景切换（
+  `QuestOnSceneEnter`）、追踪刷新（`refreshQuestTrack`）、上一场胜利后。
+- 兼容：fight 步骤没有 scene/x/y 的旧配置仍走原来的自动开战，不会卡死。

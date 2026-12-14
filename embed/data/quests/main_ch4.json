@@ -55,6 +55,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "底细",
+          "scene": 1009,
+          "x": 113,
+          "y": 52,
           "hint": "击败底细"
         },
         {
@@ -131,6 +134,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "门派后更是景",
+          "scene": 1009,
+          "x": 113,
+          "y": 52,
           "hint": "击败门派后更是景"
         },
         {
@@ -205,6 +211,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1009,
+          "x": 113,
+          "y": 52,
           "hint": "击败妖物"
         },
         {
@@ -455,6 +464,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 2103,
+          "x": 153,
+          "y": 137,
           "hint": "击败妖物"
         },
         {
@@ -1064,6 +1076,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败妖物"
         },
         {
@@ -1488,6 +1503,9 @@
           "enemy_count": 3,
           "fight_hp": 220,
           "enemy_name": "妖物",
+          "scene": 1002,
+          "x": 573,
+          "y": 115,
           "hint": "击败妖物"
         },
         {

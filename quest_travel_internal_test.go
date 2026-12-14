@@ -93,10 +93,14 @@ func TestMainQuestChainUnlockedForLowLevel(t *testing.T) {
 	// 按真实链头往后走两环，验证「低等级能起链、环环相接」。
 	head := ""
 	for _, id := range QuestIDs() {
-		if q, _ := QuestByID(id); q != nil && q.Prev == "" {
-			head = id
-			break
+		q, _ := QuestByID(id)
+		// 只认主线链头：支线/日常/活动也有 prev=="" 的条目，且活动还受开放
+		// 窗口限制（按字典序取第一个会取到 hd_up_*，换个周就误报）。
+		if q == nil || q.Prev != "" || q.Kind != "mainline" {
+			continue
 		}
+		head = id
+		break
 	}
 	if head == "" {
 		t.Fatal("找不到主线链头")
