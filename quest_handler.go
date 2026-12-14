@@ -141,10 +141,11 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 	delete(st.QuestProgress, taskID)
 	purgeQuestDoneFlags(st, taskID)
 
-	// 发 468 完成通知 + 469 删旧入栏 + 477 奖励面板（客户端弹“任务奖励”小窗）。
+	// 发 468 完成通知 + 469 删旧入栏。本服任务奖励一次性发放，没有「任选其一」的
+	// 语义，不再弹 477 奖励面板——该面板要求先点中一个物品图标才放行完成按钮，
+	// 纯经验/金钱任务没有可点图标，点「完成」只会被「请选择一样奖励」卡住。
 	s.sendPacket(sess, BuildFinishMission(taskID))
 	s.sendPacket(sess, BuildDelMission(taskID, 1))
-	s.sendPacket(sess, BuildRewardPanel(taskID))
 	// 剧情类任务有歌词就播第一句（475 是逐帧推进的歌词条，last_frame=1 表示单句）。
 	if len(q.Lyric) > 0 && q.Lyric[0] != "" {
 		s.sendPacket(sess, BuildShowLyric(q.Lyric[0], 1))
@@ -174,7 +175,31 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 
 	// 发奖励。
 	s.grantQuestReward(sess, q)
+	// 奖励一次性到账，用对话小窗回一条奖励小结（替代原来的 477 选择奖励面板）。
+	s.tipQuest(sess, questRewardSummary(q, st))
 	log.Printf("quest_engine: uid=%d 交任务 %q 完成", st.UID, taskID)
+}
+
+// questRewardSummary 拼交任务的奖励小结：经验/金钱/物品按一次性发放口径列出。
+// 日常/活动配置 exp=0，实际补发的是等级缩放经验，按补发口径显示。
+func questRewardSummary(q *QuestConfig, st *PlayerState) string {
+	parts := []string{"任务完成"}
+	if q.Reward.Exp > 0 {
+		parts = append(parts, "经验 "+itoaI32(q.Reward.Exp))
+	} else if questRepeatable(q) && st != nil {
+		if bonus := dailyQuestBonusExp(st); bonus > 0 {
+			parts = append(parts, "经验 "+itoaI32(int32(bonus)))
+		}
+	}
+	if q.Reward.Money > 0 {
+		parts = append(parts, "金钱 "+itoaI32(q.Reward.Money))
+	}
+	for _, itemID := range q.Reward.Items {
+		if itemID != "" {
+			parts = append(parts, "物品 "+itemID)
+		}
+	}
+	return strings.Join(parts, "、")
 }
 
 // autoAcceptNextQuest 玩家没有进行中的主线时，自动接取“前置已完成、自身未完成”的

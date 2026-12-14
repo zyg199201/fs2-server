@@ -135,3 +135,18 @@ func TestQuestFightWinDoesNotAutoRestart(t *testing.T) {
 		t.Fatalf("胜利计数=%d want 1", got)
 	}
 }
+
+// TestQuestFightSpawnSpotAvoidsStaticNPC 回归：jq_newM031 的梦魇妖物生成期借用了
+// 周公旦的坐标（场景 1002，400,229），运行期刷怪必须避让静态 NPC，不能贴在
+// NPC 身上导致玩家点不到；同批多只怪也互不相叠。
+func TestQuestFightSpawnSpotAvoidsStaticNPC(t *testing.T) {
+	occupied := map[int32]bool{}
+	x, y := questFightSpawnSpot(1002, 400, 229, 0, 0, 0, occupied)
+	if abs32(x-400) <= 2 && abs32(y-229) <= 2 {
+		t.Fatalf("战斗实体仍贴在周公旦身上: (%d,%d)", x, y)
+	}
+	x2, y2 := questFightSpawnSpot(1002, 400, 229, 1, 0, 0, occupied)
+	if packPos(x, y) == packPos(x2, y2) {
+		t.Fatalf("两只怪落在同一格: (%d,%d) / (%d,%d)", x, y, x2, y2)
+	}
+}

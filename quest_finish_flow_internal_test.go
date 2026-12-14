@@ -157,3 +157,26 @@ func TestHandleMenuReturnQuestFinishShowsPanel(t *testing.T) {
 		t.Fatalf("点击完成应发 474 面板（task=jq_newM015），实收 %d 帧", len(frames))
 	}
 }
+
+// TestFinishQuestDoesNotSendRewardPanel 回归：本服任务奖励一次性发放，没有
+// 「任选其一」语义。交任务不再弹 477 选择奖励面板——该面板要求先点中一个物品
+// 图标才放行完成按钮，纯经验/金钱任务没有可点图标，点「完成」只会被
+// 「请选择一样奖励」卡住。
+func TestFinishQuestDoesNotSendRewardPanel(t *testing.T) {
+	if err := LoadQuestConfig(); err != nil {
+		t.Fatalf("加载 quest_config 失败: %v", err)
+	}
+	st := questFinishReadyState()
+	srv := NewServer(nil)
+	srv.DisableNPCPush = true
+	sess, ch := captureSession(t, srv)
+	sess.actor = &PlayerActor{UID: st.UID, State: st}
+
+	srv.FinishQuest(sess, "jq_newM015")
+
+	for _, p := range drainFrames(ch, 100*time.Millisecond) {
+		if payloadPID(p) == 477 {
+			t.Fatal("交任务仍弹 477 选择奖励面板")
+		}
+	}
+}

@@ -100,9 +100,12 @@ func (s *Server) questFightSpawn(sess *session, st *PlayerState) {
 	if shape <= 0 {
 		shape = 32033
 	}
+	// occupied 记录本批已占位的格子，避免怪与怪、怪与静态 NPC、怪与玩家叠在一起。
+	occupied := map[int32]bool{}
 	for i := int32(0); i < remain; i++ {
 		id := questFightEntityBase + i + 1
-		x, y := questFightSpot(step, i)
+		x, y := questFightSpawnSpot(step.Scene, step.X, step.Y, i,
+			st.PosX, st.PosY, occupied)
 		s.sendPacket(sess, BuildPlayerDetail(id, shape, PlayerDetailVersion, 1, name, "", "", 1, 1))
 		s.sendPacket(sess, BuildAddNPC(id, shape, name, x, y, ""))
 		s.sendPacket(sess, BuildPlayerInfoFull(id, 0, "", name, 0))
@@ -121,8 +124,61 @@ func (s *Server) questFightSpawn(sess *session, st *PlayerState) {
 		st.UID, q.ID, step.Scene, remain, need, name)
 }
 
-// questFightSpot 在步骤落点附近按序号错开，避免多只怪叠在一格。
-func questFightSpot(step QuestStepCfg, i int32) (int32, int32) {
-	return step.X + (i%3)*7, step.Y + (i/3)*7
+// questFightSpawnSpot 在基准点附近找一个不与静态 NPC、玩家及已占位怪重叠的落点。
+// 生成期补坐标时直接借用了场景里某个 NPC 的格子（如 jq_newM031 的
+// 梦魇妖物落在周公旦 400,229），运行期若不避让，怪就贴在 NPC 身上，玩家点不到。
+// 做法：以基准点为圆心环形向外搜索；碰 NPC/玩家/已占位格就换格，最多扩 6 圈；
+// 全被占满时退回网格错开坐标兜底。
+func questFightSpawnSpot(scene, baseX, baseY, i, playerX, playerY int32, occupied map[int32]bool) (int32, int32) {
+	npcs := NPCsInScene(scene)
+	blocked := func(x, y int32) bool {
+		if occupied[packPos(x, y)] {
+			return true
+		}
+		if abs32(x-playerX) <= 1 && abs32(y-playerY) <= 1 {
+			return true
+		}
+		for _, n := range npcs {
+			if n.X == 0 && n.Y == 0 {
+				continue
+			}
+			if abs32(x-n.X) <= 2 && abs32(y-n.Y) <= 2 {
+				return true
+			}
+		}
+		return false
+	}
+	for ring := int32(0); ring <= 6; ring++ {
+		for dx := -ring; dx <= ring; dx++ {
+			for dy := -ring; dy <= ring; dy++ {
+				if maxAbs32(dx, dy) != ring {
+					continue
+				}
+				x, y := baseX+dx, baseY+dy
+				if !blocked(x, y) {
+					occupied[packPos(x, y)] = true
+					return x, y
+				}
+			}
+		}
+	}
+	x := baseX + (i%3)*7
+	y := baseY + (i/3)*7
+	occupied[packPos(x, y)] = true
+	return x, y
+}
+
+func abs32(v int32) int32 {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+func maxAbs32(a, b int32) int32 {
+	if a > b {
+		return a
+	}
+	return b
 }
 
