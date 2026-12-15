@@ -35,16 +35,7 @@ item_exchange_ticket_info = {
 	DH01204 = {
 		point = 3
 	},
-	DT00104 = {
-		point = 18
-	},
 	DT00204 = {
-		point = 18
-	},
-	DT00304 = {
-		point = 18
-	},
-	DT00404 = {
 		point = 18
 	},
 	DT00504 = {
@@ -56,19 +47,7 @@ item_exchange_ticket_info = {
 	DT00704 = {
 		point = 18
 	},
-	DT00804 = {
-		point = 18
-	},
 	DT00904 = {
-		point = 18
-	},
-	DT01004 = {
-		point = 18
-	},
-	DT01104 = {
-		point = 18
-	},
-	DT01204 = {
 		point = 18
 	}
 }

@@ -104,19 +104,19 @@ data.guaxiang_reward = {
 		type = TEXT("临潼关装备宝盒")
 	},
 	{
-		item_type = "DT01002",
+		item_type = "DH01002",
 		desc = "47级",
 		item_count = 1,
 		item_need = 1500,
-		item_name = TEXT("精良套装项链宝盒"),
+		item_name = TEXT("精良项链宝盒"),
 		type = TEXT("临潼关装备宝盒")
 	},
 	{
-		item_type = "DT01102",
+		item_type = "DH01102",
 		desc = "48级",
 		item_count = 1,
 		item_need = 1500,
-		item_name = TEXT("精良套装戒指宝盒"),
+		item_name = TEXT("精良戒指宝盒"),
 		type = TEXT("临潼关装备宝盒")
 	},
 	{
@@ -224,19 +224,19 @@ data.guaxiang_reward = {
 		type = TEXT("东海装备宝盒")
 	},
 	{
-		item_type = "DT01002",
+		item_type = "DH01002",
 		desc = "47级",
 		item_count = 1,
 		item_need = 1500,
-		item_name = TEXT("精良套装项链宝盒"),
+		item_name = TEXT("精良项链宝盒"),
 		type = TEXT("东海装备宝盒")
 	},
 	{
-		item_type = "DT01102",
+		item_type = "DH01102",
 		desc = "48级",
 		item_count = 1,
 		item_need = 1500,
-		item_name = TEXT("精良套装戒指宝盒"),
+		item_name = TEXT("精良戒指宝盒"),
 		type = TEXT("东海装备宝盒")
 	},
 	{
