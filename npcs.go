@@ -5,10 +5,63 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"math"
 	"sort"
 	"strings"
 	"sync"
 )
+
+// DirTo8 把「从 (fx,fy) 指向 (tx,ty)」的方向量化成客户端的 8 向编码。
+//
+// 编码沿用服务端 moveDirDX/DY 的口径（y 向下为正）：
+//
+//	1=右上 2=左上 3=左下 4=右下 5=上 6=左 7=下(正面) 8=右
+//
+// 客户端 37 包与 16 包的 dir 字段是同一套值。
+func DirTo8(fx, fy, tx, ty int32) int32 {
+	dx, dy := tx-fx, ty-fy
+	if dx == 0 && dy == 0 {
+		return 7
+	}
+	ang := math.Atan2(float64(dy), float64(dx)) // -π..π
+	idx := int(math.Round(ang / (math.Pi / 4)))
+	if idx < 0 {
+		idx += 8
+	}
+	if idx >= 8 {
+		idx -= 8
+	}
+	table := [8]int32{8, 4, 7, 3, 6, 2, 5, 1}
+	return table[idx]
+}
+
+// singleDirIcons 是资源里只有「单朝向」的静态模型：其 stand.fsi.cfg 的
+// <frames> 只有 3 个逻辑帧（1 个 texture_frame = 1 份贴图），而普通 NPC 是
+// 10 方向 × 3 帧（30 个 texture_frame）。客户端按 add_npc(16) 的 dir 取
+// 逻辑帧 dir*3+phase：单朝向模型 dir 只能传 0，传 1..8 直接越界取不到帧，
+// 模型整个不画、只剩头顶名字和称号，表现成「NPC 没有实体、点不到」
+// （2026-12-16 玩家反馈西岐告示牌 321 / icon=31125）。
+//   31125 = 西岐告示牌（stand.5.fsi 里只有 1 个 DDS 帧）
+//   44010 = 家族守护金桔（同上，单帧）
+var singleDirIcons = map[int32]bool{31125: true, 44010: true}
+
+// IsSingleDirIcon 报告该 icon 是否为单朝向静态模型（add_npc 的 dir 必须写 0）。
+func IsSingleDirIcon(icon int32) bool { return singleDirIcons[icon] }
+
+// NpcDirFor 返回「这个 NPC 应该朝哪个方向」：面朝玩家。取不到玩家坐标就朝下（7）。
+//
+// 动态刷出的 NPC（任务怪、押镖随从、副本执事、世界 boss、斩妖怪）都走这里，
+// 否则 16 包的 dir 只能写 0，客户端兜底成朝下，同屏一堆 NPC 全冲南边看。
+func NpcDirFor(sess *session, x, y int32) int32 {
+	if sess == nil || sess.actor == nil || sess.actor.State == nil {
+		return 7
+	}
+	st := sess.actor.State
+	if st.PosX == 0 && st.PosY == 0 {
+		return 7
+	}
+	return DirTo8(x, y, st.PosX, st.PosY)
+}
 
 // npcs.go —— 场景 NPC 数据与菜单（Python stub_login.py:1874-1920 移植）。
 // 数据源：embed/data/npcs.json（276 NPC / 40 场景，从 info_world_npc.lua.dec 导出）。
@@ -211,7 +264,14 @@ func NPCEntityID(sceneID int32, index int) int32 {
 }
 
 // BuildAddNPC 构造 pid=16 add_npc（严格 9 字段，pos 是打包坐标）。
-func BuildAddNPC(id, icon int32, name string, x, y int32, title string) []byte {
+//
+// dir 是可选的第 7 个参数（1..8，见 DirTo8）。不传就写 0 = 未指定，客户端
+// 会退化成朝下。**这个字段以前写死 0**，导致客户端收到的所有 NPC 都没朝向。
+func BuildAddNPC(id, icon int32, name string, x, y int32, title string, dirOpt ...int32) []byte {
+	dir := int32(0)
+	if len(dirOpt) > 0 {
+		dir = dirOpt[0]
+	}
 	p := u32LE(16)
 	p = append(p, i32LE(id)...)
 	p = append(p, i32LE(icon)...)
@@ -219,7 +279,7 @@ func BuildAddNPC(id, icon int32, name string, x, y int32, title string) []byte {
 	p = append(p, strLE(name)...)
 	p = append(p, strLE(title)...)
 	p = append(p, i32LE(0)...) // addon
-	p = append(p, i32LE(0)...) // dir
+	p = append(p, i32LE(dir)...)
 	p = append(p, i32LE(0)...) // is_effect_npc
 	p = append(p, i32LE(0)...) // flytoolid
 	return p
@@ -606,14 +666,36 @@ func RemoveNPCMenu(id int32) {
 func (s *Server) pushSceneNPCsImpl(sess *session, sceneID int32) {
 	list := NPCsInScene(sceneID)
 	uid := uint32(0)
+	px, py := int32(0), int32(0)
+	hasPlayer := false
 	if sess.actor != nil && sess.actor.State != nil {
 		uid = sess.actor.State.UID
+		px, py = sess.actor.State.PosX, sess.actor.State.PosY
+		hasPlayer = true
 	}
 	log.Printf("npcs: pushSceneNPCs uid=%d scene=%d 静态NPC=%d", uid, sceneID, len(list))
+	// 副本场景里与流程动态实体同格的静态 BOSS 不再下发：两份模型叠在同一格，
+	// 静态那份没有菜单、点不到，只挡住可交互的动态实体（2026-12-15 玩家反馈）。
+	// 只有 sub_type=副本 的条目参与去重，普通世界 NPC 不受影响。
+	stageCoords := ShajieStageOccupiedCoords(sceneID)
 	for i, n := range list {
+		if stageCoords != nil && n.SubType == "副本" && stageCoords[[2]int32{n.X, n.Y}] {
+			log.Printf("npcs: 跳过副本静态NPC scene=%d name=%q pos=(%d,%d)——同格已有流程动态实体",
+				sceneID, n.Name, n.X, n.Y)
+			continue
+		}
 		id := NPCEntityID(sceneID, i)
 		s.sendPacket(sess, BuildPlayerDetail(id, n.Icon, PlayerDetailVersion, 1, n.Name, n.Title, "", 1, 1))
-		addPkt := BuildAddNPC(id, n.Icon, n.Name, n.X, n.Y, n.Title)
+		// NPC 面朝玩家：原版 16 包的 dir 字段一直是真值，我们的 Go 版此前
+		// 写死 0，客户端只能兜底朝下，同屏 NPC 全是正面。
+		npcDir := int32(7)
+		if IsSingleDirIcon(n.Icon) {
+			// 单朝向静态模型只认 dir=0（见 singleDirIcons 注释），传朝向会取帧越界不显示。
+			npcDir = 0
+		} else if hasPlayer {
+			npcDir = DirTo8(n.X, n.Y, px, py)
+		}
+		addPkt := BuildAddNPC(id, n.Icon, n.Name, n.X, n.Y, n.Title, npcDir)
 		// 诊断：把 add_npc 的实际字节打出来，用于核对客户端收到的 id/坐标。
 		// 真机 2026-12-07 药店老板不在屏幕上，需要确证是"服务端发的"还是
 		// "客户端按本地表覆盖"——这条日志是唯一的直接证据。
@@ -855,6 +937,10 @@ func (s *Server) HandleMenuReturn(sess *session, npcID, index int32) {
 	case "shajie_leave":
 		// 临时离开入口：复用 main 注入的 658 GroupLeaveHook 同一套逻辑，
 		// 回副本 ExitPos 并清理持久化副本状态；hook 未接线时静默跳过。
+		// 已在副本外（副本名已清空）时忽略：重复点击的旧快照不应再触发一次退本/648。
+		if st.ShajieCopyName == "" {
+			return
+		}
 		if s.ShajieLeave != nil {
 			s.ShajieLeave(st.UID)
 		}
