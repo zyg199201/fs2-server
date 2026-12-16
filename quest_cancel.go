@@ -35,7 +35,47 @@ func (s *Server) HandleCancelMission(sess *session, payload []byte) {
 	if taskID == "" {
 		return
 	}
+	// 斩妖：清任务与击杀进度，移除斩妖怪实体 299999（id 见 fightflow.go zhanmoFighterID）。
+	// 必须放在槽检查之前：zhixian_zyM001 不在 quest_config.json，MigrateQuestState 登录时
+	// 会为未配置的 st.QuestID 建一个空槽，这里若先查槽就永远走不进放弃分支。
+	if taskID == zhanmoTask {
+		if st.QuestID != taskID {
+			s.tipQuest(sess, "你没有这个任务。")
+			return
+		}
+		st.QuestID = ""
+		st.ZhanmoKills = 0
+		st.ZhanmoNeed = 0
+		delete(st.Quests, taskID)
+		s.sendPacket(sess, buildSceneDelCharPacket(uint32(zhanmoFighterID)))
+		s.sendPacket(sess, BuildDelMission(taskID, 0))
+		s.SaveQuestProgress(st)
+		log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
+		return
+	}
 	if st.QuestSlot(taskID) == nil {
+		// 护送（每日护送与星灵护送共用 EscortTaskID）：清字段、移除跟随实体、469。
+		if st.EscortTaskID != "" && taskID == st.EscortTaskID {
+			s.removeEscortFollower(sess, st)
+			st.EscortTaskID = ""
+			st.EscortKind = 0
+			st.EscortEndScene = 0
+			st.EscortInDest = false
+			st.EscortArrived = false
+			s.sendPacket(sess, BuildDelMission(taskID, 0))
+			escortSave(s, st)
+			log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
+			return
+		}
+		// 万兽鼎常规任务：清阶段与击杀数、469。
+		if st.WanshouQuestID != "" && taskID == st.WanshouQuestID {
+			st.WanshouQuestID = ""
+			st.WanshouKills = 0
+			s.sendPacket(sess, BuildDelMission(taskID, 0))
+			s.saveWanshouState(st)
+			log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
+			return
+		}
 		s.tipQuest(sess, "你没有这个任务。")
 		return
 	}
