@@ -506,35 +506,63 @@ func (h GroupLeave) leaveWithTeam(a *fs2server.PlayerActor, team *fs2server.Team
 
 // realLeave 真退出：回城 hook（清副本进度）+ 退队 + 离队者空 648 + 剩余成员刷新。
 func (h GroupLeave) realLeave(a *fs2server.PlayerActor, team *fs2server.Team) {
-	teamID := team.ID
 	// 回城 hook 在 HandleLeave 之前拿队伍快照（此刻 team 还含离队者，ExitPos 等副本
-	// 上下文可从 team/外部状态取）；hook 只做 pid=28 回 ExitPos + ShajieRun 清理，
-	// 不要发空 648（下方是唯一一帧）。
+	// 上下文可从 team/外部状态取）；hook 只做 pid=28 回 ExitPos + ShajieRun 清理。
 	if h.OnLeave != nil {
 		h.OnLeave(a, team)
 	}
-	h.TM.HandleLeave(a.UID)
+	leaveTeamAfterRealExit(h.Cfg, h.TM, a, team)
+}
+
+// leaveTeamAfterRealExit 是真退本后的退队广播（原 GroupLeave.realLeave 后半段，逐帧口径不变）：
+// HandleLeave → 离队者空 648 → 剩余成员刷新 648/339（全队走光时跳过）。
+func leaveTeamAfterRealExit(cfg *proto.RpcConfig, tm *fs2server.TeamManager, a *fs2server.PlayerActor, team *fs2server.Team) {
+	teamID := team.ID
+	tm.HandleLeave(a.UID)
 	// 离队者本人必须收到 members 为空的 648，客户端据此把 iInShajie 清 0
 	// （net/group.lua.dec:25-43），主界面退本按钮才会消失。这是空 648 的唯一
 	// 一帧：GroupLeaveHook 不要再调 SendGroupInfoEmpty，避免离队者收到两帧。
-	if err := SendGroupInfoEmpty(a, h.Cfg); err != nil {
+	if err := SendGroupInfoEmpty(a, cfg); err != nil {
 		log.Printf("shajie_group: 658 离队者空 648 发送失败 uid=%d: %v", a.UID, err)
 	}
 	// 用离队后的队长 uid 反查剩余成员（离队者若非队长，队长 uid 仍在队；
 	// 若离队者是队长，HandleLeave 已自动转让，LeaderOf 取新队长）。
-	newLeader := h.TM.LeaderOf(a.UID)
+	newLeader := tm.LeaderOf(a.UID)
 	if newLeader == 0 {
 		newLeader = team.LeaderUID
 	}
-	if h.TM.TeamByID(teamID) == nil {
+	if tm.TeamByID(teamID) == nil {
 		return // 全队走光：队伍已销毁，无从刷新
 	}
-	rest := h.TM.MemberUIDs(newLeader)
+	rest := tm.MemberUIDs(newLeader)
 	if len(rest) == 0 {
 		return
 	}
-	broadcastGroupInfo(h.Cfg, h.TM, teamID, rest)
-	broadcastTeamInfo(h.Cfg, h.TM, teamID, rest)
+	broadcastGroupInfo(cfg, tm, teamID, rest)
+	broadcastTeamInfo(cfg, tm, teamID, rest)
+}
+
+// ShajieAbandonLeave 是 483 放弃杀劫任务时的「真退出副本 + 同时离队」入口。
+// 与 658/331 的两段式（先暂离再离开）不同：跳过暂离，直接真退本 + 退队。
+// exitCopy 先执行（清副本进度 + 异步切图）；返回 false 时不动队伍、不发帧并返回 false。
+// 无队伍时只发空 648（与 ShajieLeaveFromMenu 无队伍兜底同口径）。
+func ShajieAbandonLeave(cfg *proto.RpcConfig, tm *fs2server.TeamManager, a *fs2server.PlayerActor, exitCopy func(a *fs2server.PlayerActor, team *fs2server.Team) bool) bool {
+	if cfg == nil || tm == nil || a == nil || exitCopy == nil {
+		return false
+	}
+	team := tm.ByUID(a.UID)
+	if !exitCopy(a, team) {
+		return false
+	}
+	if team == nil {
+		if err := SendGroupInfoEmpty(a, cfg); err != nil {
+			log.Printf("shajie_group: 放弃杀劫离队者空 648 发送失败 uid=%d: %v", a.UID, err)
+		}
+		return true
+	}
+	sendPlayerLockTo(a, cfg, 0)
+	leaveTeamAfterRealExit(cfg, tm, a, team)
+	return true
 }
 
 // ShajieLeaveFromMenu 是「副本执事 / 副本出口」NPC 菜单（331）的统一离开入口。

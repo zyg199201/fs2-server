@@ -692,3 +692,98 @@ func TestTeamLeaveUnchangedInCopy(t *testing.T) {
 		t.Fatal("副本内 353 仍应真退队")
 	}
 }
+
+// 非队长在副本内放弃杀劫：先退本 hook，再离队；离队者收到空 648，剩余成员收到刷新。
+func TestShajieAbandonLeave_LeavesTeamAndRefreshesRest(t *testing.T) {
+	cfg, tm, w, _ := newGroupFixture(t)
+	a := inCopyActor(t, w) // uid 2（非队长）
+	drainFrames(a, cfg.ByName(fnClientGroupUpdateInfo).ID)
+	called := 0
+	ok := ShajieAbandonLeave(cfg, tm, a, func(x *fs2server.PlayerActor, team *fs2server.Team) bool {
+		called++
+		if x != a || team == nil || team.ID == 0 {
+			t.Fatalf("exitCopy 入参不对: actor=%v team=%v", x, team)
+		}
+		return true
+	})
+	if !ok || called != 1 {
+		t.Fatalf("ShajieAbandonLeave=%v called=%d want true/1", ok, called)
+	}
+	if tm.ByUID(2) != nil {
+		t.Fatal("放弃杀劫后应已离队")
+	}
+	got := readShajieReplySkipping(t, cfg, a, cfg.ByName(fnClientGroupUpdateInfo).ID, 291, 334)
+	if members, ok := got[0].(map[string]interface{})["members"].([]interface{}); !ok || len(members) != 0 {
+		t.Fatalf("离队者应收到空 648: %v", got[0])
+	}
+	// 剩余队员（uid1 队长）收到刷新后的 648，成员只剩 2 人。
+	rest := readShajieReplySkipping(t, cfg, w.ByUID(1), cfg.ByName(fnClientGroupUpdateInfo).ID, 291, 334, 290)
+	if members, ok := rest[0].(map[string]interface{})["members"].([]interface{}); !ok || len(members) != 2 {
+		t.Fatalf("剩余队员 648 应为 2 人: %v", rest[0])
+	}
+}
+
+// 队长在副本内放弃杀劫：队长自动移交且自己也离队。
+func TestShajieAbandonLeave_LeaderTransfers(t *testing.T) {
+	cfg, tm, w, teamID := newGroupFixture(t)
+	a := w.ByUID(1)
+	a.State.ShajieCopyName = "冰冻岐山"
+	ok := ShajieAbandonLeave(cfg, tm, a, func(*fs2server.PlayerActor, *fs2server.Team) bool { return true })
+	if !ok || tm.ByUID(1) != nil {
+		t.Fatalf("队长放弃应成功且离队: ok=%v inTeam=%v", ok, tm.ByUID(1))
+	}
+	// LeaderOf(1) 按 uid 查所在队伍，离队后 uid1 已无队伍必为 0；新队长要从队伍快照看。
+	team := tm.TeamByID(teamID)
+	if team == nil || team.LeaderUID == 0 || team.LeaderUID == 1 {
+		t.Fatalf("队长离队后应有新队长: team=%+v", team)
+	}
+}
+
+// 无队伍：只走 exitCopy + 空 648，不 panic。
+func TestShajieAbandonLeave_NoTeamOnlyEmpty648(t *testing.T) {
+	cfg, tm, w, _ := newGroupFixture(t)
+	a9 := &fs2server.PlayerActor{
+		UID: 9, State: &fs2server.PlayerState{UID: 9, Name: "p9", ShajieCopyName: "冰冻岐山"},
+		In: make(chan fs2server.Msg, 4), Out: make(chan []byte, 16),
+	}
+	w.Register(a9)
+	called := 0
+	ok := ShajieAbandonLeave(cfg, tm, a9, func(*fs2server.PlayerActor, *fs2server.Team) bool { called++; return true })
+	if !ok || called != 1 {
+		t.Fatalf("无队伍也应走 exitCopy: ok=%v called=%d", ok, called)
+	}
+	got := readShajieReply(t, cfg, a9, cfg.ByName(fnClientGroupUpdateInfo).ID)
+	if members, ok := got[0].(map[string]interface{})["members"].([]interface{}); !ok || len(members) != 0 {
+		t.Fatalf("无队伍放弃应收到空 648: %v", got[0])
+	}
+}
+
+// exitCopy 拒绝（无权威 ExitPos / 已在退本中）：不离队、不发帧。
+func TestShajieAbandonLeave_ExitFailKeepsTeam(t *testing.T) {
+	cfg, tm, w, _ := newGroupFixture(t)
+	a := inCopyActor(t, w)
+	drainFrames(a, cfg.ByName(fnClientGroupUpdateInfo).ID)
+	ok := ShajieAbandonLeave(cfg, tm, a, func(*fs2server.PlayerActor, *fs2server.Team) bool { return false })
+	if ok {
+		t.Fatal("exitCopy 失败应返回 false")
+	}
+	if tm.ByUID(2) == nil {
+		t.Fatal("退本失败不应离队")
+	}
+	if len(a.Out) != 0 {
+		t.Fatalf("退本失败不应下发任何帧, got %d", len(a.Out))
+	}
+}
+
+// 已暂离（-1）成员放弃杀劫：同样直接真退 + 离队，不留 -1 残留。
+func TestShajieAbandonLeave_TempLeaveMemberLeavesCleanly(t *testing.T) {
+	cfg, tm, w, _ := newGroupFixture(t)
+	a := inCopyActor(t, w)
+	if !tm.SetTempLeave(2, true) {
+		t.Fatal("设置暂离失败")
+	}
+	ok := ShajieAbandonLeave(cfg, tm, a, func(*fs2server.PlayerActor, *fs2server.Team) bool { return true })
+	if !ok || tm.ByUID(2) != nil {
+		t.Fatalf("暂离成员放弃应直接离队: ok=%v inTeam=%v", ok, tm.ByUID(2))
+	}
+}
