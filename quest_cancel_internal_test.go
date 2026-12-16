@@ -182,3 +182,101 @@ func TestCancelUnknownQuestTip(t *testing.T) {
 		t.Fatal("未知任务应提示「你没有这个任务。」")
 	}
 }
+
+// 序章任务拒绝放弃并给出准确提示，状态不变。
+func TestCancelNewbieQuestRejected(t *testing.T) {
+	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	sess, ch := captureSession(t, srv)
+	st := &PlayerState{UID: 15, NewbieStage: 9, NewbieStep: 1}
+	sess.actor = &PlayerActor{UID: 15, State: st}
+	drainFrames(ch, 20*time.Millisecond)
+
+	srv.HandleCancelMission(sess, cancelPayload("newbie_jqM009"))
+	frames := drainFrames(ch, 50*time.Millisecond)
+	if st.NewbieStage != 9 || st.NewbieStep != 1 {
+		t.Fatalf("序章状态不应变: stage=%d step=%d", st.NewbieStage, st.NewbieStep)
+	}
+	if !hasTip(frames, "序章任务不能放弃。") {
+		t.Fatal("应提示「序章任务不能放弃。」")
+	}
+}
+
+// 杀劫：在副本里放弃 → 调 ShajieAbandon 钩子；483 自己不重复清状态/发 469。
+func TestCancelShajieQuestCallsAbandonHook(t *testing.T) {
+	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	sess, ch := captureSession(t, srv)
+	st := &PlayerState{UID: 16, QuestID: "sj_bdqsM001", ShajieCopyName: "冰冻岐山"}
+	sess.actor = &PlayerActor{UID: 16, State: st}
+	called := 0
+	srv.ShajieAbandon = func(uid uint32) bool { called++; return true }
+	drainFrames(ch, 20*time.Millisecond)
+
+	srv.HandleCancelMission(sess, cancelPayload("sj_bdqsM001"))
+	if called != 1 {
+		t.Fatalf("ShajieAbandon 调用次数=%d want 1", called)
+	}
+	if st.QuestID != "sj_bdqsM001" {
+		t.Fatal("483 分支不应自行清 QuestID（由退本链路 ClearActive/QuestFinish 负责）")
+	}
+	if frames := drainFrames(ch, 50*time.Millisecond); hasPID(frames, 469) {
+		t.Fatal("483 分支不应重复下发 469")
+	}
+}
+
+// 杀劫：钩子拒绝（无权威 ExitPos / 已在退本中）→ 提示，状态不变。
+func TestCancelShajieQuestHookFailsKeepsState(t *testing.T) {
+	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	sess, ch := captureSession(t, srv)
+	st := &PlayerState{UID: 17, QuestID: "sj_bdqsM001", ShajieCopyName: "冰冻岐山"}
+	sess.actor = &PlayerActor{UID: 17, State: st}
+	srv.ShajieAbandon = func(uid uint32) bool { return false }
+	drainFrames(ch, 20*time.Millisecond)
+
+	srv.HandleCancelMission(sess, cancelPayload("sj_bdqsM001"))
+	if st.QuestID != "sj_bdqsM001" || st.ShajieCopyName != "冰冻岐山" {
+		t.Fatalf("钩子拒绝后状态不应变: %+v", st)
+	}
+	if frames := drainFrames(ch, 50*time.Millisecond); !hasTip(frames, "当前无法退出副本，请稍后再试。") {
+		t.Fatal("应提示「当前无法退出副本，请稍后再试。」")
+	}
+}
+
+// 杀劫脏档：任务在但人已不在副本（ShajieCopyName 空）→ 直接清 QuestID + 469，不调钩子。
+func TestCancelShajieQuestStaleClearsWithoutHook(t *testing.T) {
+	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	sess, ch := captureSession(t, srv)
+	st := &PlayerState{UID: 18, QuestID: "sj_bdqsM001"}
+	sess.actor = &PlayerActor{UID: 18, State: st}
+	called := 0
+	srv.ShajieAbandon = func(uid uint32) bool { called++; return true }
+	drainFrames(ch, 20*time.Millisecond)
+
+	srv.HandleCancelMission(sess, cancelPayload("sj_bdqsM001"))
+	if called != 0 || st.QuestID != "" {
+		t.Fatalf("脏档不应调钩子且应清 QuestID: called=%d QuestID=%q", called, st.QuestID)
+	}
+	if frames := drainFrames(ch, 50*time.Millisecond); !hasPID(frames, 469) {
+		t.Fatal("脏档应下发 469")
+	}
+}
+
+// 连点两次：第一次钩子清掉 QuestID，第二次只提示「你没有这个任务。」且不再调钩子。
+func TestCancelShajieQuestTwiceIsIdempotent(t *testing.T) {
+	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	sess, ch := captureSession(t, srv)
+	st := &PlayerState{UID: 19, QuestID: "sj_bdqsM001", ShajieCopyName: "冰冻岐山"}
+	sess.actor = &PlayerActor{UID: 19, State: st}
+	called := 0
+	srv.ShajieAbandon = func(uid uint32) bool { called++; st.QuestID = ""; return true }
+	drainFrames(ch, 20*time.Millisecond)
+
+	srv.HandleCancelMission(sess, cancelPayload("sj_bdqsM001"))
+	srv.HandleCancelMission(sess, cancelPayload("sj_bdqsM001"))
+	if called != 1 {
+		t.Fatalf("连点两次只应调用一次钩子, got %d", called)
+	}
+	frames := drainFrames(ch, 50*time.Millisecond)
+	if !hasTip(frames, "你没有这个任务。") {
+		t.Fatal("第二次应提示「你没有这个任务。」")
+	}
+}

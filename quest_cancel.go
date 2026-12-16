@@ -53,6 +53,34 @@ func (s *Server) HandleCancelMission(sess *session, payload []byte) {
 		log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
 		return
 	}
+	// 杀劫副本节点（sj_*）：放弃 = 真退出副本 + 同时离队，清理交给退本链路。
+	// 与斩妖同理放在槽检查之前：sj_* 不在 quest_config.json，登录迁移可能留下空槽。
+	if strings.HasPrefix(taskID, "sj_") {
+		if st.QuestID != taskID {
+			s.tipQuest(sess, "你没有这个任务。")
+			return
+		}
+		if st.ShajieCopyName == "" {
+			// 脏档：任务在但人已不在副本，直接清任务下架。
+			st.QuestID = ""
+			delete(st.Quests, taskID)
+			s.sendPacket(sess, BuildDelMission(taskID, 0))
+			s.SaveQuestProgress(st)
+			log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
+			return
+		}
+		if s.ShajieAbandon == nil || !s.ShajieAbandon(st.UID) {
+			s.tipQuest(sess, "当前无法退出副本，请稍后再试。")
+			return
+		}
+		log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
+		return
+	}
+	// 序章任务链：线性强制任务，没有重接入口，拒绝并让客户端按钮保持置灰。
+	if strings.HasPrefix(taskID, "newbie_jq") {
+		s.tipQuest(sess, "序章任务不能放弃。")
+		return
+	}
 	if st.QuestSlot(taskID) == nil {
 		// 护送（每日护送与星灵护送共用 EscortTaskID）：清字段、移除跟随实体、469。
 		if st.EscortTaskID != "" && taskID == st.EscortTaskID {

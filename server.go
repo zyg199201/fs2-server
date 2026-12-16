@@ -138,6 +138,11 @@ type Server struct {
 	// 战斗胜利后更新进度、发放奖励。nil = 不结算（测试/未接线环境安全）。
 	XuanGuanFightEnd func(uid uint32, r FightResult)
 
+	// EquipDurabilityChanged 是战斗结束扣耐久后的刷新钩子。onFightEnd 扣完调用；
+	// 根包不能反向 import handlers，由 main 注入为「重发 1651 装备列表」的包装，
+	// 让客户端 tips 上的耐久立刻变成新值。nil = 只改内存不推送。
+	EquipDurabilityChanged func(uid uint32)
+
 	// ShajieBossFight 是副本内点击 BOSS NPC 的开战入口（E4 流程修正）。
 	// 进本后不再自动开战：玩家走到副本场景里的 BOSS NPC 点「挑战」才打当前关。
 	// 返回 false 表示不是当前目标/已在战斗中，调用方给 NPC 话术反馈。
@@ -196,6 +201,12 @@ type Server struct {
 	// nil = 菜单不生效（测试环境安全）。
 	ShajieLeave func(uid uint32)
 
+	// ShajieAbandon 是 483 放弃杀劫任务（sj_*）时的钩子：真退出副本并同时离队。
+	// 由 main 注入为 handlers.ShajieAbandonLeave + exitShajieCopy(a,false)；
+	// 返回 false 表示退本未受理（无权威 ExitPos / 已有退本在途 / 会话异常），483 只提示不改状态。
+	// nil = 视为拒绝（测试环境安全）。
+	ShajieAbandon func(uid uint32) bool
+
 	// ── GM 写路径（gmapply.go）：统一在线/离线写骨架的刷新钩子 ──────────
 	// 根包不能反向 import handlers，由 main 注入；nil = 不推帧（测试环境安全）。
 	// 这些钩子只在 actor goroutine 内被调用（gmApplyMsg.Apply），不要从 HTTP 调。
@@ -210,7 +221,7 @@ type Server struct {
 	GmPushFlyFn func(a *PlayerActor)
 	// GmPushPetFn 推灵兽栏（login.go pushSummonBar 的逐只 406 推送）。
 	GmPushPetFn func(a *PlayerActor)
-	// GmPushSkillFn 推技能列表（BuildSkillListPackets 抽的钩子）。
+	// GmPushSkillFn 推技能列表（BuildDepartSkillPackets / sendFightShortcut 抽的钩子）。
 	GmPushSkillFn func(a *PlayerActor)
 	// GmPushFabaoFn 推法宝（login.go 逐个 1099 推送）。
 	GmPushFabaoFn func(a *PlayerActor)
@@ -379,6 +390,11 @@ func (s *Server) SetPlayer(uid uint32, st *PlayerState) {
 		return
 	}
 	s.mu.Lock()
+	// 测试夹具/最小构造可能不初始化 Players（只给了 Cfg），这里兜一层，
+	// 避免「离线发信同步内存」这类新路径在夹具里 panic。
+	if s.Players == nil {
+		s.Players = map[uint32]*PlayerState{}
+	}
 	s.Players[uid] = st
 	s.mu.Unlock()
 }
@@ -710,6 +726,14 @@ type session struct {
 	battleMu sync.RWMutex
 	battle   *BattleState
 	lastMoveAt      time.Time    // 上一个 37 移动包的到达时间（坐标时间积分基准）
+	// moveAccX/Y 是 37 包位移的**亚格余量**（浮点，单位格）。
+	//
+	// 为什么需要：客户端是任意角度移动（原版口径），37 包只带 8 向字节。
+	// 如果每包把位移取整成整数格，副轴永远进不了位 —— 实测客户端沿 -8.7°
+	// 走了 28 格，服务端按 45° 走成了 48 格，垂直方向差 19 格。
+	// 保留小数累计，8 度方向就是「约 7 包走一格 y」，长期平均方向正确。
+	moveAccX float64
+	moveAccY float64
 	logoutOnce      sync.Once
 	// closed 连接已关闭/已进入 logout。sendBattleTo 用它判断战斗会话表里的
 	// 条目是否还是活连接，避免把帧投给已死的旧连接。
