@@ -19,6 +19,11 @@ func TestSingleDirIcons(t *testing.T) {
 	if !IsSingleDirIcon(44010) {
 		t.Fatal("家族守护金桔 icon=44010 应标记为单朝向静态模型")
 	}
+	for _, ic := range []int32{31086, 53013, 32050, 51001} {
+		if !IsSingleDirIcon(ic) {
+			t.Fatalf("单朝向静态模型 icon=%d 应标记为单朝向", ic)
+		}
+	}
 	if IsSingleDirIcon(31005) {
 		t.Fatal("普通 10 方向 NPC 模型（姬发 31005）不应被当成单朝向")
 	}
@@ -84,7 +89,7 @@ func TestPushSceneNPCsSingleDirIconGetsDirZero(t *testing.T) {
 	if boardDir != 0 {
 		t.Fatalf("西岐告示牌(321/31125) add_npc 的 dir=%d，单朝向模型必须为 0（否则取帧越界不显示）", boardDir)
 	}
-	if normalDir < 0 || normalDir > 7 {
-		t.Fatalf("普通 NPC(icon=%d) dir=%d，应为客户端 set_dir 域的 0..7", normalIcon, normalDir)
+	if normalDir != NpcDefaultDir {
+		t.Fatalf("普通 NPC(icon=%d) dir=%d，期望默认正面朝向 %d", normalIcon, normalDir, NpcDefaultDir)
 	}
 }

@@ -46,34 +46,32 @@ func DirTo8(fx, fy, tx, ty int32) int32 {
 	return table[idx]
 }
 
-// singleDirIcons 是资源里只有「单朝向」的静态模型：其 stand.fsi.cfg 的
-// <frames> 只有 3 个逻辑帧（1 个 texture_frame = 1 份贴图），而普通 NPC 是
-// 10 方向 × 3 帧（30 个 texture_frame）。客户端按 add_npc(16) 的 dir 取
-// 逻辑帧 dir*3+phase：单朝向模型 dir 只能传 0，传 1..8 直接越界取不到帧，
-// 模型整个不画、只剩头顶名字和称号，表现成「NPC 没有实体、点不到」
+// singleDirIcons 是资源里只有「单朝向」的静态模型：其 stand 只有 .5 一套贴图，
+// 客户端按 add_npc(16) 的 dir 取逻辑帧时只认 dir=0（回退到唯一一份 .5），
+// 其它值越界取不到帧、模型整个不画只剩名字，表现成「NPC 没有实体、点不到」
 // （2026-12-16 玩家反馈西岐告示牌 321 / icon=31125）。
 //
-//	31125 = 西岐告示牌（stand.5.fsi 里只有 1 个 DDS 帧）
-//	44010 = 家族守护金桔（同上，单帧）
-var singleDirIcons = map[int32]bool{31125: true, 44010: true}
+//	31125 = 西岐告示牌
+//	44010 = 家族守护金桔
+//	31086 = 姻缘石
+//	53013 = 泾河龙珠
+//	32050 = 轩辕
+//	51001 = 缎带
+var singleDirIcons = map[int32]bool{
+	31125: true, 44010: true, 31086: true, 53013: true, 32050: true, 51001: true,
+}
 
 // IsSingleDirIcon 报告该 icon 是否为单朝向静态模型（add_npc 的 dir 必须写 0）。
 func IsSingleDirIcon(icon int32) bool { return singleDirIcons[icon] }
 
-// NpcDirFor 返回「这个 NPC 应该朝哪个方向」：面朝玩家（客户端 0..7，见 DirTo8）。
-// 取不到玩家坐标就返回 0（正背朝向，见 DirTo8）。
+// NpcDirFor 返回「这个 NPC 应该朝哪个方向」：统一正面朝前（NpcDefaultDir）。
 //
 // 动态刷出的 NPC（任务怪、押镖随从、副本执事、世界 boss、斩妖怪）都走这里；
+// 原版 NPC 的 stand 资源基本只有 .1(背)/.5(正) 两套，不存在 8 向转身，
+// 按玩家方位算方向只会让 NPC 翻出背面，所以保持与静态 NPC 一致的正面。
 // 16 包的 dir 是客户端 fchar 方向域（0..7，见 DirTo8），不能写 37 寻路包的 1..8。
 func NpcDirFor(sess *session, x, y int32) int32 {
-	if sess == nil || sess.actor == nil || sess.actor.State == nil {
-		return 0
-	}
-	st := sess.actor.State
-	if st.PosX == 0 && st.PosY == 0 {
-		return 0
-	}
-	return DirTo8(x, y, st.PosX, st.PosY)
+	return NpcDefaultDir
 }
 
 // npcs.go —— 场景 NPC 数据与菜单（Python stub_login.py:1874-1920 移植）。
@@ -699,14 +697,11 @@ func (s *Server) pushSceneNPCsImpl(sess *session, sceneID int32) {
 		}
 		id := NPCEntityID(sceneID, i)
 		s.sendPacket(sess, BuildPlayerDetail(id, n.Icon, PlayerDetailVersion, 1, n.Name, n.Title, "", 1, 1))
-		// NPC 面朝玩家：add_npc(16) 的 dir 域是 fs.fchar:set_dir 的 0..7
-		// （0=右下 1=左下 2=左上 3=右上 4=下 5=左 6=上 7=右，见 DirTo8）。
-		npcDir := int32(0)
+		// 所有 NPC 统一正面朝前（NpcDefaultDir，见常量注释）；
+		// 单朝向静态模型只认 dir=0（见 singleDirIcons 注释），传朝向会取帧越界不显示。
+		npcDir := NpcDefaultDir
 		if IsSingleDirIcon(n.Icon) {
-			// 单朝向静态模型只认 dir=0（见 singleDirIcons 注释），传朝向会取帧越界不显示。
 			npcDir = 0
-		} else if hasPlayer {
-			npcDir = DirTo8(n.X, n.Y, px, py)
 		}
 		addPkt := BuildAddNPC(id, n.Icon, n.Name, n.X, n.Y, n.Title, npcDir)
 		// 诊断：把 add_npc 的实际字节打出来，用于核对客户端收到的 id/坐标。
