@@ -46,6 +46,18 @@ func DirTo8(fx, fy, tx, ty int32) int32 {
 	return table[idx]
 }
 
+// NpcDefaultDir 是所有场景 NPC 的默认朝向：与 PY 基准服务端
+// （fs2_emu_dev/tools/stub_login.py）保持一致 —— push_scene_npcs 和斩妖怪
+// 刷实体调用 build_add_npc 时都不传 ndir，ndir 默认 0；PY 服务端全程没有
+// 任何按玩家方位算方向的逻辑。
+//
+// 资料核对：原版 info_world_npc 没有朝向字段；134 个 NPC icon 里 124 个
+// 只有 stand.1(背)/stand.5(正面) 两套贴图，6 个单朝向只有 .5，只有 2 个
+// 五套齐全。实测客户端收到 dir=0 就显示 stand.5.fsi 正面（周公旦 31008
+// 23:36 日志 dir=0 → 截图为 31008.5），只有 dir=0 能保证单朝向模型也有实体。
+// 此前按玩家方位算 dir（以及后来统一发 5）都偏离了 PY 基准。
+const NpcDefaultDir int32 = 0
+
 // singleDirIcons 是资源里只有「单朝向」的静态模型：其 stand 只有 .5 一套贴图，
 // 客户端按 add_npc(16) 的 dir 取逻辑帧时只认 dir=0（回退到唯一一份 .5），
 // 其它值越界取不到帧、模型整个不画只剩名字，表现成「NPC 没有实体、点不到」
@@ -64,12 +76,12 @@ var singleDirIcons = map[int32]bool{
 // IsSingleDirIcon 报告该 icon 是否为单朝向静态模型（add_npc 的 dir 必须写 0）。
 func IsSingleDirIcon(icon int32) bool { return singleDirIcons[icon] }
 
-// NpcDirFor 返回「这个 NPC 应该朝哪个方向」：统一正面朝前（NpcDefaultDir）。
+// NpcDirFor 返回「这个 NPC 应该朝哪个方向」：统一 PY 基准默认值（NpcDefaultDir=0）。
 //
 // 动态刷出的 NPC（任务怪、押镖随从、副本执事、世界 boss、斩妖怪）都走这里；
-// 原版 NPC 的 stand 资源基本只有 .1(背)/.5(正) 两套，不存在 8 向转身，
-// 按玩家方位算方向只会让 NPC 翻出背面，所以保持与静态 NPC 一致的正面。
-// 16 包的 dir 是客户端 fchar 方向域（0..7，见 DirTo8），不能写 37 寻路包的 1..8。
+// PY 基准里斩妖怪刷实体同样不传 ndir，所以静态/动态 NPC 一律发 0 即可
+// 显示正面（stand.5.fsi）。16 包的 dir 是客户端 fchar 方向域，不能写 37
+// 寻路包的 1..8，也不要按玩家方位去算（原版 stand 资源没有 8 向贴图）。
 func NpcDirFor(sess *session, x, y int32) int32 {
 	return NpcDefaultDir
 }

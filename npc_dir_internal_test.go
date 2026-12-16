@@ -63,19 +63,17 @@ func TestNpcDirForDefaultFrontLikeZhouGongDan(t *testing.T) {
 	_ = srv
 	st := &PlayerState{UID: 63102, PosX: 100, PosY: 120}
 	sess := &session{actor: &PlayerActor{UID: 63102, State: st}}
-	// 无论玩家在哪，原版站桩 NPC 都保持正面朝前（和 31008 周公旦 的显示一致），
-	// 不能按方位翻出背面。
-	if got := NpcDirFor(sess, 100, 100); got != NpcDefaultDir {
-		t.Fatalf("玩家在 NPC 正下方时 dir=%d，期望 %d(默认正面)", got, NpcDefaultDir)
+	// 与 PY 基准服务端一致：add_npc 的 dir 一律不发别的值，恒等于 0。
+	if NpcDefaultDir != 0 {
+		t.Fatalf("NpcDefaultDir=%d，PY 基准（stub_login.py build_add_npc）恒为 0", NpcDefaultDir)
 	}
-	if got := NpcDirFor(sess, 90, 110); got != NpcDefaultDir {
-		t.Fatalf("玩家在 NPC 右下时 dir=%d，期望 %d(默认正面)", got, NpcDefaultDir)
+	if got := NpcDirFor(sess, 100, 100); got != 0 {
+		t.Fatalf("玩家在 NPC 正下方时 dir=%d，期望 0(PY 基准默认)", got)
 	}
-	if got := NpcDirFor(nil, 10, 10); got != NpcDefaultDir {
-		t.Fatalf("nil 会话时 dir=%d，期望 %d", got, NpcDefaultDir)
+	if got := NpcDirFor(sess, 90, 110); got != 0 {
+		t.Fatalf("玩家在 NPC 右下时 dir=%d，期望 0(PY 基准默认)", got)
 	}
-	// NpcDefaultDir 必须映射到后缀 .5 且不镜像（客户端方向表 0xc8480c[5]==5）。
-	if table := [8]int32{0, 1, 2, 5, 4, 5, 2, 1}; table[NpcDefaultDir] != 5 {
-		t.Fatalf("NpcDefaultDir=%d 在内核方向表里不是后缀 5", NpcDefaultDir)
+	if got := NpcDirFor(nil, 10, 10); got != 0 {
+		t.Fatalf("nil 会话时 dir=%d，期望 0", got)
 	}
 }
