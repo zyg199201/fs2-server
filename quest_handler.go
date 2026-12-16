@@ -34,7 +34,7 @@ func (s *Server) AcceptQuest(sess *session, taskID string) {
 		s.tipQuest(sess, "服务器暂无此任务配置。")
 		return
 	}
-	mainline := q.Kind == "" || q.Kind == "mainline"
+	mainline := isMainlineQuestKind(q)
 	// 主线同一时刻只能有一条；支线/日常可以和主线并行（槽本来就支持多条，
 	// 这里只是把 ActiveQuestID 这个「显示位」留给主线）。
 	if mainline && st.ActiveQuestID != "" {
@@ -177,10 +177,29 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 			s.refreshQuestTrack(sess, st)
 			log.Printf("quest_engine: uid=%d 自动推进到 %q", st.UID, q.Next)
 		}
+	} else if q.Next != "" {
+		// 下一环存在但门槛未到（等级/境界不够）：明确告诉玩家差什么，不能
+		// 交完任务就静默断链——那样任务栏清空，玩家不知道要干什么。
+		if nq, ok := QuestByID(q.Next); ok {
+			var need []string
+			if int32(st.Level) < nq.LevelReq {
+				need = append(need, "等级"+itoaI32(nq.LevelReq)+"级")
+			}
+			if int32(st.JIngjie) < nq.JingjieReq {
+				need = append(need, "境界"+itoaI32(nq.JingjieReq))
+			}
+			if len(need) > 0 {
+				s.tipQuest(sess, "下一环【"+nq.Name+"】需要"+strings.Join(need, "、")+"后自动接取，先去历练提升吧。")
+			}
+		}
 	}
-
 	// 发奖励。
 	s.grantQuestReward(sess, q)
+	// 发奖可能升级跨过门槛：主线槽还空着时（例如刚交的是支线/日常，或上一环
+	// 因等级/境界没接上）顺手把主线下一环接回来，别让任务栏空着没引导。
+	if st.ActiveQuestID == "" {
+		s.autoAcceptNextQuest(sess, st)
+	}
 	// 奖励一次性到账，用对话小窗回一条奖励小结（替代原来的 477 选择奖励面板）。
 	s.tipQuest(sess, questRewardSummary(q, st))
 	log.Printf("quest_engine: uid=%d 交任务 %q 完成", st.UID, taskID)

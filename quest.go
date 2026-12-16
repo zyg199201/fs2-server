@@ -485,6 +485,14 @@ func GrantExp(sess *session, exp uint32) {
 			s.pushSummonMaxCount(sess, st)
 		}
 		log.Printf("quest: uid=%d 升 %d 级 -> Lv%d（下级经验 %d）", st.UID, levels, st.Level, st.ExpNext)
+		// 升级后主线若因等级/境界门槛断着（上一环已交、下一环当时接不了），
+		// 此刻门槛可能已满足：自动把主线下一环接回来，免得升完级任务栏还是空的。
+		// 只在完全空闲（没有任何任务槽、没护送、序章已结束）时做，不打断并行任务。
+		if s != nil && st.ActiveQuestID == "" && len(st.Quests) == 0 && st.EscortTaskID == "" && st.NewbieStage >= 18 {
+			if !s.autoAcceptNextQuest(sess, st) {
+				QuestAutoAcceptAfterNewbie(s, sess, st)
+			}
+		}
 	}
 }
 

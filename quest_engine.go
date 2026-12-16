@@ -354,11 +354,20 @@ func prologueEquiv(id string) string {
 	return "newbie_jqM" + num
 }
 
+// isMainlineQuestKind 主线口径（与 AcceptQuest 一致）：kind 显式为 mainline，
+// 或旧配置/测试数据未写 kind（空串）都按主线算；side/daily/event/guide 不算。
+func isMainlineQuestKind(q *QuestConfig) bool {
+	return q != nil && (q.Kind == "" || q.Kind == "mainline")
+}
+
 // QuestAutoAcceptAfterNewbie 序章完成（NewbieStage=18）时被调用：
-// 遍历所有解锁的 QuestEngine 节点，找到 prev="" 的链头（没有前置的起始节点），
+// 只沿**主线**（kind=mainline）找 prev="" 的链头（没有前置的起始节点），
 // 直接写入 ActiveQuestID + 下发 469 入栏 + 473 追踪。
+// 必须限定主线：合并后的配置里支线/日常/引导/活动任务大多 prev=""，
+// 按 QuestIDs() 顺序 event.json 排在 main_ch*.json 之前，不过滤会接到活动任务
+// （hd_qm2013M013【不朽的老树根】，next=""，交完就断链，主线再也没接上）。
 //
-// 条件不满足（等级不够 / 未解锁 / 没有 prev="" 的链头）时静默跳过，
+// 条件不满足（等级不够 / 未解锁 / 没有 prev="" 的主线链头）时静默跳过，
 // 玩家之后仍可手动找 NPC 接。幂等——已有 ActiveQuestID 时直接 return。
 func QuestAutoAcceptAfterNewbie(s *Server, sess *session, st *PlayerState) {
 	if s == nil || sess == nil || st == nil || st.ActiveQuestID != "" {
@@ -368,6 +377,9 @@ func QuestAutoAcceptAfterNewbie(s *Server, sess *session, st *PlayerState) {
 		q, ok := QuestByID(id)
 		if !ok {
 			continue
+		}
+		if !isMainlineQuestKind(q) {
+			continue // 只接主线，活动/支线/日常/引导各自的链头不能顶替主线
 		}
 		if q.Prev != "" {
 			continue // 只看链头

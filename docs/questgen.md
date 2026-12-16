@@ -238,3 +238,26 @@ ClientTable` 相应放宽为「客户端 exp>0 必须严格一致；客户端 ex
   `FinishQuest` 不再发 477，改为交任务后用对话小窗回一条奖励小结（
   `questRewardSummary`：经验/金钱/物品）；468 完成通知 + 469 删任务照旧。
 - `BuildRewardPanel` 构造器保留（协议测试在用），不再有调用点。
+
+## 序章后主线衔接只认主线链头（2026-12-16）
+
+用户反馈：序章后接到的第一个任务「找到云齐正复命」交完就没有任务也没有引导了。
+
+- 根因：`QuestAutoAcceptAfterNewbie` 只按 `prev==""` 找链头，没限定 `kind=mainline`。
+  分片合并顺序里 `event.json` 排在 `main_ch*.json` 之前，而活动/支线/日常/引导任务
+  大多 `prev==""`，序章结束时（10 级）活动任务 `hd_qm2013M013`【不朽的老树根】
+  （找常青→前往云齐正所在之地→向云齐正复命，`next=""`）被当成链头自动接下；
+  交完 `next` 为空，主线链头再也没接上，任务栏就空了。
+- 修复：`QuestAutoAcceptAfterNewbie` 只考虑 `kind=mainline`（兼容旧配置/测试数据
+  的 `kind==""`，统一收口到 `isMainlineQuestKind`，`AcceptQuest` 同口径），
+  现在接的是主线唯一链头 `jq_fs1nbM001`【主线】前世之因。
+- 老存档兜底：登录恢复（`login.go`）走默认分支时，若序章已完成（`NewbieStage>=18`）
+  且没有任何进行中任务，先调 `QuestAutoAcceptAfterNewbie` 把主线链头接回来，
+  再退回 `autoAcceptNextQuest`，不再落到占位 stub「初入封神」。
+- 门槛断链兜底：主线下一环存在但等级/境界不够时，`FinishQuest` 用 `tipQuest`
+  明确提示差什么（如「下一环【…】需要等级30级后自动接取」）；交任务发奖或升级
+  （`GrantExp`）跨过门槛后自动接回主线下一环（`autoAcceptNextQuest`），不再静默断链。
+- 测试：`quest_prologue_internal_test.go` 新增 `TestAfterNewbiePicksMainlineHeadNotEventHead`、
+  `TestAfterNewbieNeverAcceptsNonMainline`、`TestAfterNewbieRealConfigAcceptsMainlineHead`；
+  `quest_chain_continuity_internal_test.go` 新增 `TestFinishQuestGuidesWhenNextGateLocked`、
+  `TestLevelUpAutoAcceptsGatedNextMainline`。

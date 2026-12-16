@@ -1447,6 +1447,15 @@ func (s *Server) sendEnterGame(sess *session, st *PlayerState, newbieFirstActiva
 			// travel step，否则要再走一步才触发 QuestOnMove（2026-12-11 用户反馈）。
 			s.QuestOnSceneEnter(sess, st)
 		default:
+			// 序章已结束却没有任何进行中的任务（例如历史上序章后误接了活动
+			// 任务、交完就断链的存档）：先把主线链头（kind=mainline）接回来，
+			// 让老存档重登即可回到主线，不再落到占位 stub「初入封神」。
+			if st.NewbieStage >= 18 {
+				QuestAutoAcceptAfterNewbie(s, sess, st)
+				if st.ActiveQuestID != "" {
+					break
+				}
+			}
 			// 无进行中的任务：若任务链里存在“前置已完成”的下一环（例如刚补的
 			// 后续主线），自动接上，避免“交完就断链、不会自己领任务”。
 			if s.autoAcceptNextQuest(sess, st) {
