@@ -11,19 +11,28 @@ import (
 	"sync"
 )
 
-// DirTo8 把「从 (fx,fy) 指向 (tx,ty)」的方向量化成客户端的 8 向编码。
+// DirTo8 把「从 (fx,fy) 指向 (tx,ty)」的方向量化成原版客户端
+// fs.fchar:set_dir 的 8 向编码（0..7）。
 //
-// 编码沿用服务端 moveDirDX/DY 的口径（y 向下为正）：
+// 权威来源是客户端自己的 Lua（E:\封神2\_offline\exported）：
+//   - game/home/waiter.lua.dec:3-10 的 DIR_* 常量：
+//     0=右下(正面偏右) 1=左下 2=左上 3=右上 4=下(正面) 5=左 6=上 7=右
+//   - game/login/ui/char_change_panel.lua.dec:55-63「向左转」表
+//     0→4→1→5→2→6→3→7→0，正好是顺时针 右下→下→左下→左→左上→上→右上→右。
+//   - game/net/springfestival.lua.dec rpc_client_char_dir 把服务端 dir 原样交给
+//     player.set_dir(dir)，char_select_panel.lua.dec 也用 0/1 调 set_dir；
+//     add_npc(16) 的 dir 是同一个 set_dir 域（合法值只有 0..7）。
 //
-//	1=右上 2=左上 3=左下 4=右下 5=上 6=左 7=下(正面) 8=右
-//
-// 客户端 37 包与 16 包的 dir 字段是同一套值。
+// 注意：37 寻路包的方向字节是另一套 1..8（moveDirDX/DY，1=右上…8=右）。
+// 之前误把 37 包的表套到 16 包上，不仅方向全错位，还会传出越界的 8，
+// 导致所有 NPC 朝向都不对（2026-12-16 玩家反馈）。
+// 同点（无差值）返回 0 = 原版服务端 add_npc 的默认朝向（正面偏右）。
 func DirTo8(fx, fy, tx, ty int32) int32 {
 	dx, dy := tx-fx, ty-fy
 	if dx == 0 && dy == 0 {
-		return 7
+		return 0
 	}
-	ang := math.Atan2(float64(dy), float64(dx)) // -π..π
+	ang := math.Atan2(float64(dy), float64(dx)) // 屏幕坐标 y 向下：-π..π
 	idx := int(math.Round(ang / (math.Pi / 4)))
 	if idx < 0 {
 		idx += 8
@@ -31,7 +40,8 @@ func DirTo8(fx, fy, tx, ty int32) int32 {
 	if idx >= 8 {
 		idx -= 8
 	}
-	table := [8]int32{8, 4, 7, 3, 6, 2, 5, 1}
+	// idx: 0=右 1=右下 2=下 3=左下 4=左 5=左上 6=上 7=右上
+	table := [8]int32{7, 0, 4, 1, 5, 2, 6, 3}
 	return table[idx]
 }
 
@@ -41,24 +51,26 @@ func DirTo8(fx, fy, tx, ty int32) int32 {
 // 逻辑帧 dir*3+phase：单朝向模型 dir 只能传 0，传 1..8 直接越界取不到帧，
 // 模型整个不画、只剩头顶名字和称号，表现成「NPC 没有实体、点不到」
 // （2026-12-16 玩家反馈西岐告示牌 321 / icon=31125）。
-//   31125 = 西岐告示牌（stand.5.fsi 里只有 1 个 DDS 帧）
-//   44010 = 家族守护金桔（同上，单帧）
+//
+//	31125 = 西岐告示牌（stand.5.fsi 里只有 1 个 DDS 帧）
+//	44010 = 家族守护金桔（同上，单帧）
 var singleDirIcons = map[int32]bool{31125: true, 44010: true}
 
 // IsSingleDirIcon 报告该 icon 是否为单朝向静态模型（add_npc 的 dir 必须写 0）。
 func IsSingleDirIcon(icon int32) bool { return singleDirIcons[icon] }
 
-// NpcDirFor 返回「这个 NPC 应该朝哪个方向」：面朝玩家。取不到玩家坐标就朝下（7）。
+// NpcDirFor 返回「这个 NPC 应该朝哪个方向」：面朝玩家（客户端 0..7，见 DirTo8）。
+// 取不到玩家坐标就返回 0（原版服务端 add_npc 的默认朝向，正面偏右）。
 //
-// 动态刷出的 NPC（任务怪、押镖随从、副本执事、世界 boss、斩妖怪）都走这里，
-// 否则 16 包的 dir 只能写 0，客户端兜底成朝下，同屏一堆 NPC 全冲南边看。
+// 动态刷出的 NPC（任务怪、押镖随从、副本执事、世界 boss、斩妖怪）都走这里；
+// 16 包的 dir 与 fs.fchar:set_dir 同域（0..7），不能写 37 寻路包的 1..8。
 func NpcDirFor(sess *session, x, y int32) int32 {
 	if sess == nil || sess.actor == nil || sess.actor.State == nil {
-		return 7
+		return 0
 	}
 	st := sess.actor.State
 	if st.PosX == 0 && st.PosY == 0 {
-		return 7
+		return 0
 	}
 	return DirTo8(x, y, st.PosX, st.PosY)
 }
@@ -265,8 +277,8 @@ func NPCEntityID(sceneID int32, index int) int32 {
 
 // BuildAddNPC 构造 pid=16 add_npc（严格 9 字段，pos 是打包坐标）。
 //
-// dir 是可选的第 7 个参数（1..8，见 DirTo8）。不传就写 0 = 未指定，客户端
-// 会退化成朝下。**这个字段以前写死 0**，导致客户端收到的所有 NPC 都没朝向。
+// dir 是可选的第 7 个参数，取值为原版客户端 fs.fchar:set_dir 的 0..7
+// （见 DirTo8）；不传就写 0 = 原版默认朝向（正面偏右）。
 func BuildAddNPC(id, icon int32, name string, x, y int32, title string, dirOpt ...int32) []byte {
 	dir := int32(0)
 	if len(dirOpt) > 0 {
@@ -686,9 +698,9 @@ func (s *Server) pushSceneNPCsImpl(sess *session, sceneID int32) {
 		}
 		id := NPCEntityID(sceneID, i)
 		s.sendPacket(sess, BuildPlayerDetail(id, n.Icon, PlayerDetailVersion, 1, n.Name, n.Title, "", 1, 1))
-		// NPC 面朝玩家：原版 16 包的 dir 字段一直是真值，我们的 Go 版此前
-		// 写死 0，客户端只能兜底朝下，同屏 NPC 全是正面。
-		npcDir := int32(7)
+		// NPC 面朝玩家：add_npc(16) 的 dir 域是 fs.fchar:set_dir 的 0..7
+		// （0=右下 1=左下 2=左上 3=右上 4=下 5=左 6=上 7=右，见 DirTo8）。
+		npcDir := int32(0)
 		if IsSingleDirIcon(n.Icon) {
 			// 单朝向静态模型只认 dir=0（见 singleDirIcons 注释），传朝向会取帧越界不显示。
 			npcDir = 0

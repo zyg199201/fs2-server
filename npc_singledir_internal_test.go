@@ -84,7 +84,7 @@ func TestPushSceneNPCsSingleDirIconGetsDirZero(t *testing.T) {
 	if boardDir != 0 {
 		t.Fatalf("西岐告示牌(321/31125) add_npc 的 dir=%d，单朝向模型必须为 0（否则取帧越界不显示）", boardDir)
 	}
-	if normalDir < 1 || normalDir > 8 {
-		t.Fatalf("普通 NPC(icon=%d) dir=%d，应面朝玩家取 1..8", normalIcon, normalDir)
+	if normalDir < 0 || normalDir > 7 {
+		t.Fatalf("普通 NPC(icon=%d) dir=%d，应为客户端 set_dir 域的 0..7", normalIcon, normalDir)
 	}
 }
