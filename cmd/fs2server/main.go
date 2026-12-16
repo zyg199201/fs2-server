@@ -383,8 +383,10 @@ func main() {
 	handlers.RegisterEquip2Handlers(dispatch, rpcCfg)
 	// 新版装备成长 P3-P6：强化/镶金/升阶/宝石。
 	handlers.RegisterEquipGrowthHandlers(dispatch, rpcCfg)
-	// 宝石合成 1140 / 矿石批量合成 1141。
+	// 宝石合成 1140 / 矿石批量合成 1141 / 拆解 1137。
 	handlers.RegisterGemMergeHandlers(dispatch, rpcCfg)
+	// 宝石结晶、批量结晶、切换属性/高级结晶、焕彩。
+	handlers.RegisterGemOpHandlers(dispatch, rpcCfg)
 	// 装备收集 634 → 613（P2：套装面板 active_slot）。
 	handlers.RegisterEquipsetHandlers(dispatch, rpcCfg)
 	// 装备修理 504 → 500、506 快速修理；快捷栏保存 642/643。
@@ -548,6 +550,19 @@ func main() {
 		}
 		handlers.ShajieLeaveFromMenu(rpcCfg, teams, a, realLeaveHook, tempLeaveHook)
 	}
+
+	// 483 放弃杀劫任务：跳过暂离，直接真退出副本 + 离队。
+	// exitShajieCopy(a,false) 负责 ClearActive（含 470/469）与异步回 ExitPos，
+	// 投递失败（无权威 ExitPos / 已有退本在途）返回 false，此时不动队伍。
+	srv.ShajieAbandon = func(uid uint32) bool {
+		a := world.ByUID(uid)
+		if a == nil {
+			return false
+		}
+		return handlers.ShajieAbandonLeave(rpcCfg, teams, a, func(a *fs2server.PlayerActor, _ *fs2server.Team) bool {
+			return exitShajieCopy(a, false)
+		})
+	}
 	// 暂离者点杨戬「进入副本」直接重进（不投票），按存档接回自己的关卡/任务。
 	srv.ShajieReenter = func(uid uint32) (bool, string) {
 		return shajieFlow.ReenterCopy(uid)
@@ -569,6 +584,12 @@ func main() {
 	// 副本内 BOSS NPC 菜单「挑战」：进本后不自动开战，点 NPC 才打当前关。
 	srv.ShajieBossFight = shajieFlow.StartBossFight
 	srv.ShajieBossHint = shajieFlow.BossHint
+	// 战斗结束扣耐久后重发当前组装备列表，客户端 tips 立刻显示新耐久。
+	srv.EquipDurabilityChanged = func(uid uint32) {
+		if actor := srv.World.ByUID(uid); actor != nil {
+			handlers.PushEquipDurability(actor, rpcCfg)
+		}
+	}
 	// QuestEngine/序章引擎物品奖励钩子（根包不能 import handlers，闭包捕获 rpcCfg）。
 	srv.ItemRewardFn = func(actor *fs2server.PlayerActor, cType string, amount uint32) {
 		if actor == nil || actor.State == nil || cType == "" || amount == 0 {
@@ -649,6 +670,9 @@ func main() {
 		// 374 + 普通堆 + 宝石（统一栏位模型），随后装备实例按同一栏位回放。
 		handlers.ReplayBag(a, rpcCfg)
 		handlers.ReplayEquipInstances(a, rpcCfg)
+		// 旧装备实例（与新版装备隔离）按栏位回放，随后回放已穿戴旧装备的 612。
+		handlers.ReplayLegacyEquips(a, rpcCfg)
+		handlers.ReplayLegacyWorn(a, rpcCfg)
 	}
 	// 飞行器登录回放（785）：放在背包回放之后，客户端飞行面板打开即有数据。
 	srv.FlyReplay = func(a *fs2server.PlayerActor) {
@@ -837,6 +861,7 @@ func main() {
 	// 口令缺省时生成随机值并打印一次——运行期必须非空，否则所有 /api 都会 401。
 	// srv.Cfg 与 cfg 是同一指针，这里赋值后 StartGmHTTP 内的校验立即生效。
 	if gmAddr := cfg.GmAddr; gmAddr != "" && gmAddr != "off" {
+		fs2server.SetGmVersion(Version)
 		if cfg.GmToken == "" {
 			cfg.GmToken = fs2server.GenerateGmToken()
 			logger.Printf("gmhttp: GM 口令未配置，已生成 %s（写入 server.ini 的 gm_token= 可固定）", cfg.GmToken)
