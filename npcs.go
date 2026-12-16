@@ -11,22 +11,23 @@ import (
 	"sync"
 )
 
-// DirTo8 把「从 (fx,fy) 指向 (tx,ty)」的方向量化成原版客户端
-// fs.fchar:set_dir 的 8 向编码（0..7）。
+// DirTo8 把「从 (fx,fy) 指向 (tx,ty)」的方向量化成原版客户端 add_npc(16)
+// dir 字段的 8 向编码（0..7）。
 //
-// 权威来源是客户端自己的 Lua（E:\封神2\_offline\exported）：
-//   - game/home/waiter.lua.dec:3-10 的 DIR_* 常量：
-//     0=右下(正面偏右) 1=左下 2=左上 3=右上 4=下(正面) 5=左 6=上 7=右
-//   - game/login/ui/char_change_panel.lua.dec:55-63「向左转」表
-//     0→4→1→5→2→6→3→7→0，正好是顺时针 右下→下→左下→左→左上→上→右上→右。
-//   - game/net/springfestival.lua.dec rpc_client_char_dir 把服务端 dir 原样交给
-//     player.set_dir(dir)，char_select_panel.lua.dec 也用 0/1 调 set_dir；
-//     add_npc(16) 的 dir 是同一个 set_dir 域（合法值只有 0..7）。
+// 权威来源是原版客户端 fsrunner.exe 里 fchar 取朝向资源的分支（反汇编
+// 0x64bf30 起，动作属于 stand/stand2/run/walk/fly/float/flyshadow/floatshadow）：
+// dir%8 先查 0xc8480c 的表 [0,1,2,5,4,5,2,1] 得到要加载的 .N.fsi 后缀，
+// 再按 fileIdx != dir 置水平镜像（即 dir 3/6/7 镜像）。资源 .N 的实际画法：
+// .0=正背(上) .1=背偏左(左上) .2=左侧 .4=正面(下) .5=正面偏右(右下)，
+// 镜像补出 .5→左下、.2→右、.1→右上。于是客户端 dir 的真实语义是（屏幕
+// 俯视逆时针，0=正上）：
 //
-// 注意：37 寻路包的方向字节是另一套 1..8（moveDirDX/DY，1=右上…8=右）。
-// 之前误把 37 包的表套到 16 包上，不仅方向全错位，还会传出越界的 8，
-// 导致所有 NPC 朝向都不对（2026-12-16 玩家反馈）。
-// 同点（无差值）返回 0 = 原版服务端 add_npc 的默认朝向（正面偏右）。
+//	0=上(正背) 1=左上 2=左 3=左下 4=下(正面) 5=右下 6=右 7=右上
+//
+// 之前照搬 waiter.lua 的 DIR_*（0=右下…）并直接当 add_npc dir 发，方向全歪
+// （2026-12-16 玩家反馈「NPC 朝向全都是错的」「还是歪的」）。
+// 37 寻路包的方向字节又是另一套 1..8（1=右上…8=右），三者都不能混用。
+// 同点（无差值）返回 0 = 正背朝向。
 func DirTo8(fx, fy, tx, ty int32) int32 {
 	dx, dy := tx-fx, ty-fy
 	if dx == 0 && dy == 0 {
@@ -41,7 +42,7 @@ func DirTo8(fx, fy, tx, ty int32) int32 {
 		idx -= 8
 	}
 	// idx: 0=右 1=右下 2=下 3=左下 4=左 5=左上 6=上 7=右上
-	table := [8]int32{7, 0, 4, 1, 5, 2, 6, 3}
+	table := [8]int32{6, 5, 4, 3, 2, 1, 0, 7}
 	return table[idx]
 }
 
@@ -60,10 +61,10 @@ var singleDirIcons = map[int32]bool{31125: true, 44010: true}
 func IsSingleDirIcon(icon int32) bool { return singleDirIcons[icon] }
 
 // NpcDirFor 返回「这个 NPC 应该朝哪个方向」：面朝玩家（客户端 0..7，见 DirTo8）。
-// 取不到玩家坐标就返回 0（原版服务端 add_npc 的默认朝向，正面偏右）。
+// 取不到玩家坐标就返回 0（正背朝向，见 DirTo8）。
 //
 // 动态刷出的 NPC（任务怪、押镖随从、副本执事、世界 boss、斩妖怪）都走这里；
-// 16 包的 dir 与 fs.fchar:set_dir 同域（0..7），不能写 37 寻路包的 1..8。
+// 16 包的 dir 是客户端 fchar 方向域（0..7，见 DirTo8），不能写 37 寻路包的 1..8。
 func NpcDirFor(sess *session, x, y int32) int32 {
 	if sess == nil || sess.actor == nil || sess.actor.State == nil {
 		return 0
@@ -277,8 +278,8 @@ func NPCEntityID(sceneID int32, index int) int32 {
 
 // BuildAddNPC 构造 pid=16 add_npc（严格 9 字段，pos 是打包坐标）。
 //
-// dir 是可选的第 7 个参数，取值为原版客户端 fs.fchar:set_dir 的 0..7
-// （见 DirTo8）；不传就写 0 = 原版默认朝向（正面偏右）。
+// dir 是可选的第 7 个参数，取值为原版客户端 fchar 朝向编码 0..7
+// （见 DirTo8）；不传就写 0 = 正背朝向。
 func BuildAddNPC(id, icon int32, name string, x, y int32, title string, dirOpt ...int32) []byte {
 	dir := int32(0)
 	if len(dirOpt) > 0 {
