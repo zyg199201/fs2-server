@@ -97,7 +97,7 @@ func TestHandleFinishMissionDispatchesQuestEngine(t *testing.T) {
 	sess, _ := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
 
-	srv.HandleFinishMission(sess, questFinishPayload("jq_newM015"))
+	srv.Quest().HandleFinishMission(sess, questFinishPayload("jq_newM015"))
 
 	if !st.CompletedQuests["jq_newM015"] {
 		t.Fatal("jq_newM015 应标记完成")
@@ -122,7 +122,7 @@ func TestHandleAcceptMissionDispatchesQuestEngine(t *testing.T) {
 	sess, _ := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
 
-	srv.HandleAcceptMission(sess, questAcceptPayload("jq_newM016"))
+	srv.Quest().HandleAcceptMission(sess, questAcceptPayload("jq_newM016"))
 
 	if st.ActiveQuestID != "jq_newM016" {
 		t.Fatalf("接取后 ActiveQuestID = %q, want jq_newM016", st.ActiveQuestID)
@@ -144,7 +144,7 @@ func TestHandleMenuReturnQuestFinishShowsPanel(t *testing.T) {
 	sess.menuSnapshot = questEngineNPCMenu(st, 301, n, q, true, true)
 	sess.menuSnapshotNPC = 301
 
-	srv.HandleMenuReturn(sess, 301, 1) // 第 1 项 = 完成【主线】除暴安良
+	srv.NPC().HandleMenuReturn(sess, 301, 1) // 第 1 项 = 完成【主线】除暴安良
 
 	frames := drainFrames(ch, 100*time.Millisecond)
 	found := false
@@ -172,7 +172,7 @@ func TestFinishQuestDoesNotSendRewardPanel(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
 
-	srv.FinishQuest(sess, "jq_newM015")
+	srv.Quest().FinishQuest(sess, "jq_newM015")
 
 	for _, p := range drainFrames(ch, 100*time.Millisecond) {
 		if payloadPID(p) == 477 {

@@ -9,7 +9,7 @@ import (
 
 	"fs2server"
 	"fs2server/handlers"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // drainAll 排空若干 actor 的 Out：登录进场帧（290/17/82）先清掉，

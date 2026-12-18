@@ -31,19 +31,22 @@ func TestBuildShajieFightEnemiesFromData(t *testing.T) {
 	}
 
 	for _, tc := range []struct {
-		diff    string
-		bossHP  int32
-		dabaoHP int32
+		diff      string
+		bossHP    int32
+		dabaoHP   int32
+		wantN     int
+		wantDabao int
 	}{
-		{"普通", 15000, 6000},
-		{"困难", 30000, 12000},
-		{"神话", 45000, 18000},
+		{"普通", 99999, 12000, 2, 1},
+		{"困难", 99999, 9000, 3, 2},
+		{"神话", 99999, 12000, 3, 2},
 	} {
 		// 官方 2011-05 玩法口径：白眼娘是服输型主怪（清光所有宝后服输，不要求击杀），
 		// 大宝死亡爆炸（扣全体玩家 10%）并分裂出 2 个小宝（40 即时添加战士入场）。
+		// 普通 1 只大宝；困难 / 神话 2 只大宝（第二只用 difficulties 门槛）。
 		enemies, ok := BuildShajieFightEnemies(flow, "午门法场", "sj_wmfcM005", tc.diff)
-		if !ok || len(enemies) != 2 {
-			t.Fatalf("%s 白眼娘战编成=%v ok=%v want 2 个单位", tc.diff, enemies, ok)
+		if !ok || len(enemies) != tc.wantN {
+			t.Fatalf("%s 白眼娘战编成=%v ok=%v want %d 个单位", tc.diff, enemies, ok, tc.wantN)
 		}
 		if enemies[0].Name != "白眼娘" || enemies[0].HP != tc.bossHP || enemies[0].MaxHP != tc.bossHP {
 			t.Fatalf("%s 白眼娘=%+v want HP %d", tc.diff, enemies[0], tc.bossHP)
@@ -51,9 +54,22 @@ func TestBuildShajieFightEnemiesFromData(t *testing.T) {
 		if !enemies[0].Surrender {
 			t.Fatalf("%s 白眼娘应为服输型主怪（surrender）", tc.diff)
 		}
-		db := enemies[1]
+		dabaoCount := 0
+		var db *FightEnemy
+		for _, e := range enemies[1:] {
+			if e.Name != "大宝" {
+				continue
+			}
+			dabaoCount++
+			if db == nil {
+				db = e
+			}
+		}
+		if dabaoCount != tc.wantDabao {
+			t.Fatalf("%s 大宝数=%d want %d", tc.diff, dabaoCount, tc.wantDabao)
+		}
 		if db.Name != "大宝" || db.HP != tc.dabaoHP || db.MaxHP != tc.dabaoHP {
-			t.Fatalf("%s 大宝=%+v want HP %d（boss 的 40%%）", tc.diff, db, tc.dabaoHP)
+			t.Fatalf("%s 大宝=%+v want HP %d", tc.diff, db, tc.dabaoHP)
 		}
 		if db.SplitBoomRatio != 0.1 || len(db.SplitInto) != 2 {
 			t.Fatalf("%s 大宝爆炸/分裂配置错误: boom=%v split=%d", tc.diff, db.SplitBoomRatio, len(db.SplitInto))
@@ -76,21 +92,34 @@ func TestBuildShajieFightEnemiesFromData(t *testing.T) {
 		}
 	}
 
-	// 监斩官战：监斩官服输（不用打，最后逃跑）、刽子手按 BOSS 50%，两位殿下是保护单位。
+	// 监斩官战：监斩官服输（不用打，最后逃跑）；刽子手 2 只（普通档 HP 6000）；两位殿下是保护单位（外形 32005）。
 	enemies, ok := BuildShajieFightEnemies(flow, "午门法场", "sj_wmfcM008", "普通")
-	if !ok || len(enemies) != 4 {
-		t.Fatalf("监斩官战编成=%v ok=%v want 4 个单位", enemies, ok)
+	if !ok || len(enemies) != 10 {
+		t.Fatalf("监斩官战编成=%v ok=%v want 10 个单位", enemies, ok)
 	}
 	if !enemies[0].Surrender {
 		t.Fatal("监斩官应为服输型主怪（surrender，官方口径：不用打，最后逃跑）")
 	}
-	if enemies[1].Name != "刽子手" || enemies[1].HP != 10000 {
-		t.Fatalf("刽子手=%+v want HP 10000（监斩官 20000 的 50%%）", enemies[1])
+	executioners := 0
+	for _, e := range enemies {
+		if e.Name != "刽子手" {
+			continue
+		}
+		executioners++
+		if e.HP != 6000 {
+			t.Fatalf("刽子手=%+v want HP 6000（普通）", e)
+		}
+	}
+	if executioners != 2 {
+		t.Fatalf("刽子手数=%d want 2", executioners)
 	}
 	protected := 0
 	for _, e := range enemies {
 		if e.Protected {
 			protected++
+			if e.Shape != 32005 {
+				t.Fatalf("殿下外形=%d want 32005", e.Shape)
+			}
 		}
 	}
 	if protected != 2 {

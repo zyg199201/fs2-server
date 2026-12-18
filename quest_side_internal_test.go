@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"testing"
 )
 
@@ -68,7 +69,7 @@ func TestSideFamiliesEachHaveOneHead(t *testing.T) {
 
 func TestSideQuestsPlayableFromHeads(t *testing.T) {
 	mustLoadRealQuestConfig(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.DisableNPCPush = true
 	sess, frames := captureSession(t, srv)
 	done := make(chan struct{})
@@ -97,7 +98,7 @@ func TestSideQuestsPlayableFromHeads(t *testing.T) {
 				t.Fatalf("支线节点 %q 不存在", cur)
 			}
 			// 前置未完成时先补完（族内顺序保证上一条已交）。
-			srv.AcceptQuest(sess, cur)
+			srv.Quest().AcceptQuest(sess, cur)
 			if st.ActiveQuestID != cur {
 				t.Fatalf("接取失败: %s（head=%s）", cur, head)
 			}
@@ -115,7 +116,7 @@ func TestSideQuestsPlayableFromHeads(t *testing.T) {
 				}
 			}
 			rt.Step = int32(len(q.Steps) - 1)
-			srv.FinishQuest(sess, cur)
+			srv.Quest().FinishQuest(sess, cur)
 			if !st.CompletedQuests[cur] {
 				t.Fatalf("交付失败: %s", cur)
 			}

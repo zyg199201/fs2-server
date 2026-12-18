@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 type achieveFixture struct {
@@ -21,10 +21,10 @@ func newAchieveFixture(t *testing.T, cash uint64, friends int) *achieveFixture {
 	t.Helper()
 	cfg := loadNeidanCfg(t)
 	st := &fs2server.PlayerState{
-		UID:     94001,
-		Name:    "achieve-test",
-		Cash:    cash,
-		Friends: map[uint32]string{},
+		UID:         94001,
+		Name:        "achieve-test",
+		Cash:        cash,
+		FriendState: fs2server.FriendState{Friends: map[uint32]string{}},
 	}
 	for i := 0; i < friends; i++ {
 		st.Friends[uint32(i+1)] = "f"

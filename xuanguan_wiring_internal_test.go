@@ -138,7 +138,7 @@ func TestStartXuanGuanFightCarriesMode(t *testing.T) {
 	sess.actor = &PlayerActor{UID: 1, State: &PlayerState{UID: 1, Name: "测试"}}
 	srv.registerSession(1, sess)
 
-	srv.startXuanGuanFight(sess)
+	srv.XuanGuan().startXuanGuanFight(sess)
 	if sess.battle == nil {
 		t.Fatal("开战后 sess.battle 为空")
 	}
@@ -147,7 +147,7 @@ func TestStartXuanGuanFightCarriesMode(t *testing.T) {
 	}
 
 	// 模拟本场战斗胜利，走真实 onFightEnd 分发（与 FinishFight 同一入口）。
-	srv.onFightEnd(sess.battle, 1, FightResult{Win: true})
+	srv.Fight().onFightEnd(sess.battle, 1, FightResult{Win: true})
 	if sess.actor.State.XuanGuanLevel != 1 {
 		t.Fatalf("胜利后层数=%d want 1", sess.actor.State.XuanGuanLevel)
 	}
@@ -165,7 +165,7 @@ func TestXuanGuanFightEndWiring(t *testing.T) {
 	srv.ShajieFightEnd = func(uid uint32, r FightResult) { shajieCalls++ }
 
 	// 普通战斗：只走杀劫钩子（其内部按上下文过滤），不能推进玄关。
-	srv.onFightEnd(&BattleState{Mode: FightModeNone}, 1, FightResult{Win: true})
+	srv.Fight().onFightEnd(&BattleState{Mode: FightModeNone}, 1, FightResult{Win: true})
 	if xgCalls != 0 {
 		t.Fatalf("普通战斗误触发玄关结算 %d 次", xgCalls)
 	}
@@ -174,7 +174,7 @@ func TestXuanGuanFightEndWiring(t *testing.T) {
 	}
 
 	// 玄关战斗：两个钩子都按人调用。
-	srv.onFightEnd(&BattleState{Mode: FightModeXuanGuan}, 1, FightResult{Win: true})
+	srv.Fight().onFightEnd(&BattleState{Mode: FightModeXuanGuan}, 1, FightResult{Win: true})
 	if xgCalls != 1 {
 		t.Fatalf("玄关结算调用=%d want 1", xgCalls)
 	}
@@ -208,10 +208,10 @@ func TestCollectXuanGuanRankingPage(t *testing.T) {
 	// collectXuanGuanRanking 现在收「玩家档案快照」切片（审查 P1-1：
 	// 榜单页不再直接 range 裸 map）。这里按 uid 顺序构造同样的数据。
 	players := []*PlayerState{
-		{UID: 1, Name: "A", School: 1, XuanGuanBestLevel: 20, JIngjie: 1},
-		{UID: 2, Name: "B", School: 2, XuanGuanBestLevel: 30, JIngjie: 2},
-		{UID: 3, Name: "C", School: 1, XuanGuanBestLevel: 10, JIngjie: 1},
-		{UID: 4, Name: "D", XuanGuanBestLevel: 0, JIngjie: 1}, // 未挑战，不入榜
+		{UID: 1, Name: "A", School: 1, XuanGuanState: XuanGuanState{XuanGuanBestLevel: 20}, JIngjie: 1},
+		{UID: 2, Name: "B", School: 2, XuanGuanState: XuanGuanState{XuanGuanBestLevel: 30}, JIngjie: 2},
+		{UID: 3, Name: "C", School: 1, XuanGuanState: XuanGuanState{XuanGuanBestLevel: 10}, JIngjie: 1},
+		{UID: 4, Name: "D", XuanGuanState: XuanGuanState{XuanGuanBestLevel: 0}, JIngjie: 1}, // 未挑战，不入榜
 	}
 
 	all := collectXuanGuanRanking(players, 0)

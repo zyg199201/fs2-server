@@ -1,28 +1,29 @@
 package test
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"testing"
-
-	"fs2server"
 )
 
 // test/skills_data_test.go —— D1-lite 技能公式表的加载与抽取测试。
 
 func TestSkillsDataLoad(t *testing.T) {
-	data, err := fs2server.LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	// 全量技能表：714 角色 + 224 宠物 + 80 法宝 + 36 套装 + 37 杂项 = 1091。
 	// 九黎巫毒系保真修复只补 by_group 两条（131060 掠骨 / 131110 重劫——by_id
 	// 各级原本存在，缺的是组级审核声明，导致骷髅无来源、重劫被动不被登记）。
 	// 2026-12-04 宠物精怪系 per-level：29 组补齐 1~4 级 by_id 共 112 条
 	// （用户要求按技能等级结算）→ 期望 1091 → 1203，宠物 224 → 336。
-	// 同日偏差待办全量修：按客户端 info_skill_config_tmp.lua.dec 各级权威
+	// 同日偏差待办全量修：按客户端 info_skill_config.lua.dec 各级权威
 	// desc 再补齐 532 条灵兽 1~4 级（公式随级替换）→ 期望 1203 → 1735，
 	// 宠物 336 → 868。
-	if len(data.ByID) != 1735 {
-		t.Fatalf("by_id 共 %d 条，期望 1735", len(data.ByID))
+	// 2026-12-17：灵兽技能表后续扩充到当前数据口径（by_id 1958，宠物 1088），
+	// 与 assets/embed/data/skills_data.json 实际条目一致；分类分布断言同步更新。
+	if len(data.ByID) != 1958 {
+		t.Fatalf("by_id 共 %d 条，期望 1958", len(data.ByID))
 	}
 	// 圣巫 132 保真修复新增 by_group 132080（化魄组级审核声明，by_id 各级
 	// 原本存在）→ 期望 114 → 115。
@@ -39,15 +40,15 @@ func TestSkillsDataLoad(t *testing.T) {
 	for _, s := range data.ByID {
 		kinds[s.Kind]++
 	}
-	if kinds["hero"] != 714 || kinds["pet"] != 868 || kinds["fabao"] != 80 {
+	if kinds["hero"] != 714 || kinds["pet"] != 1088 || kinds["fabao"] != 80 {
 		t.Fatalf("kind 分布不符: %v", kinds)
 	}
 }
 
 func TestSkillsDataFormulaAndCost(t *testing.T) {
-	data, err := fs2server.LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	// 战击 1110103：伤害公式 (#k(iAttack)+982)，耗蓝 mp:#f[#k(iGrade)*5*2.3]
 	if got := data.DamageFormula("1110103"); got != "#k(iAttack)+982" {

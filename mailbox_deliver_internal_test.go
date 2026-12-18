@@ -4,7 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"fs2server/proto"
+	"fs2server/internal/assets"
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
 )
 
 // mailOfflineFixture 建一个临时 players 目录并存一个离线角色存档。
@@ -22,10 +24,10 @@ func mailOfflineFixture(t *testing.T, uid uint32) (dir string) {
 func TestDeliverMailOffline(t *testing.T) {
 	const uid = uint32(100003)
 	dir := mailOfflineFixture(t, uid)
-	s := &Server{Cfg: &ServerConfig{PlayersDir: dir}, RpcCfg: &proto.RpcConfig{},
+	s := &Server{Cfg: &config.ServerConfig{PlayersDir: dir}, RpcCfg: &proto.RpcConfig{},
 		byUID: map[uint32]*session{}}
 
-	err := s.DeliverMail(uid, "测试补偿", "请查收", "系统",
+	err := s.Mail().DeliverMail(uid, "测试补偿", "请查收", "系统",
 		[]MailAttach{{AttachID: 1, Type: "4", CType: "RW01001", Amount: 5, Name: "某道具"}})
 	if err != nil {
 		t.Fatalf("DeliverMail: %v", err)
@@ -53,9 +55,9 @@ func TestDeliverMailOffline(t *testing.T) {
 // TestDeliverMailOfflineMissing 离线投递给不存在的角色 → 返回错误。
 func TestDeliverMailOfflineMissing(t *testing.T) {
 	dir := t.TempDir()
-	s := &Server{Cfg: &ServerConfig{PlayersDir: dir}, RpcCfg: &proto.RpcConfig{},
+	s := &Server{Cfg: &config.ServerConfig{PlayersDir: dir}, RpcCfg: &proto.RpcConfig{},
 		byUID: map[uint32]*session{}}
-	if err := s.DeliverMail(999999, "s", "b", "f", nil); err == nil {
+	if err := s.Mail().DeliverMail(999999, "s", "b", "f", nil); err == nil {
 		t.Fatal("角色不存在应返回错误")
 	}
 }
@@ -72,12 +74,12 @@ func TestDeliverMailOnline(t *testing.T) {
 	go a.Run()
 	defer a.Close()
 
-	s := &Server{Cfg: &ServerConfig{PlayersDir: dir}, RpcCfg: mailTestCfg(t),
+	s := &Server{Cfg: &config.ServerConfig{PlayersDir: dir}, RpcCfg: mailTestCfg(t),
 		byUID: map[uint32]*session{}}
 	sess := &session{s: s, actor: a}
 	s.registerSession(uid, sess)
 
-	if err := s.DeliverMail(uid, "在线补偿", "正文", "系统",
+	if err := s.Mail().DeliverMail(uid, "在线补偿", "正文", "系统",
 		[]MailAttach{{AttachID: 2, Type: "4", CType: "ZH00594", Amount: 2, Name: "宝盒"}}); err != nil {
 		t.Fatalf("DeliverMail: %v", err)
 	}
@@ -98,7 +100,7 @@ func TestDeliverMailOnline(t *testing.T) {
 // 与生产同源：从 embed FS 读 embed/rpc.cfg（main.go 同款）。
 func mailTestCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	raw, err := embedAll.ReadFile("embed/rpc.cfg")
+	raw, err := assets.EmbedAll.ReadFile("embed/rpc.cfg")
 	if err != nil {
 		t.Skipf("embed/rpc.cfg 不可用，跳过在线组包断言: %v", err)
 	}

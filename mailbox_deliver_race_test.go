@@ -1,10 +1,10 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
 	"sync"
 	"testing"
-
-	"fs2server/proto"
 )
 
 // TestDeliverMailOfflineConcurrentNoLoss 钉住离线投递的读-改-写竞态。
@@ -20,7 +20,7 @@ func TestDeliverMailOfflineConcurrentNoLoss(t *testing.T) {
 	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "离线角色"}); err != nil {
 		t.Fatalf("SavePlayer: %v", err)
 	}
-	s := &Server{Cfg: &ServerConfig{PlayersDir: dir}, RpcCfg: &proto.RpcConfig{},
+	s := &Server{Cfg: &config.ServerConfig{PlayersDir: dir}, RpcCfg: &proto.RpcConfig{},
 		byUID: map[uint32]*session{}}
 
 	var wg sync.WaitGroup
@@ -30,7 +30,7 @@ func TestDeliverMailOfflineConcurrentNoLoss(t *testing.T) {
 			defer wg.Done()
 			attach := []MailAttach{{AttachID: uint64(i + 1), Type: "4",
 				CType: "RW01001", Amount: 1, Name: "道具"}}
-			if err := s.DeliverMail(uid, "补偿", "正文", "系统", attach); err != nil {
+			if err := s.Mail().DeliverMail(uid, "补偿", "正文", "系统", attach); err != nil {
 				t.Errorf("DeliverMail %d: %v", i, err)
 			}
 		}(i)

@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -57,7 +58,7 @@ func TestPoolActivityIDSchoolResolution(t *testing.T) {
 func TestShimenPoolCountsToActivityAndSettlesOnce(t *testing.T) {
 	setupQuestTest(t)
 	registerTestQuest(t, "cg_smllM001", `{"id":"cg_smllM001","name":"[常规-师门]拜访友人","kind":"daily","daily_limit":1,"level_req":1,"jingjie_req":1,"steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"姜子牙"},{"kind":"talk_npc","npc_scene":1002,"npc_name":"姜子牙"}],"reward":{"exp":0}}`)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, frames := captureSession(t, srv)
 	_ = drainFrames(frames, 20*time.Millisecond)
 	st := &PlayerState{UID: 71, Level: 20, JIngjie: 3, School: 3}
@@ -67,11 +68,11 @@ func TestShimenPoolCountsToActivityAndSettlesOnce(t *testing.T) {
 
 	// 门派 3 → 活动 23，acount=20、liliang=15。
 	for i := 0; i < 20; i++ {
-		srv.AcceptQuest(sess, "cg_smllM001")
+		srv.Quest().AcceptQuest(sess, "cg_smllM001")
 		if st.QuestSlot("cg_smllM001") == nil {
 			t.Fatalf("第 %d 次应能接师门任务", i+1)
 		}
-		srv.FinishQuest(sess, "cg_smllM001")
+		srv.Quest().FinishQuest(sess, "cg_smllM001")
 		if st.QuestSlot("cg_smllM001") != nil {
 			t.Fatalf("第 %d 次交完应删槽", i+1)
 		}
@@ -83,7 +84,7 @@ func TestShimenPoolCountsToActivityAndSettlesOnce(t *testing.T) {
 		t.Fatalf("师门满额应 +15 赏金，实得 %d", st.LiliangToday)
 	}
 	// 第 21 次：活动剩余次数为 0，接取被拒。
-	srv.AcceptQuest(sess, "cg_smllM001")
+	srv.Quest().AcceptQuest(sess, "cg_smllM001")
 	if st.QuestSlot("cg_smllM001") != nil {
 		t.Fatal("师门做满后第 21 次不应再接上")
 	}
@@ -93,7 +94,7 @@ func TestShimenPoolCountsToActivityAndSettlesOnce(t *testing.T) {
 func TestShangjinPoolCountsOnce(t *testing.T) {
 	setupQuestTest(t)
 	registerTestQuest(t, "fb_sjrw_bhgM001", `{"id":"fb_sjrw_bhgM001","name":"[赏金任务]安抚小颜","kind":"daily","daily_limit":1,"level_req":1,"jingjie_req":1,"steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"姬发"},{"kind":"talk_npc","npc_scene":1002,"npc_name":"姬发"}],"reward":{"exp":0}}`)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, frames := captureSession(t, srv)
 	_ = drainFrames(frames, 20*time.Millisecond)
 	st := &PlayerState{UID: 72, Level: 40, JIngjie: 3}
@@ -101,8 +102,8 @@ func TestShangjinPoolCountsOnce(t *testing.T) {
 	NormalizeQuest(st)
 	NormalizeActivityDaily(st)
 
-	srv.AcceptQuest(sess, "fb_sjrw_bhgM001")
-	srv.FinishQuest(sess, "fb_sjrw_bhgM001")
+	srv.Quest().AcceptQuest(sess, "fb_sjrw_bhgM001")
+	srv.Quest().FinishQuest(sess, "fb_sjrw_bhgM001")
 	if got := ActivityDailyUsed(st, 20); got != 1 {
 		t.Fatalf("赏金面板应 1/1，实得 %d", got)
 	}
@@ -110,7 +111,7 @@ func TestShangjinPoolCountsOnce(t *testing.T) {
 		t.Fatalf("赏金满额应 +30，实得 %d", st.LiliangToday)
 	}
 	// 第二次：acount=1 已满，接取被拒。
-	srv.AcceptQuest(sess, "fb_sjrw_bhgM001")
+	srv.Quest().AcceptQuest(sess, "fb_sjrw_bhgM001")
 	if st.QuestSlot("fb_sjrw_bhgM001") != nil {
 		t.Fatal("赏金做满后不应再接上")
 	}
@@ -120,7 +121,7 @@ func TestShangjinPoolCountsOnce(t *testing.T) {
 func TestPoolQuestSkipsDailyBonusExp(t *testing.T) {
 	setupQuestTest(t)
 	registerTestQuest(t, "cg_cbtM001", `{"id":"cg_cbtM001","name":"[常规]四方寻宝","kind":"daily","daily_limit":1,"level_req":1,"jingjie_req":1,"steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"西岐告示牌"},{"kind":"talk_npc","npc_scene":1002,"npc_name":"司礼"}],"reward":{"exp":0}}`)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, frames := captureSession(t, srv)
 	_ = drainFrames(frames, 20*time.Millisecond)
 	st := &PlayerState{UID: 73, Level: 30, JIngjie: 3}
@@ -129,8 +130,8 @@ func TestPoolQuestSkipsDailyBonusExp(t *testing.T) {
 	NormalizeActivityDaily(st)
 
 	before := st.Exp
-	srv.AcceptQuest(sess, "cg_cbtM001")
-	srv.FinishQuest(sess, "cg_cbtM001")
+	srv.Quest().AcceptQuest(sess, "cg_cbtM001")
+	srv.Quest().FinishQuest(sess, "cg_cbtM001")
 	if st.Exp != before {
 		t.Fatalf("池任务不应补发经验：exp %d -> %d", before, st.Exp)
 	}

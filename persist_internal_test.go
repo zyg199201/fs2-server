@@ -20,33 +20,43 @@ func TestPersistRoundTrip(t *testing.T) {
 		UID:  91001,
 		Name: "往返测试",
 		Cash: 12345,
-		Items: map[string]uint32{
-			"ZH00137": 3,
-			"YP01003": 1,
+		BagState: BagState{
+			Items: map[string]uint32{
+				"ZH00137": 3,
+				"YP01003": 1,
+			},
+			ItemInst:   map[string]uint32{"ZH00137": 7},
+			NextItemID: 7,
+			GemItems:   map[uint32]string{1: "BS12011"},
+			GemAttrs:   map[uint32]GemAttr{1: {AttrID: "wubaoji", Quality: 100}},
 		},
-		ItemInst:  map[string]uint32{"ZH00137": 7},
-		NextItemID: 7,
-		GemItems:  map[uint32]string{1: "BS12011"},
-		EquipInstances: map[uint32]EquipInst{
-			2: {ID: 2},
+		EquipState: EquipState{
+			EquipInstances: map[uint32]EquipInst{
+				2: {ID: 2, Holes: []string{"BS17010"}},
+			},
+			EquipGemAttrs: map[uint32]map[int32]GemAttr{2: {1: {AttrID: "attack", Quality: 100}}},
 		},
-		FabaoList: []FabaoInstance{{
-			FabaoID: 1,
-			TypeID:  101,
-			Pos:     1,
-			Name:    "降魔杵",
-			Jingjie: 3,
-			Fazhen:  []FazhenSlot{slot},
-			Props:   map[int32]int32{1: 12},
-		}},
-		FightFabaoID:  1,
-		FabaoGiftDone: true,
-		FlyTools: []FlyTool{
-			{Type: "FX00001", Time: 1700000000},
-			{Type: "FX00002", Time: 1700000001},
+		FabaoState: FabaoState{
+			FabaoList: []FabaoInstance{{
+				FabaoID: 1,
+				TypeID:  101,
+				Pos:     1,
+				Name:    "降魔杵",
+				Jingjie: 3,
+				Fazhen:  []FazhenSlot{slot},
+				Props:   map[int32]int32{1: 12},
+			}},
+			FightFabaoID:  1,
+			FabaoGiftDone: true,
 		},
-		CurFlyTool:  "FX00002",
-		FlyGiftDone: true,
+		FlyState: FlyState{
+			FlyTools: []FlyTool{
+				{Type: "FX00001", Time: 1700000000},
+				{Type: "FX00002", Time: 1700000001},
+			},
+			CurFlyTool:  "FX00002",
+			FlyGiftDone: true,
+		},
 	}
 	if err := SavePlayer(dir, st.UID, st); err != nil {
 		t.Fatalf("保存存档: %v", err)
@@ -61,6 +71,12 @@ func TestPersistRoundTrip(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got.GemItems, st.GemItems) {
 		t.Errorf("GemItems=%v want=%v", got.GemItems, st.GemItems)
+	}
+	if !reflect.DeepEqual(got.GemAttrs, st.GemAttrs) {
+		t.Errorf("GemAttrs=%v want=%v", got.GemAttrs, st.GemAttrs)
+	}
+	if !reflect.DeepEqual(got.EquipGemAttrs, st.EquipGemAttrs) {
+		t.Errorf("EquipGemAttrs=%v want=%v", got.EquipGemAttrs, st.EquipGemAttrs)
 	}
 	if !reflect.DeepEqual(got.FabaoList, st.FabaoList) {
 		t.Errorf("FabaoList=%+v want=%+v", got.FabaoList, st.FabaoList)

@@ -30,7 +30,7 @@ func TestQuestOnMoveAdvancesTravelStep(t *testing.T) {
 	st := questTravelState()
 	sess, ch := newEscortSession(t, st)
 
-	sess.s.QuestOnMove(sess, st)
+	sess.s.Quest().QuestOnMove(sess, st)
 
 	if st.QuestStepIndex != 2 {
 		t.Fatalf("到达坐标后 step = %d, want 2", st.QuestStepIndex)
@@ -58,7 +58,7 @@ func TestQuestOnSceneEnterAdvancesTravel(t *testing.T) {
 	st.PosX, st.PosY = 0, 0 // 未到坐标，只切了场景
 	sess, _ := newEscortSession(t, st)
 
-	sess.s.QuestOnSceneEnter(sess, st)
+	sess.s.Quest().QuestOnSceneEnter(sess, st)
 
 	if st.QuestStepIndex != 2 {
 		t.Fatalf("进入目标场景后 step = %d, want 2", st.QuestStepIndex)
@@ -74,7 +74,7 @@ func TestQuestOnMoveIgnoresFarCoord(t *testing.T) {
 	st.PosX, st.PosY = 500, 500
 	sess, _ := newEscortSession(t, st)
 
-	sess.s.QuestOnMove(sess, st)
+	sess.s.Quest().QuestOnMove(sess, st)
 
 	if st.QuestStepIndex != 1 {
 		t.Fatalf("远坐标不应推进，step = %d, want 1", st.QuestStepIndex)
@@ -136,12 +136,12 @@ func TestQuestFightStepProgress(t *testing.T) {
 	st.QuestStepIndex = 1 // fight: 作乱小妖×3
 	sess, _ := newEscortSession(t, st)
 
-	sess.s.QuestOnFightWin(sess, st, true)
+	sess.s.Quest().QuestOnFightWin(sess, st, true)
 	if st.QuestProgress["jq_newM028"] != 1 || st.QuestStepIndex != 1 {
 		t.Fatalf("第 1 场后 progress=%d step=%d，want 1/1", st.QuestProgress["jq_newM028"], st.QuestStepIndex)
 	}
-	sess.s.QuestOnFightWin(sess, st, true)
-	sess.s.QuestOnFightWin(sess, st, true)
+	sess.s.Quest().QuestOnFightWin(sess, st, true)
+	sess.s.Quest().QuestOnFightWin(sess, st, true)
 	if st.QuestStepIndex != 2 {
 		t.Fatalf("3 场全胜后应推进到 step2，实得 %d", st.QuestStepIndex)
 	}
@@ -162,7 +162,7 @@ func TestQuestFightStepLoseIgnored(t *testing.T) {
 	st.ActiveQuestID = "jq_newM028"
 	st.QuestStepIndex = 1
 	sess, _ := newEscortSession(t, st)
-	sess.s.QuestOnFightWin(sess, st, false)
+	sess.s.Quest().QuestOnFightWin(sess, st, false)
 	if st.QuestProgress["jq_newM028"] != 0 || st.QuestStepIndex != 1 {
 		t.Fatalf("失败不应推进：progress=%d step=%d", st.QuestProgress["jq_newM028"], st.QuestStepIndex)
 	}
@@ -189,7 +189,7 @@ func TestQuestTrackLinksForRealPlaySteps(t *testing.T) {
 		st.QuestStepIndex = c.step
 		st.SceneID = 1002
 		sess, ch := newEscortSession(t, st)
-		sess.s.refreshQuestTrack(sess, st)
+		sess.s.Quest().refreshQuestTrack(sess, st)
 		found := false
 		for _, b := range drainFrames(ch, 150*time.Millisecond) {
 			if payloadPID(b) == 482 && bytes.Contains(b, []byte("#c(LookNpc,")) {
@@ -216,7 +216,7 @@ func TestRestoreMainQuestSendsLink(t *testing.T) {
 	st.SceneID = 1002
 	sess, ch := newEscortSession(t, st)
 
-	sess.s.restoreMainQuest(sess, st)
+	sess.s.Quest().restoreMainQuest(sess, st)
 
 	found := false
 	for _, b := range drainFrames(ch, 150*time.Millisecond) {

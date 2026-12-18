@@ -14,6 +14,8 @@ package fs2server
 
 import (
 	"fmt"
+	itembag "fs2server/internal/bag"
+	equipcfg "fs2server/internal/equip"
 	"sort"
 )
 
@@ -24,21 +26,21 @@ const (
 )
 
 func bagPageSize() int32 {
-	if rules := BagRule(); rules != nil && rules.PageSize > 0 {
+	if rules := itembag.BagRule(); rules != nil && rules.PageSize > 0 {
 		return rules.PageSize
 	}
 	return defaultBagPageSize
 }
 
 func bagInitialPages() int32 {
-	if rules := BagRule(); rules != nil && rules.InitialPages > 0 {
+	if rules := itembag.BagRule(); rules != nil && rules.InitialPages > 0 {
 		return rules.InitialPages
 	}
 	return defaultBagInitialPages
 }
 
 func bagMaxPages() int32 {
-	if rules := BagRule(); rules != nil && rules.MaxPages > 0 {
+	if rules := itembag.BagRule(); rules != nil && rules.MaxPages > 0 {
 		return rules.MaxPages
 	}
 	return defaultBagMaxPages
@@ -102,6 +104,7 @@ func (st *PlayerState) NormalizeBag() {
 	if st.GemSlots == nil {
 		st.GemSlots = map[uint32]int32{}
 	}
+	st.ensureLegacyEquipTables()
 
 	st.bumpNextItemID()
 	occupied := map[int32]bool{}
@@ -136,6 +139,76 @@ func (st *PlayerState) NormalizeBag() {
 		}
 		inst.Bag, inst.Pos = 0, 0
 		st.EquipInstances[id] = inst
+	}
+
+	// 1b) 旧装备实例：穿戴中（在 LegacyWornByGroup 内）不占背包；背包中的
+	//     占住合法栏位，非法/冲突栏位清零待第 5 步补位。
+	legacyWorn := map[uint32]bool{}
+	for _, set := range st.LegacyWornByGroup {
+		for id := range set {
+			legacyWorn[id] = true
+		}
+	}
+	legacyIDs := make([]uint32, 0, len(st.LegacyEquipInstances))
+	for id := range st.LegacyEquipInstances {
+		legacyIDs = append(legacyIDs, id)
+	}
+	sort.Slice(legacyIDs, func(i, j int) bool { return legacyIDs[i] < legacyIDs[j] })
+	for _, id := range legacyIDs {
+		inst := st.LegacyEquipInstances[id]
+		if inst.ID == 0 {
+			inst.ID = id
+		}
+		if legacyWorn[id] {
+			inst.Bag, inst.Pos = 0, 0
+			st.LegacyEquipInstances[id] = inst
+			continue
+		}
+		slot := st.pagePosToSlot(inst.Bag, inst.Pos)
+		if slot > 0 && !occupied[slot] {
+			occupied[slot] = true
+			st.LegacyEquipInstances[id] = inst
+			continue
+		}
+		inst.Bag, inst.Pos = 0, 0
+		st.LegacyEquipInstances[id] = inst
+	}
+
+	// 1.5) 宝石是实例型物品：把误入普通堆的宝石 cType 迁回实例表（旧 GM 直发
+	// 背包曾把宝石当普通堆写入，导致物品栏 382 走静态描述、看不到具体属性）。
+	// 按数量拆成单颗实例，属性用稳定种子补齐，与 normalizeGemAttrs 同口径；
+	// 必须在第 2 步收集 gemIDs 之前完成，迁出的实例才能拿到栏位。
+	{
+		kept := st.BagStacks[:0]
+		for _, stack := range st.BagStacks {
+			if stack.Amount == 0 || stack.CType == "" {
+				continue
+			}
+			if item, ok := EquipGemItem(stack.CType); ok && item.Gem == 1 {
+				if st.GemItems == nil {
+					st.GemItems = map[uint32]string{}
+				}
+				if st.GemSlots == nil {
+					st.GemSlots = map[uint32]int32{}
+				}
+				if st.GemAttrs == nil {
+					st.GemAttrs = map[uint32]GemAttr{}
+				}
+				for i := uint32(0); i < stack.Amount; i++ {
+					instID := st.nextBagInstID()
+					st.GemItems[instID] = stack.CType
+					st.GemSlots[instID] = 0
+					if rolled, ok := rollGemAttrBySeed(stack.CType, gemAttrSeed(instID, stack.CType)); ok {
+						st.GemAttrs[instID] = normalizeGemAttrValue(stack.CType, rolled)
+					}
+				}
+				delete(st.Items, stack.CType)
+				delete(st.ItemInst, stack.CType)
+				continue
+			}
+			kept = append(kept, stack)
+		}
+		st.BagStacks = kept
 	}
 
 	// 2) 宝石实例：保留已有合法栏位，其余稍后按实例 id 升序补位。
@@ -180,7 +253,7 @@ func (st *PlayerState) NormalizeBag() {
 				continue
 			}
 			// 新版装备按实例迁移，与 migrateNewEquipItems 同口径。
-			if _, isNew := NewEquipConfigByKey(cType); isNew {
+			if _, isNew := equipcfg.NewEquipConfigByKey(cType); isNew {
 				if base, ok := NewEquipInstance(cType); ok {
 					for i := uint32(0); i < amount; i++ {
 						inst := *base
@@ -274,6 +347,18 @@ func (st *PlayerState) NormalizeBag() {
 		inst.Bag, inst.Pos = bag, pos
 		st.EquipInstances[id] = inst
 	}
+	for _, id := range legacyIDs {
+		if legacyWorn[id] {
+			continue
+		}
+		inst := st.LegacyEquipInstances[id]
+		if inst.Bag > 0 && inst.Pos > 0 {
+			continue
+		}
+		bag, pos := st.slotToPagePos(assign())
+		inst.Bag, inst.Pos = bag, pos
+		st.LegacyEquipInstances[id] = inst
+	}
 
 	// 6) 页数按**最高占用栏位**推导（不能按物品个数：格子分散时个数会低估页数，
 	//    导致 37 格以后的宝石/装备落在未解锁页，客户端整理背包时位置对不上、留空）。
@@ -317,6 +402,11 @@ func (st *PlayerState) bumpNextItemID() {
 	for _, stack := range st.BagStacks {
 		if stack.InstID > maxID {
 			maxID = stack.InstID
+		}
+	}
+	for id := range st.LegacyEquipInstances {
+		if id > maxID {
+			maxID = id
 		}
 	}
 	st.NextItemID = maxID
@@ -372,6 +462,11 @@ func (st *PlayerState) rebuildSlotIndex() {
 			index[slot] = BagRef{Kind: BagRefEquip, CType: inst.Type, InstID: id}
 		}
 	}
+	for id, inst := range st.LegacyEquipInstances {
+		if slot := st.pagePosToSlot(inst.Bag, inst.Pos); slot > 0 {
+			index[slot] = BagRef{Kind: BagRefLegacyEquip, CType: inst.Type, InstID: id}
+		}
+	}
 	st.SlotIndex = index
 }
 
@@ -404,6 +499,11 @@ func (st *PlayerState) bagSlotRefs() map[int32]BagRef {
 	for id, inst := range st.EquipInstances {
 		if slot := st.pagePosToSlot(inst.Bag, inst.Pos); slot > 0 {
 			refs[slot] = BagRef{Kind: BagRefEquip, CType: inst.Type, InstID: id}
+		}
+	}
+	for id, inst := range st.LegacyEquipInstances {
+		if slot := st.pagePosToSlot(inst.Bag, inst.Pos); slot > 0 {
+			refs[slot] = BagRef{Kind: BagRefLegacyEquip, CType: inst.Type, InstID: id}
 		}
 	}
 	return refs
@@ -536,6 +636,10 @@ func (st *PlayerState) writeSlot(ref BagRef, slot int32) {
 		inst := st.EquipInstances[ref.InstID]
 		inst.Bag, inst.Pos = st.slotToPagePos(slot)
 		st.EquipInstances[ref.InstID] = inst
+	case BagRefLegacyEquip:
+		inst := st.LegacyEquipInstances[ref.InstID]
+		inst.Bag, inst.Pos = st.slotToPagePos(slot)
+		st.LegacyEquipInstances[ref.InstID] = inst
 	}
 }
 
@@ -625,7 +729,7 @@ func (st *PlayerState) reconcileBagStacksWithItems() {
 		if gem, ok := EquipGemItem(cType); ok && gem.Gem == 1 {
 			continue
 		}
-		if _, isNew := NewEquipConfigByKey(cType); isNew {
+		if _, isNew := equipcfg.NewEquipConfigByKey(cType); isNew {
 			continue
 		}
 		want := st.Items[cType]
@@ -635,7 +739,7 @@ func (st *PlayerState) reconcileBagStacksWithItems() {
 		}
 		if want > have {
 			remaining := want - have
-			max := ItemMaxStack(cType)
+			max := itembag.ItemMaxStack(cType)
 			for i := range st.BagStacks {
 				if remaining == 0 {
 					break
@@ -719,4 +823,52 @@ func (st *PlayerState) ExpandBag(pages int32) error {
 		st.BagSize = size
 	}
 	return nil
+}
+
+// AdvanceItemPosSeq 保证物品实例序号水位不低于当前最大栏位。
+func AdvanceItemPosSeq(st *PlayerState, maxSlot int32) {
+	if st == nil || int32(st.ItemPosSeq) >= maxSlot {
+		return
+	}
+	st.ItemPosSeq = uint32(maxSlot)
+}
+
+// AppendBagStack 追加一堆普通物品到背包。
+func AppendBagStack(st *PlayerState, stack BagStack) {
+	if st == nil {
+		return
+	}
+	st.BagStacks = append(st.BagStacks, stack)
+}
+
+// RemoveBagStackAt 删除指定下标的普通物品堆。
+func RemoveBagStackAt(st *PlayerState, idx int) {
+	if st == nil || idx < 0 || idx >= len(st.BagStacks) {
+		return
+	}
+	st.BagStacks = append(st.BagStacks[:idx], st.BagStacks[idx+1:]...)
+}
+
+// EnsureGemAttrs 惰性初始化宝石基础属性表。
+func EnsureGemAttrs(st *PlayerState) {
+	if st == nil || st.GemAttrs != nil {
+		return
+	}
+	st.GemAttrs = map[uint32]GemAttr{}
+}
+
+// EnsureItems 惰性初始化老档物品计数表。
+func EnsureItems(st *PlayerState) {
+	if st == nil || st.Items != nil {
+		return
+	}
+	st.Items = map[string]uint32{}
+}
+
+// EnsureItemInst 惰性初始化老档物品实例 id 表。
+func EnsureItemInst(st *PlayerState) {
+	if st == nil || st.ItemInst != nil {
+		return
+	}
+	st.ItemInst = map[string]uint32{}
 }

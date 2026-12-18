@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	actcfg "fs2server/internal/activity"
 	"testing"
 )
 
@@ -9,7 +10,7 @@ import (
 
 func TestWeeklyActivityParsing(t *testing.T) {
 	for _, id := range []int32{61, 62, 88} {
-		c, ok := ActivityByID(id)
+		c, ok := actcfg.ActivityByID(id)
 		if !ok || c == nil {
 			t.Fatalf("活动 %d 应有配置", id)
 		}
@@ -19,7 +20,7 @@ func TestWeeklyActivityParsing(t *testing.T) {
 	}
 	// 日常活动不应被识别为周常。
 	for _, id := range []int32{20, 42, 44} {
-		c, ok := ActivityByID(id)
+		c, ok := actcfg.ActivityByID(id)
 		if !ok || c == nil {
 			t.Fatalf("活动 %d 应有配置", id)
 		}
@@ -32,10 +33,12 @@ func TestWeeklyActivityParsing(t *testing.T) {
 // TestWeeklyCountSurvivesDailyReset 跨天时日常清、周常保留（还在同一周）。
 func TestWeeklyCountSurvivesDailyReset(t *testing.T) {
 	st := &PlayerState{
-		ActivityDaily:     map[int32]int32{20: 1, 88: 1},
-		ActivitySettled:   map[int32]bool{20: true, 88: true},
-		ActivityDailyDate: "2000-01-01", // 伪造跨天
-		ActivityWeekDate:  activityWeekKey(),
+		ActivityState: ActivityState{
+			ActivityDaily:     map[int32]int32{20: 1, 88: 1},
+			ActivitySettled:   map[int32]bool{20: true, 88: true},
+			ActivityDailyDate: "2000-01-01", // 伪造跨天
+			ActivityWeekDate:  activityWeekKey(),
+		},
 	}
 	NormalizeActivityDaily(st)
 
@@ -59,11 +62,13 @@ func TestWeeklyCountSurvivesDailyReset(t *testing.T) {
 // TestWeeklyCountResetsOnWeekChange 跨周时周常清零。
 func TestWeeklyCountResetsOnWeekChange(t *testing.T) {
 	st := &PlayerState{
-		ActivityDaily:     map[int32]int32{88: 1, 20: 3},
-		ActivitySettled:   map[int32]bool{88: true},
-		ActivityDailyDate: activityToday(),
-		ActivitySettledDate: activityToday(),
-		ActivityWeekDate:  "2000-01-01", // 伪造跨周
+		ActivityState: ActivityState{
+			ActivityDaily:       map[int32]int32{88: 1, 20: 3},
+			ActivitySettled:     map[int32]bool{88: true},
+			ActivityDailyDate:   activityToday(),
+			ActivitySettledDate: activityToday(),
+			ActivityWeekDate:    "2000-01-01", // 伪造跨周
+		},
 	}
 	NormalizeActivityDaily(st)
 

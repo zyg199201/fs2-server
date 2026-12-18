@@ -16,10 +16,11 @@ package fs2server
 //   163110 长生散（吸收池 = 强地*3）
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"testing"
 )
 
-func bj163Data(t *testing.T) *SkillDataFile {
+func bj163Data(t *testing.T) *skillpkg.SkillDataFile {
 	t.Helper()
 	return bjData(t)
 }
@@ -79,7 +80,7 @@ func TestBJ163_HuiHunDanRevive(t *testing.T) {
 func TestBJ163_YuanQingSanTriggerHeal(t *testing.T) {
 	// 用解析后的 defs（组级数字索引 → by_id per-level 公式字符串）。
 	defs := bjResolvedDefs(t, "1630401")
-	var buff *EffectDef
+	var buff *skillpkg.EffectDef
 	for i := range defs {
 		if defs[i].Type == "buff" {
 			buff = &defs[i]

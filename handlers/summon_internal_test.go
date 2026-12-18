@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	proto "fs2server/internal/protocol"
+	summonpkg "fs2server/internal/summon"
 	"math"
 	"os"
 	"path/filepath"
@@ -11,7 +13,6 @@ import (
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 // 每条 C2S 走完整链路：PackCall 造 wire → ParseFPacket → UnpackCall → dispatch →
@@ -20,7 +21,7 @@ import (
 
 func loadSummonCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
+	b, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rpc.cfg"))
 	if err != nil {
 		t.Fatalf("读 embed/rpc.cfg: %v", err)
 	}
@@ -42,13 +43,15 @@ func newSummonFixture(t *testing.T) *summonFixture {
 	t.Helper()
 	cfg := loadSummonCfg(t)
 	st := &fs2server.PlayerState{
-		UID:           91001,
-		Name:          "summon-test",
-		Cash:          100000,
-		Yuanbao:       10000,
-		Items:         map[string]uint32{},
-		PetIcon:       1,
-		FightSummonID: 1,
+		UID:      91001,
+		Name:     "summon-test",
+		Cash:     100000,
+		Yuanbao:  10000,
+		BagState: fs2server.BagState{Items: map[string]uint32{}},
+		SummonState: fs2server.SummonState{
+			PetIcon:       1,
+			FightSummonID: 1,
+		},
 	}
 	s1 := fs2server.NewSummonInstance(1, 11011)
 	s1.Pos, s1.Name, s1.Grade, s1.Att, s1.Spe, s1.Def = 0, "小灰", 1, 10, 5, 8
@@ -336,7 +339,7 @@ func TestSummonLianyao(t *testing.T) {
 	f.st.BagStacks = []fs2server.BagStack{{InstID: 9001, CType: "ZH00004", Amount: 3, Slot: 1}}
 
 	before := f.st.Summons[0]
-	cfg := fs2server.SummonProp(before.TypeID)
+	cfg := summonpkg.SummonProp(before.TypeID)
 
 	f.call(t, fid, []interface{}{int32(1)})
 	s := f.st.Summons[0]
@@ -461,7 +464,7 @@ func TestSummonSuperLianyaoLocks(t *testing.T) {
 		t.Fatalf("锁定的 iIniAtt 不应重随：%d -> %d", before.IniAtt, draft.IniAtt)
 	}
 	// 未锁定的项仍应落在 80% 区间。
-	if cfg := fs2server.SummonProp(before.TypeID); cfg.Grow.MP > 0 {
+	if cfg := summonpkg.SummonProp(before.TypeID); cfg.Grow.MP > 0 {
 		if max := fs2server.SummonZZMax(cfg.Grow.MP, before.Grow); draft.ZzMP > max {
 			t.Fatalf("未锁定项溢出上限：zzMP=%d max=%d", draft.ZzMP, max)
 		}
@@ -497,7 +500,7 @@ func TestSummonSuperLianyaoUsesDraftAsBase(t *testing.T) {
 	f.st.BagStacks = []fs2server.BagStack{{InstID: 9003, CType: "ZH00004", Amount: 60, Slot: 1}}
 
 	s := &f.st.Summons[0]
-	cfg := fs2server.SummonProp(s.TypeID)
+	cfg := summonpkg.SummonProp(s.TypeID)
 	capped := fs2server.SummonZZMax(cfg.Grow.Speed, s.Grow)
 	if s.ZzSpe == capped {
 		t.Skip("fixture 速度已在上限，无法区分基准来源")
@@ -694,8 +697,11 @@ func TestRegisterSummonHandlers(t *testing.T) {
 // summonSampleArgs 给每条 C2S 一组最小合法 wire 参数（数量 = arg_count-1）。
 func summonSampleArgs(fid int) []interface{} {
 	switch fid {
-	case 436, 442, 444, 460, 463:
+	case 436, 444, 460, 463:
 		return []interface{}{int32(1), int32(0)}
+	case 442:
+		// 442 涅槃/进化 kind 只接受 1 或 2（P4 严格参数边界）。
+		return []interface{}{int32(1), int32(1)}
 	case 438:
 		return []interface{}{int32(1), int32(0)}
 	case 449:
@@ -860,7 +866,7 @@ func TestOpenShoulongKeepsGrow(t *testing.T) {
 		t.Fatalf("应开出一只灵兽，实得 %d", len(f.st.Summons))
 	}
 	s := &f.st.Summons[0]
-	prop := fs2server.SummonProp(s.TypeID)
+	prop := summonpkg.SummonProp(s.TypeID)
 	// 用户口径 2026-12-13：兽笼开出的灵兽初始 1 级；成长档/品级仍按兽笼配置。
 	if s.Grow != 3 || s.Grade != 1 || s.Jingjie != 1 {
 		t.Fatalf("兽笼档位错误: grow=%d grade=%d(jingjie=%d) 期望 grow=3 grade=1 jingjie=1",
@@ -995,7 +1001,7 @@ func TestSummonMissingIDStillReplies(t *testing.T) {
 	}{
 		{436, []interface{}{int32(1), int32(9)}, 406, 1},
 		{441, []interface{}{int32(1)}, 418, 1},
-		{442, []interface{}{int32(1), int32(0)}, 408, 1},
+		{442, []interface{}{int32(1), int32(1)}, 408, 1},
 		{443, []interface{}{int32(1)}, 406, 1},
 		{444, []interface{}{int32(1), int32(0)}, 410, 1},
 		{451, []interface{}{int32(1), "新名字"}, 419, 1},
@@ -1414,7 +1420,7 @@ func TestJinhuaKind2ChangesShape(t *testing.T) {
 	h, st, a := newStorageFixture(t)
 	s := &st.Summons[0]
 	oldType := s.TypeID
-	next, ok := fs2server.NextSummonShape(oldType)
+	next, ok := summonpkg.NextSummonShape(oldType)
 	if !ok {
 		t.Fatalf("配置里找不到 %d 的下一档造型", oldType)
 	}
@@ -1427,8 +1433,8 @@ func TestJinhuaKind2ChangesShape(t *testing.T) {
 	if s.OldTypeID != oldType {
 		t.Fatalf("OldTypeID 应记录旧造型 %d，实际 %d", oldType, s.OldTypeID)
 	}
-	if s.Resid != fs2server.SummonResid(next) {
-		t.Fatalf("Resid 应更新为 %d，实际 %d", fs2server.SummonResid(next), s.Resid)
+	if s.Resid != summonpkg.SummonResid(next) {
+		t.Fatalf("Resid 应更新为 %d，实际 %d", summonpkg.SummonResid(next), s.Resid)
 	}
 }
 
@@ -1633,6 +1639,43 @@ func TestWieldSkillRejectsDuplicate(t *testing.T) {
 
 	if st.Summons[0].Skills[1] == "1110101" {
 		t.Fatalf("同一技能不应占两个栏位：%v", st.Summons[0].Skills)
+	}
+}
+
+// TestWieldSkillReplacesOccupiedSlot 已激活技能必须能被未激活技能替换。
+// 2026-12-14 用户报告「灵兽技能已经激活，就无法用未激活的技能替换」：根因在客户端
+// 「激活/替换」按钮固定发 slot=0（只能找空位），服务端 slot>0 路径本来就是覆盖写。
+// 这条测试把「目标孔位已占用时直接覆盖、其余孔位不动」钉住，防止以后有人补一个
+// 「目标已占用」的拒绝分支把替换功能堵回去。
+func TestWieldSkillReplacesOccupiedSlot(t *testing.T) {
+	h, st, a := newStorageFixture(t)
+	s := &st.Summons[0]
+	s.Jingjie = 3
+	s.Grow = 4 // 孔位 1..5 已解锁（pos_to_grow: 2→2, 4→3；pos_to_jingjie 5→3）
+	s.SkillLib = []string{"1", "10"}
+	s.Skills = []string{"11", "12", "13", "14", "15"} // 满 5 孔
+
+	want, ok := fs2server.SummonSkillFullIDAt("10", s.Jingjie)
+	if !ok {
+		t.Fatal("配置缺 base 10 在当前境界的档位")
+	}
+	invokeSummon(t, h, a, "rpc_server_summon_wield_skill",
+		[]interface{}{int32(1), int32(1), "10", int32(2)})
+
+	if len(s.Skills) != 5 {
+		t.Fatalf("替换不应改变栏位数量，实际 %v", s.Skills)
+	}
+	if s.Skills[1] != want {
+		t.Fatalf("第 2 孔应被覆盖为 %s，实际 %v", want, s.Skills)
+	}
+	if got := indexOfSkillBase(s.Skills, "10"); got != 1 {
+		t.Fatalf("新技能应落在第 2 孔，实际下标 %d，Skills=%v", got, s.Skills)
+	}
+	if s.Skills[0] != "11" || s.Skills[2] != "13" || s.Skills[3] != "14" || s.Skills[4] != "15" {
+		t.Fatalf("替换第 2 孔不应动其他孔位：%v", s.Skills)
+	}
+	if s.Skills[1] == "12" {
+		t.Fatalf("被替换掉的旧技能不应残留：%v", s.Skills)
 	}
 }
 
@@ -1939,6 +1982,7 @@ func TestShoulongSkillsByItemInstance(t *testing.T) {
 		t.Fatal("兽笼技能不应为空")
 	}
 }
+
 // TestSummonShoulongPreviewMatchesOpen 455 预览稳定，且 466 开出的灵兽与预览一致。
 func TestSummonShoulongPreviewMatchesOpen(t *testing.T) {
 	f := newSummonFixture(t)

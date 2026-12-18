@@ -49,10 +49,8 @@ func newScalePartyFixture(t *testing.T, uids ...uint32) *scalePartyFixture {
 		st := &PlayerState{
 			UID: uid, UMS: name, Name: name, Icon: int32(10001 + i),
 			Level: 60, JIngjie: 3, School: 1,
-			HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400,
-			SceneID: 1002, PosX: 1, PosY: 2,
-			Skills: skillSets[i%len(skillSets)],
-			Attrs:  map[string]uint64{"iAttack": 300, "iSpeed": 100},
+			HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400, SceneState: SceneState{SceneID: 1002, PosX: 1, PosY: 2}, Skills: skillSets[i%len(skillSets)],
+			Attrs: map[string]uint64{"iAttack": 300, "iSpeed": 100},
 		}
 		st.Normalize()
 		st.FightSummonID = 0
@@ -84,7 +82,7 @@ func TestPartyFivePlayersStart(t *testing.T) {
 	f := newScalePartyFixture(t, 100002, 100003, 100004, 100005, 100006)
 	parts := []int32{100002, 100003, 100004, 100005, 100006}
 
-	fs := f.srv.StartPartyFight(f.sess[0], parts, buildFightEnemies(false), FightOpts{Zhanmo: false})
+	fs := f.srv.Fight().StartPartyFight(f.sess[0], parts, buildFightEnemies(false), FightOpts{Zhanmo: false})
 	if fs == nil {
 		t.Fatal("StartPartyFight 返回 nil")
 	}
@@ -180,7 +178,7 @@ func TestFabaoSameInstanceIDNoCollision(t *testing.T) {
 		st.FightFabaoID = 1
 	}
 
-	fs := f.srv.StartPartyFight(f.sess[0], []int32{int32(uidA), int32(uidB)},
+	fs := f.srv.Fight().StartPartyFight(f.sess[0], []int32{int32(uidA), int32(uidB)},
 		buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("StartPartyFight 返回 nil")
@@ -266,7 +264,7 @@ func TestTempLeaveNotPulledIntoBattle(t *testing.T) {
 		t.Fatal("C HandleTempLeave 失败")
 	}
 
-	f.srv.startFightFromNPC(f.sess[0], false)
+	f.srv.NPC().startFightFromNPC(f.sess[0], false)
 	fs := f.sess[0].battle
 	if fs == nil {
 		t.Fatal("A 触发 NPC 战斗后未开战")

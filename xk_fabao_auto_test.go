@@ -7,6 +7,7 @@ package fs2server
 // 主动型必须被前缀判定拦下，不能被自动放出去。
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"strings"
 	"testing"
 )
@@ -33,9 +34,9 @@ func TestFabaoAutoSkillID(t *testing.T) {
 }
 
 func TestFabaoAutoFlagByDesc(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	auto := map[string]bool{
 		"1810101": true, "1810201": true, "1810301": true, "1810401": true,

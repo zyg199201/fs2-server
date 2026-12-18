@@ -5,7 +5,8 @@ import (
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 // mail_handler.go —— 客户端邮件系统的服务端侧（GM 邮件发放控制台）。
@@ -66,11 +67,15 @@ type mailFetchPackHandler struct {
 }
 
 func (h *mailFetchPackHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	if a == nil || a.State == nil || len(args) < 1 {
+	if a == nil || a.State == nil {
 		return
 	}
-	attachID, _ := args[0].(uint64)
-	if attachID == 0 {
+	if !guardArgCount(a, "rpc_server_mail_fetch_pack", args, 1, 1) {
+		return
+	}
+	attachID, err := validate.Uint64Wire(args, 0, 1, ^uint64(0))
+	if err != nil {
+		rejectErr(a, "rpc_server_mail_fetch_pack", err)
 		return
 	}
 	st := a.State
@@ -115,6 +120,9 @@ func (h *mailPadHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if a == nil || a.State == nil {
 		return
 	}
+	if !guardArgCount(a, "rpc_server_mail_pad", args, 0, 0) {
+		return
+	}
 	st := a.State
 	st.EnsureMailbox()
 
@@ -148,10 +156,17 @@ type mailInfoHandler struct {
 }
 
 func (h *mailInfoHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	if a == nil || a.State == nil || len(args) < 1 {
+	if a == nil || a.State == nil {
 		return
 	}
-	mailID, _ := args[0].(uint64)
+	if !guardArgCount(a, "rpc_server_mail_info", args, 1, 1) {
+		return
+	}
+	mailID, err := validate.Uint64Wire(args, 0, 1, ^uint64(0))
+	if err != nil {
+		rejectErr(a, "rpc_server_mail_info", err)
+		return
+	}
 	st := a.State
 	st.EnsureMailbox()
 

@@ -9,6 +9,7 @@ package fs2server
 // trigger on=attacked + cond=physical/magic，法力抵伤走 mp_shield_* 参数。
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"strings"
 	"testing"
 )
@@ -62,9 +63,8 @@ func TestTYJinangStatMods(t *testing.T) {
 			if d.Type != "stat_mod" {
 				continue
 			}
-			if zgInt(t, d.Params, "require_skill_lib_min") != 6 {
-				t.Errorf("%s 应声明技能库门槛 6", sid)
-			}
+			// 2026-12-15：收集奖励的门槛改由 SummonCollectRewardSkills 按
+			// NEED(iRace)(n) 选档，stat_mod 上不再挂固定 require_skill_lib_min。
 			if a, _ := effString(d.Params, "attr"); a == tc.attr {
 				if v, _ := effFloat(d.Params, "value"); int(v) != tc.val {
 					t.Errorf("%s %s 应 %d，实得 %v", sid, tc.attr, tc.val, v)
@@ -177,9 +177,9 @@ func TestTYHualingMPShield(t *testing.T) {
 }
 
 func TestTYActiveNeed(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	for _, sid := range []string{"395", "405", "415", "425", "505", "515", "525", "535"} {
 		info := data.ByID[sid]

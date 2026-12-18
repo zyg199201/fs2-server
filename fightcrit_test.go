@@ -6,19 +6,21 @@ import "testing"
 
 func TestBaojiRate(t *testing.T) {
 	cases := []struct {
-		lv   uint64
-		want int64
+		lv, grade uint64
+		want      int64
 	}{
-		{0, 0},        // 无等级无暴击
-		{79, 5},       // 基础暴击 5%（基础等级由配置 baseRatePct 反推）
-		{1, 0},        // 1*100/1501=0
-		{1500, 50},    // 1500*100/3000=50
-		{3000, 66},    // 3000*100/4500=66
-		{1 << 20, 75}, // 巨额等级钳到上限
+		{0, 90, 0},        // 无等级无暴击
+		{1, 90, 0},        // 1^(2/3)*100/155=0
+		{79, 90, 11},      // 旧基础等级 79 在 90 级按客户端公式约 11%
+		{245, 90, 25},     // 灵兽自带 245 → 面板 25%
+		{690, 90, 50},     // 高级奇袭 +690 → 50%
+		{935, 90, 61},     // 245+690=935 → 61%
+		{245, 60, 35},     // 同等级换算：60 级 245 → 35%
+		{1 << 20, 90, 75}, // 巨额等级钳到规则上限
 	}
 	for _, c := range cases {
-		if got := BaojiRate(c.lv); got != c.want {
-			t.Fatalf("BaojiRate(%d)=%d want %d", c.lv, got, c.want)
+		if got := BaojiRate(c.lv, c.grade); got != c.want {
+			t.Fatalf("BaojiRate(%d,%d)=%d want %d", c.lv, c.grade, got, c.want)
 		}
 	}
 }
@@ -41,9 +43,9 @@ func TestCritLevelCombinesKeys(t *testing.T) {
 	}
 }
 
-// 基础暴击属性补齐：等级/程度键全部建出，基础率 5%，且幂等。
+// 基础暴击属性补齐：等级/程度键全部建出，且幂等。
 func TestEnsureCombatBaseCrit(t *testing.T) {
-	st := &PlayerState{Attrs: map[string]uint64{"iAttack": 307}}
+	st := &PlayerState{Attrs: map[string]uint64{"iAttack": 307, "iGrade": 90}}
 	if !EnsureCombatBaseCrit(st) {
 		t.Fatal("首次补齐应返回 changed=true")
 	}
@@ -52,14 +54,35 @@ func TestEnsureCombatBaseCrit(t *testing.T) {
 			t.Fatalf("补齐后缺少属性键 %s", key)
 		}
 	}
-	if got := BaojiRate(st.Attrs["iWuliBaojiji"]); got != 5 {
-		t.Fatalf("物理基础暴击率应为 5%%，实得 %d%%", got)
+	if got := BaojiRate(st.Attrs["iWuliBaojiji"], 90); got != 5 {
+		t.Fatalf("物理基础暴击等级 %d 在 90 级按客户端公式应为 5%%，实得 %d%%", st.Attrs["iWuliBaojiji"], got)
 	}
-	if got := BaojiRate(st.Attrs["iFashuBaoji"]); got != 5 {
-		t.Fatalf("法术基础暴击率应为 5%%，实得 %d%%", got)
+	if got := BaojiRate(st.Attrs["iFashuBaoji"], 90); got != 5 {
+		t.Fatalf("法术基础暴击等级 %d 在 90 级按客户端公式应为 5%%，实得 %d%%", st.Attrs["iFashuBaoji"], got)
 	}
 	if EnsureCombatBaseCrit(st) {
 		t.Fatal("第二次补齐应为幂等（changed=false）")
+	}
+
+	// 旧档 79（线性公式误算）按当前等级迁移：15 级应为 4，面板 5%，不是 43%。
+	old := &PlayerState{Level: 15, Attrs: map[string]uint64{"iWuliBaojiji": 79, "iFashuBaoji": 79}}
+	if !EnsureCombatBaseCrit(old) {
+		t.Fatal("旧档 79 应迁移为当前等级基础等级")
+	}
+	if got := old.Attrs["iWuliBaojiji"]; got != 4 {
+		t.Fatalf("15 级物理基础暴击等级应为 4，实得 %d", got)
+	}
+	if got := BaojiRate(old.Attrs["iWuliBaojiji"], 15); got != 5 {
+		t.Fatalf("15 级物理基础暴击率应为 5%%，实得 %d%%", got)
+	}
+	if got := BaojiRate(old.Attrs["iFashuBaoji"], 15); got != 5 {
+		t.Fatalf("15 级法术基础暴击率应为 5%%，实得 %d%%", got)
+	}
+	// 已有装备加成的更高值不能动。
+	geared := &PlayerState{Level: 15, Attrs: map[string]uint64{"iWuliBaojiji": 120, "iFashuBaoji": 79}}
+	EnsureCombatBaseCrit(geared)
+	if got := geared.Attrs["iWuliBaojiji"]; got != 120 {
+		t.Fatalf("装备加成暴击等级 120 被迁移覆盖为 %d", got)
 	}
 }
 

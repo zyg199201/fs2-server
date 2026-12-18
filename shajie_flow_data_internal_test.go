@@ -1,6 +1,8 @@
 package fs2server
 
 import (
+	shajiepkg "fs2server/internal/shajie"
+	skillpkg "fs2server/internal/skill"
 	"testing"
 	"testing/fstest"
 )
@@ -14,7 +16,7 @@ func TestShajieFlowData_Guard(t *testing.T) {
 	if err != nil {
 		t.Fatalf("加载阶段流程: %v", err)
 	}
-	quests, err := LoadShajieQuestData()
+	quests, err := shajiepkg.LoadShajieQuestData()
 	if err != nil {
 		t.Fatalf("加载任务链: %v", err)
 	}
@@ -103,7 +105,7 @@ func TestShajieFlowData_DonghaiFightGuard(t *testing.T) {
 	if err != nil {
 		t.Fatalf("加载阶段流程: %v", err)
 	}
-	skills, err := LoadSkillData()
+	skills, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载技能表: %v", err)
 	}

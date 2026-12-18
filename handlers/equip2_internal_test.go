@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // drainPIDs 取出 Out 里所有帧的 pid（与 bag_replay_internal_test.go 的

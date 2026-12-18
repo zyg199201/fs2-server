@@ -14,7 +14,13 @@ type CastPlan struct {
 	Force    int32         // 13 放法落点 force
 	Order    int32         // 13 放法落点 order
 	Groups   []ActionGroup // 1..2 动作组（1 组或多组连击）
-	Tick     bool          // tick 壳计划（T4.6 dot/控制回合结算）：castPlan 走 ComposeTick——壳无 11/12/13（基线 _xk_tick 同款），Force/Order/CasterID 不上线
+	// KeepBody 死亡后尸体必须留在战场的单位（我方英雄/灵兽）：compose 只发 50,die，
+	// 不发 82 死亡离场。客户端 do_skill.lua.dec 的 die 倒地 on_finish 条件是
+	// `die and not quit`——同组带 82 就不 add_die_addon 立碑，还额外跑
+	// action_quit_fight 把实体摘出战场，于是复活技再也选不到尸体（12-14 真机）。
+	// 由 markDies（有 BattleState，能按 ownerOfFID 判阵营）统一登记。
+	KeepBody map[int32]bool
+	Tick     bool // tick 壳计划（T4.6 dot/控制回合结算）：castPlan 走 ComposeTick——壳无 11/12/13（基线 _xk_tick 同款），Force/Order/CasterID 不上线
 	// NoCast 无施法动作壳（ComposePose：7,skill/1/…/2/8，不带 11/12/13）。
 	// 两个用途（设计块 B，基线 stub_login._send_charge_pose /
 	// _charge_drop_dead_targets 同款）：
@@ -37,6 +43,7 @@ type ActionGroup struct {
 	Rows        []EffectRow  // 4 加血/5 加法（负=伤害）
 	Percents    []PercentRow // 15 属性（iHpPercent/iMpPercent/…）
 	Addons      []AddonRow   // 50/51/52（addon_id 必须在 fight_status 表）
+	Tips        []TipRow     // 76 同袍蓝字浮字（罩子吸收量）
 	Shapes      []ShapeRow   // 80 变身（战斗内换外形，杀劫副本「刽子手」用）
 	AddFighters []FighterRow // 40 即时添加战士（死亡分裂入场，杀劫副本「大宝」用）
 	Dies        []int32      // 50,die + 82（同组三条件由 composer 校验，W2）
@@ -54,6 +61,16 @@ type FighterRow struct {
 	Order     int32 // 站位号（=速度排序键，enemyAttrs 口径）
 	ShapeID   int32
 	NameColor string // 可空
+}
+
+// TipRow 一条 76「同袍」浮字行（罩子吸收量）：客户端按 force/order 取格子像素
+// 坐标再飘字（fight_protocol.lua.dec:482 → do_skill_func.lua.dec:4570），所以位置是
+// **格子**而不是单位 id。Kind 留空时客户端拼成「加法」→ 蓝字、不带 "+" 前缀。
+type TipRow struct {
+	Force int32 // 1=我方 2=敌方（客户端 pos_rule 只认这两个）
+	Order int32 // 格子站位号
+	Value int32 // 本次吸收量
+	Kind  string
 }
 
 // ShapeRow 一条 80 变身行，映射 WireBuilder.ChangeShape(target, res_id)。
@@ -130,7 +147,7 @@ const rageCapDefault = int32(31315)
 type LingerTick struct {
 	Target  int32             // 目标 fighter_id
 	Key     string            // fight_status addon_id（回合用尽后按它发 51）
-	Formula string            // 伤害/回复公式（EvalExpr）；空串 = 纯状态登记（无跳伤/跳血，到期只清状态与 Flag）
+	Formula string            // 伤害/回复公式（skillpkg.EvalExpr）；空串 = 纯状态登记（无跳伤/跳血，到期只清状态与 Flag）
 	Rounds  int32             // 剩余回合数
 	Scope   map[string]uint64 // 公式变量快照（登记时冻结——基线 _xk_set 在施放时冻结 dmg 的同款口径，跳伤不受中途 buff 干扰）
 	Flag    string            // 到期要清的 Flags 键（如 FlagNoAct）；空 = 纯状态（到期只发 51）
@@ -146,8 +163,12 @@ type LingerTick struct {
 	MPFormula string
 	Growth    float64 // 每跳乘数递增（钻心蛊 2.0 翻倍/清谈 1.5）；<=1 无递增
 	Mult      float64 // 当前跳乘数（内部递推：dmg=base*Mult; Mult*=Growth）
-	Layers    int32   // 叠层数（毒箭/反噬 max_layers）：跳伤 = 公式值×层数
-	Spread    bool    // 到期传染（风魂：回合归 0 时感染敌方随机一个单位）
+	// MaxMult 递增乘数上限 = Growth^(层数上限-1)（层数上限默认取最大持续回合数，
+	// 数据 max_layers 优先）。<=0 表示不封顶（老登记/无 growth）。补发续期
+	// 只能刷新回合，不得让乘数突破这个上限——否则「每回合递增」会无限翻倍。
+	MaxMult float64
+	Layers  int32 // 叠层数（毒箭/反噬 max_layers）：跳伤 = 公式值×层数
+	Spread  bool  // 到期传染（风魂：回合归 0 时感染敌方随机一个单位）
 	// Owner 施法者 fighter_id（星落 30% 转化口径 A 的治疗归属，设计块 D）。
 	// 登记点 applyDotState 只冻结环境快照，本字段由 tickLingers 从
 	// Scope["__caster"]（skillHandler 构建公式 scope 时写入）惰性回填——不依赖
@@ -168,6 +189,27 @@ type LingerTick struct {
 	// 到5层」）：tickLingers 递增 activeState.Layers（max_layers 封顶）并按
 	// 破甲口径重算 iAttack 加成 + 发 15/52 行。Rounds 用 99 表示长期驻留。
 	LayerUp bool
+	// LayerCap 每回合 +1 层的层数上限（钻心蛊：层数即"递增档"，上限取 desc 的
+	// 最大持续回合数 turns，=6）。0 表示沿用破甲口径（max_layers 或默认 5）。
+	// 只在 LayerUp 为真时有意义：tickLingers 每回合把 activeState.Layers 与本
+	// 结构 Layers 同步递增并封顶，跳伤 = 基值 × 层数（不再乘递增乘数）。
+	LayerCap int32
+	// EchoLowestAlly 回响治疗（河洛 121040 溯源 desc「如果第二次回血成功则己方
+	// 除该单位之外血量百分比最少的单位回复相同气血」）：tick 本跳有效回血 > 0
+	// 时，同帧对己方（同 force）除目标外血%最低的活体补一条等量治疗行。
+	EchoLowestAlly bool
+}
+
+// delayedRevive 延迟复活登记（玄火针 163050 desc「若他在玄火针状态下死亡则会在
+// 下回合开始时复活并回复…气血」）：死亡当刻只登记，回合末 tick 阶段统一结算
+// 并下发（与 DOT 同帧，客户端看到的是「下回合开始」的边界）。
+type delayedRevive struct {
+	Fid      int32
+	Def      Effect
+	Scope    map[string]uint64
+	SkillID  string
+	CmdForce int32
+	CmdOrder int32
 }
 
 // activeState 单位身上的一个活动状态（M5 服务端权威模型）：dispel/purge/
@@ -209,6 +251,11 @@ type shieldPool struct {
 	formula      string            // 击爆雨泽咒的热式（同袍冻结快照）
 	scope        map[string]uint64 // 击爆雨泽咒的求值快照
 	caster       int32             // 施法者（同袍）：盾爆雨泽咒按施法者所学雨泽咒等级取公式（用户拍板）
+	// CellForce/CellOrder 罩子所在格子（88 挂的固定格）：76「同袍」吸收飘字要用格子
+	// 坐标定位（客户端 get_pixel_pos_by_logic_pos）。无格子的池（苦行/蚩尤之力）为 0，
+	// 不飘字。由 spawnGridEffect 写入。
+	CellForce int32
+	CellOrder int32
 }
 
 // UnitStateSource 单位实时状态源（设计 §4.2 属性源的最小接口）。
@@ -223,7 +270,7 @@ type UnitStateSource interface {
 	// MPInfo 查询单位当前法力与法力上限（skillHandler 扣蓝与 iMpPercent 行用，
 	// T3.3）；未登记单位返回 ok=false。
 	MPInfo(fighterID int32) (mp, maxMP int32, ok bool)
-	// Attrs 查询单位整套战斗属性（skillHandler 公式求值用——EvalExpr 的变量
+	// Attrs 查询单位整套战斗属性（skillHandler 公式求值用——skillpkg.EvalExpr 的变量
 	// 名取自公式任意引用，须全量注入 scope，单键 Attr 不够，T3.3）。
 	// §5.5：灵兽/法宝由 BattleState 按实例字段映射，公式键名与技能表一致。
 	Attrs(fighterID int32) (map[string]uint64, bool)
@@ -304,6 +351,12 @@ type TurnCtx struct {
 	// summonGrade 灵兽等级（StartFight 登记；宠物技能 per-level 结算按等级
 	// 选 base+level 配置）。
 	summonGrade map[int32]int32
+	// objects 场景物件单位（object=true 的敌方，冰冻岐山火堆）的 fighter_id 集合。
+	// objects 为空时 NoteObjectHit 恒不置位，普通战斗零开销。
+	objects map[int32]bool
+	// ObjectHit 本回合是否有伤害落到场景物件上（settleTurn 消费后清）：
+	// 只在伤害咽喉置位，不在命中处结算，保证每回合最多解封一次。
+	ObjectHit bool
 	// blockRevive 尸爆「无法复活」标记：死亡清场会移除尸爆状态，复活技
 	// （泥偶术/回魂咒）在清场之后才查，故标记必须独立于状态表存活。
 	blockRevive map[int32]bool
@@ -1001,6 +1054,33 @@ func (c *TurnCtx) IncHitHealCount(fid int32) int32 {
 
 // ResetHitHealCounts 回合末清零受击回血计数（desc 每回合最多 3 次）。
 func (c *TurnCtx) ResetHitHealCounts() { c.hitHeal = map[int32]int32{} }
+
+// RegisterObject 登记场景物件单位（冰冻岐山火堆）：命中它能触发解封。
+// 惰性建表，零值 TurnCtx 也可安全调用。
+func (c *TurnCtx) RegisterObject(fid int32) {
+	if c == nil || fid == 0 {
+		return
+	}
+	if c.objects == nil {
+		c.objects = map[int32]bool{}
+	}
+	c.objects[fid] = true
+}
+
+// IsObject 判断单位是否为场景物件（未登记返回 false）。
+func (c *TurnCtx) IsObject(fid int32) bool {
+	return c != nil && c.objects[fid]
+}
+
+// NoteObjectHit 伤害命中咽喉调用：命中的是场景物件就记下本回合有命中。
+// 只置位不结算——真正的解封在 settleTurn 里统一做，避免同一回合被多段
+// 伤害反复触发（每个火堆每回合只该解一次）。
+func (c *TurnCtx) NoteObjectHit(fid int32) {
+	if c == nil || !c.objects[fid] {
+		return
+	}
+	c.ObjectHit = true
+}
 
 // RecomputeFlags 按（剩余状态 × 原语）重算控制标记——**状态表权威口径**：
 // 状态删除（到期/驱散/爆裂消耗）后调用，无存活同原语状态即清标记。

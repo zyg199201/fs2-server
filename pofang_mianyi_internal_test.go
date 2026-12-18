@@ -8,6 +8,7 @@ package fs2server
 //   X% = value^(2/3) × 100 / (iGrade × 1.5 + 20)
 
 import (
+	"fs2server/internal/config"
 	"math"
 	"testing"
 )
@@ -84,8 +85,8 @@ func TestPofangPiercesImmunity(t *testing.T) {
 
 // 心法提供的破防/免疫必须进战斗快照。
 func TestXinfaPofangMianyiEntersBattle(t *testing.T) {
-	if err := LoadPropRule(); err != nil {
-		t.Fatalf("LoadPropRule: %v", err)
+	if err := config.LoadPropRule(); err != nil {
+		t.Fatalf("config.LoadPropRule: %v", err)
 	}
 	st := &PlayerState{Level: 100, Attrs: map[string]uint64{}}
 	st.Xinfa.Levels = map[uint32]uint32{

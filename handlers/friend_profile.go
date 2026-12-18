@@ -4,7 +4,7 @@ import (
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // handlers/friend_profile.go 是个性签名：559 C2S → 540 S2C。
@@ -37,9 +37,15 @@ func (h ProfileHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FS == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	text, _ := argString(args, 0)
+	if !guardArgCount(a, fnServerFriendProfile, args, 1, 1) {
+		return
+	}
+	text, ok := guardString(a, fnServerFriendProfile, args, 0, 4096, true)
+	if !ok {
+		return
+	}
 	text = trimRunes(text, friendProfileMaxLen)
-	a.State.Profile = text
+	fs2server.SetProfile(a.State, text)
 
 	// 1) 回自己：客户端据此 set_profile 刷新面板。
 	h.pushProfile(a, a.State.UID, text)

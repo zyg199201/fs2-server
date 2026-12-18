@@ -3,6 +3,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/config"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,11 +13,11 @@ import (
 // TestGmAuditAppendAndListNewestFirst 追加两条后列表最新在前，且落盘 JSONL 两行。
 func TestGmAuditAppendAndListNewestFirst(t *testing.T) {
 	dir := t.TempDir()
-	s := &Server{Cfg: &ServerConfig{LogDir: dir}}
-	s.GmAuditAppend(GmAuditEntry{Action: "send", Target: "100003", Detail: "YP01003x1", OK: true})
-	s.GmAuditAppend(GmAuditEntry{Action: "send", Target: "100005", Detail: "fail", OK: false})
+	s := &Server{Cfg: &config.ServerConfig{LogDir: dir}}
+	s.GM().GmAuditAppend(GmAuditEntry{Action: "send", Target: "100003", Detail: "YP01003x1", OK: true})
+	s.GM().GmAuditAppend(GmAuditEntry{Action: "send", Target: "100005", Detail: "fail", OK: false})
 
-	list := s.GmAuditList(10)
+	list := s.GM().GmAuditList(10)
 	if len(list) != 2 {
 		t.Fatalf("len=%d want 2", len(list))
 	}
@@ -46,11 +47,11 @@ func TestGmAuditAppendAndListNewestFirst(t *testing.T) {
 
 // TestGmAuditRingKeepsLast500 环形缓冲只保留最近 500 条。
 func TestGmAuditRingKeepsLast500(t *testing.T) {
-	s := &Server{Cfg: &ServerConfig{LogDir: t.TempDir()}}
+	s := &Server{Cfg: &config.ServerConfig{LogDir: t.TempDir()}}
 	for i := 0; i < 600; i++ {
-		s.GmAuditAppend(GmAuditEntry{Action: "x", Target: fmt.Sprint(i)})
+		s.GM().GmAuditAppend(GmAuditEntry{Action: "x", Target: fmt.Sprint(i)})
 	}
-	list := s.GmAuditList(10000)
+	list := s.GM().GmAuditList(10000)
 	if len(list) != 500 {
 		t.Fatalf("len=%d want 500", len(list))
 	}

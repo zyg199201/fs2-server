@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 type activityFixture struct {
@@ -29,8 +29,10 @@ func newActivityFixture(t *testing.T) *activityFixture {
 		UID:  95001,
 		Name: "activity-test",
 		// 今日已完成：无极玄关 2 层、灵兽炼妖 10 次（后者不在本次请求里也应为 0）。
-		ActivityDaily:     map[int32]int32{19: 2, 78: 10},
-		ActivityDailyDate: activityTodayForTest(),
+		ActivityState: fs2server.ActivityState{
+			ActivityDaily:     map[int32]int32{19: 2, 78: 10},
+			ActivityDailyDate: activityTodayForTest(),
+		},
 	}
 	a := &fs2server.PlayerActor{
 		UID:   st.UID,
@@ -64,7 +66,8 @@ func (f *activityFixture) invoke(t *testing.T, fid int, values []interface{}) {
 	h.Handle(f.actor, args)
 }
 
-func (f *activityFixture) drain() map[int][]interface{} {	res := map[int][]interface{}{}
+func (f *activityFixture) drain() map[int][]interface{} {
+	res := map[int][]interface{}{}
 	for {
 		select {
 		case raw := <-f.actor.Out:

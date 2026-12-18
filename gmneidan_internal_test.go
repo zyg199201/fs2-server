@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	neidancfg "fs2server/internal/neidan"
 	"net/http"
 	"testing"
 )
@@ -8,7 +9,7 @@ import (
 // gmNeidanTypeID 取一个配置里存在的内丹 typeid（配置为空则跳过）。
 func gmNeidanTypeID(t *testing.T) uint32 {
 	t.Helper()
-	types := NeidanTypes()
+	types := neidancfg.NeidanTypes()
 	if len(types) == 0 {
 		t.Skip("neidan 配置为空，跳过")
 	}

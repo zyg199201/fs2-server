@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 type rc4Case struct {

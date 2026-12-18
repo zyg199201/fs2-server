@@ -11,6 +11,8 @@ package fs2server
 // 测试以 desc 与客户端权威表为准，不迎合实现；不删改 xk_131_test.go。
 
 import (
+	"fs2server/internal/config"
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 	"strings"
 	"testing"
@@ -87,16 +89,16 @@ func sw132FightSession(t *testing.T, skills ...uint32) (*Server, *session, <-cha
 	sess.actor.State.School = 3 // 圣巫：132 系（化魄/圣巫被动）
 	sess.actor.State.Depart = 12
 	sess.actor.State.Skills = skills
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 80*time.Millisecond)
 	return srv, sess, ch, int32(sess.actor.State.UID)
 }
 
-func sw132GroupDefs(t *testing.T, group string) []EffectDef {
+func sw132GroupDefs(t *testing.T, group string) []skillpkg.EffectDef {
 	t.Helper()
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	g := data.ByGroup[group]
 	if g == nil {
@@ -105,7 +107,7 @@ func sw132GroupDefs(t *testing.T, group string) []EffectDef {
 	return g.EffectDefs
 }
 
-func sw132FindDef(t *testing.T, group, typ string) *EffectDef {
+func sw132FindDef(t *testing.T, group, typ string) *skillpkg.EffectDef {
 	t.Helper()
 	for i := range sw132GroupDefs(t, group) {
 		if sw132GroupDefs(t, group)[i].Type == typ {
@@ -133,9 +135,9 @@ func sw132WantInt(t *testing.T, p map[string]any, key string) int {
 // ---------- A. 数据守卫 ----------
 
 func TestSW132DataGuards(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	// 11 个组级声明齐全（132010..132110）。
 	for _, g := range []string{"132010", "132020", "132030", "132040", "132050",
@@ -154,7 +156,7 @@ func TestSW132DataGuards(t *testing.T) {
 	if got := sw132WantInt(t, spend.Params, "amount"); got != 2 {
 		t.Errorf("132090 灵魂消耗=%d，应为 2", got)
 	}
-	var wudi, shengwu *EffectDef
+	var wudi, shengwu *skillpkg.EffectDef
 	for i := range sw132GroupDefs(t, "132090") {
 		d := sw132GroupDefs(t, "132090")[i]
 		if d.Type != "buff" {
@@ -317,7 +319,7 @@ func TestSW132SoulWire(t *testing.T) {
 	// +3 灵魂 → 74,uid,3（命令 74，不是 50/52）。
 	ctx.AddResource(uid, "soul", 3)
 	ctx.MarkSoulDirty()
-	srv.flushSoul(sess, false)
+	srv.Fight().flushSoul(sess, false)
 	var frames []string
 	for _, p := range drainFrames(ch, 60*time.Millisecond) {
 		frames = append(frames, fightMsgPayload(p))
@@ -333,7 +335,7 @@ func TestSW132SoulWire(t *testing.T) {
 	// 归零 → 51,uid,linghun 撤图标，且不得出现 74,uid,0。
 	ctx.SpendResource(uid, "soul", 3)
 	ctx.MarkSoulDirty()
-	srv.flushSoul(sess, false)
+	srv.Fight().flushSoul(sess, false)
 	frames = nil
 	for _, p := range drainFrames(ch, 60*time.Millisecond) {
 		frames = append(frames, fightMsgPayload(p))
@@ -348,7 +350,7 @@ func TestSW132SoulWire(t *testing.T) {
 
 	// 回合末 refreshSouls 强制重发（客户端 set_hero 清帧后图标要挂回来）。
 	ctx.AddResource(uid, "soul", 5) // 未置脏：只有 force=true 才发
-	srv.refreshSouls(sess, mustFightTables(t))
+	srv.Fight().refreshSouls(sess, mustFightTables(t))
 	frames = nil
 	for _, p := range drainFrames(ch, 60*time.Millisecond) {
 		frames = append(frames, fightMsgPayload(p))
@@ -419,7 +421,7 @@ func TestSW132RefreshSyncsLinger(t *testing.T) {
 	if rounds != 4 {
 		t.Fatalf("露华引 Linger.Rounds=%d，应同步为 4（否则 HOT 提前停跳，界面却显示 4 回合）", rounds)
 	}
-	if wk, ok := statusWireKey("露华引"); ok {
+	if wk, ok := config.StatusWireKey("露华引"); ok {
 		found := false
 		for _, a := range g.Addons {
 			if a.Target == target && a.Key == wk && a.Bout != nil && *a.Bout == 4 {
@@ -497,7 +499,7 @@ func TestSW132SharedShieldBreakAndExpiry(t *testing.T) {
 	for i := range bctx.Lingers {
 		bctx.Lingers[i].Rounds = 1 // 直接推到最后一跳
 	}
-	srv.tickLingers(sess, mustFightTables(t))
+	srv.Fight().tickLingers(sess, mustFightTables(t))
 	drainFrames(ch, 60*time.Millisecond)
 	if bctx.ShieldPool("同袍") != nil {
 		t.Fatal("护盾 turns 到期未撤池（3 回合后仍在吸收）")
@@ -602,7 +604,7 @@ func TestSW132HealAccSettle(t *testing.T) {
 		t.Fatalf("化魄应登记 soul cap=10（基线口径），实得 %d", cap)
 	}
 	ctx.AddHealAcc(uid, 12000)
-	srv.settleHealAcc(sess, tables)
+	srv.Fight().settleHealAcc(sess, tables)
 	if got := ctx.ResourceOf(uid, "soul"); got != 1 {
 		t.Fatalf("12000 有效治疗应结算 +1 灵魂，实得 %d", got)
 	}
@@ -614,20 +616,20 @@ func TestSW132HealAccSettle(t *testing.T) {
 	}
 	ctx.AddHealAcc(uid, 2000) // 放回账本（TakeHealAcc 已取走）
 	ctx.AddHealAcc(uid, 20000)
-	srv.settleHealAcc(sess, tables)
+	srv.Fight().settleHealAcc(sess, tables)
 	if got := ctx.ResourceOf(uid, "soul"); got != 3 {
 		t.Fatalf("20000 应结算 +2（每满 10000 +1），实得 %d", got)
 	}
 	// 整数除法口径：单次 25000 → +2（余 5000 丢弃，不滚存）。
 	ctx.AddHealAcc(uid, 25000)
-	srv.settleHealAcc(sess, tables)
+	srv.Fight().settleHealAcc(sess, tables)
 	if got := ctx.ResourceOf(uid, "soul"); got != 5 {
 		t.Fatalf("25000 应整数除法结算 +2（3→5），实得 %d", got)
 	}
 	// cap 满：扣减不入账。
 	ctx.AddResource(uid, "soul", 7) // 3 → 10（cap）
 	ctx.AddHealAcc(uid, 10000)
-	srv.settleHealAcc(sess, tables)
+	srv.Fight().settleHealAcc(sess, tables)
 	if got := ctx.ResourceOf(uid, "soul"); got != 10 {
 		t.Fatalf("soul cap=10 时不得再入账，实得 %d", got)
 	}
@@ -701,7 +703,7 @@ func TestSW132CasterHealBonus(t *testing.T) {
 		Params: map[string]any{"out_heal_bonus_pct": float64(50)}})
 	hctx.AddLinger(LingerTick{Target: uid, Key: "露华引", Rounds: 2, Heal: true,
 		Formula: "100", Scope: map[string]uint64{}, Owner: uid})
-	plan := srv.tickLingers(sess, mustFightTables(t))
+	plan := srv.Fight().tickLingers(sess, mustFightTables(t))
 	drainFrames(ch, 60*time.Millisecond)
 	hot := int32(-1)
 	if plan != nil {
@@ -725,8 +727,8 @@ func TestSW132WireKeys(t *testing.T) {
 		{"无敌", "shengwu_wudi"}, {"圣巫无敌", "shengwu_wudi"},
 		{"圣巫", "shengwu"}, {"同袍", "tongpao"},
 	} {
-		if got, ok := statusWireKey(c.key); !ok || got != c.want {
-			t.Errorf("statusWireKey(%q)=(%q,%v)，期望 %q", c.key, got, ok, c.want)
+		if got, ok := config.StatusWireKey(c.key); !ok || got != c.want {
+			t.Errorf("config.StatusWireKey(%q)=(%q,%v)，期望 %q", c.key, got, ok, c.want)
 		}
 	}
 	// buff 50 行必须用圣巫专属 wire 键（通用 wudi 图标 2000023 非圣巫变身）。

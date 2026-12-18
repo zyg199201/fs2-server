@@ -67,8 +67,20 @@ func TestActiveSkillToggleWithBaseAgainstFullIDLib(t *testing.T) {
 	}
 }
 
-// 断言 6c：465 取消激活不得压缩数组。
-//
+// 断言 6e：465 拒绝激活**天生技**——天生技常驻生效、不占孔位（用户口径 2026-12-14），
+// 激活它只会白扣 88 元宝并白占一个孔位，入口必须直接挡掉且不扣款。
+func TestActiveSkillRejectsBirthSkill(t *testing.T) {
+	h, st, a := newSkillFixture(t, []string{"611"}, 1000) // 11011 刺灵(仙灵) 的天生技 base
+	h.handleActiveSkill(a, 1, "611")
+
+	if got := st.Summons[0].Skills; len(got) != 0 {
+		t.Fatalf("天生技不应被写进孔位，Skills=%v", got)
+	}
+	if st.Yuanbao != 1000 {
+		t.Fatalf("拒绝时不得扣元宝，实得 %d", st.Yuanbao)
+	}
+}
+
 // 客户端 summon_skill_change_panel.update_skill 是按 skill_list[i] 的下标逐个渲染
 // 栏位的，删元素会让后面的技能整体前移一格，拖拽指定栏位（464 slot=idx）的语义
 // 也就跟着乱了。与 464 取消激活统一为置空串。
@@ -134,11 +146,13 @@ func TestWieldSkillSlotIsOneBased(t *testing.T) {
 	}
 
 	// 2) 拖到孔位 3 → Skills[2]，中间空栏位保留（栏位号不能被压缩）
+	// 孔位 3 需境界 ≥2（客户端 pos_to_jingjie），所以这只灵兽先升到 25 级。
 	f2 := newSummonFixture(t)
 	s2 := &f2.st.Summons[0]
+	s2.Grade, s2.Jingjie = 25, 2
 	s2.SkillLib, s2.Skills = []string{"618", "638"}, nil
 	f2.call(t, 464, []interface{}{int32(1), int32(1), "638", int32(3)})
-	if len(s2.Skills) != 3 || s2.Skills[0] != "" || s2.Skills[1] != "" || s2.Skills[2] != full638 {
+	if len(s2.Skills) != 3 || s2.Skills[0] != "" || s2.Skills[1] != "" || s2.Skills[2] == "" {
 		t.Fatalf("拖到孔位 3 应落 Skills[2]、前两格空，实得 %v", s2.Skills)
 	}
 

@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"fmt"
+	summonpkg "fs2server/internal/summon"
 	"net/http"
 	"testing"
 )
@@ -22,7 +23,7 @@ func gmPetFind(st *PlayerState, id uint32) *SummonInstance {
 // gmPetTypeID 取一个配置里存在的灵兽 typeid（配置为空则跳过依赖用例）。
 func gmPetTypeID(t *testing.T) uint32 {
 	t.Helper()
-	ids := SummonTypeIDs("", 0, 0)
+	ids := summonpkg.SummonTypeIDs("", 0, 0)
 	if len(ids) == 0 {
 		t.Skip("summon 配置为空，跳过需要合法 typeid 的用例")
 	}

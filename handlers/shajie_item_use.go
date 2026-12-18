@@ -4,7 +4,7 @@ import (
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // shajie_item_use.go —— 383 号协议（rpc_server_item_use）与 item_use 节点的处理。
@@ -48,16 +48,24 @@ func (h ItemUseHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FS == nil || a == nil || a.State == nil {
 		return
 	}
-	// args = (item_id, user_id)。第二个值不是作用目标，**必须忽略**。
-	if len(args) < 1 {
+	// args = (item_id, user_id)。第二个值不是作用目标，**必须忽略**，但仍校验其类型。
+	const op = "rpc_server_item_use"
+	if !guardArgCount(a, op, args, 2, 2) {
 		return
 	}
-	itemID, ok := argInt32(args, 0)
-	if !ok || itemID <= 0 {
+	itemID, ok := guardInt32(a, op, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
+	if _, ok := guardInt32(a, op, args, 1, 0, 2147483647); !ok {
 		return
 	}
 	// 新版装备在普通背包里，右键使用即穿戴；命中后不再走物品规则。
 	if h.Cfg != nil && TryWieldEquip(a, h.Cfg, uint32(itemID)) {
+		return
+	}
+	// 旧装备（GE/BE/PE/OE/BT/PT）同理：实例在 LegacyEquipInstances，右键使用即穿戴。
+	if h.Cfg != nil && TryWieldLegacyEquip(a, h.Cfg, uint32(itemID)) {
 		return
 	}
 	// 旧宝盒（DH00xxx）右键使用打开「装备宝鉴」（608）；命中后同样不再走物品规则。

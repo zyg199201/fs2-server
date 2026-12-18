@@ -61,4 +61,3 @@ func TestQuestConfigRewardsMatchClientTable(t *testing.T) {
 		}
 	}
 }
-

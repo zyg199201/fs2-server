@@ -64,10 +64,12 @@ func TestCanSkipLevel(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			st := &PlayerState{
-				UID:              1,
-				XuanGuanBestLevel: tt.bestLevel,
-				XuanGuanLevel:     tt.currentLvl,
-				Yuanbao:          tt.yuanbao,
+				UID: 1,
+				XuanGuanState: XuanGuanState{
+					XuanGuanBestLevel: tt.bestLevel,
+					XuanGuanLevel:     tt.currentLvl,
+				},
+				Yuanbao: tt.yuanbao,
 			}
 
 			err := canSkipLevel(st, tt.targetLevel)
@@ -89,10 +91,12 @@ func TestDoSkipLevel(t *testing.T) {
 	srv := NewServer(nil)
 	sess := newTestSession(srv, 1)
 	st := &PlayerState{
-		UID:              1,
-		XuanGuanBestLevel: 10,
-		XuanGuanLevel:     5,
-		Yuanbao:          100,
+		UID: 1,
+		XuanGuanState: XuanGuanState{
+			XuanGuanBestLevel: 10,
+			XuanGuanLevel:     5,
+		},
+		Yuanbao: 100,
 	}
 	sess.actor = &PlayerActor{UID: 1, State: st}
 

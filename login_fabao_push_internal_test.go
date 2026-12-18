@@ -1,10 +1,10 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
 	"testing"
 	"time"
-
-	"fs2server/proto"
 )
 
 // login_fabao_push_internal_test.go —— 登录/回城法宝栏推送守卫。
@@ -12,7 +12,7 @@ import (
 // 四种回包都上线，且 1098 的 id 等于配置 TypeID。
 
 func TestPushFabaoBarFrames(t *testing.T) {
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.RpcCfg = loadRPCForReloginTest(t)
 	sess, ch := captureSession(t, srv)
 
@@ -22,9 +22,9 @@ func TestPushFabaoBarFrames(t *testing.T) {
 	f1.Fazhen[0].Props[1] = 7
 	f2 := NewFabaoInstance(102)
 	f2.FabaoID, f2.Pos, f2.Jingjie = 102, 2, 2 // Name 为空：不发 1096
-	st := &PlayerState{UID: 9001, JIngjie: 2, FabaoList: []FabaoInstance{f1, f2}}
+	st := &PlayerState{UID: 9001, JIngjie: 2, FabaoState: FabaoState{FabaoList: []FabaoInstance{f1, f2}}}
 
-	srv.pushFabaoBar(sess, st)
+	srv.Login().pushFabaoBar(sess, st)
 
 	// f1：1098/1099/1096/1097；f2：1098/1099 + 补 1/2/3 三个空槽 1097。
 	want := []uint32{1098, 1099, 1096, 1097, 1098, 1099, 1097, 1097, 1097}
@@ -75,14 +75,14 @@ func TestPushFabaoBarFrames(t *testing.T) {
 }
 
 func TestPushFabaoBarFightMark(t *testing.T) {
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.RpcCfg = loadRPCForReloginTest(t)
 	sess, ch := captureSession(t, srv)
 
 	f := NewFabaoInstance(101)
 	f.FabaoID, f.Pos, f.Jingjie = 101, 1, 4 // Name 为空、Fazhen 为空 → 不发 1096、补 3 槽
-	st := &PlayerState{UID: 9003, JIngjie: 4, FightFabaoID: 101, FabaoList: []FabaoInstance{f}}
-	srv.pushFabaoBar(sess, st)
+	st := &PlayerState{UID: 9003, JIngjie: 4, FabaoState: FabaoState{FightFabaoID: 101, FabaoList: []FabaoInstance{f}}}
+	srv.Login().pushFabaoBar(sess, st)
 
 	// 1098 + 1099 + 3×1097 + 1102（出战标记必须重推，否则重新登录勾选丢失）。
 	want := []uint32{1098, 1099, 1097, 1097, 1097, 1102}
@@ -114,14 +114,14 @@ func TestPushFabaoBarFightMark(t *testing.T) {
 }
 
 func TestPushMaterialCounts(t *testing.T) {
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.RpcCfg = loadRPCForReloginTest(t)
 	sess, ch := captureSession(t, srv)
 
-	st := &PlayerState{UID: 9004, Items: map[string]uint32{
+	st := &PlayerState{UID: 9004, BagState: BagState{Items: map[string]uint32{
 		"QC04201": 60, "ZH00103": 5, "OTHER": 9,
-	}}
-	srv.pushMaterialCounts(sess, st)
+	}}}
+	srv.Login().pushMaterialCounts(sess, st)
 
 	select {
 	case payload := <-ch:
@@ -151,10 +151,10 @@ func TestPushMaterialCounts(t *testing.T) {
 }
 
 func TestPushFabaoBarNoConfig(t *testing.T) {
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, ch := captureSession(t, srv)
-	st := &PlayerState{UID: 9002, FabaoList: []FabaoInstance{NewFabaoInstance(101)}}
-	srv.pushFabaoBar(sess, st)
+	st := &PlayerState{UID: 9002, FabaoState: FabaoState{FabaoList: []FabaoInstance{NewFabaoInstance(101)}}}
+	srv.Login().pushFabaoBar(sess, st)
 	select {
 	case p := <-ch:
 		t.Fatalf("RpcCfg 为空时不应发帧，实得 pid=%d", payloadPID(p))

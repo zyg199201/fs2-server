@@ -38,12 +38,12 @@ func gmPositionValidate(scene, x, y int32) string {
 }
 
 // RegisterGmPositionHTTP 把传送端点挂到 mux 上（由 RegisterGmHTTP 间接调用）。
-func (s *Server) RegisterGmPositionHTTP(mux *http.ServeMux) {
-	mux.HandleFunc("/api/player/position", s.gmAuthWrap(s.gmHandlePlayerPosition))
+func (m *GMService) RegisterGmPositionHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/api/player/position", m.gmAuthWrap(m.gmHandlePlayerPosition))
 }
 
 // gmHandlePlayerPosition 处理传送，统一走 GmApply（在线守卫 / 战斗守卫 / 审计）。
-func (s *Server) gmHandlePlayerPosition(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandlePlayerPosition(w http.ResponseWriter, r *http.Request) {
 	var req gmPositionRequest
 	if !gmOpDecode(w, r, &req) {
 		return
@@ -57,7 +57,7 @@ func (s *Server) gmHandlePlayerPosition(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	res, err := s.GmApply(gmApply{
+	res, err := m.GmApply(gmApply{
 		UID: req.UID,
 		Op:  "teleport",
 		// 仅在线：离线没有场景概念（§5.5 装备穿脱/场景类 ❌）。
@@ -65,16 +65,16 @@ func (s *Server) gmHandlePlayerPosition(w http.ResponseWriter, r *http.Request) 
 		// 不需要额外刷新域：applySceneReenter 自己重建并推完整场景帧。
 		Push: nil,
 		Fn: func(s *Server, a *PlayerActor, st *PlayerState) error {
-			sess := s.lookupSession(req.UID)
+			sess := m.lookupSession(req.UID)
 			if sess == nil || sess.actor == nil {
 				return fmt.Errorf("会话不存在，无法传送")
 			}
 			// 在 actor goroutine 内同步重建：权威坐标 + LeaveScene/JoinScene +
 			// 推 28/284/290 + 队伍快照同步 + 落盘坐标。clearBattle=false（GM 传送
 			// 不清战斗引用；战斗中本就被上面的守卫拦成 409 了）。
-			s.applySceneReenter(sess, st, a, req.Scene, req.X, req.Y, false, nil)
+			m.Login().applySceneReenter(sess, st, a, req.Scene, req.X, req.Y, false, nil)
 			return nil
 		},
 	})
-	s.gmOpRespond(w, res, err, fmt.Sprintf("已传送到场景 %d (%d,%d)", req.Scene, req.X, req.Y))
+	m.gmOpRespond(w, res, err, fmt.Sprintf("已传送到场景 %d (%d,%d)", req.Scene, req.X, req.Y))
 }

@@ -3,6 +3,7 @@ package fs2server
 import (
 	"errors"
 	"fmt"
+	fabaocfg "fs2server/internal/fabao"
 	"net/http"
 )
 
@@ -28,12 +29,12 @@ type gmFabaoRequest struct {
 }
 
 // RegisterGmFabaoHTTP 把法宝端点挂到 mux 上（由 RegisterGmHTTP 间接调用）。
-func (s *Server) RegisterGmFabaoHTTP(mux *http.ServeMux) {
-	mux.HandleFunc("/api/player/fabao", s.gmAuthWrap(s.gmHandlePlayerFabao))
+func (m *GMService) RegisterGmFabaoHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/api/player/fabao", m.gmAuthWrap(m.gmHandlePlayerFabao))
 }
 
 // gmHandlePlayerFabao 处理法宝 grant/set_grade。
-func (s *Server) gmHandlePlayerFabao(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandlePlayerFabao(w http.ResponseWriter, r *http.Request) {
 	var req gmFabaoRequest
 	if !gmOpDecode(w, r, &req) {
 		return
@@ -54,7 +55,7 @@ func (s *Server) gmHandlePlayerFabao(w http.ResponseWriter, r *http.Request) {
 			gmOpWriteJSON(w, http.StatusBadRequest, false, "grant_one 需要 typeId")
 			return
 		}
-		if _, ok := FabaoConfigByTypeID(req.TypeID); !ok {
+		if _, ok := fabaocfg.FabaoConfigByTypeID(req.TypeID); !ok {
 			gmOpWriteJSON(w, http.StatusBadRequest, false,
 				fmt.Sprintf("未知法宝 typeId=%d", req.TypeID))
 			return
@@ -81,7 +82,7 @@ func (s *Server) gmHandlePlayerFabao(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := s.GmApply(gmApply{
+	res, err := m.GmApply(gmApply{
 		UID:          req.UID,
 		Op:           "fabao_" + req.Op,
 		AllowOffline: true, // §5.5：法宝纯状态域，离线可写
@@ -99,7 +100,7 @@ func (s *Server) gmHandlePlayerFabao(w http.ResponseWriter, r *http.Request) {
 	case "set_grade":
 		okDetail = fmt.Sprintf("已把法宝 %d 设为 %d 级", req.TypeID, val)
 	}
-	s.gmOpRespond(w, res, err, okDetail)
+	m.gmOpRespond(w, res, err, okDetail)
 }
 
 // gmFabaoMutate 在状态上执行法宝改动（纯状态，不推帧不落盘）。
@@ -131,7 +132,7 @@ func gmFabaoGrantOne(st *PlayerState, typeID uint32) {
 			return
 		}
 	}
-	cfg, _ := FabaoConfigByTypeID(typeID)
+	cfg, _ := fabaocfg.FabaoConfigByTypeID(typeID)
 	f := NewFabaoInstance(typeID)
 	f.FabaoID = typeID
 	f.Name = cfg.Name
@@ -152,7 +153,7 @@ func gmFabaoGrantOne(st *PlayerState, typeID uint32) {
 
 // gmFabaoGrantAll 发全部配置法宝（幂等：已拥有跳过）。与 gift.EnsureFabaoGrant 同口径。
 func gmFabaoGrantAll(st *PlayerState) {
-	for _, cfg := range FabaoConfigs() {
+	for _, cfg := range fabaocfg.FabaoConfigs() {
 		gmFabaoGrantOne(st, cfg.TypeID)
 	}
 }

@@ -98,13 +98,8 @@ func (f *ShajieFlow) syncItemUseTeamState(uid uint32, node fs2server.ShajieFlowN
 			continue
 		}
 		// 节点切换：清掉上一节点的作用点进度；珍珠累计与 ItemBig 跨节点保留。
-		st.ShajieItemQuest = node.Quest
-		st.ShajieItemDone = nil
-		st.ShajieItemCount = 0
-		st.ShajieCountdownStart = 0
-		st.ShajieCountdownFired = false
-		st.ShajieRepairUnix = 0
-		st.ShajieRewardQuest = ""
+		fs2server.SetShajieItemQuest(st, node.Quest)
+		fs2server.ResetShajieItemNode(st)
 	}
 	f.normalizeItemUseTeam(uid, node, false, false, f.clock().Unix())
 }
@@ -167,18 +162,18 @@ func (f *ShajieFlow) normalizeItemUseTeam(uid uint32, node fs2server.ShajieFlowN
 		big = true
 	}
 	for _, st := range states {
-		st.ShajieItemQuest = node.Quest
-		st.ShajieItemDone = append([]string(nil), ordered...)
-		st.ShajieItemCount = int32(len(ordered))
-		st.ShajiePearlCount = pearl
-		st.ShajiePearlStartUnix = start
-		st.ShajieItemBig = big
-		st.ShajieCountdownStart = cdStart
-		st.ShajieCountdownFired = fired
-		st.ShajieRepairUnix = repair
-		st.ShajieBudRepaired = budRep
+		fs2server.SetShajieItemQuest(st, node.Quest)
+		fs2server.SetShajieItemDone(st, append([]string(nil), ordered...))
+		fs2server.SetShajieItemCount(st, int32(len(ordered)))
+		fs2server.SetShajiePearlCount(st, pearl)
+		fs2server.SetShajiePearlStartUnix(st, start)
+		fs2server.SetShajieItemBig(st, big)
+		fs2server.SetShajieCountdownStart(st, cdStart)
+		fs2server.SetShajieCountdownFired(st, fired)
+		fs2server.SetShajieRepairUnix(st, repair)
+		fs2server.SetShajieBudRepaired(st, budRep)
 		if reward {
-			st.ShajieRewardQuest = node.Quest
+			fs2server.SetShajieRewardQuest(st, node.Quest)
 		}
 		recountItemUseBudCut(st, node)
 	}
@@ -204,9 +199,9 @@ func (f *ShajieFlow) applyItemUseDoneTeam(uid uint32, node fs2server.ShajieFlowN
 		}
 		st := a.State
 		if st.ShajieItemQuest != node.Quest {
-			st.ShajieItemQuest = node.Quest
-			st.ShajieItemDone = nil
-			st.ShajieItemCount = 0
+			fs2server.SetShajieItemQuest(st, node.Quest)
+			fs2server.SetShajieItemDone(st, nil)
+			fs2server.SetShajieItemCount(st, 0)
 		}
 		f.markTargetDone(st, target.Key)
 	}
@@ -259,9 +254,9 @@ func (f *ShajieFlow) removeOneItemUseDoneTeam(uid uint32, node fs2server.ShajieF
 				rest = append(rest, k)
 			}
 		}
-		st.ShajieItemDone = rest
+		fs2server.SetShajieItemDone(st, rest)
 		if st.ShajieItemCount > 0 {
-			st.ShajieItemCount--
+			fs2server.DecShajieItemCount(st)
 		}
 		recountItemUseBudCut(st, node)
 	}

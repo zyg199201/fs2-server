@@ -1,12 +1,13 @@
 package handlers
 
 import (
+	zhenfacfg "fs2server/internal/zhenfa"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	proto "fs2server/internal/protocol"
 )
 
 // 每条 C2S 走完整链路：PackCall 造 wire → ParseFPacket → UnpackCall → dispatch →
@@ -15,7 +16,7 @@ import (
 
 func loadFabaoCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
+	b, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rpc.cfg"))
 	if err != nil {
 		t.Fatalf("读 embed/rpc.cfg: %v", err)
 	}
@@ -37,11 +38,11 @@ func newFabaoFixture(t *testing.T) *fabaoFixture {
 	t.Helper()
 	cfg := loadFabaoCfg(t)
 	st := &fs2server.PlayerState{
-		UID:          90001,
-		Name:         "fabao-test",
-		Cash:         100000,
-		Items:        map[string]uint32{},
-		FightFabaoID: 1,
+		UID:        90001,
+		Name:       "fabao-test",
+		Cash:       100000,
+		BagState:   fs2server.BagState{Items: map[string]uint32{}},
+		FabaoState: fs2server.FabaoState{FightFabaoID: 1},
 	}
 	f1 := fs2server.NewFabaoInstance(101)
 	f1.FabaoID, f1.Pos, f1.Name = 1, 0, "初始法阵"
@@ -357,7 +358,7 @@ func TestFabaoJilian(t *testing.T) {
 	if n := len(slot.Props); n < 3 || n > 5 {
 		t.Fatalf("祭炼后属性项数=%d，期望 3..5：%v", n, slot.Props)
 	}
-	ranges := fs2server.FazhenPropRange(2)
+	ranges := zhenfacfg.FazhenPropRange(2)
 	for key, val := range slot.Props {
 		name := fs2server.FabaoPropIDToName(key)
 		if want, ok := ranges[name]; !ok || val != want {

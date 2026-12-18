@@ -26,7 +26,7 @@ func TestGmCheckTokenRejectsMissingAndWrong(t *testing.T) {
 		if c.header != "" {
 			r.Header.Set(gmTokenHeader, c.header)
 		}
-		if got := s.GmCheckToken(r, c.want); got != c.ok {
+		if got := s.GM().GmCheckToken(r, c.want); got != c.ok {
 			t.Fatalf("header=%q want=%q got=%v want %v", c.header, c.want, got, c.ok)
 		}
 	}

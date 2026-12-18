@@ -27,6 +27,8 @@ package fs2server
 // 工具函数统一 bj 前缀，避免与同包其他测试（vx/xk/jl/sw 前缀）redeclared。
 
 import (
+	fightpkg "fs2server/internal/fight"
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 	"testing"
 	"time"
@@ -37,9 +39,9 @@ import (
 // ============================================================================
 
 // bjData 读真实技能表（失败即 Fatal）。
-func bjData(t *testing.T) *SkillDataFile {
+func bjData(t *testing.T) *skillpkg.SkillDataFile {
 	t.Helper()
-	d, err := LoadSkillData()
+	d, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -68,7 +70,7 @@ func bjLevels(t *testing.T, group string) []string {
 }
 
 // bjGroupDefs 组级 effect_defs（引擎真实读取点 EffectDefsOf）。
-func bjGroupDefs(t *testing.T, group string) []EffectDef {
+func bjGroupDefs(t *testing.T, group string) []skillpkg.EffectDef {
 	t.Helper()
 	g := bjData(t).ByGroup[group]
 	if g == nil {
@@ -79,7 +81,7 @@ func bjGroupDefs(t *testing.T, group string) []EffectDef {
 
 // bjResolvedDefs 走引擎真实路径把组级 defs 的公式索引解析成 per-level 表达式
 // （skills_data.go resolveEffectFormulas 同款：by_id formulas 优先，空则回退组级）。
-func bjResolvedDefs(t *testing.T, sid string) []EffectDef {
+func bjResolvedDefs(t *testing.T, sid string) []skillpkg.EffectDef {
 	t.Helper()
 	d := bjData(t)
 	info := d.ByID[sid]
@@ -96,7 +98,7 @@ func bjResolvedDefs(t *testing.T, sid string) []EffectDef {
 			formulas = g.Formulas
 		}
 	}
-	resolved, err := resolveEffectFormulas(defs, formulas)
+	resolved, err := skillpkg.ResolveEffectFormulas(defs, formulas)
 	if err != nil {
 		t.Fatalf("%s 公式索引解析失败: %v", sid, err)
 	}
@@ -104,7 +106,7 @@ func bjResolvedDefs(t *testing.T, sid string) []EffectDef {
 }
 
 // bjDefByType 找指定 type（state 非空时还要求 state 匹配）的效果声明。
-func bjDefByType(defs []EffectDef, typ, state string) *EffectDef {
+func bjDefByType(defs []skillpkg.EffectDef, typ, state string) *skillpkg.EffectDef {
 	for i := range defs {
 		if defs[i].Type != typ {
 			continue
@@ -293,7 +295,7 @@ func bjWalkState(node any, want string, cb func(m map[string]any)) {
 // （School=6/Depart=11 → 161 系），属性 iQiangshui=100/iQiangdi=200；斩妖战单敌
 // 299999（order13），无灵兽/法宝。返回 server/session/tables 以便直接调用
 // fireRoundEndTriggers / settleRoundStateStacks / fireStateCastHooks。
-func bjCombatSession(t *testing.T, skills ...uint32) (*Server, *session, *FightTables) {
+func bjCombatSession(t *testing.T, skills ...uint32) (*Server, *session, *fightpkg.FightTables) {
 	t.Helper()
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
@@ -303,7 +305,7 @@ func bjCombatSession(t *testing.T, skills ...uint32) (*Server, *session, *FightT
 	sess.actor.State.Skills = skills
 	sess.actor.State.Attrs["iQiangshui"] = 100
 	sess.actor.State.Attrs["iQiangdi"] = 200
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 120*time.Millisecond)
 	return srv, sess, mustFightTables(t)
 }
@@ -698,7 +700,7 @@ func TestBJ161_QingJing_PassiveRestoreMP(t *testing.T) {
 	fs.Ctx.AddState(uid, &activeState{Key: "封印", Turns: 2})
 	soloPlayerForTest(fs).MP = 3000 // 腾出蓝量空间，避免满蓝钳制导致回蓝行被钳成 0
 	mpBefore := soloPlayerForTest(fs).MP
-	srv.fireRoundEndTriggers(sess, tables)
+	srv.Fight().fireRoundEndTriggers(sess, tables)
 	if got, want := soloPlayerForTest(fs).MP-mpBefore, int32(357); got != want {
 		t.Errorf("回合末带封印状态时清净应回蓝 %d（(iQiangshui+982)*0.33），实得 %d", want, got)
 	}
@@ -708,7 +710,7 @@ func TestBJ161_QingJing_PassiveRestoreMP(t *testing.T) {
 	fs2 := sess2.battle
 	soloPlayerForTest(fs2).MP = 3000
 	mpBefore2 := soloPlayerForTest(fs2).MP
-	srv2.fireRoundEndTriggers(sess2, tables2)
+	srv2.Fight().fireRoundEndTriggers(sess2, tables2)
 	if got := soloPlayerForTest(fs2).MP - mpBefore2; got != 0 {
 		t.Errorf("回合末无触发状态（蓄力/隐身/封印/中邪）时清净不应回蓝，实得 %d", got)
 	}
@@ -823,7 +825,7 @@ func TestBJ162_FanShi_StackOnCast(t *testing.T) {
 	wantLayers := []int32{2, 3, 4, 4}
 	for i, want := range wantLayers {
 		// 碎镜 1610403：水系法术（desc「每次施放技能」不区分物理/法术）。
-		srv.fireStateCastHooks(sess, tables, enemy, "1610403")
+		srv.Fight().fireStateCastHooks(sess, tables, enemy, "1610403")
 		lt = bjFindLinger(fs.Ctx, enemy, "反噬")
 		if lt == nil {
 			t.Fatalf("第 %d 次施法后反噬 Linger 丢失", i+1)
@@ -916,7 +918,7 @@ func TestBJ162_MuQiang_StackOnCast(t *testing.T) {
 	fs.Ctx.AddState(enemy, &activeState{Key: "木强则折", Turns: 6, Negative: true, Params: mq.Params})
 
 	// 法系技能（碎镜 1610403，element=水）→ 迟缓 +1 层、回合刷新 2。
-	srv.fireStateCastHooks(sess, tables, enemy, "1610403")
+	srv.Fight().fireStateCastHooks(sess, tables, enemy, "1610403")
 	slow := fs.Ctx.FindState(enemy, "迟缓")
 	if slow == nil {
 		t.Fatalf("木强则折目标施放法术后应获得「迟缓」")
@@ -925,13 +927,13 @@ func TestBJ162_MuQiang_StackOnCast(t *testing.T) {
 		t.Errorf("首次法术应使迟缓 1 层/2 回合，实得 %d 层/%d 回合", slow.Layers, slow.Turns)
 	}
 	// 物理技能（1110103 战击，element=物理）→ spell_only 不叠。
-	srv.fireStateCastHooks(sess, tables, enemy, "1110103")
+	srv.Fight().fireStateCastHooks(sess, tables, enemy, "1110103")
 	slow = fs.Ctx.FindState(enemy, "迟缓")
 	if slow == nil || slow.Layers != 1 {
 		t.Errorf("物理技能不应叠迟缓（desc「每次使用法术」），实得 %+v", slow)
 	}
 	// 再放一次法术 → 2 层。
-	srv.fireStateCastHooks(sess, tables, enemy, "1610403")
+	srv.Fight().fireStateCastHooks(sess, tables, enemy, "1610403")
 	slow = fs.Ctx.FindState(enemy, "迟缓")
 	if slow == nil || slow.Layers != 2 {
 		t.Errorf("第二次法术应使迟缓 2 层，实得 %+v", slow)
@@ -1078,7 +1080,7 @@ func TestBJ161_DaoShengYi_RoundChongYing(t *testing.T) {
 	// 每回合末自叠：冲盈 1→2→3→4（封顶），回合刷新 3。
 	wantLayers := []int32{1, 2, 3, 4, 4}
 	for i, want := range wantLayers {
-		srv.settleRoundStateStacks(sess, tables)
+		srv.Fight().settleRoundStateStacks(sess, tables)
 		cy := fs.Ctx.FindState(uid, "冲盈")
 		if cy == nil {
 			t.Fatalf("第 %d 个回合末后应有「冲盈」状态（道生一每回合获得一层）", i+1)
@@ -1089,6 +1091,39 @@ func TestBJ161_DaoShengYi_RoundChongYing(t *testing.T) {
 		}
 		if cy.Turns != 3 {
 			t.Errorf("第 %d 个回合末后冲盈回合数应刷新为 3，实得 %d", i+1, cy.Turns)
+		}
+	}
+}
+
+// TestBJ161_DaoShengYi_RoundChongYingAcrossExpiry 守卫真实回合尾时序：
+// tickLingers 会在道生一最后一回合先把它到期移除；若收集叠层在 tickLingers
+// 之后进行，道生一「持续2回合」只会叠到 1 层、冲盈永远不累计（2026-12-16
+// 真机 1610803 复现）。真实顺序必须是 collect→tick→apply，且新叠的冲盈
+// 当回合不再被 tick 扣回合。
+func TestBJ161_DaoShengYi_RoundChongYingAcrossExpiry(t *testing.T) {
+	srv, sess, tables := bjCombatSession(t, 1610803)
+	fs := sess.battle
+	uid := int32(fs.primaryUID())
+	if _, err := (skillHandler{}).Resolve(fs.Ctx, FightCmd{
+		OpID: uid, Action: "skill", SkillID: "1610803", Force: 2, Order: 13,
+	}); err != nil {
+		t.Fatalf("1610803 Resolve 失败: %v", err)
+	}
+	wantLayers := []int32{1, 2, 2, 2}
+	for i, want := range wantLayers {
+		pending := collectRoundStateStacks(fs)
+		srv.Fight().tickLingers(sess, tables)
+		srv.Fight().applyRoundStateStacks(sess, tables, pending)
+		cy := fs.Ctx.FindState(uid, "冲盈")
+		if cy == nil {
+			t.Fatalf("第 %d 回合末后应有冲盈状态（道生一每回合获得一层）", i+1)
+		}
+		if cy.Layers != want {
+			t.Errorf("第 %d 回合末后冲盈层数应为 %d（持续2回合应累计2层），实得 %d",
+				i+1, want, cy.Layers)
+		}
+		if cy.Turns != 3 {
+			t.Errorf("第 %d 回合末后冲盈回合数应刷新为 3，实得 %d", i+1, cy.Turns)
 		}
 	}
 }
@@ -1312,7 +1347,7 @@ func TestBJ163_TaiShangHuiYang_ReviveAll(t *testing.T) {
 //     目标不带元清散时只有基础一段。
 func TestBJ163_TaiYiShenZhen_CondExtraHeal(t *testing.T) {
 	defs := bjResolvedDefs(t, "1630602")
-	var base, cond *EffectDef
+	var base, cond *skillpkg.EffectDef
 	nHeal := 0
 	for i := range defs {
 		if defs[i].Type != "heal" {

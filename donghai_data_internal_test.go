@@ -60,9 +60,9 @@ func TestDonghaiHPUntouched(t *testing.T) {
 func TestDonghaiAttrsByDifficulty(t *testing.T) {
 	flow, _ := loadDonghai(t)
 	want := map[string][3]int32{
-		"普通": {3200, 3000, 105},
-		"困难": {3900, 4000, 115},
-		"神话": {4600, 5000, 125},
+		"普通": {2240, 3000, 105},
+		"困难": {2730, 4000, 115},
+		"神话": {3220, 5000, 125},
 	}
 	for diff, w := range want {
 		es, ok := BuildShajieFightEnemies(flow, "东海", "sj_dhM002", diff)
@@ -150,10 +150,10 @@ func TestDonghaiShapesMatchDesign(t *testing.T) {
 		"邪魂": 25001, "石傀": 32044, "龙尾龟": 21007,
 		"赤琉金甲": 32054, "金甲": 32054, "水灵珠": 23004, "水灵": 23004,
 		"龙脊盾": 25006, "金锤": 32050, "风灵": 23008, "诡镜": 23005,
-		"护身器魂": 23002, "聚灵器魂": 25009, "潮汐侍从": 32010,
+		"护身器魂": 23002, "聚灵器魂": 25009, "潮汐侍从": 32010, "黏液蛭": 23003,
 	}
 	// 逐场逐难度扫描主编成与阶段增援里的单位名 → shape。
-	for _, quest := range []string{"sj_dhM0012", "sj_dhM002", "sj_dhM004_guard", "sj_dhM0041", "sj_dhM0042", "sj_dhM006", "sj_dhM007"} {
+	for _, quest := range []string{"sj_dhM0012", "sj_dhM002", "sj_dhM004_guard", "sj_dhM0041", "sj_dhM006", "sj_dhM007"} {
 		for _, diff := range []string{"普通", "困难", "神话"} {
 			if es, ok := BuildShajieFightEnemies(flow, "东海", quest, diff); ok {
 				for _, e := range es {

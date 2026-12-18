@@ -9,13 +9,17 @@ import (
 
 func newTestBagState() *PlayerState {
 	return &PlayerState{
-		UID:            90001,
-		Items:          map[string]uint32{},
-		ItemInst:       map[string]uint32{},
-		GemItems:       map[uint32]string{},
-		GemSlots:       map[uint32]int32{},
-		EquipInstances: map[uint32]EquipInst{},
-		EquipGroups:    map[int32]map[uint32]bool{},
+		UID: 90001,
+		BagState: BagState{
+			Items:    map[string]uint32{},
+			ItemInst: map[string]uint32{},
+			GemItems: map[uint32]string{},
+			GemSlots: map[uint32]int32{},
+		},
+		EquipState: EquipState{
+			EquipInstances: map[uint32]EquipInst{},
+			EquipGroups:    map[int32]map[uint32]bool{},
+		},
 	}
 }
 

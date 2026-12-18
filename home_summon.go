@@ -9,6 +9,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"io/fs"
 	"sync"
 )
@@ -45,7 +46,7 @@ var (
 // LoadHomeSummonTrainConfig 加载并校验灵兽训练配置。
 func LoadHomeSummonTrainConfig() error {
 	summonTrainOnce.Do(func() {
-		summonTrainErr = loadHomeSummonTrainConfig(embedAll, "embed/data/home_summon_train.json")
+		summonTrainErr = loadHomeSummonTrainConfig(assets.EmbedAll, "embed/data/home_summon_train.json")
 	})
 	return summonTrainErr
 }

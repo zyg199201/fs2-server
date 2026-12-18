@@ -12,6 +12,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"io/fs"
 	"sync"
 )
@@ -45,7 +46,7 @@ var (
 // LoadFabaoWarmConfig 加载并校验温养配置（单例，启动时调用）。
 func LoadFabaoWarmConfig() error {
 	fabaoWarmOnce.Do(func() {
-		fabaoWarmErr = loadFabaoWarmConfig(embedAll, "embed/data/home_fabao_warm.json")
+		fabaoWarmErr = loadFabaoWarmConfig(assets.EmbedAll, "embed/data/home_fabao_warm.json")
 	})
 	return fabaoWarmErr
 }

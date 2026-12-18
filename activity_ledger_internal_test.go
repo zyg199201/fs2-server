@@ -2,7 +2,10 @@ package fs2server
 
 // activity_ledger_internal_test.go —— 账本的钳制、满额赏金结算与跨天语义。
 
-import "testing"
+import (
+	actcfg "fs2server/internal/activity"
+	"testing"
+)
 
 func TestActivityProgressClampAndSettle(t *testing.T) {
 	st := &PlayerState{}
@@ -43,13 +46,15 @@ func TestActivityProgressLianyaoSuperClamp(t *testing.T) {
 
 func TestActivityProgressCrossDayRetainsTotal(t *testing.T) {
 	st := &PlayerState{
-		ActivityDaily:       map[int32]int32{ActivityEscort: 2},
-		ActivityDailyDate:   "2000-01-01",
-		ActivitySettled:     map[int32]bool{ActivityEscort: true},
-		ActivitySettledDate: "2000-01-01",
-		LiliangDate:         "2000-01-01",
-		LiliangToday:        15,
-		LiliangTotal:        40,
+		ActivityState: ActivityState{
+			ActivityDaily:       map[int32]int32{ActivityEscort: 2},
+			ActivityDailyDate:   "2000-01-01",
+			ActivitySettled:     map[int32]bool{ActivityEscort: true},
+			ActivitySettledDate: "2000-01-01",
+			LiliangDate:         "2000-01-01",
+			LiliangToday:        15,
+			LiliangTotal:        40,
+		},
 	}
 	// 跨天：次数与结算标记都清，赏金今日清零、累计保留。
 	if after, settled := ActivityProgress(st, ActivityEscort, 1); after != 1 || settled {
@@ -88,33 +93,33 @@ func TestActivityRemaining(t *testing.T) {
 }
 
 func TestActivityShopConfig(t *testing.T) {
-	goods := ActivityGoodsList()
+	goods := actcfg.ActivityGoodsList()
 	if len(goods) < 8 {
 		t.Fatalf("商品表应至少 8 条，实得 %d", len(goods))
 	}
-	g, ok := ActivityGoodsByCType("ZH00004")
+	g, ok := actcfg.ActivityGoodsByCType("ZH00004")
 	if !ok || g.Name != "炼妖石" || g.Price != 30 || g.Count != 1 {
 		t.Fatalf("炼妖石配置不符：%+v ok=%v", g, ok)
 	}
 	want := map[int32]uint64{1: 40, 2: 80, 3: 120, 4: 160}
 	for j, v := range want {
-		if got, ok := ActivityFootValueLimit(j); !ok || got != v {
+		if got, ok := actcfg.ActivityFootValueLimit(j); !ok || got != v {
 			t.Fatalf("档位 j=%d 应 %d，实得 %d ok=%v", j, v, got, ok)
 		}
 	}
 	var found bool
-	for _, it := range ActivityFootRewards(2) {
+	for _, it := range actcfg.ActivityFootRewards(2) {
 		if it.Type == "ZH00413" {
 			found = true
 		}
 	}
 	if !found {
-		t.Fatalf("j=2 奖励应含逍遥游 ZH00413，实得 %+v", ActivityFootRewards(2))
+		t.Fatalf("j=2 奖励应含逍遥游 ZH00413，实得 %+v", actcfg.ActivityFootRewards(2))
 	}
 }
 
 func TestNormalizeLiliangClearClaimed(t *testing.T) {
-	st := &PlayerState{LiliangDate: "2000-01-01", LiliangToday: 50, LiliangTotal: 50, LiliangClaimed: []int32{1}}
+	st := &PlayerState{ActivityState: ActivityState{LiliangDate: "2000-01-01", LiliangToday: 50, LiliangTotal: 50, LiliangClaimed: []int32{1}}}
 	NormalizeLiliang(st)
 	if st.LiliangToday != 0 {
 		t.Fatalf("跨天今日赏金应清零，实得 %d", st.LiliangToday)

@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"testing"
 )
 
@@ -136,7 +137,7 @@ func TestApplyShapeChangeOnlyForShapeStates(t *testing.T) {
 // TestShengwuSkillProducesShapeRow 端到端：用真实 skills_data 跑「圣巫」的
 // buff 效果，必须在动作组里产生一条 80 变身（res_id=10008）。
 func TestShengwuSkillProducesShapeRow(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data: %v", err)
 	}

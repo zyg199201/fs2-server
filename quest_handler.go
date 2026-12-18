@@ -23,7 +23,7 @@ import (
 //
 // 下发：469 入栏 + 473 追踪（接任务 NPC 可能同时是 travel/后续 fight 的起点，
 // 追踪内容走 quest_config 里的 hint）。
-func (s *Server) AcceptQuest(sess *session, taskID string) {
+func (svc *QuestService) AcceptQuest(sess *session, taskID string) {
 	if sess == nil || sess.actor == nil || sess.actor.State == nil {
 		return
 	}
@@ -31,26 +31,26 @@ func (s *Server) AcceptQuest(sess *session, taskID string) {
 	MigrateQuestState(st, time.Now().Unix())
 	q, ok := QuestByID(taskID)
 	if !ok {
-		s.tipQuest(sess, "服务器暂无此任务配置。")
+		svc.tipQuest(sess, "服务器暂无此任务配置。")
 		return
 	}
 	mainline := isMainlineQuestKind(q)
 	// 主线同一时刻只能有一条；支线/日常可以和主线并行（槽本来就支持多条，
 	// 这里只是把 ActiveQuestID 这个「显示位」留给主线）。
 	if mainline && st.ActiveQuestID != "" {
-		s.tipQuest(sess, "已有主线任务进行中，先交完再来。")
+		svc.tipQuest(sess, "已有主线任务进行中，先交完再来。")
 		return
 	}
 	if questRepeatable(q) && dailyLimitReached(st, q) {
-		s.tipQuest(sess, "今天的次数已经用完了，明天再来。")
+		svc.tipQuest(sess, "今天的次数已经用完了，明天再来。")
 		return
 	}
 	if q.Kind == "event" && !questEventOpen(q) {
-		s.tipQuest(sess, "这个活动还没开放，留意一下开放时间。")
+		svc.tipQuest(sess, "这个活动还没开放，留意一下开放时间。")
 		return
 	}
 	if !IsQuestUnlocked(st, taskID) {
-		s.tipQuest(sess, "未满足接取条件（等级/境界/前置任务）。")
+		svc.tipQuest(sess, "未满足接取条件（等级/境界/前置任务）。")
 		return
 	}
 	if mainline || st.ActiveQuestID == "" {
@@ -72,10 +72,10 @@ func (s *Server) AcceptQuest(sess *session, taskID string) {
 			log.Printf("quest_engine: uid=%d 接任务 %q，自动推进 step 0→1 (talk_npc)", st.UID, taskID)
 		}
 	}
-	s.sendPacket(sess, BuildAddMission(taskID, 0))
+	svc.sendPacket(sess, BuildAddMission(taskID, 0))
 	// 471+482 按**当前** step 下发（talk_npc 接取已自动推进到 step1），
 	// 步骤行带 LookNpc 链接；同时 471 覆盖本地表清掉「客户端任务指引=追踪」。
-	s.refreshQuestTrack(sess, st)
+	svc.refreshQuestTrack(sess, st)
 	log.Printf("quest_engine: uid=%d 接任务 %q", st.UID, taskID)
 }
 
@@ -90,19 +90,19 @@ func (s *Server) AcceptQuest(sess *session, taskID string) {
 // 如果不满足则保持未激活状态，等玩家手动从 NPC 接）。
 //
 // 下发：468 完成通知 + 469 入栏（如果自动接了下一环） + 473 追踪 + 经验奖励。
-func (s *Server) FinishQuest(sess *session, taskID string) {
+func (svc *QuestService) FinishQuest(sess *session, taskID string) {
 	if sess == nil || sess.actor == nil || sess.actor.State == nil {
 		return
 	}
 	st := sess.actor.State
 	MigrateQuestState(st, time.Now().Unix())
 	if st.QuestSlot(taskID) == nil {
-		s.tipQuest(sess, "这不是你当前进行的主线任务。")
+		svc.tipQuest(sess, "这不是你当前进行的主线任务。")
 		return
 	}
 	q, ok := QuestByID(taskID)
 	if !ok {
-		s.tipQuest(sess, "任务配置丢失。")
+		svc.tipQuest(sess, "任务配置丢失。")
 		st.RemoveQuestSlot(taskID)
 		return
 	}
@@ -116,7 +116,7 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 		}
 	}
 	if !IsQuestComplete(st, taskID) {
-		s.tipQuest(sess, "任务还没完成，继续加油。")
+		svc.tipQuest(sess, "任务还没完成，继续加油。")
 		return
 	}
 	// 标记已完成 + 写完成时刻 + 清任务槽（槽删掉后重复交付会被门禁挡住）。
@@ -150,11 +150,11 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 	// 发 468 完成通知 + 469 删旧入栏。本服任务奖励一次性发放，没有「任选其一」的
 	// 语义，不再弹 477 奖励面板——该面板要求先点中一个物品图标才放行完成按钮，
 	// 纯经验/金钱任务没有可点图标，点「完成」只会被「请选择一样奖励」卡住。
-	s.sendPacket(sess, BuildFinishMission(taskID))
-	s.sendPacket(sess, BuildDelMission(taskID, 1))
+	svc.sendPacket(sess, BuildFinishMission(taskID))
+	svc.sendPacket(sess, BuildDelMission(taskID, 1))
 	// 剧情类任务有歌词就播第一句（475 是逐帧推进的歌词条，last_frame=1 表示单句）。
 	if len(q.Lyric) > 0 && q.Lyric[0] != "" {
-		s.sendPacket(sess, BuildShowLyric(q.Lyric[0], 1))
+		svc.sendPacket(sess, BuildShowLyric(q.Lyric[0], 1))
 	}
 
 	// 自动推进：next quest 满足条件 → 激活并下发。
@@ -170,11 +170,11 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 			}
 		}
 		if nq != nil {
-			s.sendPacket(sess, BuildAddMission(q.Next, 0))
+			svc.sendPacket(sess, BuildAddMission(q.Next, 0))
 			// 按**推进后的 step**下发 471+482：此前用 firstStepHint（=step0 文案）
 			// 且是纯文本，导致“接上了但小窗还显示上一环目标、也无法寻路”
 			//（2026-12-11 用户反馈“后续任务没接上、没有自动寻路”）。
-			s.refreshQuestTrack(sess, st)
+			svc.refreshQuestTrack(sess, st)
 			log.Printf("quest_engine: uid=%d 自动推进到 %q", st.UID, q.Next)
 		}
 	} else if q.Next != "" {
@@ -189,19 +189,19 @@ func (s *Server) FinishQuest(sess *session, taskID string) {
 				need = append(need, "境界"+itoaI32(nq.JingjieReq))
 			}
 			if len(need) > 0 {
-				s.tipQuest(sess, "下一环【"+nq.Name+"】需要"+strings.Join(need, "、")+"后自动接取，先去历练提升吧。")
+				svc.tipQuest(sess, "下一环【"+nq.Name+"】需要"+strings.Join(need, "、")+"后自动接取，先去历练提升吧。")
 			}
 		}
 	}
 	// 发奖励。
-	s.grantQuestReward(sess, q)
+	svc.grantQuestReward(sess, q)
 	// 发奖可能升级跨过门槛：主线槽还空着时（例如刚交的是支线/日常，或上一环
 	// 因等级/境界没接上）顺手把主线下一环接回来，别让任务栏空着没引导。
 	if st.ActiveQuestID == "" {
-		s.autoAcceptNextQuest(sess, st)
+		svc.autoAcceptNextQuest(sess, st)
 	}
 	// 奖励一次性到账，用对话小窗回一条奖励小结（替代原来的 477 选择奖励面板）。
-	s.tipQuest(sess, questRewardSummary(q, st))
+	svc.tipQuest(sess, questRewardSummary(q, st))
 	log.Printf("quest_engine: uid=%d 交任务 %q 完成", st.UID, taskID)
 }
 
@@ -230,8 +230,8 @@ func questRewardSummary(q *QuestConfig, st *PlayerState) string {
 // autoAcceptNextQuest 玩家没有进行中的主线时，自动接取“前置已完成、自身未完成”的
 // 下一环。用于：任务链后续节点是新补的（交完旧链尾后不会凭空接上）、或登录时链断开。
 // 返回 true 表示已接上。
-func (s *Server) autoAcceptNextQuest(sess *session, st *PlayerState) bool {
-	if s == nil || sess == nil || st == nil || st.ActiveQuestID != "" {
+func (svc *QuestService) autoAcceptNextQuest(sess *session, st *PlayerState) bool {
+	if svc.Server == nil || sess == nil || st == nil || st.ActiveQuestID != "" {
 		return false
 	}
 	for _, id := range QuestIDs() {
@@ -245,7 +245,7 @@ func (s *Server) autoAcceptNextQuest(sess *session, st *PlayerState) bool {
 		if !IsQuestUnlocked(st, id) {
 			continue
 		}
-		s.AcceptQuest(sess, id)
+		svc.AcceptQuest(sess, id)
 		return st.ActiveQuestID == id
 	}
 	return false
@@ -258,7 +258,7 @@ func questNeedsMissionInfo(q *QuestConfig) bool {
 
 // refreshQuestTrack 重新下发当前 step 的 482 追踪条（任务名 + 带 LookNpc 链接的步骤行），
 // 供 travel/fight/collect 步骤自动完成、QuestStepIndex 推进后即时刷新任务小窗。
-func (s *Server) refreshQuestTrack(sess *session, st *PlayerState) {
+func (svc *QuestService) refreshQuestTrack(sess *session, st *PlayerState) {
 	if sess == nil || st == nil || st.ActiveQuestID == "" {
 		return
 	}
@@ -293,19 +293,19 @@ func (s *Server) refreshQuestTrack(sess *session, st *PlayerState) {
 		if cat == "" {
 			cat = q.Name
 		}
-		s.sendPacket(sess, BuildMissionInfo(st.ActiveQuestID, q.Name, cat, q.Background,
+		svc.sendPacket(sess, BuildMissionInfo(st.ActiveQuestID, q.Name, cat, q.Background,
 			[][2]interface{}{{0, desc}}))
 	}
-	s.sendPacket(sess, BuildTrackDesc(st.ActiveQuestID, 0, desc,
+	svc.sendPacket(sess, BuildTrackDesc(st.ActiveQuestID, 0, desc,
 		[]string{q.Name, questStepTrackLine(desc, cur)}, []TrackTarget{target}))
 	log.Printf("quest_engine: uid=%d 刷新追踪 quest=%q step=%d kind=%s", st.UID, st.ActiveQuestID, idx, cur.Kind)
 	// 当前步骤是战斗：有落点的刷出怪物实体，等玩家点「动手」；没落点的才自动开战
 	//（2026-12-14 用户口径：不要暗雷，要看得见、点得到的怪）。
 	if cur.Kind == "fight" {
 		if questFightHasSpot(cur) {
-			s.questFightSpawn(sess, st)
+			svc.questFightSpawn(sess, st)
 		} else {
-			s.scheduleQuestFight(sess, st, cur)
+			svc.scheduleQuestFight(sess, st, cur)
 		}
 	}
 }
@@ -314,7 +314,7 @@ func (s *Server) refreshQuestTrack(sess *session, st *PlayerState) {
 // 接任务时用：如果第一步是 travel → target 是目标场景坐标；
 // 如果是 talk_npc → target 是该 NPC 所在场景坐标；
 // 如果是 fight → target 是怪物当前可能的刷新场景（暂用玩家当前场景兜底）。
-func (s *Server) questTrackTargets(q *QuestConfig) []TrackTarget {
+func (svc *QuestService) questTrackTargets(q *QuestConfig) []TrackTarget {
 	if q == nil || len(q.Steps) == 0 {
 		return nil
 	}
@@ -335,7 +335,7 @@ func (s *Server) questTrackTargets(q *QuestConfig) []TrackTarget {
 
 // grantQuestReward 发任务奖励。经验走 GrantExp，物品走 s.ItemRewardFn
 // 注入钩子（main.go 注入为 handlers.GrantItem；nil 时跳过物品，安全兜底）。
-func (s *Server) grantQuestReward(sess *session, q *QuestConfig) {
+func (svc *QuestService) grantQuestReward(sess *session, q *QuestConfig) {
 	if sess == nil || q == nil {
 		return
 	}
@@ -356,19 +356,19 @@ func (s *Server) grantQuestReward(sess *session, q *QuestConfig) {
 		log.Printf("quest_engine: uid=%d 任务 %q 奖励金钱 +%d (Cash=%d)",
 			sess.actor.State.UID, q.ID, q.Reward.Money, sess.actor.State.Cash)
 	}
-	if s.ItemRewardFn != nil {
+	if svc.ItemRewardFn != nil {
 		for _, itemID := range q.Reward.Items {
 			if itemID == "" {
 				continue
 			}
-			s.ItemRewardFn(sess.actor, itemID, 1)
+			svc.ItemRewardFn(sess.actor, itemID, 1)
 		}
 	}
 }
 
 // tipQuest 给玩家发一个简短的 NPC 对话提示（复用现有 BuildNPCTalk）。
-func (s *Server) tipQuest(sess *session, msg string) {
-	s.sendPacket(sess, BuildNPCTalk(0, "", "", msg))
+func (svc *QuestService) tipQuest(sess *session, msg string) {
+	svc.sendPacket(sess, BuildNPCTalk(0, "", "", msg))
 }
 
 // isQuestEngineID 判断 task_id 是否属于 QuestEngine 管辖的主线任务。
@@ -381,11 +381,11 @@ func isQuestEngineID(taskID string) bool {
 // SaveQuestProgress 如果启用了立即落盘（与 quest.go 里斩妖交任务一致），
 // 调 SavePlayer。quest_engine 内部不自动调用——因为状态变更点（接/交）
 // 是同步的，调用方（quest.go 分派处）或 FinishQuest 内部按需调。
-func (s *Server) SaveQuestProgress(st *PlayerState) {
-	if st == nil || s.Cfg == nil || s.Cfg.PlayersDir == "" {
+func (svc *QuestService) SaveQuestProgress(st *PlayerState) {
+	if st == nil || svc.Cfg == nil || svc.Cfg.PlayersDir == "" {
 		return
 	}
-	if err := SavePlayer(s.Cfg.PlayersDir, st.UID, st); err != nil {
+	if err := SavePlayer(svc.Cfg.PlayersDir, st.UID, st); err != nil {
 		log.Printf("quest_engine: uid=%d 落盘失败: %v", st.UID, err)
 	}
 }
@@ -395,4 +395,3 @@ func (s *Server) SaveQuestProgress(st *PlayerState) {
 func errQuestInternal(format string, args ...any) error {
 	return fmt.Errorf(format, args...)
 }
-

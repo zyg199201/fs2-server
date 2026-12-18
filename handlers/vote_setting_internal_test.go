@@ -1,10 +1,11 @@
 package handlers
 
 import (
+	shajiepkg "fs2server/internal/shajie"
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // vote_setting_internal_test.go —— 真机回归：投票面板「确认设置」也走 999，
@@ -84,8 +85,8 @@ func TestLeaderSetting_999_FirstVoteFromSelection(t *testing.T) {
 		t.Fatalf("加载副本表: %v", err)
 	}
 	// 玩家先在查询面板选了副本（661 落 selection），再走 999 首次起票。
-	sel := fs2server.NewShajieSelectionManager()
-	sel.Record(1, fs2server.ShajieSelection{Name: "冰冻岐山", Diff: "困难", Step: 2})
+	sel := shajiepkg.NewShajieSelectionManager()
+	sel.Record(1, shajiepkg.ShajieSelection{Name: "冰冻岐山", Diff: "困难", Step: 2})
 	h := ShajieLeaderSetting{VM: vm, TM: tm, Cfg: cfg, Data: data, Sel: sel}
 	h.Handle(w.ByUID(1), leaderSettingFrame(t, cfg, "困难", "随机"))
 
@@ -121,6 +122,8 @@ func TestLeaderSetting_999_ThenEnterCopy(t *testing.T) {
 		t.Fatal("神话难度全员确认后 998 进本仍失败")
 	}
 	// 进本不自动开战；点击冰冻岐山当前关 BOSS「费仲尤浑」才开打。
+	// 冰冻岐山是 strict_order 副本，先把链推到第一关 BOSS 节点（等价于点完姜子牙/少年士兵）。
+	f.gotoBossNode(t, "费仲尤浑")
 	if !f.flow.StartBossFight(1, "费仲尤浑") {
 		t.Fatal("点击当前关 BOSS 应开战")
 	}

@@ -20,20 +20,29 @@ import (
 )
 
 // BaojiRate 暴击等级 → 暴击率%（钳 0~rateCapPct）。
-// 口径：率 = 等级*100/(等级+rateDivisor)，默认等级 79 → 5%。
-// 导出供 handlers/summon.go 402 summon_element 面板下发真实率。
-func BaojiRate(lv uint64) int64 {
+// 权威口径与客户端 common/util.lua.dec::get_baoji_odds(value, grade) 一致：
+//
+//	率% = value^(2/3) * 100 / (等级*1.5 + 20)
+//
+// 例：灵兽 90 级、暴击等级 245 → 25%（面板显示 25%）；叠加高级奇袭 +690
+// 后等级 935 → 61%。旧实现用线性「等级*100/(等级+1500)」且忽略等级，
+// 会把 245 算成 14%、935 算成 38%，与客户端面板和玩家预期严重不符。
+func BaojiRate(lv, grade uint64) int64 {
 	if lv == 0 {
 		return 0
 	}
-	cfg := CombatRulesTable()
-	if cfg == nil || cfg.Crit.RateDivisor <= 0 {
-		return 0
+	base := float64(grade)*1.5 + 20
+	if base <= 0 {
+		base = 20
 	}
-	l := int64(lv)
-	r := l * 100 / (l + cfg.Crit.RateDivisor)
-	if r > cfg.Crit.RateCapPct {
-		r = cfg.Crit.RateCapPct
+	raw := math.Pow(float64(lv), 2.0/3.0) * 100 / base
+	r := int64(raw)
+	capPct := int64(100)
+	if cfg := CombatRulesTable(); cfg != nil && cfg.Crit.RateCapPct > 0 {
+		capPct = cfg.Crit.RateCapPct
+	}
+	if r > capPct {
+		r = capPct
 	}
 	if r < 0 {
 		r = 0
@@ -71,7 +80,11 @@ func (e *engine) baojiRollWithBonus(caster int32, physical bool, bonus int64) bo
 	if lv <= 0 {
 		return false
 	}
-	rate := BaojiRate(uint64(lv))
+	grade, ok := e.ctx.AttrOf(caster, "iGrade")
+	if !ok || grade == 0 {
+		grade = 1
+	}
+	rate := BaojiRate(uint64(lv), grade)
 	if rate <= 0 {
 		return false
 	}

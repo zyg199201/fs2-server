@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	dungeoncfg "fs2server/internal/dungeon"
 	"testing"
 )
 
@@ -36,14 +37,14 @@ func TestCompleteLevel100(t *testing.T) {
 func TestCalculateXuanGuanRewards(t *testing.T) {
 	// 测试第1层
 	rewards1 := calculateXuanGuanRewards(1)
-	lvl1 := GetXuanGuanLevel(1)
+	lvl1 := dungeoncfg.GetXuanGuanLevel(1)
 	if rewards1.Exp != lvl1.ExpReward {
 		t.Errorf("第1层经验不匹配，期望%d，实际%d", lvl1.ExpReward, rewards1.Exp)
 	}
 
 	// 测试里程碑层（第10层）
 	rewards10 := calculateXuanGuanRewards(10)
-	lvl10 := GetXuanGuanLevel(10)
+	lvl10 := dungeoncfg.GetXuanGuanLevel(10)
 	if rewards10.Exp != lvl10.ExpReward {
 		t.Errorf("第10层经验不匹配，期望%d，实际%d", lvl10.ExpReward, rewards10.Exp)
 	}
@@ -54,7 +55,7 @@ func TestXuanGuanRewardStruct(t *testing.T) {
 	rewards := XuanGuanReward{
 		Exp:  1000,
 		Cash: 10000,
-		Items: []XuanGuanItemReward{
+		Items: []dungeoncfg.XuanGuanItemReward{
 			{ID: 10001, Count: 1, Name: "经验丹"},
 		},
 	}

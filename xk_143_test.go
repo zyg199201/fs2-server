@@ -20,6 +20,7 @@ package fs2server
 // 测试只读数据、不改产品代码。
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 	"testing"
 	"time"
@@ -31,7 +32,7 @@ import (
 // 的 dot.formula=1 曾越界导致 4 个等级全部施放失败；Lead 已补各级第 2 条公式）。
 // 按 resolveSkill 真实路径（by_id 的 per-level formulas 优先，空则回退组级）扫描。
 func Test143FormulaIndexInBounds(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -104,7 +105,7 @@ func Test143FormulaIndexInBounds(t *testing.T) {
 // 1430901~04 的 damage 公式常数应分别 = 百步穿杨 2/3/4/5 级常数
 // 340/982/2182/3273（百步穿杨 1430101~05 对应 111/340/982/2182/3273）。
 func Test143090LevelFormula(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -143,7 +144,7 @@ func Test143090LevelFormula(t *testing.T) {
 //   - 143030 箭雨 desc「对十字范围造成…」→ area + cross 打上下左右；
 //   - 两者都以玩家点选目标为首选（结果首位）。
 func Test143LineAndCrossShape(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -216,6 +217,57 @@ func Test143LineAndCrossShape(t *testing.T) {
 	}
 }
 
+// Test143ZheGuiLingRuntimeSpecMatchesGroup 守卫折桂令运行时目标声明不漂移：
+// 战斗 resolveSkill 传入的是 ByID 条目（不是 ByGroup），只改组级会导致
+// 运行时仍用旧 line/axis=row（只打中心±1格）——真机录像 18:47:20 回合4
+// 点 2,15 空位时，2,13 的残敌不在 ±1 格内，被 skillWouldWipeOut 判成
+// 「打空」静默失败；点 2,14 时也会漏掉同排更远的 2,13。
+func Test143ZheGuiLingRuntimeSpecMatchesGroup(t *testing.T) {
+	data, err := skillpkg.LoadSkillData()
+	if err != nil {
+		t.Fatalf("加载 skills_data.json 失败: %v", err)
+	}
+	for _, sid := range []string{"1430201", "1430202", "1430203", "1430204", "1430205"} {
+		info := data.ByID[sid]
+		if info == nil {
+			t.Fatalf("skills_data.json 缺 %s", sid)
+		}
+		// 运行时入口就是 scopeTargetSpec(ByID[id])，必须是整排 fanwei4。
+		spec := scopeTargetSpec(info)
+		if spec == nil || spec.Side != "enemy" || spec.Selector != "area" || spec.Fanwei != "fanwei4" {
+			t.Fatalf("%s 运行时 scopeTargetSpec 应为 enemy/area/fanwei4（整排 5 格），实得 %+v", sid, spec)
+		}
+		groupSpec := scopeTargetSpec(data.ByGroup[sid[:6]])
+		if groupSpec == nil || groupSpec.Fanwei != spec.Fanwei || groupSpec.Shape != spec.Shape {
+			t.Fatalf("%s ByID 与组级 target 漂移：id=%+v group=%+v", sid, spec, groupSpec)
+		}
+	}
+
+	// 复现 18:47:20 回合4：敌方只剩 2,13 的 299995，玩家点 2,15 空位（2,14/2,15 已阵亡离场）。
+	// 整排范围必须命中 2,13（距中心 2 格），不能判打空。
+	ctx := NewTurnCtx()
+	ctx.RegisterAt(100008, UnitHero, 1, 8)
+	ctx.RegisterAt(299995, UnitEnemy, 2, 13)
+	src := &stubUnitSource{
+		attrs: map[int32]map[string]uint64{100008: {"iSpeed": 100}, 299995: {"iSpeed": 100}},
+		hps:   map[int32][2]int32{100008: {15000, 15000}, 299995: {82000, 110000}},
+	}
+	ctx.SetSource(src)
+	spec := scopeTargetSpec(data.ByID["1430204"])
+	ids := resolveTargets(ctx, spec, 100008, 2, 15)
+	if len(ids) != 1 || ids[0] != 299995 {
+		t.Fatalf("点 2,15 空位时折桂令应命中同排 2,13 的残敌，实得 %v", ids)
+	}
+
+	// 同排两个残敌（2,13、2,14）时，也都要命中，按 (距离, order) 排序。
+	ctx.RegisterAt(299980, UnitEnemy, 2, 14)
+	src.hps[299980] = [2]int32{5000, 34496}
+	ids = resolveTargets(ctx, spec, 100008, 2, 15)
+	if len(ids) != 2 || ids[0] != 299980 || ids[1] != 299995 {
+		t.Fatalf("点 2,15 空位时应命中整排残敌 [299980,299995]，实得 %v", ids)
+	}
+}
+
 // ---------- 4. Test143FireArrowExplode ----------
 
 // Test143FireArrowExplode 守卫 143040 伏火引爆（desc / 客户端权威表）：
@@ -226,7 +278,7 @@ func Test143LineAndCrossShape(t *testing.T) {
 //     递归解析），1430403 → (#k(iAttack)+982)*0.6，不是组级满级 2148；
 //   - 火箭状态被消耗（51 清除 + 状态表移除）。
 func Test143FireArrowExplode(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -234,7 +286,7 @@ func Test143FireArrowExplode(t *testing.T) {
 	if grp == nil {
 		t.Fatal("skills_data.json 缺 by_group.143040（伏火）")
 	}
-	var dmgDef *EffectDef
+	var dmgDef *skillpkg.EffectDef
 	for i := range grp.EffectDefs {
 		if grp.EffectDefs[i].Type == "damage" {
 			dmgDef = &grp.EffectDefs[i]
@@ -292,7 +344,7 @@ func Test143FireArrowExplode(t *testing.T) {
 	// 1430403 per-level：formulas[0]="#k(iAttack)+982"（主伤害，iAttack=307 → 1289）、
 	// formulas[1]="(#k(iAttack)+982)*0.6"（爆炸 → round(1289×0.6)=773）。
 	const wantMain = int64(307 + 982)
-	const wantExplode = int64((307+982)*6+5) / 10 // 773（0.6 取整口径与 EvalExpr 的 math.Round 一致）
+	const wantExplode = int64((307+982)*6+5) / 10 // 773（0.6 取整口径与 skillpkg.EvalExpr 的 math.Round 一致）
 	hits := map[int32][]int64{}
 	for _, r := range g.Rows {
 		if r.Kind == "hp" && r.Value < 0 {
@@ -346,7 +398,7 @@ func Test143FireArrowExplode(t *testing.T) {
 //     repeat_all_from_state 挂在**组级 target**（by_id 无该字段，引擎读 by_id 不生效），
 //     damage 也未声明 repeat_from_state → 当前不接线。未落地前以 Skip 标注待实现。
 func Test143CrossbowExtraHits(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -355,7 +407,7 @@ func Test143CrossbowExtraHits(t *testing.T) {
 	if grp050 == nil {
 		t.Fatal("缺 by_group.143050（聚劲）")
 	}
-	var buffDef *EffectDef
+	var buffDef *skillpkg.EffectDef
 	for i := range grp050.EffectDefs {
 		if grp050.EffectDefs[i].Type == "buff" {
 			buffDef = &grp050.EffectDefs[i]
@@ -430,7 +482,7 @@ func Test143HoushiCharge(t *testing.T) {
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
 	sess.actor.State.Skills = []uint32{1430803} // 后羿射日 3 级（xuli=1）
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 80*time.Millisecond)
 	// 抬高一击必杀的血量阈值：后羿射日 3 级多段伤害约 3.7k+1.2k×2，默认 5000 会打死，
 	// 避免释放组变成"目标已死剥行"路径。
@@ -439,7 +491,7 @@ func Test143HoushiCharge(t *testing.T) {
 
 	uid := int32(sess.actor.State.UID)
 	uidStr := strconv.FormatInt(int64(uid), 10)
-	if !srv.handleLogin(sess, 325, buildFightPayload(uid, "skill", "1430803", "2", "13")) {
+	if !srv.Login().handleLogin(sess, 325, buildFightPayload(uid, "skill", "1430803", "2", "13")) {
 		t.Fatal("325 后羿射日指令未被战斗链路处理")
 	}
 	frames := drainFrames(ch, 200*time.Millisecond)

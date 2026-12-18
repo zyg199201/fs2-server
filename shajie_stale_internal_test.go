@@ -7,7 +7,7 @@ func TestFixStaleShajieScene_StaleSaveGoesHome(t *testing.T) {
 	if err != nil {
 		t.Fatalf("加载副本主表: %v", err)
 	}
-	st := &PlayerState{UID: 100003, Name: "缪英纵", SceneID: 2202, PosX: 101, PosY: 78}
+	st := &PlayerState{UID: 100003, Name: "缪英纵", SceneState: SceneState{SceneID: 2202, PosX: 101, PosY: 78}}
 	saved := 0
 	if !FixStaleShajieScene(st, data, func(*PlayerState) error { saved++; return nil }) {
 		t.Fatal("午门法场旧档应被送回 ExitPos")
@@ -26,8 +26,7 @@ func TestFixStaleShajieScene_SkipNormalAndNonCopy(t *testing.T) {
 		t.Fatalf("加载副本主表: %v", err)
 	}
 	// 有副本身份（哪怕难度为空）交由 Restore/Post 流程处理，不能送回城。
-	inCopy := &PlayerState{UID: 1, SceneID: 2202, PosX: 28, PosY: 159,
-		ShajieCopyName: "午门法场", ShajieStep: 1, ShajieDifficulty: "普通"}
+	inCopy := &PlayerState{UID: 1, SceneState: SceneState{SceneID: 2202, PosX: 28, PosY: 159}, ShajieState: ShajieState{ShajieCopyName: "午门法场", ShajieStep: 1, ShajieDifficulty: "普通"}}
 	if FixStaleShajieScene(inCopy, data, nil) {
 		t.Fatal("正常副本玩家不应被 stale 修复送回城")
 	}
@@ -35,7 +34,7 @@ func TestFixStaleShajieScene_SkipNormalAndNonCopy(t *testing.T) {
 		t.Fatalf("正常副本玩家坐标被改动: %d", inCopy.SceneID)
 	}
 	// 主城存档不动。
-	home := &PlayerState{UID: 2, SceneID: 1002, PosX: 151, PosY: 80}
+	home := &PlayerState{UID: 2, SceneState: SceneState{SceneID: 1002, PosX: 151, PosY: 80}}
 	if FixStaleShajieScene(home, data, nil) {
 		t.Fatal("非副本地图不应触发 stale 修复")
 	}
@@ -49,7 +48,7 @@ func TestFixStaleShajieScene_SaveFailureStillFixesMemory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("加载副本主表: %v", err)
 	}
-	st := &PlayerState{UID: 3, SceneID: 2304, PosX: 78, PosY: 251}
+	st := &PlayerState{UID: 3, SceneState: SceneState{SceneID: 2304, PosX: 78, PosY: 251}}
 	if !FixStaleShajieScene(st, data, func(*PlayerState) error { return errDummy }) {
 		t.Fatal("落盘失败不应回滚内存修正")
 	}

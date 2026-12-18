@@ -35,16 +35,20 @@ func countBagPID(pids []uint32, pid uint32) int {
 func TestBagReplayOrder(t *testing.T) {
 	cfg := loadSummonCfg(t)
 	st := &fs2server.PlayerState{
-		UID:        94002,
-		Items:      map[string]uint32{"CL01017": 5, "CL01018": 3},
-		ItemInst:   map[string]uint32{"CL01017": 10, "CL01018": 11},
-		NextItemID: 11,
-		GemItems:   map[uint32]string{5: "BS01010"},
-		GemSlots:   map[uint32]int32{},
-		EquipInstances: map[uint32]fs2server.EquipInst{
-			7: {ID: 7, Type: "GEA1101", Bag: 1, Pos: 4},
+		UID: 94002,
+		BagState: fs2server.BagState{
+			Items:      map[string]uint32{"CL01017": 5, "CL01018": 3},
+			ItemInst:   map[string]uint32{"CL01017": 10, "CL01018": 11},
+			NextItemID: 11,
+			GemItems:   map[uint32]string{5: "BS01010"},
+			GemSlots:   map[uint32]int32{},
 		},
-		EquipGroups: map[int32]map[uint32]bool{},
+		EquipState: fs2server.EquipState{
+			EquipInstances: map[uint32]fs2server.EquipInst{
+				7: {ID: 7, Type: "GEA1101", Bag: 1, Pos: 4},
+			},
+			EquipGroups: map[int32]map[uint32]bool{},
+		},
 	}
 	st.NormalizeBag()
 

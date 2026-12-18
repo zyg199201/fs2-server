@@ -35,9 +35,8 @@ func TestDailyReset(t *testing.T) {
 	// 模拟昨天
 	yesterday := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
 	st := &PlayerState{
-		UID:               1,
-		XuanGuanDailyCnt:  3,
-		XuanGuanLastReset: yesterday,
+		UID:           1,
+		XuanGuanState: XuanGuanState{XuanGuanDailyCnt: 3, XuanGuanLastReset: yesterday},
 	}
 
 	can, remain := CheckXuanGuanDailyLimit(st)
@@ -59,9 +58,8 @@ func TestDailyReset(t *testing.T) {
 func TestSameDayNoReset(t *testing.T) {
 	today := time.Now().Format("2006-01-02")
 	st := &PlayerState{
-		UID:               1,
-		XuanGuanDailyCnt:  2,
-		XuanGuanLastReset: today,
+		UID:           1,
+		XuanGuanState: XuanGuanState{XuanGuanDailyCnt: 2, XuanGuanLastReset: today},
 	}
 
 	can, remain := CheckXuanGuanDailyLimit(st)

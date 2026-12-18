@@ -8,7 +8,7 @@ package fs2server
 // 不参考 xk_132_test.go / xk_132_targets_test.go 的任何断言，也不迎合当前实现。
 //
 // 纪律：
-//   - 走真实 session（fightSession + srv.StartFight）构造战斗上下文；
+//   - 走真实 session（fightSession + srv.Fight().StartFight）构造战斗上下文；
 //   - 效果流走 runEffectDefs（LoadSkillData 真实 effect_defs + resolveEffectFormulas
 //     逐级解析公式），不 mock 掉效果引擎关键路径；
 //   - 不注入 __scope 掩盖问题（仅按 skillHandler 口径注入 __caster/__skillid，
@@ -36,6 +36,7 @@ package fs2server
 
 import (
 	"fmt"
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 	"testing"
 	"time"
@@ -43,7 +44,7 @@ import (
 
 // ---------- 脚手架：真实 session + 友方灵兽注册（仅构造，无断言） ----------
 
-// auditSW132Setup 构造真实战斗 session（fightSession + srv.StartFight，zhanmo=true 单敌）。
+// auditSW132Setup 构造真实战斗 session（fightSession + srv.Fight().StartFight，zhanmo=true 单敌）。
 // 注入水强度 iQiangshui=100（desc 公式 #k(iQiangshui)），注册友方灵兽 77/78（order9/10）。
 // 玩家（施法者）留 10000/12800 血缺口，友方 77=6000/12800、78=100/12800（便于验证血量排序）。
 func auditSW132Setup(t *testing.T, skills ...uint32) (*Server, *session, *BattleState) {
@@ -57,7 +58,7 @@ func auditSW132Setup(t *testing.T, skills ...uint32) (*Server, *session, *Battle
 	sess.actor.State.Depart = 12
 	sess.actor.State.Skills = skills
 	sess.actor.State.Attrs["iQiangshui"] = 100
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 80*time.Millisecond)
 	fs := sess.battle
 	soloPlayerForTest(fs).HP = 10000
@@ -77,9 +78,9 @@ func auditSW132Setup(t *testing.T, skills ...uint32) (*Server, *session, *Battle
 // env.Scope 按 skillHandler 口径注入（施法者属性 + iGrade + __caster/__skillid）。
 func auditSW132Run(t *testing.T, fs *BattleState, skillID string, order int32) (*ActionGroup, error) {
 	t.Helper()
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	info := data.ByID[skillID]
 	if info == nil {
@@ -89,7 +90,7 @@ func auditSW132Run(t *testing.T, fs *BattleState, skillID string, order int32) (
 	if len(defs) == 0 {
 		t.Fatalf("%s 无效果声明（审核表缺 effect_defs）", skillID)
 	}
-	defs, err = resolveEffectFormulas(defs, info.Formulas)
+	defs, err = skillpkg.ResolveEffectFormulas(defs, info.Formulas)
 	if err != nil {
 		t.Fatalf("解析 %s 公式索引: %v", skillID, err)
 	}
@@ -123,9 +124,9 @@ func auditSW132Apply(fs *BattleState, g *ActionGroup) {
 // auditSW132Engine 独立引擎句柄（吸收池/单效果原语验证用），环境与 run 同构。
 func auditSW132Engine(t *testing.T, fs *BattleState, skillID string) *engine {
 	t.Helper()
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	info := data.ByID[skillID]
 	caster := int32(fs.primaryUID())
@@ -258,11 +259,11 @@ func TestAuditSW132Nidou(t *testing.T) {
 		t.Fatalf("应登记 泥偶术 HOT Rounds=2 Heal=true，实得 %+v", lt)
 	}
 	// 每回合末跳血 127，2 跳后到期清状态。
-	srv.tickLingers(sess, mustFightTables(t))
+	srv.Fight().tickLingers(sess, mustFightTables(t))
 	if fs.Summons[77].HP != 254 {
 		t.Errorf("第 1 跳后 77.HP=%d，期望 254（127+127）", fs.Summons[77].HP)
 	}
-	srv.tickLingers(sess, mustFightTables(t))
+	srv.Fight().tickLingers(sess, mustFightTables(t))
 	if fs.Summons[77].HP != 381 {
 		t.Errorf("第 2 跳后 77.HP=%d，期望 381", fs.Summons[77].HP)
 	}
@@ -314,7 +315,7 @@ func TestAuditSW132Yuze(t *testing.T) {
 		t.Errorf("施放即时跳血(77)=%d，期望 63", got)
 	}
 	// 每回合末跳血 63（第一跳后 77.HP = 6000 + 63(即时) + 63(tick)）。
-	srv.tickLingers(sess, mustFightTables(t))
+	srv.Fight().tickLingers(sess, mustFightTables(t))
 	if fs.Summons[77].HP != 6000+63+63 {
 		t.Errorf("第 1 回合末 77.HP=%d，期望 %d", fs.Summons[77].HP, 6000+63+63)
 	}
@@ -426,7 +427,7 @@ func TestAuditSW132Luhuayin(t *testing.T) {
 		t.Errorf("露华引即时跳血(77)=%d，期望 176", got)
 	}
 	// 每回合末跳血 176。
-	srv.tickLingers(sess, mustFightTables(t))
+	srv.Fight().tickLingers(sess, mustFightTables(t))
 	if fs.Summons[77].HP != 6000+176+176 {
 		t.Errorf("第 1 回合末 77.HP=%d，期望 %d", fs.Summons[77].HP, 6000+176+176)
 	}
@@ -516,19 +517,19 @@ func TestAuditSW132Huapo(t *testing.T) {
 		t.Errorf("化魄应登记 soul cap=10（why_impl 标注），实得 %d", cap)
 	}
 	fs2.Ctx.AddHealAcc(c2, 12000)
-	srv2.settleHealAcc(sess2, mustFightTables(t))
+	srv2.Fight().settleHealAcc(sess2, mustFightTables(t))
 	if got := fs2.Ctx.ResourceOf(c2, "soul"); got != 1 {
 		t.Errorf("12000 有效治疗应结算 +1 灵魂，实得 %d", got)
 	}
 	fs2.Ctx.AddHealAcc(c2, 25000)
-	srv2.settleHealAcc(sess2, mustFightTables(t))
+	srv2.Fight().settleHealAcc(sess2, mustFightTables(t))
 	if got := fs2.Ctx.ResourceOf(c2, "soul"); got != 3 {
 		t.Errorf("25000 应整数除法结算 +2（1→3），实得 %d", got)
 	}
 	// cap 满：不再入账。
 	fs2.Ctx.AddResource(c2, "soul", 7) // 3 → 10（cap）
 	fs2.Ctx.AddHealAcc(c2, 10000)
-	srv2.settleHealAcc(sess2, mustFightTables(t))
+	srv2.Fight().settleHealAcc(sess2, mustFightTables(t))
 	if got := fs2.Ctx.ResourceOf(c2, "soul"); got != 10 {
 		t.Errorf("soul cap=10 时不应再入账，实得 %d", got)
 	}
@@ -649,7 +650,7 @@ func TestAuditSW132Shengwu(t *testing.T) {
 		Formula: "(#k(iQiangshui)+340)*0.4", Owner: caster,
 		Scope: map[string]uint64{"iQiangshui": 100, "__caster": uint64(caster)}})
 	before := fs.Summons[77].HP // 6150（6000+150 即时治疗）
-	srv.tickLingers(sess, mustFightTables(t))
+	srv.Fight().tickLingers(sess, mustFightTables(t))
 	if fs.Summons[77].HP != before+264 {
 		t.Errorf("圣巫形态 HOT 跳血=%d（%d→%d），期望 264（176×1.5）", fs.Summons[77].HP-before, before, fs.Summons[77].HP)
 	}
@@ -770,7 +771,7 @@ func TestAuditSW132Tongpao(t *testing.T) {
 		t.Errorf("盾破后 77 未获雨泽咒 HOT")
 	} else {
 		before := fs.Summons[77].HP // 6000（未被治疗）
-		srv.tickLingers(sess, mustFightTables(t))
+		srv.Fight().tickLingers(sess, mustFightTables(t))
 		got := fs.Summons[77].HP - before
 		if got != 63 {
 			t.Errorf("盾破雨泽咒每跳=%d，期望 63（雨泽咒公式 (100+111)*0.3），实得 %d（可能误用同袍公式）", got, got)
@@ -789,7 +790,7 @@ func TestAuditSW132Tongpao(t *testing.T) {
 		t.Fatalf("到期测试前池应存在")
 	}
 	for i := 0; i < 3; i++ {
-		srv2.tickLingers(sess2, mustFightTables(t))
+		srv2.Fight().tickLingers(sess2, mustFightTables(t))
 	}
 	if fs2.Ctx.ShieldPool("同袍") != nil {
 		t.Errorf("3 回合到期后同袍池未撤（仍在吸收）")

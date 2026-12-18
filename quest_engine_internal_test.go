@@ -48,7 +48,7 @@ func TestNormalizeQuestInitMaps(t *testing.T) {
 // NormalizeQuest 清理非法 active quest。
 func TestNormalizeQuestClearBadActive(t *testing.T) {
 	setupQuestTest(t)
-	st := &PlayerState{ActiveQuestID: "不存在的id", QuestStepIndex: 2}
+	st := &PlayerState{QuestState: QuestState{ActiveQuestID: "不存在的id", QuestStepIndex: 2}}
 	NormalizeQuest(st)
 	if st.ActiveQuestID != "" {
 		t.Fatalf("非法 active 应清空，实得: %q", st.ActiveQuestID)
@@ -165,7 +165,7 @@ func TestCurrentQuest(t *testing.T) {
 // MatchNPC：匹配接/交 NPC。
 func TestMatchNPC(t *testing.T) {
 	setupQuestTest(t)
-	st := &PlayerState{ActiveQuestID: "jq_newM015", QuestStepIndex: 0}
+	st := &PlayerState{QuestState: QuestState{ActiveQuestID: "jq_newM015", QuestStepIndex: 0}}
 	NormalizeQuest(st)
 
 	q, isAccept, isFinish, ok := MatchNPC(st, 1002, "姜子牙")
@@ -173,7 +173,12 @@ func TestMatchNPC(t *testing.T) {
 		// M015 3 steps: talk_npc(接) → fight → talk_npc(交)
 		// 第一步和最后一步都是 姜子牙/1002，所以 isAccept && isFinish 应该同时为 true
 		t.Fatalf("预期姜子牙/1002 是接+交 NPC，实得 ok=%v accept=%v finish=%v q_id=%s",
-			ok, isAccept, isFinish, func() string { if q != nil { return q.ID }; return "" }())
+			ok, isAccept, isFinish, func() string {
+				if q != nil {
+					return q.ID
+				}
+				return ""
+			}())
 	}
 
 	// 不匹配的 NPC

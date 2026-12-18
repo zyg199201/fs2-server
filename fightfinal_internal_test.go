@@ -1,9 +1,10 @@
-﻿package fs2server
+package fs2server
 
 // fightfinal_internal_test.go —— S4 回场/逃跑/掉线/动态门控收口测试。
 // 只新增断言，不改既有测试。所有夹具复用本包已有 captureSession / drainFrames。
 
 import (
+	"fs2server/internal/config"
 	"strconv"
 	"strings"
 	"testing"
@@ -27,10 +28,8 @@ func newFinalSession(t *testing.T, srv *Server, uid uint32) (*session, <-chan []
 	st := &PlayerState{
 		UID: uid, UMS: "final", Name: "final", Icon: 10001,
 		Level: 60, JIngjie: 3, School: 1,
-		HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400,
-		SceneID: 1002, PosX: 483, PosY: 330,
-		Skills: []uint32{1110103, 1110203},
-		Attrs:  map[string]uint64{"iAttack": 300, "iSpeed": 100},
+		HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400, SceneState: SceneState{SceneID: 1002, PosX: 483, PosY: 330}, Skills: []uint32{1110103, 1110203},
+		Attrs: map[string]uint64{"iAttack": 300, "iSpeed": 100},
 	}
 	st.Normalize()
 	st.FightSummonID = 0
@@ -67,15 +66,15 @@ func TestPartyStageTwoInterfaces(t *testing.T) {
 	}
 	srv := newFinalServer()
 	sess, _, st := newFinalSession(t, srv, 300401)
-	fs := srv.StartPartyFight(sess, []int32{int32(st.UID)}, buildFightEnemies(false), opts)
+	fs := srv.Fight().StartPartyFight(sess, []int32{int32(st.UID)}, buildFightEnemies(false), opts)
 	if fs == nil {
 		t.Fatal("StartPartyFight 未接住 FightOpts")
 	}
 	defer fs.killTurnTimer()
 	// 结算钩子可挂载且不改现有语义（空实现）。
-	srv.onFightEnd(nil, st.UID, FightResult{Win: true})
+	srv.Fight().onFightEnd(nil, st.UID, FightResult{Win: true})
 	// 回场目标可任意指定（乙阶段副本/城镇）。
-	srv.leaveFightTo(st.UID, opts.CopyID, 11, 22)
+	srv.Login().leaveFightTo(st.UID, opts.CopyID, 11, 22)
 	if st.SceneID != opts.CopyID || st.PosX != 11 || st.PosY != 22 {
 		t.Errorf("leaveFightTo 未落到指定副本目标: %+v", st)
 	}
@@ -88,7 +87,7 @@ func TestLeaveFightToPackets(t *testing.T) {
 	sess.battle = &BattleState{Active: true}
 	st.HP, st.MP = 0, 0
 
-	srv.leaveFightTo(st.UID, 1001, 7, 8)
+	srv.Login().leaveFightTo(st.UID, 1001, 7, 8)
 
 	frames := drainFrames(ch, 1500*time.Millisecond)
 	pids := make([]uint32, 0, len(frames))
@@ -128,7 +127,7 @@ func TestFinishFightSkipsExitedPlayer(t *testing.T) {
 	if srv.Teams.HandleCreate(stA.UID) == nil || !srv.Teams.HandleJoin(stB.UID, stA.UID) {
 		t.Fatal("建队失败")
 	}
-	fs := srv.StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("开战失败")
 	}
@@ -137,21 +136,13 @@ func TestFinishFightSkipsExitedPlayer(t *testing.T) {
 
 	// B 逃跑并耗尽其回场帧。
 	fs.Ctx.SetFlag(int32(stB.UID), FlagEscapeRequested)
-	srv.settleEscape(fs, sessA)
+	srv.Fight().settleEscape(fs, sessA)
 	drainFrames(chB, 1500*time.Millisecond)
 
-	// A 打完收场：A 必须收到「战斗立即结束」，B 不得再收到任何帧。
-	srv.FinishFight(sessA.battle, sessA, true)
+	// A 打完收场：A 必须收到 61「战斗结束」，B 不得再收到任何帧。
+	srv.Fight().FinishFight(sessA.battle, sessA, true)
 	framesA := drainFrames(chA, 2500*time.Millisecond)
-	gotEnd := false
-	for _, p := range framesA {
-		if strings.Contains(fightMsgPayload(p), "战斗立即结束") {
-			gotEnd = true
-		}
-	}
-	if !gotEnd {
-		t.Error("A 作为仍参战者应收到「战斗立即结束」")
-	}
+	assertFightEndSignal(t, framesA, "胜利")
 	if late := drainFrames(chB, 300*time.Millisecond); len(late) != 0 {
 		t.Errorf("B 已退出却被 FinishFight 二次回场，收到 %d 帧", len(late))
 	}
@@ -177,7 +168,7 @@ func TestPartyMemberChangeMidTurn(t *testing.T) {
 	if srv.Teams.HandleCreate(stA.UID) == nil || !srv.Teams.HandleJoin(stB.UID, stA.UID) {
 		t.Fatal("建队失败")
 	}
-	fs := srv.StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("开战失败")
 	}
@@ -189,7 +180,7 @@ func TestPartyMemberChangeMidTurn(t *testing.T) {
 
 	// B 中途逃跑：从参战集合与回合队列摘除。
 	fs.Ctx.SetFlag(int32(stB.UID), FlagEscapeRequested)
-	srv.settleEscape(fs, sessA)
+	srv.Fight().settleEscape(fs, sessA)
 	if len(fs.Participants) != 1 || fs.Participants[0] != int32(stA.UID) {
 		t.Fatalf("B 未摘除: %v", fs.Participants)
 	}
@@ -198,7 +189,7 @@ func TestPartyMemberChangeMidTurn(t *testing.T) {
 	}
 
 	// A 只交自己的 325 → 应直接结算推进（不等待 B）。
-	srv.handleLogin(sessA, 325, buildFightPayload(int32(stA.UID), "attack", "attack", "2", "13"))
+	srv.Login().handleLogin(sessA, 325, buildFightPayload(int32(stA.UID), "attack", "attack", "2", "13"))
 	deadline := time.Now().Add(2 * time.Second)
 	for fs.Turn.Load() < 2 && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
@@ -216,7 +207,7 @@ func TestPartyMemberChangeMidTurn(t *testing.T) {
 	fs.DrawDoneBy = map[uint32]bool{}
 	fs.TurnMu.Unlock()
 	turn := fs.Turn.Load()
-	srv.HandleDrawDone(sessA, nil)
+	srv.Fight().HandleDrawDone(sessA, nil)
 	if fs.Turn.Load() != turn+1 {
 		t.Fatalf("仅剩 A 时一条 324 就应推进: %d→%d", turn, fs.Turn.Load())
 	}
@@ -228,7 +219,7 @@ func TestPartyMemberChangeMidTurn(t *testing.T) {
 func TestDisconnectExitWritesBackState(t *testing.T) {
 	dir := t.TempDir()
 	srv := newFinalServer()
-	srv.Cfg = &ServerConfig{PlayersDir: dir}
+	srv.Cfg = &config.ServerConfig{PlayersDir: dir}
 	srv.World = NewWorld()
 	sessA, chA, stA := newFinalSession(t, srv, 300201)
 	sessB, chB, stB := newFinalSession(t, srv, 300202)
@@ -239,7 +230,7 @@ func TestDisconnectExitWritesBackState(t *testing.T) {
 		t.Fatal("建队失败")
 	}
 
-	fs := srv.StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
 	if fs == nil || sessA.battle != fs || sessB.battle != fs {
 		t.Fatal("双人开战失败")
 	}
@@ -249,7 +240,7 @@ func TestDisconnectExitWritesBackState(t *testing.T) {
 	// 模拟战中残血/被传送到别的场景。
 	stB.HP, stB.MP = 1, 0
 	stB.SceneID, stB.PosX, stB.PosY = 9999, 777, 888
-	srv.logout(sessB)
+	srv.Login().logout(sessB)
 
 	if stB.HP != uint32(stB.HPMax) || stB.MP != uint32(stB.MPMax) {
 		t.Errorf("掉线玩家存档未回满血蓝: %d/%d %d/%d", stB.HP, stB.HPMax, stB.MP, stB.MPMax)
@@ -281,8 +272,8 @@ func TestOnFightEndHookIsNoop(t *testing.T) {
 	if !r.Win {
 		t.Fatal("FightResult.Win 应可读")
 	}
-	srv.onFightEnd(nil, 1, r)
-	srv.onFightEnd(nil, 1, FightResult{Win: false})
+	srv.Fight().onFightEnd(nil, 1, r)
+	srv.Fight().onFightEnd(nil, 1, FightResult{Win: false})
 }
 
 // TestPartyEscapeSingleExit 逃跑单人退出（S4-6）：B 逃跑 → B 回场且 battle 清空、
@@ -303,7 +294,7 @@ func TestPartyEscapeSingleExit(t *testing.T) {
 	srv.Teams.HandleJoin(stB.UID, stA.UID)
 
 	parts := []int32{int32(stA.UID), int32(stB.UID)}
-	fs := srv.StartPartyFight(sessA, parts, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sessA, parts, buildFightEnemies(false), FightOpts{})
 	if fs == nil || sessA.battle != fs || sessB.battle != fs {
 		t.Fatal("双人开战失败")
 	}
@@ -312,7 +303,7 @@ func TestPartyEscapeSingleExit(t *testing.T) {
 
 	// B 请求逃跑。
 	fs.Ctx.SetFlag(int32(stB.UID), FlagEscapeRequested)
-	srv.settleEscape(fs, sessA)
+	srv.Fight().settleEscape(fs, sessA)
 
 	if got := fs.Participants; len(got) != 1 || got[0] != int32(stA.UID) {
 		t.Errorf("逃跑后 Participants 应只剩 A，实得 %v", got)
@@ -321,7 +312,9 @@ func TestPartyEscapeSingleExit(t *testing.T) {
 		t.Errorf("A 应仍在战斗: battle=%v active=%v", sessA.battle != fs, fs.Active)
 	}
 	if sessB.battle != nil {
-		t.Error("B 逃跑后 sess.battle 应清空")
+		if !waitBattleCleared(t, sessB, 3*time.Second) {
+			t.Error("B 逃跑后 sess.battle 应清空（61 演出窗口后异步回场）")
+		}
 	}
 	if stB.SceneID != 1002 || stB.PosX != 483 || stB.PosY != 330 {
 		t.Errorf("B 未回入战前坐标: scene=%d pos=(%d,%d)", stB.SceneID, stB.PosX, stB.PosY)
@@ -334,7 +327,7 @@ func TestPartyEscapeSingleExit(t *testing.T) {
 	}
 	// 回场包确实下发给 B（至少 28）。
 	found := false
-	for _, p := range drainFrames(chB, 1500*time.Millisecond) {
+	for _, p := range drainFrames(chB, 2500*time.Millisecond) {
 		if payloadPID(p) == 28 {
 			found = true
 			break
@@ -362,7 +355,7 @@ func TestLeaderEscapeKeepsBattleAlive(t *testing.T) {
 	if srv.Teams.HandleCreate(stA.UID) == nil || !srv.Teams.HandleJoin(stB.UID, stA.UID) {
 		t.Fatal("建队失败")
 	}
-	fs := srv.StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("开战失败")
 	}
@@ -371,11 +364,13 @@ func TestLeaderEscapeKeepsBattleAlive(t *testing.T) {
 	defer fs.killTurnTimer()
 
 	// 队长 A 交 escape、队员 B 交 attack，集齐后 settleTurn 用 anySession()=队长 A。
-	srv.handleLogin(sessA, 325, buildFightPayload(int32(stA.UID), "escape", "escape", "1", "13"))
-	srv.handleLogin(sessB, 325, buildFightPayload(int32(stB.UID), "attack", "attack", "1", "13"))
+	srv.Login().handleLogin(sessA, 325, buildFightPayload(int32(stA.UID), "escape", "escape", "1", "13"))
+	srv.Login().handleLogin(sessB, 325, buildFightPayload(int32(stB.UID), "attack", "attack", "1", "13"))
 
 	if sessA.getBattle() != nil {
-		t.Error("队长 A 逃跑后 sess.battle 应清空")
+		if !waitBattleCleared(t, sessA, 3*time.Second) {
+			t.Error("队长 A 逃跑后 sess.battle 应清空（61 演出窗口后异步回场）")
+		}
 	}
 	if sessB.getBattle() != fs || !fs.Active {
 		t.Errorf("队员 B 应仍在战斗: battle=%v active=%v", sessB.getBattle() == fs, fs.Active)
@@ -417,7 +412,7 @@ func TestEscapeKeepsOtherPlayerPetOperator(t *testing.T) {
 	stA.FightSummonID = uint32(petA)
 	stB.Summons = []SummonInstance{NewSummonInstance(uint32(petB), 11011)}
 	stB.FightSummonID = uint32(petB)
-	fs := srv.StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("开战失败")
 	}
@@ -432,7 +427,7 @@ func TestEscapeKeepsOtherPlayerPetOperator(t *testing.T) {
 
 	// B 逃跑。
 	fs.Ctx.SetFlag(int32(stB.UID), FlagEscapeRequested)
-	srv.settleEscape(fs, sessA)
+	srv.Fight().settleEscape(fs, sessA)
 	drainFrames(chB, 800*time.Millisecond)
 
 	// 逃跑后：A 的 66 仍须含自己宠物。
@@ -476,7 +471,7 @@ func TestEscapeRemovesPetFromBattle(t *testing.T) {
 	petB := int32(stB.UID*100 + 1)
 	stB.Summons = []SummonInstance{NewSummonInstance(uint32(petB), 11011)}
 	stB.FightSummonID = uint32(petB)
-	fs := srv.StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sessA, []int32{int32(stA.UID), int32(stB.UID)}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("开战失败")
 	}
@@ -491,7 +486,7 @@ func TestEscapeRemovesPetFromBattle(t *testing.T) {
 
 	// B 逃跑。
 	fs.Ctx.SetFlag(int32(stB.UID), FlagEscapeRequested)
-	srv.settleEscape(fs, sessA)
+	srv.Fight().settleEscape(fs, sessA)
 
 	// 逃跑后宠物必须不可选中（敌方 AI 不再打它）。
 	if !fs.Ctx.HasFlag(petB, FlagUntargetable) {
@@ -499,7 +494,7 @@ func TestEscapeRemovesPetFromBattle(t *testing.T) {
 	}
 	// 敌方多轮选目标都不得选中逃跑者及其宠物。
 	for i := 0; i < 30; i++ {
-		target := srv.enemyPickTarget(fs, fs.Enemies[0].ID)
+		target := srv.Fight().enemyPickTarget(fs, fs.Enemies[0].ID)
 		if target == int32(stB.UID) || target == petB {
 			t.Fatalf("逃跑后敌方仍选中已退出目标 %d", target)
 		}
@@ -512,38 +507,42 @@ func TestEscapeRemovesPetFromBattle(t *testing.T) {
 	if !containsString(joined, wantGroup) {
 		t.Errorf("留下玩家未收到动作组内宠物退场帧 %q：\n%s", wantGroup, joined)
 	}
-	// 逃跑者自己的客户端必须先收到「战斗立即结束」再收 28 回场：
-	// _really_end 会清命令队列、删全部 fighter（含宠物）并恢复 normal mode。
-	framesB := drainFrames(chB, 1200*time.Millisecond)
+	// 逃跑者自己的客户端必须先收到 61「战斗结束,逃跑」再收 28 回场：
+	// 61 走客户端演绎队列（83 演出播完才拆场），28 排在它之后到达。
+	framesB := drainFrames(chB, 2500*time.Millisecond)
 	endAt, sceneAt := -1, -1
+	endPayload := ""
 	for i, p := range framesB {
-		if endAt < 0 && strings.Contains(fightMsgPayload(p), "战斗立即结束") {
-			endAt = i
+		if s := fightMsgPayload(p); endAt < 0 && strings.Contains(s, "战斗结束") {
+			endAt, endPayload = i, s
 		}
 		if sceneAt < 0 && payloadPID(p) == 28 {
 			sceneAt = i
 		}
 	}
 	if endAt < 0 {
-		t.Fatalf("逃跑者未收到个人「战斗立即结束」：\n%s", joinedPayload(framesB))
+		t.Fatalf("逃跑者未收到个人「战斗结束」收场包：\n%s", joinedPayload(framesB))
+	}
+	if !strings.Contains(endPayload, "逃跑") {
+		t.Errorf("单人逃跑收场结果词应为「逃跑」，实得 %q", endPayload)
 	}
 	if sceneAt < 0 {
 		t.Fatalf("逃跑者未收到 28 回场：\n%s", joinedPayload(framesB))
 	}
 	if endAt > sceneAt {
-		t.Errorf("「战斗立即结束」必须先于 28 回场：end=%d scene=%d", endAt, sceneAt)
+		t.Errorf("「战斗结束」必须先于 28 回场：end=%d scene=%d", endAt, sceneAt)
 	}
 	fs.killTurnTimer()
 }
 
 // TestLastEscapeLeavesFightOnce 真机回归（2026-12-04 19:33 录像）：最后一名
-// 参战者逃跑时，FinishFight 已经排了「战斗立即结束 + 回场重建」；若
+// 参战者逃跑时，FinishFight 已经排了「61 收场 + 回场重建」；若
 // exitPlayerFromFight 再 leaveFightTo 一次，同玩家会在 0s 与 5.5s 各走一遍
 // 完整 reenterScene，客户端角色实体二次重建后看不到人物。收场包与 28 回场
 // 帧必须各只出现一次。
 func TestLastEscapeLeavesFightOnce(t *testing.T) {
 	srv, sess, ch, st := newFinalFixture(t, 304101)
-	fs := srv.StartPartyFight(sess, []int32{int32(st.UID)}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sess, []int32{int32(st.UID)}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("开战失败")
 	}
@@ -551,7 +550,7 @@ func TestLastEscapeLeavesFightOnce(t *testing.T) {
 	drainFrames(ch, 80*time.Millisecond)
 
 	fs.Ctx.SetFlag(int32(st.UID), FlagEscapeRequested)
-	srv.settleEscape(fs, sess)
+	srv.Fight().settleEscape(fs, sess)
 
 	if !fs.Finishing {
 		t.Fatal("最后一名参战者逃跑后应进入收场")
@@ -567,12 +566,12 @@ func TestLastEscapeLeavesFightOnce(t *testing.T) {
 		if payloadPID(p) == 28 {
 			enterScene++
 		}
-		if strings.Contains(fightMsgPayload(p), "战斗立即结束") {
+		if strings.Contains(fightMsgPayload(p), "战斗结束") {
 			ends++
 		}
 	}
 	if ends != 1 {
-		t.Errorf("「战斗立即结束」应只出现 1 次，实得 %d", ends)
+		t.Errorf("「战斗结束」收场包应只出现 1 次，实得 %d", ends)
 	}
 	if enterScene != 1 {
 		t.Errorf("回场 28 应只出现 1 次（重复 reenterScene 会导致角色不可见），实得 %d", enterScene)
@@ -584,4 +583,19 @@ func TestLastEscapeLeavesFightOnce(t *testing.T) {
 
 func containsString(s, sub string) bool {
 	return strings.Contains(s, sub)
+}
+
+// waitBattleCleared 等 sess.battle 被清空：单人逃跑退出改成「61 收场 →
+// 演出窗口 fightEscapeReplayWait → 异步 leaveFightTo」后，回场不再同步完成，
+// 断言侧必须等它落地。
+func waitBattleCleared(t *testing.T, sess *session, timeout time.Duration) bool {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if sess.getBattle() == nil {
+			return true
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	return false
 }

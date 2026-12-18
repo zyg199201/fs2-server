@@ -4,7 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"fs2server/proto"
+	"fs2server/internal/assets"
+	proto "fs2server/internal/protocol"
 )
 
 // 老档零值 Normalize：默认灵兽 + 默认法宝，并给出战位一个有效实例。
@@ -53,7 +54,7 @@ func TestNormalizeOldStateDefaults(t *testing.T) {
 
 // 边界坐标 (0,0) 且 SceneID 非 0 时不能被坐标兜底逻辑重置。
 func TestNormalizeKeepsBoundaryPosition(t *testing.T) {
-	st := &PlayerState{SceneID: 1001, PosX: 0, PosY: 0}
+	st := &PlayerState{SceneState: SceneState{SceneID: 1001, PosX: 0, PosY: 0}}
 	st.Normalize()
 	if st.SceneID != 1001 || st.PosX != 0 || st.PosY != 0 {
 		t.Fatalf("边界坐标被重置: scene=%d pos=(%d,%d)", st.SceneID, st.PosX, st.PosY)
@@ -70,10 +71,10 @@ func TestNormalizeKeepsBoundaryPosition(t *testing.T) {
 // 旧档 Pets 只读迁移：parsePets 的 typeid 变成 SummonInstance，id 从 1 递增。
 func TestNormalizeMigratesPets(t *testing.T) {
 	st := &PlayerState{
-		Pets: []map[string]interface{}{
+		SummonState: SummonState{Pets: []map[string]interface{}{
 			{"typeid": float64(11011)}, // parsePets 的 JSON 数字形状
 			{"typeid": 11012},          // 手工构造 map 的整型形状
-		},
+		}},
 	}
 	st.Normalize()
 
@@ -100,10 +101,14 @@ func TestNormalizeMigratesPets(t *testing.T) {
 // 出战 id 指向不存在的实例时清零；已存在的实例和玩家主动取消出战保持原样。
 func TestNormalizeClearsDanglingFightIDs(t *testing.T) {
 	st := &PlayerState{
-		Summons:       []SummonInstance{{SummonID: 7, TypeID: 11011}},
-		FabaoList:     []FabaoInstance{{FabaoID: 8, TypeID: defaultFabaoTypeID}},
-		FightSummonID: 99,
-		FightFabaoID:  98,
+		SummonState: SummonState{
+			Summons:       []SummonInstance{{SummonID: 7, TypeID: 11011}},
+			FightSummonID: 99,
+		},
+		FabaoState: FabaoState{
+			FabaoList:    []FabaoInstance{{FabaoID: 8, TypeID: defaultFabaoTypeID}},
+			FightFabaoID: 98,
+		},
 	}
 	st.Normalize()
 	if st.FightSummonID != 0 || st.FightFabaoID != 0 {
@@ -114,10 +119,14 @@ func TestNormalizeClearsDanglingFightIDs(t *testing.T) {
 	}
 
 	valid := &PlayerState{
-		Summons:       []SummonInstance{{SummonID: 7, TypeID: 11011}},
-		FabaoList:     []FabaoInstance{{FabaoID: 8, TypeID: defaultFabaoTypeID}},
-		FightSummonID: 7,
-		FightFabaoID:  8,
+		SummonState: SummonState{
+			Summons:       []SummonInstance{{SummonID: 7, TypeID: 11011}},
+			FightSummonID: 7,
+		},
+		FabaoState: FabaoState{
+			FabaoList:    []FabaoInstance{{FabaoID: 8, TypeID: defaultFabaoTypeID}},
+			FightFabaoID: 8,
+		},
 	}
 	valid.Normalize()
 	if valid.FightSummonID != 7 || valid.FightFabaoID != 8 {
@@ -125,8 +134,8 @@ func TestNormalizeClearsDanglingFightIDs(t *testing.T) {
 	}
 
 	cancelled := &PlayerState{
-		Summons:   []SummonInstance{{SummonID: 7, TypeID: 11011}},
-		FabaoList: []FabaoInstance{{FabaoID: 8, TypeID: defaultFabaoTypeID}},
+		SummonState: SummonState{Summons: []SummonInstance{{SummonID: 7, TypeID: 11011}}},
+		FabaoState:  FabaoState{FabaoList: []FabaoInstance{{FabaoID: 8, TypeID: defaultFabaoTypeID}}},
 	}
 	cancelled.Normalize()
 	if cancelled.FightSummonID != 0 || cancelled.FightFabaoID != 0 {
@@ -138,10 +147,14 @@ func TestNormalizeClearsDanglingFightIDs(t *testing.T) {
 // 其中的悬空出战 id 仍要清零。
 func TestNormalizeKeepsEmptyNonNilInstances(t *testing.T) {
 	st := &PlayerState{
-		Summons:       []SummonInstance{},
-		FabaoList:     []FabaoInstance{},
-		FightSummonID: 5,
-		FightFabaoID:  6,
+		SummonState: SummonState{
+			Summons:       []SummonInstance{},
+			FightSummonID: 5,
+		},
+		FabaoState: FabaoState{
+			FabaoList:    []FabaoInstance{},
+			FightFabaoID: 6,
+		},
 	}
 	st.Normalize()
 	if len(st.Summons) != 0 || len(st.FabaoList) != 0 {
@@ -184,7 +197,7 @@ func TestPetTypeIDInvalidValues(t *testing.T) {
 // struct63 字段序是 S2C 406 的 wire 契约：前 34 个 Go 字段必须与 rpc.cfg
 // 的 summon_t 逐项同序，且 cfg 本身的字段序列也不能漂移。
 func TestSummonInstanceMatchesStruct63FieldOrder(t *testing.T) {
-	raw, err := embedAll.ReadFile("embed/rpc.cfg")
+	raw, err := assets.EmbedAll.ReadFile("embed/rpc.cfg")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,11 +280,11 @@ func TestInstanceConstructorsInitializeMaps(t *testing.T) {
 func TestNormalizeFixesIllegalSummonGrowAndPos(t *testing.T) {
 	st := &PlayerState{
 		UID: 100003,
-		Summons: []SummonInstance{
+		SummonState: SummonState{Summons: []SummonInstance{
 			{SummonID: 10000301, TypeID: 11011, Pos: 1, Grow: 100, Att: 140, Resid: 22001, Name: "刺灵"},
 			{SummonID: 10000302, TypeID: 11012, Pos: 1, Grow: 100, Att: 120, Resid: 22002, Name: "龙尾龟"},
 			{SummonID: 10000303, TypeID: 11013, Pos: 9, Grow: 1, Att: 110, Resid: 22003, Name: "彩蝶"},
-		},
+		}},
 	}
 	st.Normalize()
 	for i := range st.Summons {
@@ -285,10 +298,10 @@ func TestNormalizeFixesIllegalSummonGrowAndPos(t *testing.T) {
 
 	// 合法数据（pos 唯一、grow 在 1..4）不能被改动。
 	ok := &PlayerState{
-		Summons: []SummonInstance{
+		SummonState: SummonState{Summons: []SummonInstance{
 			{SummonID: 11, TypeID: 11011, Pos: 2, Grow: 4, Att: 1, Resid: 1, Name: "a"},
 			{SummonID: 12, TypeID: 11012, Pos: 1, Grow: 2, Att: 1, Resid: 1, Name: "b"},
-		},
+		}},
 	}
 	ok.Normalize()
 	if ok.Summons[0].Pos != 2 || ok.Summons[0].Grow != 4 ||

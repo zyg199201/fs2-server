@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"testing"
 )
 
@@ -8,7 +9,7 @@ import (
 
 func TestNewUIDCreatesCharacter(t *testing.T) {
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir, AccountsDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir, AccountsDir: dir})
 	srv.World = NewWorld()
 
 	icon := int32(10001)
@@ -47,7 +48,7 @@ func TestNewUIDCreatesCharacter(t *testing.T) {
 
 func TestNewUIDViaHandleLogin(t *testing.T) {
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir, AccountsDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir, AccountsDir: dir})
 	srv.World = NewWorld()
 
 	// [pid=66][i32 icon=10001][i32 unk=0][str name]
@@ -56,7 +57,7 @@ func TestNewUIDViaHandleLogin(t *testing.T) {
 	p = append(p, le32t(uint32(len("阿狸")))...)
 	p = append(p, []byte("阿狸")...)
 	sess := &session{s: srv, cid: 3, ums: "tester"}
-	if !srv.handleLogin(sess, 66, p) {
+	if !srv.Login().handleLogin(sess, 66, p) {
 		t.Fatal("66 应由登录链路处理")
 	}
 	if len(srv.Players) != 1 {

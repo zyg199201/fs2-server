@@ -56,9 +56,9 @@ func TestAllNPCsHaveDialog(t *testing.T) {
 
 	// 测试几个不同类型的 NPC
 	testCases := []struct {
-		name        string
-		subType     string
-		title       string
+		name           string
+		subType        string
+		title          string
 		shouldHaveTalk bool
 	}{
 		{"集市管理员", "", "", true},

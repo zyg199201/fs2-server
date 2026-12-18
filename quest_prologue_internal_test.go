@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"testing"
 )
 
@@ -27,9 +28,9 @@ func TestPrologueEquivMapsFirstFourteen(t *testing.T) {
 func TestAfterNewbieAcceptsEarliestHead(t *testing.T) {
 	setupQuestTest(t)
 	registerTestQuest(t, "jq_newM001", `{"id":"jq_newM001","name":"[主线]初入西岐","level_req":1,"jingjie_req":1,"steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"姬发"}],"reward":{"exp":1}}`)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, _ := captureSession(t, srv)
-	st := &PlayerState{UID: 11, Level: 10, JIngjie: 1, NewbieStage: 18}
+	st := &PlayerState{UID: 11, Level: 10, JIngjie: 1, QuestState: QuestState{NewbieStage: 18}}
 	sess.actor = &PlayerActor{UID: 11, State: st}
 	NormalizeQuest(st)
 
@@ -45,10 +46,10 @@ func TestAfterNewbieAcceptsEarliestHead(t *testing.T) {
 func TestAfterNewbieSkipsLockedHead(t *testing.T) {
 	setupQuestTest(t) // 内置 M015（需 10 级 / 2 境界）与 M017（前置 M015）
 	registerTestQuest(t, "jq_newM001", `{"id":"jq_newM001","name":"[主线]初入西岐","level_req":30,"jingjie_req":5,"steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"姬发"}],"reward":{"exp":1}}`)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, _ := captureSession(t, srv)
 	// 1 级 1 境界：M001 要 30 级 5 境界、M015 要 10 级 2 境界，全锁；M017 前置未完成。
-	st := &PlayerState{UID: 12, Level: 1, JIngjie: 1, NewbieStage: 18}
+	st := &PlayerState{UID: 12, Level: 1, JIngjie: 1, QuestState: QuestState{NewbieStage: 18}}
 	sess.actor = &PlayerActor{UID: 12, State: st}
 	NormalizeQuest(st)
 
@@ -74,9 +75,9 @@ func TestAfterNewbiePicksMainlineHeadNotEventHead(t *testing.T) {
 	registerTestQuest(t, "guide_head", `{"id":"guide_head","kind":"guide","name":"[指引]斩妖除害","level_req":1,"jingjie_req":1,"prev":"","next":"","steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"姬发"}],"reward":{"exp":1}}`)
 	registerTestQuest(t, "main_head", `{"id":"main_head","kind":"mainline","name":"[主线]前世之因","level_req":1,"jingjie_req":1,"prev":"","next":"main_2","steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"姬发"},{"kind":"travel","scene":1002,"x":10,"y":10}],"reward":{"exp":1}}`)
 
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, _ := captureSession(t, srv)
-	st := &PlayerState{UID: 13, Level: 10, JIngjie: 1, NewbieStage: 18}
+	st := &PlayerState{UID: 13, Level: 10, JIngjie: 1, QuestState: QuestState{NewbieStage: 18}}
 	sess.actor = &PlayerActor{UID: 13, State: st}
 	NormalizeQuest(st)
 
@@ -97,9 +98,9 @@ func TestAfterNewbieNeverAcceptsNonMainline(t *testing.T) {
 	registerTestQuest(t, "hd_event_head", `{"id":"hd_event_head","kind":"event","name":"【不朽的老树根】","level_req":1,"jingjie_req":1,"prev":"","next":"","steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"姬发"}],"reward":{"exp":1}}`)
 	registerTestQuest(t, "side_head", `{"id":"side_head","kind":"side","name":"[支线]采集","level_req":1,"jingjie_req":1,"prev":"","next":"","steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"姬发"}],"reward":{"exp":1}}`)
 
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, _ := captureSession(t, srv)
-	st := &PlayerState{UID: 14, Level: 10, JIngjie: 1, NewbieStage: 18}
+	st := &PlayerState{UID: 14, Level: 10, JIngjie: 1, QuestState: QuestState{NewbieStage: 18}}
 	sess.actor = &PlayerActor{UID: 14, State: st}
 	NormalizeQuest(st)
 
@@ -113,9 +114,9 @@ func TestAfterNewbieNeverAcceptsNonMainline(t *testing.T) {
 // hd_qm2013M013（【不朽的老树根】，三步：找常青→去云齐正所在地→向云齐正复命）。
 func TestAfterNewbieRealConfigAcceptsMainlineHead(t *testing.T) {
 	mustLoadRealQuestConfig(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, _ := captureSession(t, srv)
-	st := &PlayerState{UID: 15, Level: 10, JIngjie: 1, NewbieStage: 18}
+	st := &PlayerState{UID: 15, Level: 10, JIngjie: 1, QuestState: QuestState{NewbieStage: 18}}
 	sess.actor = &PlayerActor{UID: 15, State: st}
 	NormalizeQuest(st)
 

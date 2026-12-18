@@ -14,7 +14,7 @@ func TestMechSummon(t *testing.T) {
 	m.summonID = 900002
 	fs.Ctx.Mech = m
 	fs.Turn = 2
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if len(m.summonedIDs) != 1 {
 		t.Fatalf("第 2 回合应召唤 1 只，实得 %d", len(m.summonedIDs))
 	}
@@ -29,7 +29,7 @@ func TestMechSummon(t *testing.T) {
 	summoner := fs.enemyByID(900002)
 	summoner.HP = 500
 	fs.Turn = 4
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if mo := fs.enemyByID(minion); mo == nil || mo.HP != 0 {
 		t.Fatalf("召唤物应被献祭死亡，实得 %+v", mo)
 	}
@@ -52,7 +52,7 @@ func TestMechTransform(t *testing.T) {
 	fs.Ctx.Mech = m
 	fs.Enemies[0].HP = 500 // 50%
 	fs.Turn = 3
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if !m.transformDone {
 		t.Fatal("Boss 血量到 50% 应触发变身")
 	}

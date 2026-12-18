@@ -2,10 +2,10 @@ package fs2server
 
 import (
 	"fmt"
+	equipcfg "fs2server/internal/equip"
+	proto "fs2server/internal/protocol"
 	"log"
 	"time"
-
-	"fs2server/proto"
 )
 
 // shajie_entities.go —— 杀劫副本内动态实体的生成 / 广播 / 删除（根包侧）。
@@ -20,13 +20,15 @@ import (
 // 三组 id 段互不重叠（每组上限 ShajieStageGroupMaxCount，启动期由数据层校验）：
 //   - 900+：任务节点的交互实体；
 //   - 930+：巡逻实体（刍狗）；
-//   - 960+：修狗工匠。
+//   - 960+：修狗工匠；
+//   - 984+：item_use 节点内有形的修复者（玲珑塔裂隙萤火）。
 
 // 动态实体在场景内的起始序号。
 const (
-	shajieStageEntityIndexBase   = 900
-	shajieStagePatrolIndexBase   = 930
-	shajieStageRepairerIndexBase = 960
+	shajieStageEntityIndexBase       = 900
+	shajieStagePatrolIndexBase       = 930
+	shajieStageRepairerIndexBase     = 960
+	shajieStageItemRepairerIndexBase = 984
 )
 
 // ShajieStageGroupMaxCount 是每组动态实体的数量上限：保证三组 id 段互不重叠，
@@ -49,6 +51,12 @@ func ShajieStagePatrolEntityID(sceneID int32, index int) int32 {
 // ShajieStageRepairerEntityID 返回副本场景内第 index 个工匠实体的实体 id。
 func ShajieStageRepairerEntityID(sceneID int32, index int) int32 {
 	return NPCEntityID(sceneID, shajieStageRepairerIndexBase+index)
+}
+
+// ShajieStageItemRepairerEntityID 返回 item_use 节点内第 index 个有形修复者
+// （玲珑塔裂隙萤火）的实体 id。984~997 段，最多 14 只。
+func ShajieStageItemRepairerEntityID(sceneID int32, index int) int32 {
+	return NPCEntityID(sceneID, shajieStageItemRepairerIndexBase+index)
 }
 
 // 按人派生的动态实体 id 段（A9 / A17）。
@@ -145,11 +153,11 @@ func stageEntityMenu(e ShajieStageEntity) NPCMenu {
 // PushShajieStageEntities 给 uid 推一批副本内动态实体并登记菜单。
 // 推送顺序与静态 NPC 一致：290 player_detail（建 icon 缓存）→ 16 add_npc
 // → 82 player_info → 21 名字色。ids 为 0 的实体跳过。
-func (s *Server) PushShajieStageEntities(uid uint32, sceneID int32, ents []ShajieStageEntity) {
-	if s == nil || len(ents) == 0 {
+func (svc *ShajieService) PushShajieStageEntities(uid uint32, sceneID int32, ents []ShajieStageEntity) {
+	if svc.Server == nil || len(ents) == 0 {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil {
 		return
 	}
@@ -157,10 +165,10 @@ func (s *Server) PushShajieStageEntities(uid uint32, sceneID int32, ents []Shaji
 		if e.ID == 0 {
 			continue
 		}
-		s.sendPacket(sess, BuildPlayerDetail(e.ID, e.Icon, PlayerDetailVersion, 1, e.Name, e.Title, "", 1, 1))
-		s.sendPacket(sess, BuildAddNPC(e.ID, e.Icon, e.Name, e.X, e.Y, e.Title))
-		s.sendPacket(sess, BuildPlayerInfoFull(e.ID, 0, e.Title, e.Name, 0))
-		s.sendPacket(sess, BuildNameTitleColor(e.ID, npcNameColorDefault))
+		svc.sendPacket(sess, BuildPlayerDetail(e.ID, e.Icon, PlayerDetailVersion, 1, e.Name, e.Title, "", 1, 1))
+		svc.sendPacket(sess, BuildAddNPC(e.ID, e.Icon, e.Name, e.X, e.Y, e.Title, NpcDirFor(sess, e.X, e.Y)))
+		svc.sendPacket(sess, BuildPlayerInfoFull(e.ID, 0, e.Title, e.Name, 0))
+		svc.sendPacket(sess, BuildNameTitleColor(e.ID, npcNameColorDefault))
 		if e.NoMenu {
 			continue
 		}
@@ -173,11 +181,11 @@ func (s *Server) PushShajieStageEntities(uid uint32, sceneID int32, ents []Shaji
 
 // MoveShajieStageEntity 给 uid 推一帧 30 rpc_client_move，让副本内动态实体移动
 // （巡逻刍狗 / 被赶跑的官兵）。坐标是格坐标，包内按 (x<<16)|y 打包。
-func (s *Server) MoveShajieStageEntity(uid uint32, id, fromX, fromY, toX, toY int32) {
-	if s == nil || id == 0 {
+func (svc *ShajieService) MoveShajieStageEntity(uid uint32, id, fromX, fromY, toX, toY int32) {
+	if svc.Server == nil || id == 0 {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil {
 		return
 	}
@@ -185,7 +193,7 @@ func (s *Server) MoveShajieStageEntity(uid uint32, id, fromX, fromY, toX, toY in
 	p = append(p, i32LE(id)...)
 	p = append(p, i32LE(packPos(fromX, fromY))...)
 	p = append(p, i32LE(packPos(toX, toY))...)
-	s.sendPacket(sess, p)
+	svc.sendPacket(sess, p)
 }
 
 // RebuildShajiePlayerIcon 乔装变身的外形重建（设计方案 §5.3）：
@@ -197,11 +205,11 @@ func (s *Server) MoveShajieStageEntity(uid uint32, id, fromX, fromY, toX, toY in
 //
 // 顺序对齐登录进场（sceneReenterPackets）：41 → 290 → [600ms 建缓存] → 17 →
 // 284(rebind) → 82；同场景其他人同步收 41 + 290 + 17 + 82。
-func (s *Server) RebuildShajiePlayerIcon(uid uint32, icon int32) {
-	if s == nil || uid == 0 || icon == 0 {
+func (svc *ShajieService) RebuildShajiePlayerIcon(uid uint32, icon int32) {
+	if svc.Server == nil || uid == 0 || icon == 0 {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil || sess.actor == nil || sess.actor.State == nil {
 		return
 	}
@@ -217,7 +225,7 @@ func (s *Server) RebuildShajiePlayerIcon(uid uint32, icon int32) {
 	// layout=icon：客户端把 284 的 layout 存为 iResid，story selfid 头像按它取
 	// photo_new/256/<iResid>.fsi；传 0 → 256/0.fsi 不存在 → 头像白块。
 	heroProp := BuildHeroProp(int32(uid), name, icon, icon, grade, st.Title, st.Faction,
-		int32(st.Cash), int32(st.Yuanbao), 0, EquipVersionValue())
+		int32(st.Cash), int32(st.Yuanbao), 0, equipcfg.EquipVersionValue())
 	first := [][]byte{
 		buildDelCharPacketByID(int32(uid)),
 		BuildPlayerDetail(int32(uid), icon, PlayerDetailVersion, grade, name, st.Title, st.Faction,
@@ -229,8 +237,8 @@ func (s *Server) RebuildShajiePlayerIcon(uid uint32, icon int32) {
 		BuildPlayerInfo(int32(uid), name),
 	}
 	// 同场景其他人：先撤旧实体再按新 icon 重建（占位详情 version=0，见 scene.go）。
-	if s.World != nil {
-		if sc := s.World.SceneOf(uid); sc != nil {
+	if svc.World != nil {
+		if sc := svc.World.SceneOf(uid); sc != nil {
 			others := [][]byte{
 				buildDelCharPacketByID(int32(uid)),
 				BuildPlayerDetail(int32(uid), icon, 0, 1, name, "", "", 0, 1),
@@ -244,29 +252,29 @@ func (s *Server) RebuildShajiePlayerIcon(uid uint32, icon int32) {
 	}
 	go func() {
 		for _, p := range first {
-			s.sendPacket(sess, p)
+			svc.sendPacket(sess, p)
 		}
 		// 客户端建 player_prop_cache 需要时间（与登录同口径 600ms），
 		// 否则 add_player 找不到 icon 映射会生成不可见实体。
 		time.Sleep(600 * time.Millisecond)
 		for _, p := range second {
-			s.sendPacket(sess, p)
+			svc.sendPacket(sess, p)
 		}
 	}()
 }
 
 // RemoveShajieStageEntities 给 uid 删除一批动态实体（41 del_char + 菜单注销）。
-func (s *Server) RemoveShajieStageEntities(uid uint32, ids []int32) {
-	if s == nil || len(ids) == 0 {
+func (svc *ShajieService) RemoveShajieStageEntities(uid uint32, ids []int32) {
+	if svc.Server == nil || len(ids) == 0 {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	for _, id := range ids {
 		if id == 0 {
 			continue
 		}
 		if sess != nil {
-			s.sendPacket(sess, buildDelCharPacketByID(id))
+			svc.sendPacket(sess, buildDelCharPacketByID(id))
 		}
 		RemoveNPCMenu(id)
 	}
@@ -274,49 +282,49 @@ func (s *Server) RemoveShajieStageEntities(uid uint32, ids []int32) {
 
 // SendShajieStageSay 给 uid 发 389 rpc_client_npc_say（实体头顶喊话）。
 // wire 3 值：npc_id / message / sec（rpc.cfg 389 arg_count=4，首个声明参不上线）。
-func (s *Server) SendShajieStageSay(uid uint32, npcID int32, msg string, sec int32) {
-	if s == nil || s.RpcCfg == nil || msg == "" {
+func (svc *ShajieService) SendShajieStageSay(uid uint32, npcID int32, msg string, sec int32) {
+	if svc.Server == nil || svc.RpcCfg == nil || msg == "" {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil {
 		return
 	}
-	fi := s.RpcCfg.ByName("rpc_client_npc_say")
+	fi := svc.RpcCfg.ByName("rpc_client_npc_say")
 	if fi == nil {
 		log.Printf("shajie_entities: rpc.cfg 缺 rpc_client_npc_say")
 		return
 	}
-	pak, err := proto.PackCall(s.RpcCfg, fi.ID, []interface{}{npcID, msg, sec})
+	pak, err := proto.PackCall(svc.RpcCfg, fi.ID, []interface{}{npcID, msg, sec})
 	if err != nil {
 		log.Printf("shajie_entities: 389 打包失败 uid=%d npc=%d: %v", uid, npcID, err)
 		return
 	}
-	s.sendPacket(sess, pak.Bytes())
+	svc.sendPacket(sess, pak.Bytes())
 }
 
 // SendBattleSay 战斗内头顶喊话（设计 §7.1）：复用 389 rpc_client_npc_say，
 // npcID 传战斗 fighter_id，客户端在该单位头顶显示文本 sec 秒。
-func (s *Server) SendBattleSay(uid uint32, fighterID int32, msg string, sec int32) {
-	s.SendShajieStageSay(uid, fighterID, msg, sec)
+func (svc *ShajieService) SendBattleSay(uid uint32, fighterID int32, msg string, sec int32) {
+	svc.SendShajieStageSay(uid, fighterID, msg, sec)
 }
 
 // battleSayGap 多条喊话之间的错开间隔（设计 §7.1）。
 const battleSayGap = 800 * time.Millisecond
 
 // SendBattleSayAll 向战斗内全部在线参战者广播一条头顶喊话（单人不特殊化）。
-func (s *Server) SendBattleSayAll(fs *BattleState, fighterID int32, msg string, sec int32) {
+func (svc *ShajieService) SendBattleSayAll(fs *BattleState, fighterID int32, msg string, sec int32) {
 	if fs == nil || msg == "" {
 		return
 	}
 	for uid := range fs.sessionsSnapshot() {
-		s.SendBattleSay(uid, fighterID, msg, sec)
+		svc.SendBattleSay(uid, fighterID, msg, sec)
 	}
 }
 
 // SendBattleSays 依次发送多条头顶喊话：首条立即发，其余在后台按 0.8s 错开，
 // 避免后一条盖掉前一条。参与者集合在进入后台前快照，避免与战斗会话变更竞态。
-func (s *Server) SendBattleSays(fs *BattleState, fighterID int32, msgs []string, sec int32) {
+func (svc *ShajieService) SendBattleSays(fs *BattleState, fighterID int32, msgs []string, sec int32) {
 	if fs == nil || len(msgs) == 0 {
 		return
 	}
@@ -326,7 +334,7 @@ func (s *Server) SendBattleSays(fs *BattleState, fighterID int32, msgs []string,
 		uids = append(uids, uid)
 	}
 	for _, uid := range uids {
-		s.SendBattleSay(uid, fighterID, msgs[0], sec)
+		svc.SendBattleSay(uid, fighterID, msgs[0], sec)
 	}
 	if len(msgs) == 1 {
 		return
@@ -336,7 +344,7 @@ func (s *Server) SendBattleSays(fs *BattleState, fighterID int32, msgs []string,
 		for i, msg := range rest {
 			time.Sleep(time.Duration(i+1) * battleSayGap)
 			for _, uid := range uids {
-				s.SendBattleSay(uid, fighterID, msg, sec)
+				svc.SendBattleSay(uid, fighterID, msg, sec)
 			}
 		}
 	}()
@@ -353,15 +361,15 @@ func (s *Server) SendBattleSays(fs *BattleState, fighterID int32, msgs []string,
 // 东海要求「先清空快捷栏，再填充快捷栏」，所以改走 620 rpc_client_shortcut：
 // 客户端 import(index=0) 会先 clear 普通页、再按 list 重建（前两格被 lock_sepecial
 // 固定占用，道具从第 3 格开始放）。
-func (s *Server) SetShajieShortcutItems(uid uint32, types []string) {
-	if s == nil || s.RpcCfg == nil {
+func (svc *ShajieService) SetShajieShortcutItems(uid uint32, types []string) {
+	if svc.Server == nil || svc.RpcCfg == nil {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil {
 		return
 	}
-	fi := s.RpcCfg.ByName("rpc_client_shortcut")
+	fi := svc.RpcCfg.ByName("rpc_client_shortcut")
 	if fi == nil {
 		log.Printf("shajie: rpc.cfg 缺 rpc_client_shortcut")
 		return
@@ -377,12 +385,12 @@ func (s *Server) SetShajieShortcutItems(uid uint32, types []string) {
 		})
 	}
 	send := func(items []interface{}) bool {
-		pak, err := proto.PackCall(s.RpcCfg, fi.ID, []interface{}{int32(0), items})
+		pak, err := proto.PackCall(svc.RpcCfg, fi.ID, []interface{}{int32(0), items})
 		if err != nil {
 			log.Printf("shajie: 620 打包失败 uid=%d: %v", uid, err)
 			return false
 		}
-		s.sendPacket(sess, pak.Bytes())
+		svc.sendPacket(sess, pak.Bytes())
 		return true
 	}
 	// 先发一帧空列表清空快捷栏，再发实际列表填充（用户明确要求「先清空再填充」）。
@@ -398,25 +406,25 @@ func (s *Server) SetShajieShortcutItems(uid uint32, types []string) {
 //
 // 东海入土用 alpha=0 隐藏模型、保留脚下阴影；出土恢复 255。
 // 【为什么不用 771 char_show】show(false) 会把阴影一起隐藏，不符合「只留阴影」口径。
-func (s *Server) SetShajieCharAlpha(viewerUID, charUID uint32, alpha int32) {
-	if s == nil || s.RpcCfg == nil {
+func (svc *ShajieService) SetShajieCharAlpha(viewerUID, charUID uint32, alpha int32) {
+	if svc.Server == nil || svc.RpcCfg == nil {
 		return
 	}
-	sess := s.lookupSession(viewerUID)
+	sess := svc.lookupSession(viewerUID)
 	if sess == nil {
 		return
 	}
-	fi := s.RpcCfg.ByName("rpc_client_char_alpha_prop")
+	fi := svc.RpcCfg.ByName("rpc_client_char_alpha_prop")
 	if fi == nil {
 		log.Printf("shajie: rpc.cfg 缺 rpc_client_char_alpha_prop")
 		return
 	}
-	pak, err := proto.PackCall(s.RpcCfg, fi.ID, []interface{}{int32(charUID), alpha})
+	pak, err := proto.PackCall(svc.RpcCfg, fi.ID, []interface{}{int32(charUID), alpha})
 	if err != nil {
 		log.Printf("shajie: 764 打包失败 viewer=%d char=%d: %v", viewerUID, charUID, err)
 		return
 	}
-	s.sendPacket(sess, pak.Bytes())
+	svc.sendPacket(sess, pak.Bytes())
 }
 
 // RemoveShajieShortcutItems 删掉玩家背包里指定类型的道具实例，并同步清存档。
@@ -433,11 +441,11 @@ func (s *Server) SetShajieCharAlpha(viewerUID, charUID uint32, alpha int32) {
 // ① st.Items[cType]：不删则存档里道具还在，重登又出现；
 // ② st.ItemInst[cType]：不删则服务端仍认为该实例存在，下次进副本发 365 时会
 // 复用已失效的 id，客户端 add_item 拒绝重复 id → 道具回不来。
-func (s *Server) RemoveShajieShortcutItems(uid uint32, types []string) {
-	if s == nil || s.RpcCfg == nil || len(types) == 0 {
+func (svc *ShajieService) RemoveShajieShortcutItems(uid uint32, types []string) {
+	if svc.Server == nil || svc.RpcCfg == nil || len(types) == 0 {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil {
 		return
 	}
@@ -445,7 +453,7 @@ func (s *Server) RemoveShajieShortcutItems(uid uint32, types []string) {
 	if st == nil {
 		return
 	}
-	fi := s.RpcCfg.ByName("rpc_client_item_del")
+	fi := svc.RpcCfg.ByName("rpc_client_item_del")
 	if fi == nil {
 		log.Printf("shajie: rpc.cfg 缺 rpc_client_item_del")
 		return
@@ -456,9 +464,9 @@ func (s *Server) RemoveShajieShortcutItems(uid uint32, types []string) {
 		if stack.InstID != 0 {
 			// wire 2 值：[item_id][owner_uid]。owner 必须与 365 下发时的 iOwner 一致，
 			// 否则客户端 item_owner_map 查不到归属，del_item 不会执行。
-			pak, err := proto.PackCall(s.RpcCfg, fi.ID, []interface{}{int32(stack.InstID), int32(uid)})
+			pak, err := proto.PackCall(svc.RpcCfg, fi.ID, []interface{}{int32(stack.InstID), int32(uid)})
 			if err == nil {
-				s.sendPacket(sess, pak.Bytes())
+				svc.sendPacket(sess, pak.Bytes())
 			} else {
 				log.Printf("shajie: 367 打包失败 uid=%d type=%s: %v", uid, stack.CType, err)
 			}

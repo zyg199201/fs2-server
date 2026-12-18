@@ -1,14 +1,15 @@
 package handlers
 
 import (
+	proto "fs2server/internal/protocol"
+	socialpkg "fs2server/internal/social"
+	"fs2server/internal/validate"
 	"log"
-	"os"
 	"sort"
 	"strconv"
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 // handlers/friend.go 是 P4 好友层（申请 / 确认 / 删除）的 rpc fid → 业务处理分派。
@@ -74,7 +75,7 @@ type FriendService struct {
 	World   *fs2server.World
 	Cfg     *proto.RpcConfig
 	Chat    *FriendChatStore
-	Forbids *fs2server.ForbidFilter
+	Forbids *socialpkg.ForbidFilter
 	// PlayersDir 是角色存档目录。好友关系必须**双向落盘**：对方离线时没有
 	// actor 可投递，只能直接改写它的存档（见 friend_persist.go 的说明）。
 	// 空串 = 不落盘，测试环境无需建目录。
@@ -177,9 +178,7 @@ func (m FriendApplyMsg) Apply(st *fs2server.PlayerState, a *fs2server.PlayerActo
 		}
 	}
 
-	if st.FriendRequests == nil {
-		st.FriendRequests = map[uint32]string{}
-	}
+	fs2server.EnsureFriendRequests(st)
 	st.FriendRequests[m.FromUID] = m.FromName
 	// 同步进 FriendInbox：在线收到的申请也要进同一份待答复清单，
 	// 否则"接受/拒绝时清理"只清 map 而清单里残留，下次登录会再弹一次。
@@ -206,7 +205,7 @@ func upsertFriendApply(st *fs2server.PlayerState, ap fs2server.FriendApply) {
 			return
 		}
 	}
-	st.FriendInbox = append(st.FriendInbox, ap)
+	fs2server.AppendFriendInbox(st, ap)
 }
 
 // dropFriendApply 从待答复清单里移除某个申请者。
@@ -222,7 +221,7 @@ func dropFriendApply(st *fs2server.PlayerState, uid uint32) {
 			out = append(out, ap)
 		}
 	}
-	st.FriendInbox = out
+	fs2server.SetFriendInbox(st, out)
 }
 
 // FriendAcceptMsg 是"我接受了 FromUID 的申请"，投递给**确认方自己**的 In。
@@ -270,9 +269,7 @@ func (m FriendAcceptMsg) Apply(st *fs2server.PlayerState, a *fs2server.PlayerAct
 	if m.FromUID == 0 || st.UID == 0 || st.UID == m.FromUID {
 		return
 	}
-	if st.Friends == nil {
-		st.Friends = map[uint32]string{}
-	}
+	fs2server.EnsureFriends(st)
 	if _, ok := st.Friends[m.FromUID]; ok {
 		// 已是好友：本侧幂等，只清掉残留的待答复申请。
 		// 但仍要 ensureReverse —— 上一轮可能正是"本侧写成功、反向丢失"造成的
@@ -325,9 +322,7 @@ type FriendAddedMsg struct {
 }
 
 func (m FriendAddedMsg) Apply(st *fs2server.PlayerState, a *fs2server.PlayerActor) {
-	if st.Friends == nil {
-		st.Friends = map[uint32]string{}
-	}
+	fs2server.EnsureFriends(st)
 	st.Friends[m.ByUID] = m.ByName
 	push(m.Cfg, a, fnClientFriendInfo, []interface{}{friendTFor(m.World, st, m.ByUID, m.ByName)})
 }
@@ -426,6 +421,7 @@ func post(a *fs2server.PlayerActor, m fs2server.Msg) {
 // 去重的必要性：同一条申请有两条触发路径 ——
 //  1. 被申请者在线时由 FriendApplyMsg.Apply 立即弹；
 //  2. 玩家首次打开好友面板拉 560(-1) 时从 FriendInbox 补推（离线申请单）。
+//
 // 若玩家登录后先收到在线申请、再打开面板，两条路径会把同一个框弹两次。
 // FriendApplyPushed 随 PlayerActor 每次登录重建，只影响本次会话。
 func pushApplyOnce(cfg *proto.RpcConfig, a *fs2server.PlayerActor, ap fs2server.FriendApply) {
@@ -547,8 +543,11 @@ func (h ApplyHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FS == nil || h.FS.World == nil || a == nil {
 		return
 	}
-	target, ok := argInt32(args, 0)
-	if !ok || target <= 0 {
+	if !guardArgCount(a, fnServerAddFriend, args, 1, 1) {
+		return
+	}
+	target, ok := guardInt32(a, fnServerAddFriend, args, 0, 1, validate.MaxInt32)
+	if !ok {
 		return
 	}
 	post(a, FriendApplyOutMsg{
@@ -580,9 +579,11 @@ func (h QueryInfoHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FS == nil || h.FS.World == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	uid, ok := argInt32(args, 0)
+	if !guardArgCount(a, fnServerFriendQueryInfo, args, 1, 1) {
+		return
+	}
+	uid, ok := guardInt32(a, fnServerFriendQueryInfo, args, 0, validate.MinInt32, validate.MaxInt32)
 	if !ok {
-		log.Printf("friend: 560 参数缺失 uid=%d args=%v", a.UID, args)
 		return
 	}
 	if uid < 0 {
@@ -656,7 +657,7 @@ func (h QueryInfoHandler) sendAll(a *fs2server.PlayerActor) {
 	// 标记位避免每开一次好友面板就重弹一遍。
 	if !a.State.FriendApplyDelivered {
 		h.pushPendingApplies(a)
-		a.State.FriendApplyDelivered = true
+		fs2server.SetFriendApplyDelivered(a.State)
 	}
 	log.Printf("friend: 560(-1) 回 528 uid=%d friends=%d sections=%d", a.UID, len(friends), len(sections))
 }
@@ -733,9 +734,12 @@ func (h QueryHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FS == nil || h.FS.World == nil || h.FS.Cfg == nil || a == nil {
 		return
 	}
+	if !guardArgCount(a, fnServerQueryFriend, args, 1, 1) {
+		return
+	}
 	uid, ok := parseUIDArg(args, 0)
 	if !ok || uid == 0 {
-		log.Printf("friend: 565 参数无法解析 uid=%d args=%v", a.UID, args)
+		reject(a, fnServerQueryFriend, "invalid target uid")
 		return
 	}
 	fi := h.FS.Cfg.ByName(fnClientFriendDetail)
@@ -751,9 +755,11 @@ func (h QueryHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 		st = act.State
 	}
 	if st == nil && h.FS.PlayersDir != "" {
-		if saved, err := fs2server.LoadPlayer(h.FS.PlayersDir, uid); err == nil {
-			st = saved
-		} else if !os.IsNotExist(err) {
+		if saved, exists, err := fs2server.LoadOfflinePlayer(h.FS.PlayersDir, uid); err == nil {
+			if exists {
+				st = saved
+			}
+		} else {
 			log.Printf("friend: 565 读离线存档失败 uid=%d target=%d err=%v", a.UID, uid, err)
 		}
 	}
@@ -804,26 +810,6 @@ func (h QueryHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	}
 }
 
-// parseUIDArg 从 dispatch 解出的实参里取 uid：支持 int32 与十进制字符串
-// （565 客户端送 string，352/353 一类送 int32）。
-func parseUIDArg(args []interface{}, i int) (uint32, bool) {
-	if i >= len(args) {
-		return 0, false
-	}
-	if s, ok := args[i].(string); ok {
-		n, err := strconv.ParseUint(s, 10, 32)
-		if err != nil {
-			return 0, false
-		}
-		return uint32(n), true
-	}
-	n, ok := argInt32(args, i)
-	if !ok || n <= 0 {
-		return 0, false
-	}
-	return uint32(n), true
-}
-
 // ConfirmHandler 处理 rpc_server_add_friend_confirm(549)：接受/拒绝好友申请。
 // args = [int32 from_uid, int32 decision]，decision 1=接受 2=拒绝（friend.lua.dec:179/184）。
 type ConfirmHandler struct{ FS *FriendService }
@@ -832,12 +818,19 @@ func (h ConfirmHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FS == nil || h.FS.World == nil || a == nil {
 		return
 	}
-	from, ok := argInt32(args, 0)
-	if !ok || from <= 0 {
+	if !guardArgCount(a, fnServerAddFriendConfirm, args, 1, 2) {
+		return
+	}
+	from, ok := guardInt32(a, fnServerAddFriendConfirm, args, 0, 1, validate.MaxInt32)
+	if !ok {
 		return
 	}
 	decision := friendConfirmAccept
-	if d, ok := argInt32(args, 1); ok {
+	if argLen(args) > 1 {
+		d, ok := guardInt32(a, fnServerAddFriendConfirm, args, 1, friendConfirmAccept, friendConfirmReject)
+		if !ok {
+			return
+		}
 		decision = d
 	}
 	switch decision {
@@ -845,8 +838,6 @@ func (h ConfirmHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 		post(a, FriendAcceptMsg{FromUID: uint32(from), Dir: h.FS.PlayersDir, World: h.FS.World, Cfg: h.FS.Cfg})
 	case friendConfirmReject:
 		post(a, FriendRejectMsg{FromUID: uint32(from), World: h.FS.World, Cfg: h.FS.Cfg})
-	default:
-		log.Printf("friend: 未知确认决定 uid=%d from=%d decision=%d", a.UID, from, decision)
 	}
 }
 
@@ -857,8 +848,11 @@ func (h DelHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FS == nil || h.FS.World == nil || a == nil {
 		return
 	}
-	target, ok := argInt32(args, 0)
-	if !ok || target <= 0 {
+	if !guardArgCount(a, fnServerDelFriend, args, 1, 1) {
+		return
+	}
+	target, ok := guardInt32(a, fnServerDelFriend, args, 0, 1, validate.MaxInt32)
+	if !ok {
 		return
 	}
 	post(a, FriendDelMsg{TargetUID: uint32(target), Dir: h.FS.PlayersDir, World: h.FS.World, Cfg: h.FS.Cfg})

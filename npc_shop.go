@@ -11,6 +11,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"io/fs"
 	"log"
 	"strings"
@@ -54,7 +55,7 @@ var (
 // LoadNPCShops 加载商店配置（单例）。
 func LoadNPCShops() *npcShopFile {
 	npcShopOnce.Do(func() {
-		npcShopData, npcShopErr = loadNPCShopsFromFS(embedAll)
+		npcShopData, npcShopErr = loadNPCShopsFromFS(assets.EmbedAll)
 	})
 	if npcShopErr != nil {
 		return nil

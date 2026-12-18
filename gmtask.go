@@ -24,12 +24,12 @@ type gmTaskRequest struct {
 }
 
 // RegisterGmTaskHTTP 把任务/序章端点挂到 mux 上（由 RegisterGmHTTP 间接调用）。
-func (s *Server) RegisterGmTaskHTTP(mux *http.ServeMux) {
-	mux.HandleFunc("/api/player/task", s.gmAuthWrap(s.gmHandlePlayerTask))
+func (m *GMService) RegisterGmTaskHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/api/player/task", m.gmAuthWrap(m.gmHandlePlayerTask))
 }
 
 // gmHandlePlayerTask 处理任务/序章写。
-func (s *Server) gmHandlePlayerTask(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandlePlayerTask(w http.ResponseWriter, r *http.Request) {
 	var req gmTaskRequest
 	if !gmOpDecode(w, r, &req) {
 		return
@@ -69,9 +69,9 @@ func (s *Server) gmHandlePlayerTask(w http.ResponseWriter, r *http.Request) {
 		return gmTaskMutate(st, req, int32(req.Value))
 	}
 
-	res, err := s.GmApply(ga)
+	res, err := m.GmApply(ga)
 	if err != nil {
-		s.gmOpRespond(w, res, err, "")
+		m.gmOpRespond(w, res, err, "")
 		return
 	}
 	okDetail := gmTaskOkDetail(req)
@@ -85,7 +85,7 @@ func (s *Server) gmHandlePlayerTask(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	s.gmOpRespond(w, res, err, okDetail)
+	m.gmOpRespond(w, res, err, okDetail)
 }
 
 // gmTaskMutate 在状态上执行任务/序章改动（纯状态，不推帧不落盘）。

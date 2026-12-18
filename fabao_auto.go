@@ -1,4 +1,4 @@
-﻿package fs2server
+package fs2server
 
 // fabao_auto.go —— 法宝"自动释放"型技能的每回合自动施放。
 //
@@ -16,6 +16,8 @@
 
 import (
 	"fmt"
+	fightpkg "fs2server/internal/fight"
+	skillpkg "fs2server/internal/skill"
 	"log"
 	"strings"
 )
@@ -43,20 +45,20 @@ func fabaoAutoSkillID(typeID, jingjie uint32) string {
 // CD 由 resolveSkill 的 SetCD 登记，key 是 caster fid（法宝 fighter_id，含
 // owner + 实例 id 两段编码，S2-38）——每个玩家的法宝各自记账，跨玩家实例 id
 // 撞号也不再互相阻塞。
-func (s *Server) fabaoAutoCast(sess *session, tables *FightTables) {
+func (svc *FabaoService) fabaoAutoCast(sess *session, tables *fightpkg.FightTables) {
 	fs := sess.getBattle()
 	if fs == nil {
 		return
 	}
 	for _, uid := range fs.playerUIDs() {
-		s.fabaoAutoCastFor(fs, uid, tables)
+		svc.fabaoAutoCastFor(fs, uid, tables)
 	}
 }
 
 // fabaoAutoCastFor 单个玩家的法宝自动施放（原 fabaoAutoCast 函数体）。
 // 施法/发包都走 BattleState 层，与传入哪个会话无关（castPlan 只读 sess.battle），
 // 这里仍优先取该玩家自己的会话，便于后续按人下发时语义正确。
-func (s *Server) fabaoAutoCastFor(fs *BattleState, uid uint32, tables *FightTables) {
+func (svc *FabaoService) fabaoAutoCastFor(fs *BattleState, uid uint32, tables *fightpkg.FightTables) {
 	p := fs.playerOfUID(uid)
 	if p == nil || p.St == nil || p.St.FightFabaoID == 0 {
 		return
@@ -69,7 +71,7 @@ func (s *Server) fabaoAutoCastFor(fs *BattleState, uid uint32, tables *FightTabl
 	if sid == "" {
 		return
 	}
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		return
 	}
@@ -81,16 +83,13 @@ func (s *Server) fabaoAutoCastFor(fs *BattleState, uid uint32, tables *FightTabl
 	if left, ok := fs.Ctx.CDLeft(fid, sid); ok && left > 0 {
 		return
 	}
-	// 点选目标取第一个存活敌人（保护单位不可点选，跳过）；具体打谁由技能 target
-	// （速度最快/血量最低等）决定
-	order := int32(0)
-	for _, e := range fs.Enemies {
-		if e.HP > 0 && !e.Protected {
-			order = e.Order
-			break
-		}
-	}
-	if order == 0 {
+	// 点选位与技能阵营一致：伤害/减益类点第一个存活敌人；己方回血/加盾类
+	// （1810601 氤氲紫气/1810701 四海升平/1811001 万妖降服等）点己方目标。
+	// 此前一律填敌方 Force=2,Order=敌人位，导致服务端已按 ally 正确回血，
+	// 13 放法包却仍指向敌方——客户端像是对敌人施放治疗（录像 18:04 四海升平）。
+	defs := data.EffectDefsOf(sid)
+	force, order, ok := fabaoAutoClickTarget(fs, p, fid, info, defs)
+	if !ok {
 		return
 	}
 	// 结算需要一个能取到 fs 的会话：优先该玩家自己，其次任一参战者
@@ -98,7 +97,7 @@ func (s *Server) fabaoAutoCastFor(fs *BattleState, uid uint32, tables *FightTabl
 	// 静默跳过（离线玩家的法宝下回合再试）。
 	sess := fs.sessionOf(uid)
 	if sess == nil {
-		sess = s.lookupSession(uid)
+		sess = svc.lookupSession(uid)
 	}
 	if sess == nil {
 		sess = fs.anySession()
@@ -106,7 +105,66 @@ func (s *Server) fabaoAutoCastFor(fs *BattleState, uid uint32, tables *FightTabl
 	if sess == nil {
 		return
 	}
-	cmd := FightCmd{OpID: fid, Action: "fabao", SkillID: sid, Force: 2, Order: order}
+	cmd := FightCmd{OpID: fid, Action: "fabao", SkillID: sid, Force: force, Order: order}
 	log.Printf("fight: [法宝] uid=%d 自动施放 %s（%s，typeid=%d 级=%d）", uid, info.Name, sid, fa.TypeID, fa.Jingjie)
-	s.resolveOperatorCmd(sess, cmd, tables)
+	svc.Fight().resolveOperatorCmd(sess, cmd, tables)
+}
+
+// fabaoAutoClickTarget 计算自动法宝 13 放法包的点选位（Force/Order）。
+// 优先按技能目标声明判阵营（顶层 target 优先，缺省取首条效果 target，再按
+// desc「己方」兜底）；己方类技能挑己方目标（sort/single 取解析器实际目标，
+// 否则施法者英雄，英雄倒下再扫 force=1 存活单位），避免把治疗/护盾动画
+// 指到敌方头上。敌方类沿用旧口径：第一个未受保护的存活敌人。
+func fabaoAutoClickTarget(fs *BattleState, p *FightPlayer, fid int32, info *skillpkg.SkillData, defs []skillpkg.EffectDef) (force, order int32, ok bool) {
+	ctx := fs.Ctx
+	if ctx == nil {
+		return 0, 0, false
+	}
+	spec := scopeTargetSpec(info)
+	if spec == nil {
+		for _, d := range defs {
+			if s := parseTargetSpec(mapOf(d.Params["target"])); s != nil {
+				spec = s
+				break
+			}
+		}
+	}
+	allySide := false
+	if spec != nil {
+		allySide = spec.Side == "ally" || spec.Side == "self"
+	} else if info != nil && strings.Contains(info.Desc, "己方") {
+		allySide = true
+	}
+	if allySide {
+		// ally sort/single 用与结算同一套目标解析器挑实际目标，13 动画落点
+		// 与 4 回血行目标保持一致；只传 force=2 的假点选位，single 走己方兜底。
+		if spec != nil && spec.Side == "ally" && (spec.Selector == "sort" || spec.Selector == "single") {
+			if ts := resolveTargets(ctx, spec, fid, 2, 0); len(ts) > 0 {
+				if f, o, has := ctx.PositionOf(ts[0]); has {
+					return f, o, true
+				}
+			}
+		}
+		if p != nil && p.HeroFID != 0 {
+			if hp, _, has := ctx.HPInfoOf(p.HeroFID); has && hp > 0 {
+				if f, o, hasPos := ctx.PositionOf(p.HeroFID); hasPos {
+					return f, o, true
+				}
+			}
+		}
+		for o := int32(1); o <= 30; o++ {
+			if id, has := ctx.FighterAt(1, o); has {
+				if hp, _, hpOK := ctx.HPInfoOf(id); hpOK && hp > 0 {
+					return 1, o, true
+				}
+			}
+		}
+		return 0, 0, false
+	}
+	for _, e := range fs.Enemies {
+		if e.HP > 0 && !e.Protected {
+			return 2, e.Order, true
+		}
+	}
+	return 0, 0, false
 }

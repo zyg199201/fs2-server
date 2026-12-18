@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	dungeoncfg "fs2server/internal/dungeon"
 	"testing"
 	"time"
 )
@@ -8,7 +9,7 @@ import (
 // TestBuildXuanGuanEnemies 测试从配置生成敌人（职业化规则）。
 // 第 1 层（缘生段）：2–4 只全怪物，属性取曲线起点（HP 100 / 攻击 60 / 等级 10）。
 func TestBuildXuanGuanEnemies(t *testing.T) {
-	lvl := GetXuanGuanLevel(1)
+	lvl := dungeoncfg.GetXuanGuanLevel(1)
 	if lvl == nil {
 		t.Fatal("第1层配置为空")
 	}
@@ -45,7 +46,7 @@ func TestStartXuanGuanFight(t *testing.T) {
 	st.XuanGuanDailyCnt = 0
 
 	// 触发战斗
-	srv.startXuanGuanFight(sess)
+	srv.XuanGuan().startXuanGuanFight(sess)
 
 	// 验证消耗次数
 	if st.XuanGuanDailyCnt != 1 {
@@ -66,7 +67,7 @@ func TestStartXuanGuanFightDailyLimit(t *testing.T) {
 	st.XuanGuanLastReset = time.Now().Format("2006-01-02")
 
 	// 触发战斗：应被每日限制拦截，次数保持 3 不再增长。
-	srv.startXuanGuanFight(sess)
+	srv.XuanGuan().startXuanGuanFight(sess)
 	if st.XuanGuanDailyCnt != 3 {
 		t.Errorf("次数已用满时不应再累计，实际: %d", st.XuanGuanDailyCnt)
 	}

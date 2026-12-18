@@ -3,6 +3,7 @@ package fs2server
 import (
 	"errors"
 	"fmt"
+	neidancfg "fs2server/internal/neidan"
 	"net/http"
 )
 
@@ -36,12 +37,12 @@ type gmNeidanRequest struct {
 }
 
 // RegisterGmNeidanHTTP 把内丹/心法端点挂到 mux 上（由 RegisterGmHTTP 间接调用）。
-func (s *Server) RegisterGmNeidanHTTP(mux *http.ServeMux) {
-	mux.HandleFunc("/api/player/neidan", s.gmAuthWrap(s.gmHandlePlayerNeidan))
+func (m *GMService) RegisterGmNeidanHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/api/player/neidan", m.gmAuthWrap(m.gmHandlePlayerNeidan))
 }
 
 // gmHandlePlayerNeidan 处理内丹/心法写。
-func (s *Server) gmHandlePlayerNeidan(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandlePlayerNeidan(w http.ResponseWriter, r *http.Request) {
 	var req gmNeidanRequest
 	if !gmOpDecode(w, r, &req) {
 		return
@@ -62,7 +63,7 @@ func (s *Server) gmHandlePlayerNeidan(w http.ResponseWriter, r *http.Request) {
 			gmOpWriteJSON(w, http.StatusBadRequest, false, "neidan_add 需要 typeId")
 			return
 		}
-		if _, ok := NeidanItem(req.TypeID); !ok {
+		if _, ok := neidancfg.NeidanItem(req.TypeID); !ok {
 			gmOpWriteJSON(w, http.StatusBadRequest, false,
 				fmt.Sprintf("未知内丹 typeId=%d", req.TypeID))
 			return
@@ -96,7 +97,7 @@ func (s *Server) gmHandlePlayerNeidan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := s.GmApply(gmApply{
+	res, err := m.GmApply(gmApply{
 		UID:          req.UID,
 		Op:           "neidan_" + req.Op,
 		AllowOffline: true, // §5.5：内丹/心法纯状态域，离线可写
@@ -105,7 +106,7 @@ func (s *Server) gmHandlePlayerNeidan(w http.ResponseWriter, r *http.Request) {
 			return gmNeidanMutate(st, req, uint32(req.Value))
 		},
 	})
-	s.gmOpRespond(w, res, err, gmNeidanOkDetail(req))
+	m.gmOpRespond(w, res, err, gmNeidanOkDetail(req))
 }
 
 // gmNeidanMutate 在状态上执行内丹/心法改动（纯状态，不推帧不落盘）。
@@ -116,7 +117,7 @@ func gmNeidanMutate(st *PlayerState, req gmNeidanRequest, val uint32) error {
 		slot := NeidanSlot{
 			ID: id, TypeID: req.TypeID, OwnerID: -1, Pos: 1, Level: 1,
 		}
-		if cfg, ok := NeidanItem(req.TypeID); ok {
+		if cfg, ok := neidancfg.NeidanItem(req.TypeID); ok {
 			slot.SType = cfg.SType
 		}
 		st.NeidanPack = append(st.NeidanPack, slot)

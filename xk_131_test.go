@@ -13,6 +13,8 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
+	skillpkg "fs2server/internal/skill"
 	"io/fs"
 	"math"
 	"strconv"
@@ -24,9 +26,9 @@ import (
 // ---------- 1. 数据保真 ----------
 
 func TestJL131DataFidelity(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	// 钻心蛊：客户端 bout_last=6（info_skill_config 29350），旧数据 3。
 	zx := data.ByGroup["131040"]
@@ -82,7 +84,7 @@ func TestJL131DataFidelity(t *testing.T) {
 			t.Fatalf("%s count=%v，期望 %d", sid, s.Target["count"], w.count)
 		}
 	}
-	var copyDef *EffectDef
+	var copyDef *skillpkg.EffectDef
 	for i := range data.ByGroup["131090"].EffectDefs {
 		if data.ByGroup["131090"].EffectDefs[i].Type == "copy_state" {
 			copyDef = &data.ByGroup["131090"].EffectDefs[i]
@@ -235,9 +237,9 @@ func TestJL131ChongjieAccumulate(t *testing.T) {
 // 曾出现：追加伤害 162 正常、客户端却没有重劫图标——根因是 applyChongjieOnCast
 // 在 plan.Groups 值拷贝之后才 append Addon。这里断言触发时 g.Addons 含 chongjie。
 func TestJL131ChongjieCastAddon(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	ctx := newAttackCtx(307)
 	ctx.SetPassives(100001, []string{"1311102"}) // 重劫 2 级：25%
@@ -327,9 +329,9 @@ func TestJL131SkullLedger(t *testing.T) {
 // ---------- 6. 万虫蛊：倍率随技能等级 ----------
 
 func TestJL131WanchongScale(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	// 8 骷髅：低级（上限 8，倍率 3.0）应吃满 3.0，而不是固定 3.3。
 	ctx := newAttackCtx(307)
@@ -338,7 +340,7 @@ func TestJL131WanchongScale(t *testing.T) {
 	g := &ActionGroup{}
 	scope := map[string]uint64{"iQiangdi": 0}
 	gd := data.ByGroup["131080"]
-	defs, err := resolveEffectFormulas(gd.EffectDefs, data.ByID["1310801"].Formulas)
+	defs, err := skillpkg.ResolveEffectFormulas(gd.EffectDefs, data.ByID["1310801"].Formulas)
 	if err != nil {
 		t.Fatalf("解析 131080 公式: %v", err)
 	}
@@ -404,7 +406,7 @@ type jl131SkillsFile struct {
 
 func jl131LoadSkills(t *testing.T) *jl131SkillsFile {
 	t.Helper()
-	raw, err := fs.ReadFile(embedAll, "embed/data/skills_data.json")
+	raw, err := fs.ReadFile(assets.EmbedAll, "embed/data/skills_data.json")
 	if err != nil {
 		t.Fatalf("读 skills_data.json 失败: %v", err)
 	}
@@ -676,7 +678,7 @@ func jl131SeedDot(t *testing.T, ctx *TurnCtx, target int32, key string, turns in
 // 用真实数据执行传染：组级 effect_defs + by_id target（与 skillHandler 同构）。
 func jl131CastCopyState(t *testing.T, ctx *TurnCtx, skillID string, centerOrder int32) *ActionGroup {
 	t.Helper()
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载技能表失败: %v", err)
 	}
@@ -882,7 +884,7 @@ func jl131FightSession(t *testing.T, skills ...uint32) (*Server, *session, <-cha
 	sess.actor.State.School = 3 // 圣巫：131 系
 	sess.actor.State.Depart = 11
 	sess.actor.State.Skills = skills
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 80*time.Millisecond)
 	return srv, sess, ch, int32(sess.actor.State.UID)
 }
@@ -943,7 +945,7 @@ func TestJL131SkullOnDeath(t *testing.T) {
 
 	ctx.NoteDeath(900001, uid, "1310101")   // 本系技击杀：1 + 1
 	ctx.NoteDeath(900002, 900002, "990001") // 他人击杀：1
-	srv.awardSkulls(sess, tables)
+	srv.Fight().awardSkulls(sess, tables)
 	if got := ctx.ResourceOf(uid, "skull"); got != 3 {
 		t.Fatalf("两条死亡后骷髅=%d，应为 3", got)
 	}
@@ -953,10 +955,10 @@ func TestJL131SkullOnDeath(t *testing.T) {
 	if !ctx.TakeSkullDirty() {
 		t.Error("掠骨入账后未置骷髅脏标记（回合末补发会漏）")
 	}
-	srv.flushSkull(sess, true)
+	srv.Fight().flushSkull(sess, true)
 	frames := drainFrames(ch, 60*time.Millisecond)
 	if got := ctx.ResourceOf(uid, "skull"); func() bool {
-		srv.awardSkulls(sess, tables)
+		srv.Fight().awardSkulls(sess, tables)
 		return ctx.ResourceOf(uid, "skull") != got
 	}() {
 		t.Error("没有死亡事件时骷髅不应再变化")
@@ -964,11 +966,11 @@ func TestJL131SkullOnDeath(t *testing.T) {
 	for i := 0; i < 20; i++ {
 		ctx.NoteDeath(int32(910000+i), 900009, "990001")
 	}
-	srv.awardSkulls(sess, tables)
+	srv.Fight().awardSkulls(sess, tables)
 	if got := ctx.ResourceOf(uid, "skull"); got != 10 {
 		t.Fatalf("22 条死亡后骷髅=%d，应钳在 10（desc「上限10个」）", got)
 	}
-	srv.flushSkull(sess, true)
+	srv.Fight().flushSkull(sess, true)
 	frames = append(frames, drainFrames(ch, 60*time.Millisecond)...)
 	uidStr := strconv.Itoa(int(uid))
 	found3, found10 := false, false
@@ -993,7 +995,7 @@ func TestJL131SkullOnDeath(t *testing.T) {
 	ctx.SetPassives(uid, nil)
 	ctx.NoteDeath(900003, uid, "1310101")
 	before := ctx.ResourceOf(uid, "skull")
-	srv.awardSkulls(sess, tables)
+	srv.Fight().awardSkulls(sess, tables)
 	if got := ctx.ResourceOf(uid, "skull"); got != before {
 		t.Errorf("未学掠骨不应获得骷髅：%d → %d", before, got)
 	}
@@ -1039,7 +1041,7 @@ func TestJL131ChongjieAccumulateAndSettle(t *testing.T) {
 		t.Fatalf("玩家账本=%d(ok=%v)，应为实落伤害 %d", acc, ok, playerDmg)
 	}
 
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载技能表失败: %v", err)
 	}
@@ -1054,7 +1056,7 @@ func TestJL131ChongjieAccumulateAndSettle(t *testing.T) {
 	}
 	ctx.SetChongjiePct(enemyID, pct)
 	ctx.SetChongjiePct(uid, 20)
-	srv.settleChongjie(sess, tables)
+	srv.Fight().settleChongjie(sess, tables)
 
 	wantEnemy, wantPlayer := int32(1000*30/100), int32(playerDmg*20/100)
 	if got := sess.battle.Enemies[0].HP; got != enemyHP-wantEnemy {
@@ -1104,7 +1106,7 @@ func TestJL131ChongjieAccumulateAndSettle(t *testing.T) {
 		t.Errorf("结算伤害未进 3 受击列表：%s", jl131FrameDump(frames))
 	}
 	enemyAfter := sess.battle.Enemies[0].HP
-	srv.settleChongjie(sess, tables)
+	srv.Fight().settleChongjie(sess, tables)
 	if got := sess.battle.Enemies[0].HP; got != enemyAfter {
 		t.Errorf("账本已清后再次结算又扣血：%d → %d", enemyAfter, got)
 	}
@@ -1112,7 +1114,7 @@ func TestJL131ChongjieAccumulateAndSettle(t *testing.T) {
 
 // TestJL131ChongjieTriggerRate：33% 频率 + 5 技能限定 + 未学被动不触发。
 func TestJL131ChongjieTriggerRate(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载技能表失败: %v", err)
 	}
@@ -1158,7 +1160,7 @@ func TestJL131ChongjieTriggerRate(t *testing.T) {
 // 与上面 TestJL131BlockRevive 互补：那个直接 MarkBlockRevive；这个从数据
 // block_revive 声明出发，经 cleanupDead 打标后再闸 revive，并带可复活对照组。
 func TestJL131BlockReviveFullChain(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载技能表失败: %v", err)
 	}
@@ -1351,7 +1353,7 @@ func jl131SameJSON(a, b any) bool {
 }
 
 func TestJL131CopyConsistency(t *testing.T) {
-	raw, err := fs.ReadFile(embedAll, "embed/data/skills_data.json")
+	raw, err := fs.ReadFile(assets.EmbedAll, "embed/data/skills_data.json")
 	if err != nil {
 		t.Fatalf("读 skills_data.json 失败: %v", err)
 	}

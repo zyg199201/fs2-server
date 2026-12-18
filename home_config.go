@@ -18,6 +18,8 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
+	itembag "fs2server/internal/bag"
 	"io/fs"
 	"log"
 	"regexp"
@@ -126,7 +128,7 @@ var (
 // LoadHomeConfig 加载家园静态配置（单例）。
 func LoadHomeConfig() error {
 	homeCfgOnce.Do(func() {
-		homeCfgErr = loadHomeConfigFromFS(embedAll)
+		homeCfgErr = loadHomeConfigFromFS(assets.EmbedAll)
 	})
 	return homeCfgErr
 }
@@ -305,7 +307,7 @@ func loadHomeConfigFromFS(fsys fs.FS) error {
 		if rw.Count <= 0 {
 			return fmt.Errorf("灵材 %s 的收获数量 %d 非法", id, rw.Count)
 		}
-		if _, ok := ItemMetaOf(rw.Item); !ok {
+		if _, ok := itembag.ItemMetaOf(rw.Item); !ok {
 			return fmt.Errorf("灵材 %s 的收获物品 %s 不存在于物品表", id, rw.Item)
 		}
 	}

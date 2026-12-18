@@ -11,11 +11,12 @@ package handlers
 // 已收集部位来自 PlayerState.EquipCollected（穿戴/获得新版装备时点亮）。
 
 import (
+	equipcfg "fs2server/internal/equip"
+	proto "fs2server/internal/protocol"
 	"log"
 	"sort"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 const (
@@ -25,16 +26,20 @@ const (
 
 // equipsetActiveSlots 返回某套装已收集的部位（place_index 升序）。
 // setID 可以是真实 setid（返回所有门派并集），也可以是 equip2_collect.go
-// 约定的虚拟 setid（只返回该门派的部位）。
+// 约定的虚拟 setid：带等级档的只返回「该档 + 该门派」的部位，
+// 不带等级档的旧编码返回「该门派所有档并集」。
 func equipsetActiveSlots(st *fs2server.PlayerState, setID int32) []int32 {
 	if st == nil {
 		return []int32{}
 	}
-	realID, dept, virtual := fs2server.ParseCollectSetID(setID)
+	realID, dept, levelIdx, virtual := equipcfg.ParseCollectSetID(setID)
 	var collected map[int32]bool
-	if virtual {
+	switch {
+	case virtual && levelIdx > 0:
+		collected = st.EquipCollectedByLevel[equipcfg.EquipCollectedLevelKey(realID, levelIdx)][dept]
+	case virtual:
 		collected = st.EquipCollectedByDept[realID][dept]
-	} else {
+	default:
 		collected = st.EquipCollected[setID]
 	}
 	if len(collected) == 0 {
@@ -61,9 +66,18 @@ func RegisterEquipsetHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		return
 	}
 	dispatch[fi.ID] = equip2Handler{cfg: cfg, fn: func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-		setIDs := equip2ArgIDs(args, 0)
-		if len(setIDs) == 0 {
+		if !guardArgCount(a, fnServerEquipsetData, args, 1, 1) {
 			return false
+		}
+		setIDs, ok := guardInt32List(a, fnServerEquipsetData, args, 0, 256)
+		if !ok {
+			return false
+		}
+		for _, setID := range setIDs {
+			if setID <= 0 {
+				reject(a, fnServerEquipsetData, "non-positive setid")
+				return false
+			}
 		}
 		list := make([]interface{}, 0, len(setIDs))
 		for _, setID := range setIDs {

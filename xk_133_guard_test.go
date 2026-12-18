@@ -19,6 +19,8 @@ package fs2server
 // 报告：tmp/xk_team/133_test_plan.md（用例↔desc 对应、红绿现状、失败分类）。
 
 import (
+	"fs2server/internal/assets"
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 	"strings"
 	"testing"
@@ -34,16 +36,16 @@ const (
 
 // ---------- 数据/加载 helpers ----------
 
-func jl133Data(t *testing.T) *SkillDataFile {
+func jl133Data(t *testing.T) *skillpkg.SkillDataFile {
 	t.Helper()
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
 	return data
 }
 
-func jl133Group(t *testing.T, gid string) *SkillData {
+func jl133Group(t *testing.T, gid string) *skillpkg.SkillData {
 	t.Helper()
 	g := jl133Data(t).ByGroup[gid]
 	if g == nil {
@@ -53,7 +55,7 @@ func jl133Group(t *testing.T, gid string) *SkillData {
 }
 
 // jl133Def 组级 effect_defs 里找指定 type（可选匹配 state）。
-func jl133Def(t *testing.T, gid, typ, state string) *EffectDef {
+func jl133Def(t *testing.T, gid, typ, state string) *skillpkg.EffectDef {
 	t.Helper()
 	g := jl133Group(t, gid)
 	for i := range g.EffectDefs {
@@ -137,7 +139,7 @@ func jl133SkillID(t *testing.T, sid string) uint32 {
 // （desc 回合数的唯一权威源；数据 turns 必须与之对齐）。
 func jl133BoutLast(t *testing.T) map[string]int32 {
 	t.Helper()
-	raw, err := embedAll.ReadFile("embed/info/info_skill_config.lua.dec")
+	raw, err := assets.EmbedAll.ReadFile("embed/info/info_skill_config.lua.dec")
 	if err != nil {
 		t.Fatalf("读客户端 info_skill_config.lua.dec 失败: %v", err)
 	}
@@ -191,7 +193,7 @@ func jl133Defs(t *testing.T, sid string) []Effect {
 			formulas = grp.Formulas
 		}
 	}
-	resolved, err := resolveEffectFormulas(defs, formulas)
+	resolved, err := skillpkg.ResolveEffectFormulas(defs, formulas)
 	if err != nil {
 		t.Fatalf("%s 公式索引解析失败: %v", sid, err)
 	}
@@ -289,7 +291,7 @@ func jl133FightSession(t *testing.T, skills ...uint32) (*Server, *session, *Turn
 	sess.actor.State.Depart = 13
 	sess.actor.State.Skills = skills
 	sess.actor.State.Attrs["iQiangfeng"] = 0
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 80*time.Millisecond)
 	return srv, sess, sess.battle.Ctx, int32(sess.actor.State.UID), ch
 }
@@ -1003,7 +1005,7 @@ func TestJL133KuXingTickExpire(t *testing.T) {
 	for i := range ctx.Lingers {
 		ctx.Lingers[i].Rounds = 1
 	}
-	srv.tickLingers(sess, mustFightTables(t))
+	srv.Fight().tickLingers(sess, mustFightTables(t))
 	if p := ctx.ShieldPool("苦行"); p != nil {
 		t.Errorf("苦行 3 回合到期后池未撤，余量=%d", p.Amount)
 	}

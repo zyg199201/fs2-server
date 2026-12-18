@@ -6,6 +6,7 @@ package fs2server
 // 期望值一律按配置权重动态算，不写死数字（历次教训：写死会把错误口径钉成规格）。
 
 import (
+	"fs2server/internal/config"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -109,7 +110,7 @@ func TestHeroAbilityInCharAttributes(t *testing.T) {
 		UID: 1, Name: "n", Level: 60, JIngjie: 3,
 		Attrs: map[string]uint64{"iAttack": 1200, "iDefence": 300, "iSpeed": 300, "iHpMax": 5000},
 	}
-	id, ok := PropNameToID("iAbility")
+	id, ok := config.PropNameToID("iAbility")
 	if !ok {
 		t.Fatal("prop_rule 里没有 iAbility —— 客户端面板读不到")
 	}
@@ -173,8 +174,12 @@ func TestSummonAbilityFollowsActiveSkills(t *testing.T) {
 	ApplySummonGrowth(&sp)
 	s := &sp
 
+	// 未激活基线：清空 Skills 后再算。注意天生技与「技能收集奖励」是常驻的
+	// （收集奖励按技能库条目数自动发档，不占孔位、与激活无关），所以基线
+	// 必须带上它们，否则会把常驻增量误判成「激活贡献」。
+	s.Skills = nil
 	base := summonAttrs(s)
-	noSkill := SummonAbility(cfg, base, nil)
+	noSkill := SummonAbility(cfg, base, SummonPanelAttrs(s))
 	if noSkill <= 0 {
 		t.Fatalf("裸灵兽实力应大于 0，实得 %d", noSkill)
 	}
@@ -320,11 +325,11 @@ func TestPropIDsAccountForNil(t *testing.T) {
 		{"iAbility", 56}, // nil 之后，客户端实力栏位
 	}
 	for _, c := range cases {
-		id, ok := PropNameToID(c.name)
+		id, ok := config.PropNameToID(c.name)
 		if !ok || id != c.want {
 			t.Errorf("%s → %d (ok=%v)，期望 %d（含 nil 占位计数）", c.name, id, ok, c.want)
 		}
-		if got := PropIDToName(c.want); got != c.name {
+		if got := config.PropIDToName(c.want); got != c.name {
 			t.Errorf("反查 %d → %q，期望 %q", c.want, got, c.name)
 		}
 	}
@@ -348,7 +353,7 @@ func TestAbilityWeightNamesKnown(t *testing.T) {
 	for name, w := range map[string]AbilityWeights{"hero": cfg.Hero.Weights, "summon": cfg.Summon.Weights, "fabao": cfg.Fabao.Weights} {
 		for attr := range w {
 			okProp := false
-			if _, ok := PropNameToID(attr); ok {
+			if _, ok := config.PropNameToID(attr); ok {
 				okProp = true
 			}
 			// 法宝属性名走 fabao_prop_rule

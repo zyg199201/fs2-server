@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	equipcfg "fs2server/internal/equip"
 	"testing"
 )
 
@@ -10,7 +11,7 @@ import (
 // 开盒会静默开出空池或错误门派的装备。这里直接锁前缀与真实条目。
 
 func TestEquipItemKeysByPrefix(t *testing.T) {
-	keys := EquipItemKeysByPrefix("BE12")
+	keys := equipcfg.EquipItemKeysByPrefix("BE12")
 	if len(keys) == 0 {
 		t.Fatalf("BE12 候选池为空")
 	}
@@ -22,22 +23,22 @@ func TestEquipItemKeysByPrefix(t *testing.T) {
 			t.Fatalf("候选池未按字典序排序: %q >= %q", keys[i-1], k)
 		}
 	}
-	if got := EquipItemKeysByPrefix("ZZ99"); len(got) != 0 {
+	if got := equipcfg.EquipItemKeysByPrefix("ZZ99"); len(got) != 0 {
 		t.Fatalf("不存在的 ZZ99 应返回空，实际 %v", got)
 	}
 }
 
 func TestEquipItemName(t *testing.T) {
-	if got := EquipItemName("BE12101"); got != "彼岸" {
+	if got := equipcfg.EquipItemName("BE12101"); got != "彼岸" {
 		t.Fatalf("BE12101 名称=%q，期望 彼岸", got)
 	}
-	if got := EquipItemName("NOPE"); got != "" {
+	if got := equipcfg.EquipItemName("NOPE"); got != "" {
 		t.Fatalf("未知 key 名称应为空，实际 %q", got)
 	}
 }
 
 func TestNewEquipItemKeysByPrefix(t *testing.T) {
-	keys := NewEquipItemKeysByPrefix("BEA2")
+	keys := equipcfg.NewEquipItemKeysByPrefix("BEA2")
 	if len(keys) == 0 {
 		t.Fatalf("BEA2 新装备候选池为空")
 	}
@@ -49,10 +50,10 @@ func TestNewEquipItemKeysByPrefix(t *testing.T) {
 			t.Fatalf("候选池未按字典序排序: %q >= %q", keys[i-1], k)
 		}
 	}
-	if got := NewEquipItemKeysByPrefix("GEA1"); len(got) == 0 {
+	if got := equipcfg.NewEquipItemKeysByPrefix("GEA1"); len(got) == 0 {
 		t.Fatalf("GEA1 缘生候选池为空")
 	}
-	if got := NewEquipItemName("BEA2101"); got != "定魂锤" {
+	if got := equipcfg.NewEquipItemName("BEA2101"); got != "定魂锤" {
 		t.Fatalf("BEA2101 名称=%q，期望 定魂锤", got)
 	}
 }

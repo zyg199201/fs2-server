@@ -2,11 +2,11 @@ package fs2server
 
 import (
 	"encoding/binary"
+	"fs2server/internal/assets"
+	proto "fs2server/internal/protocol"
 	"strings"
 	"testing"
 	"time"
-
-	"fs2server/proto"
 )
 
 // shajie_entry_internal_test.go —— 乙阶段进本入口（副本传送 NPC 菜单 + 回调）的
@@ -15,7 +15,7 @@ import (
 // loadShajieTestCfg 从 embed 读 rpc.cfg（与 entergame_internal_test.go 同款）。
 func loadShajieTestCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	raw, err := embedAll.ReadFile("embed/rpc.cfg")
+	raw, err := assets.EmbedAll.ReadFile("embed/rpc.cfg")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestShajieMenuQuerySends651(t *testing.T) {
 	srv := NewServer(nil)
 	srv.RpcCfg = cfg
 	sess, ch := captureSession(t, srv)
-	sess.actor = &PlayerActor{UID: 100001, State: &PlayerState{UID: 100001, SceneID: 1002}}
+	sess.actor = &PlayerActor{UID: 100001, State: &PlayerState{UID: 100001, SceneState: SceneState{SceneID: 1002}}}
 
 	id, n := yangJianNPC(t)
 	m := NPCMenuFor(id, n)
@@ -187,7 +187,7 @@ func TestShajieMenuQuerySends651(t *testing.T) {
 
 	payload := append(le32t(331), le32t(uint32(id))...)
 	payload = append(payload, le32t(1)...) // 查询杀劫
-	if !srv.handleLogin(sess, 331, payload) {
+	if !srv.Login().handleLogin(sess, 331, payload) {
 		t.Fatal("331 应由登录链路处理")
 	}
 	select {
@@ -250,7 +250,7 @@ func TestShajieMenuEnterStartsVote(t *testing.T) {
 	}
 
 	sess, ch := captureSession(t, srv)
-	sess.actor = &PlayerActor{UID: 100001, State: &PlayerState{UID: 100001, SceneID: 1002}}
+	sess.actor = &PlayerActor{UID: 100001, State: &PlayerState{UID: 100001, SceneState: SceneState{SceneID: 1002}}}
 
 	// 995 广播钩子：记录调用次数与参数（main.go 生产环境注入 BroadcastPopVoteDialog）。
 	type voteDialogCall struct {
@@ -270,7 +270,7 @@ func TestShajieMenuEnterStartsVote(t *testing.T) {
 
 	payload := append(le32t(331), le32t(uint32(id))...)
 	payload = append(payload, le32t(2)...) // 进入副本
-	if !srv.handleLogin(sess, 331, payload) {
+	if !srv.Login().handleLogin(sess, 331, payload) {
 		t.Fatal("331 应由登录链路处理")
 	}
 	select {
@@ -311,13 +311,13 @@ func TestShajieMenuEnterStartsVote(t *testing.T) {
 	ww.Register(&PlayerActor{UID: 200001, State: &PlayerState{UID: 200001, Name: "solo"}, In: make(chan Msg, 4), Out: make(chan []byte, 4)})
 	tm := solo.Teams.HandleCreateWithInfo(200001, "单人队", 0, 0)
 	ss, sch := captureSession(t, solo)
-	ss.actor = &PlayerActor{UID: 200001, State: &PlayerState{UID: 200001, SceneID: 1002}}
+	ss.actor = &PlayerActor{UID: 200001, State: &PlayerState{UID: 200001, SceneState: SceneState{SceneID: 1002}}}
 	menuMu.Lock()
 	menuTable[777001] = m
 	menuMu.Unlock()
 	p2 := append(le32t(331), le32t(777001)...)
 	p2 = append(p2, le32t(2)...)
-	solo.handleLogin(ss, 331, p2)
+	solo.Login().handleLogin(ss, 331, p2)
 	select {
 	case <-sch:
 	case <-time.After(2 * time.Second):
@@ -355,8 +355,7 @@ func TestShajieMenuEnterAfterTempLeaveStartsVote(t *testing.T) {
 		w.Register(&PlayerActor{
 			UID: uid,
 			State: &PlayerState{
-				UID: uid, Name: "p", School: 1, SceneID: 1002,
-				ShajieCopyName: "午门法场", ShajieStep: 2, ShajieDifficulty: "普通",
+				UID: uid, Name: "p", School: 1, SceneState: SceneState{SceneID: 1002}, ShajieState: ShajieState{ShajieCopyName: "午门法场", ShajieStep: 2, ShajieDifficulty: "普通"},
 			},
 			In: make(chan Msg, 4), Out: make(chan []byte, 8),
 		})
@@ -374,7 +373,7 @@ func TestShajieMenuEnterAfterTempLeaveStartsVote(t *testing.T) {
 	}
 
 	sess, ch := captureSession(t, srv)
-	sess.actor = &PlayerActor{UID: 100002, State: &PlayerState{UID: 100002, Name: "p", School: 1, SceneID: 1002}}
+	sess.actor = &PlayerActor{UID: 100002, State: &PlayerState{UID: 100002, Name: "p", School: 1, SceneState: SceneState{SceneID: 1002}}}
 	id, n := yangJianNPC(t)
 	m := NPCMenuFor(id, n)
 	menuMu.Lock()
@@ -382,7 +381,7 @@ func TestShajieMenuEnterAfterTempLeaveStartsVote(t *testing.T) {
 	menuMu.Unlock()
 	payload := append(le32t(331), le32t(uint32(id))...)
 	payload = append(payload, le32t(2)...) // 进入副本
-	if !srv.handleLogin(sess, 331, payload) {
+	if !srv.Login().handleLogin(sess, 331, payload) {
 		t.Fatal("331 应由登录链路处理")
 	}
 	select {
@@ -411,7 +410,7 @@ func TestShajieMenuCallbackInvalid(t *testing.T) {
 	srv := NewServer(nil)
 	srv.RpcCfg = cfg
 	sess, _ := captureSession(t, srv)
-	sess.actor = &PlayerActor{UID: 1, State: &PlayerState{UID: 1, SceneID: 1002}}
+	sess.actor = &PlayerActor{UID: 1, State: &PlayerState{UID: 1, SceneState: SceneState{SceneID: 1002}}}
 	id, n := yangJianNPC(t)
 	m := NPCMenuFor(id, n)
 	menuMu.Lock()
@@ -425,10 +424,10 @@ func TestShajieMenuCallbackInvalid(t *testing.T) {
 			}
 		}()
 		for _, idx := range []int32{0, 4, -1, 999} {
-			srv.HandleMenuReturn(sess, id, idx)
+			srv.NPC().HandleMenuReturn(sess, id, idx)
 		}
 		// 未配置 Teams/Votes 时点进入副本：只回 NPC 话，不崩。
-		srv.HandleMenuReturn(sess, id, 2)
+		srv.NPC().HandleMenuReturn(sess, id, 2)
 	}()
 }
 
@@ -444,7 +443,7 @@ func TestShajieMenuEnterTempLeaveReentersWithoutVote(t *testing.T) {
 	srv.Votes = NewVoteManager(w, cfg)
 	w.Register(&PlayerActor{
 		UID:   100001,
-		State: &PlayerState{UID: 100001, Name: "p", School: 1, SceneID: 1002},
+		State: &PlayerState{UID: 100001, Name: "p", School: 1, SceneState: SceneState{SceneID: 1002}},
 		In:    make(chan Msg, 4), Out: make(chan []byte, 8),
 	})
 	team := srv.Teams.HandleCreateWithInfo(100001, "杀劫队", 0, 0)
@@ -462,7 +461,7 @@ func TestShajieMenuEnterTempLeaveReentersWithoutVote(t *testing.T) {
 	}
 
 	sess, ch := captureSession(t, srv)
-	sess.actor = &PlayerActor{UID: 100001, State: &PlayerState{UID: 100001, Name: "p", School: 1, SceneID: 1002}}
+	sess.actor = &PlayerActor{UID: 100001, State: &PlayerState{UID: 100001, Name: "p", School: 1, SceneState: SceneState{SceneID: 1002}}}
 	id, n := yangJianNPC(t)
 	m := NPCMenuFor(id, n)
 	menuMu.Lock()
@@ -470,7 +469,7 @@ func TestShajieMenuEnterTempLeaveReentersWithoutVote(t *testing.T) {
 	menuMu.Unlock()
 	payload := append(le32t(331), le32t(uint32(id))...)
 	payload = append(payload, le32t(2)...) // 进入副本
-	if !srv.handleLogin(sess, 331, payload) {
+	if !srv.Login().handleLogin(sess, 331, payload) {
 		t.Fatal("331 应由登录链路处理")
 	}
 	select {

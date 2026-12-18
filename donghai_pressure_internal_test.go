@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	fightpkg "fs2server/internal/fight"
 	"testing"
 	"time"
 )
@@ -13,8 +14,8 @@ import (
 //
 // 本测试用**真实编成（BuildShajieFightEnemies）+ 真实 enemyTurn**（不打桩）量化
 // 每场一回合的出手数、施法数、队伍掉血比例，并守住两条下限：
-//   1) 配了 skills 且非 support_only 的单位，第一回合必须至少放一次技能；
-//   2) 一回合全队掉血合计不得低于 8%（沙包化回归守卫）。
+//  1. 配了 skills 且非 support_only 的单位，第一回合必须至少放一次技能；
+//  2. 一回合全队掉血合计不得低于 8%（沙包化回归守卫）。
 //
 // 玩家档位取 75 级常规：iDefence 5000（物理减伤 25%）、法术抗性 5000。
 const (
@@ -46,7 +47,7 @@ type dhProbeResult struct {
 }
 
 // dhProbe 起一场东海战斗（1 个真实操作者 + 4 个只做血量池的队友），跑一个敌方回合。
-func dhProbe(t *testing.T, srv *Server, flow *ShajieFlowDataFile, tables *FightTables, c dhProbeCase) dhProbeResult {
+func dhProbe(t *testing.T, srv *Server, flow *ShajieFlowDataFile, tables *fightpkg.FightTables, c dhProbeCase) dhProbeResult {
 	t.Helper()
 	es, ok := BuildShajieFightEnemies(flow, "东海", c.quest, c.diff)
 	if !ok {
@@ -90,7 +91,7 @@ func dhProbe(t *testing.T, srv *Server, flow *ShajieFlowDataFile, tables *FightT
 		hpBefore += p.HP
 		before[p.UID] = p.HP
 	}
-	plans := srv.enemyTurn(sess, tables)
+	plans := srv.Fight().enemyTurn(sess, tables)
 	casts := 0
 	for _, p := range plans {
 		if p.SkillID != "" && p.SkillID != enemyAttackSkillID {
@@ -124,7 +125,6 @@ func TestDonghaiPressure(t *testing.T) {
 		{"sj_dhM002", "普通"}, {"sj_dhM002", "困难"}, {"sj_dhM002", "神话"},
 		{"sj_dhM004_guard", "普通"},
 		{"sj_dhM0041", "普通"},
-		{"sj_dhM0042", "普通"},
 		{"sj_dhM006", "普通"}, {"sj_dhM006", "困难"}, {"sj_dhM006", "神话"},
 		{"sj_dhM007", "普通"}, {"sj_dhM007", "困难"}, {"sj_dhM007", "神话"},
 	}

@@ -29,12 +29,19 @@ func TestNPCDataLoad(t *testing.T) {
 }
 
 func TestNPCEntityID(t *testing.T) {
-	id := fs2server.NPCEntityID(1002, 3)
-	if id != 202003 {
-		t.Fatalf("NPCEntityID(1002,3)=%d，期望 202003", id)
+	// 实体 id 优先使用客户端原版 NPC.NpcID（2026-12-07 真机修复：客户端按该 id
+	// 查本地 world_npc_list，否则坐标渲染不生效）。场景 1002 第 4 个 NPC 是周公旦，NpcID=7。
+	list := fs2server.NPCsInScene(1002)
+	if len(list) <= 3 || list[3].NpcID != 7 {
+		t.Fatalf("测试前提失效：场景 1002 第 4 个 NPC 应 NpcID=7，实得 %+v", list)
 	}
-	if id <= 100002 {
-		t.Fatal("NPC 实体 id 不能与玩家 uid 撞")
+	id := fs2server.NPCEntityID(1002, 3)
+	if id != 7 {
+		t.Fatalf("NPCEntityID(1002,3)=%d，期望 7（原版 NpcID）", id)
+	}
+	// 缺省/越界索引退回“场景+序号”派生 id，仍需落在高段避免与常见玩家 uid 撞。
+	if fallback := fs2server.NPCEntityID(1002, 9999); fallback <= 100002 {
+		t.Fatalf("派生 NPC 实体 id=%d 不能与玩家 uid 撞", fallback)
 	}
 }
 

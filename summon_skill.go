@@ -4,7 +4,7 @@ package fs2server
 //
 // 数据源：embed/data/summon_skill_config.json
 // 生成方式：fs2_emu_dev/tools/export_summon_skill_config.py
-// （从客户端权威表 embed/info/info_skill_config_tmp.lua.dec 导出，可重复执行）。
+// （从客户端权威正表 embed/info/info_skill_config.lua.dec 导出，可重复执行）。
 // 本文件不再解析 lua —— 旧实现用正则读 lua 文本，并把「哪个技能属于哪个境界、
 // 取哪一档、哪些种族可见」的规则写死在 Go 里，口径分散且无法调参。
 //
@@ -35,24 +35,33 @@ package fs2server
 //                          见 SummonJingjieByGrade 与客户端 JINGJIE_LIST）；
 //   levels 的键 = 技能等级档（完整 id 末尾位），面板显示的等级。
 //
-// 注意：战斗触发几率读的是 skills_data.json 的 effect_defs.chance_formula，
-// 与下发 id 的等级位无关（同族各档的 effect_defs 目前内容相同）——所以取档
-// 变化只影响面板显示，不影响战斗数值。数据里「低档条目挂着族最高档公式」的
-// 存量问题（实测 92 条）另开一轮修，见设计文档 §10。
+// 注意：战斗触发几率读的是 skills_data.json 的 effect_defs.*_formula，
+// 每个「族-档」条目都必须与本档 desc 的 #f[...] 载荷一致。2026-12-14 已逐档
+// 重建/校正（此前有 92 条几率公式 + 大量数值常量挂的是族内最高档公式，取档
+// 变化会实际改变伤害与触发率），并补回 50 族缺失的 1-4 档共 200 条。
+// 校验脚本见 tmp/petfix/，守卫测试见 xk_pet_data_guard_test.go。
+//
+// jingjie=0 的族（种族天生技 / 收集类被动 / 技能书）默认不下发：客户端 desc
+// 把它们写成「神兽天生技能」「已收集技能数量达到 N 个」，归属体系尚未拍板。
+// 需要单独放开某些 jingjie=0 族时，在 policy.include_bases 里列 base，例如
+// 9 个种族天生技：611 下凡 / 950 天神下凡 / 312 直取要害 / 920 地涌金莲 /
+// 461 梦魇 / 940 灵魂颤抖 / 164 血魔之躯 / 930 天魔附体 / 761 傀儡。
 
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
+	skillpkg "fs2server/internal/skill"
+	summonpkg "fs2server/internal/summon"
 	"io/fs"
 	"log"
 	"math/rand"
-	"sort"
 	"strconv"
 	"sync"
 )
 
 const (
-	// summonSkillConfigPath 是配置在 embedAll 里的路径。
+	// summonSkillConfigPath 是配置在 assets.EmbedAll 里的路径。
 	summonSkillConfigPath = "embed/data/summon_skill_config.json"
 	// summonSkillConfigVersion 是当前接受的配置版本。
 	summonSkillConfigVersion = 1
@@ -64,9 +73,21 @@ const (
 //
 // v1：把三数组统一成完整 id（事后证明 SkillLib 那一半是错的，见 v2）。
 // v2：回退为「SkillLib=base、Skills/TalentSkills=完整 id」的正确口径。
+// v3：修正「魂/魔」专精池错配的存量存档——v2 及更早生成的灵兽，种族技能是另一族的
+// （旧 race_class 把魂=4/魔=3 写反），v3 把错族 base 换成同境界本族 base，其余不动。
+// v4：天生技改为「常驻生效、不占技能孔位」——Skills 里剔除出生技（神兽的主动版也在
+// 种族技能栏而不占 5 孔），战斗/面板统一走 SummonEffectiveSkills（Skills + 天生技）。
+// 存量存档必须重发一次，否则神兽存档里 950x 仍占着孔位、普通灵兽的被动天生技不生效。
+// v5：天生技族（客户端 jingjie=0 的 611/312/461/164/761/950/920/930/940/960）
+// 从 SkillLib 里剔除、只进专精栏。v4 把它们塞进了技能库，客户端 _listener_lib 用 0
+// 索引境界框得到 nil → check_frame 抛错 → 整个 set_target 中断 → 面板孔位全「未开启」
+// （2026-12-14 真机，日志 fslog-0.txt:677）。
+// v6：神兽（info_supper_summon 无 race 字段）的专精池按「神兽天生技族的 class」兜底，
+// 与同族普通灵兽共用 pool；同时天生技族不再从 race[cls][0] 桶里重复取（否则神兽会
+// 同时拿到 6111 基础版与 9501 神兽版，违反「替代而非叠加」）。
 // 凡跑过 v1 的存档，SkillLib 里已被写成完整 id，必须靠 v2 再迁一次归一，
 // 否则那些孔位会一直「未开启」。将来口径再变只需把常量往上加。
-const summonSkillVerCurrent uint32 = 2
+const summonSkillVerCurrent uint32 = 6
 
 // level_mode 取值。
 const (
@@ -97,6 +118,16 @@ type SummonSkillPolicy struct {
 	IncludeZeroJingjie bool   `json:"include_zero_jingjie"`
 	IncludeClass99     bool   `json:"include_class_99"`
 	MaxActiveSkills    int    `json:"max_active_skills"`
+	// IncludeBases 逐个放开 jingjie=0 的技能族（与 include_zero_jingjie 是
+	// 「全放」和「点名放」两种口径）。这里只列**出生技能（基础版）**：
+	// 611 下凡 / 312 直取要害 / 461 梦魇 / 164 血魔之躯 / 761 傀儡，客户端
+	// type 字段是「天生技能，被动技能」，该种族所有灵兽都有。
+	IncludeBases []string `json:"include_bases"`
+	// SupperBases 神兽专属出生技能：神兽 typeid -> base。客户端 type 字段是
+	// 「神兽天生技能」，只有 5 只神兽有（950 天神下凡 / 920 地涌金莲 /
+	// 930 天魔附体 / 940 灵魂颤抖 / 960 生死劫），并且**替代**同族基础版
+	// （客户端 supper_summon_panel 直接把 race_skill_base_id 摆进种族技能栏）。
+	SupperBases map[string]string `json:"supper_bases"`
 }
 
 type summonSkillConfig struct {
@@ -123,6 +154,10 @@ type summonSkillConfig struct {
 	levels map[string]map[uint32]string // base -> 档号 -> 完整 id
 	// baseJingjie: base -> 解锁境界。兽笼开宠按「境界 ≤ 兽笼境界」过滤激活池。
 	baseJingjie map[string]uint32
+	// zeroAllow: policy.include_bases 点名的 jingjie=0 族（base 为键）。
+	zeroAllow map[string]bool
+	// baseClass: base -> class（天生技族归属哪个种族要用它过滤）。
+	baseClass map[string]uint32
 }
 
 var (
@@ -132,7 +167,7 @@ var (
 )
 
 func loadSummonSkills() {
-	summonSkillData, summonSkillErr = loadSummonSkillConfigFromFS(embedAll)
+	summonSkillData, summonSkillErr = loadSummonSkillConfigFromFS(assets.EmbedAll)
 }
 
 // LoadSummonSkillConfig 返回已加载的技能库配置；加载失败返回 nil。
@@ -146,7 +181,7 @@ func LoadSummonSkillConfig() *summonSkillConfig {
 
 // MustLoadSummonSkillConfig 启动时强校验：配置缺失/非法直接退出进程，
 // 不允许带着空技能库跑起来（玩家会看到孔位全部「未开启」且无任何提示）。
-// 口径照 MustLoadXuanGuanConfig。
+// 口径照 dungeoncfg.MustLoadXuanGuanConfig。
 func MustLoadSummonSkillConfig() {
 	summonSkillOnce.Do(loadSummonSkills)
 	if summonSkillErr != nil {
@@ -228,6 +263,33 @@ func (c *summonSkillConfig) normalizeAndValidate() error {
 			}
 		}
 	}
+	for _, b := range c.Policy.IncludeBases {
+		found := false
+		for _, e := range c.Skills {
+			if e.Base == b {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("policy.include_bases 里的 %q 不在 skills 列表", b)
+		}
+	}
+	for tid, b := range c.Policy.SupperBases {
+		if _, err := strconv.ParseUint(tid, 10, 32); err != nil {
+			return fmt.Errorf("policy.supper_bases 的键 %q 不是 typeid", tid)
+		}
+		found := false
+		for _, e := range c.Skills {
+			if e.Base == b {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("policy.supper_bases 里的 %q 不在 skills 列表（typeid %s）", b, tid)
+		}
+	}
 	return nil
 }
 
@@ -240,10 +302,23 @@ func (c *summonSkillConfig) buildIndex() {
 	c.full = map[string]string{}
 	c.levels = map[string]map[uint32]string{}
 	c.baseJingjie = map[string]uint32{}
+	c.zeroAllow = map[string]bool{}
+	for _, b := range c.Policy.IncludeBases {
+		c.zeroAllow[b] = true
+	}
+	// 神兽出生技也不进公共点亮池，但必须进索引（按 typeid 取档用）；
+	// 它们不挂进 race/common 桶，只在 SummonSkillSet 里按 typeid 定向下发。
+	supperOnly := map[string]bool{}
+	for _, b := range c.Policy.SupperBases {
+		c.zeroAllow[b] = true
+		supperOnly[b] = true
+	}
+	c.baseClass = map[string]uint32{}
 
 	for _, e := range c.Skills {
-		if e.Jingjie == 0 && !c.Policy.IncludeZeroJingjie {
-			// 与重构前一致：SummonSkillSet 只遍历 j=1..jingjie，0 境技能取不到。
+		if e.Jingjie == 0 && !c.Policy.IncludeZeroJingjie && !c.zeroAllow[e.Base] {
+			// 默认与重构前一致：SummonSkillSet 只遍历 j=1..jingjie，0 境技能取不到。
+			// 需要放开的族在 policy.include_bases 里点名。
 			continue
 		}
 		if e.Class == 99 && !c.Policy.IncludeClass99 {
@@ -257,9 +332,14 @@ func (c *summonSkillConfig) buildIndex() {
 		}
 		c.levels[e.Base] = lvs
 		c.baseJingjie[e.Base] = e.Jingjie
+		c.baseClass[e.Base] = e.Class
 		// 默认档 = 最小档（重构前是"lua 文本第一条"，文本按档号升序写，二者一致）。
 		c.full[e.Base] = lvs[minLevel(lvs)]
 
+		if supperOnly[e.Base] && !inList(c.Policy.IncludeBases, e.Base) {
+			// 只给神兽的出生技：不挂桶，避免被打进「专精」点亮池发给普通灵兽。
+			continue
+		}
 		switch {
 		case e.Class == 0:
 			c.common[e.Jingjie] = append(c.common[e.Jingjie], e.Base)
@@ -273,6 +353,16 @@ func (c *summonSkillConfig) buildIndex() {
 			c.common[e.Jingjie] = append(c.common[e.Jingjie], e.Base)
 		}
 	}
+}
+
+// inList 判断 base 是否在列表里（policy 白名单只有个位数，线性扫足够）。
+func inList(list []string, want string) bool {
+	for _, v := range list {
+		if v == want {
+			return true
+		}
+	}
+	return false
 }
 
 func minLevel(lvs map[uint32]string) uint32 {
@@ -332,9 +422,11 @@ func (c *summonSkillConfig) levelFor(base string, jingjie uint32) string {
 	}
 }
 
-// summonRaceClass 种族名 → class。初值与客户端 summon_skill.lua 的 to_str_class 同序，
+// summonRaceClass 种族名 → class。与客户端 _offline/exported/data/summon_skill.lua.dec
+// 的 `to_str_class = {仙灵, 精怪, 魂, 魔, 异物}`（1..5）严格一致：
+// **魂=3、魔=4**（2026-12-14 修：此前误写成魔3/魂4，导致魔族与魂族技能池互换）。
 // 配置加载成功后会被配置里的 race_class 覆盖（数据为准，代码值只是兜底）。
-var summonRaceClass = map[string]uint32{"仙灵": 1, "精怪": 2, "魔": 3, "魂": 4, "异物": 5}
+var summonRaceClass = map[string]uint32{"仙灵": 1, "精怪": 2, "魂": 3, "魔": 4, "异物": 5}
 
 // SummonSkillSet 按 typeid + 境界生成三个技能数组（已去重，主动最多 max_active_skills 个）：
 //
@@ -356,15 +448,14 @@ func SummonSkillSet(typeID, jingjie uint32) (skills, lib, talents []string) {
 	return active, lib, talents
 }
 
-// SummonSkillSetRandom 按兽笼开宠规则生成技能（2026-12-10 用户澄清）：
+// SummonSkillSetRandom 按兽笼/蛋开宠规则生成点亮技能（用户口径 2026-12-13）：
 //   - "点亮" = 上方公共/专精技能列表里已学会（SkillLib），学会不等于可使用；
-//   - 点亮只从「解锁境界 ≤ skillCap（兽笼境界）」的技能里随机选，数量 ≤ 可点亮总数 50%；
-//   - 下方技能孔（Skills）与专精栏（TalentSkills）初始为空——玩家按境界/品质
-//     自行把已点亮技能拖入孔位后才生效（主动战斗可用、被动/专精面板生效、
-//     涅槃技能需精良/珍稀品质）。
-//
-// 例：旋照(2)兽笼只会点亮缘生/旋照技能，绝不会出现筑基技能；
-// 筑基(3)兽笼可以随机点亮缘生/旋照/筑基技能。
+//   - 点亮范围 = 「解锁境界 ≤ skillCap（灵兽自身图鉴境界）」的技能，
+//     超过该境界的技能一律不点亮（客户端页签显隐 = max(灵兽境界, 点亮最高境界)，
+//     所以点亮高境界技能会让面板多出本不该有的境界页签）；
+//   - 点亮数量 ≤ 可激活总数 50%，且**不超过 6 个**；每个有技能的境界保底 1 个，
+//     「公共技能」与「专精技能（种族）」两类也各保底 1 个；
+//   - 技能孔（Skills）由调用方按**已解锁孔位**填充，见 SummonSkillActivateOnOpen。
 func SummonSkillSetRandom(typeID, skillCap uint32) (skills, lib, talents []string) {
 	if skillCap == 0 {
 		skillCap = 1
@@ -374,38 +465,152 @@ func SummonSkillSetRandom(typeID, skillCap uint32) (skills, lib, talents []strin
 		log.Printf("summon_skill: 配置不可用，返回空技能库: %v", summonSkillErr)
 		return nil, nil, nil
 	}
-	// 只收集「当前境界可点亮」的技能 base（公共 + 种族/专精）。
+	// 只收集「境界 ≤ 灵兽境界」的可点亮技能（公共 + 种族/专精）。
 	_, litPool, _, _ := summonSkillCollect(typeID, skillCap)
+	// 出生技能不算「可点亮」：它是每只灵兽必带的，从池里剔掉，下面单独 seeding。
+	sigBases := cfg.signatureBases(typeID)
+	if len(sigBases) > 0 {
+		sigSet := make(map[string]bool, len(sigBases))
+		for _, b := range sigBases {
+			sigSet[b] = true
+		}
+		kept := make([]string, 0, len(litPool))
+		for _, b := range litPool {
+			if !sigSet[b] {
+				kept = append(kept, b)
+			}
+		}
+		litPool = kept
+	}
 	if len(litPool) == 0 {
 		return nil, nil, nil
 	}
 	// 按解锁境界分组：每个境界至少点亮 1 个，客户端才会解锁该境界的技能孔。
-	// 纯随机可能一个高境界技能都点不到，面板孔位只开到低境界
-	//（2026-12-11 用户报告"灵虚境界只有旋照技能分类"）。
 	groups := map[uint32][]string{}
 	for _, base := range litPool {
 		groups[cfg.baseJingjie[base]] = append(groups[cfg.baseJingjie[base]], base)
 	}
-	n := len(litPool) / 2
-	if n == 0 {
-		n = 1 // 至少点亮 1 个，避免开出的灵兽上方列表全黑
+	// 客户端兽笼预览「公共技能」「专精技能」各只有 3 格（9 格满配口径）：
+	// 点亮必须分区限量，否则会出现"预览只画 3 个、开笼后多出 1 个"的错位。
+	const maxPerZone = 3
+	// 「公共技能」与「专精技能（种族）」分区：客户端 summon_egg_panel.set_info
+	// 用 data.race_skill_list[race] 把 SkillLib 拆成两区展示，每区只有 3 格，
+	// 所以两侧都要限量，且两侧都要保底 1 个。
+	racePool, commonPool := summonSkillSplitRacePool(cfg, typeID, skillCap, litPool)
+	// 用户口径 2026-12-13（修正版）：公共 ≤3、专精 ≤3 是**上限**而不是配额，
+	// 点亮总数在 1..(两区容量之和) 之间随机 —— 不能每只灵兽都恰好 3+3，
+	// 否则同境界的灵兽点亮列表长度完全一致，缺少随机感。
+	zoneCap := func(pool []string) int {
+		if len(pool) > maxPerZone {
+			return maxPerZone
+		}
+		return len(pool)
 	}
-	if n > len(litPool) {
-		n = len(litPool)
+	maxTotal := zoneCap(racePool) + zoneCap(commonPool)
+	if maxTotal < 1 {
+		maxTotal = 1 // 至少点亮 1 个，避免开出的灵兽上方列表全黑
+	}
+	if maxTotal > len(litPool) {
+		maxTotal = len(litPool)
+	}
+	n := 1 + rand.Intn(maxTotal)               // 1..maxTotal 均匀
+	zone := make(map[string]int, len(litPool)) // 1 = 专精/种族，0 = 公共
+	for _, base := range racePool {
+		zone[base] = 1
 	}
 	picked := make([]string, 0, n)
 	selected := map[string]bool{}
-	// 先每个有技能的境界保底 1 个。
+	zoneCount := map[int]int{}
+	add := func(base string) bool {
+		if base == "" || selected[base] {
+			return false
+		}
+		z := zone[base]
+		if zoneCount[z] >= maxPerZone {
+			return false
+		}
+		selected[base] = true
+		zoneCount[z]++
+		picked = append(picked, base)
+		return true
+	}
+	// 种族天生技（policy.include_bases 点名的 jingjie=0 族）：**不进 SkillLib**。
+	// 客户端对这些族给的境界是 0，SkillLib 里出现会让面板取到 nil 境界框并抛错
+	// （详见 summonSkillCollect 里 take() 的注释）。天生技常驻生效，由
+	// SummonEffectiveSkills / SummonBirthSkills 追加，不参与「点亮」抽签。
+	sig := map[string]bool{}
+	for _, base := range cfg.signatureBases(typeID) {
+		sig[base] = true
+	}
+	// 天生技预占格子后仍要保「专精/公共两区都有」：缺几个区就补几个名额
+	// （上限是两区容量之和，不突破客户端 3+3 的展示上限）。
+	need := 0
+	if zoneCount[0] == 0 && len(commonPool) > 0 {
+		need++
+	}
+	if zoneCount[1] == 0 && len(racePool) > 0 {
+		need++
+	}
+	if n < len(picked)+need {
+		n = len(picked) + need
+		if n > maxTotal {
+			n = maxTotal
+		}
+	}
+	// 主动技能集合：纯被动只进技能库、不占孔位（见 SummonSkillActivateOnOpen），
+	// 若点亮全是被动，开出来的灵兽「现有技能」三格全空、战斗里一个技能都放不出。
+	// 所以最后用一个主动技替换掉一个被动技（不增加数量，见下方 replace 逻辑）。
+	// 注意：被动标记走 summonSkillPassiveMap() 的进程级缓存 —— LoadSkillData()
+	// 每次都会重读+全量解析 skills_data.json（ms 级），开笼路径不能反复调。
+	passive := summonSkillPassiveMap()
+	activeSet := make(map[string]bool, len(litPool))
+	for _, base := range litPool {
+		if !passive[base] {
+			activeSet[base] = true
+		}
+	}
+	// 再给「专精」「公共」两类各保底 1 个（名额 ≥2 且两区都有池时），
+	// 否则会出现"专精 3 格整片空白"这种观感问题。名额只有 1 个时随机挑一区，
+	// 避免永远偏向专精。这里是两区覆盖率的关键，所以排在境界保底之前。
+	order := []int{0, 1}
+	if rand.Intn(2) == 0 {
+		order = []int{1, 0}
+	}
+	for _, z := range order {
+		if len(picked) >= n {
+			break
+		}
+		if zoneCount[z] > 0 {
+			continue
+		}
+		pool := commonPool
+		if z == 1 {
+			pool = racePool
+		}
+		if len(pool) == 0 {
+			continue
+		}
+		rand.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
+		for _, base := range pool {
+			if add(base) {
+				break
+			}
+		}
+	}
+	// 再按境界从低到高保底：每个有技能的境界尽量点到 1 个（不超过随机出的总数）。
 	for jj := uint32(1); jj <= skillCap && len(picked) < n; jj++ {
 		g := groups[jj]
 		if len(g) == 0 {
 			continue
 		}
 		rand.Shuffle(len(g), func(i, j int) { g[i], g[j] = g[j], g[i] })
-		picked = append(picked, g[0])
-		selected[g[0]] = true
+		for _, base := range g {
+			if add(base) {
+				break
+			}
+		}
 	}
-	// 剩余名额从全部未选技能里随机补足。
+	// 剩余名额从全部未选技能里随机补足（仍受分区上限约束）。
 	rest := make([]string, 0, len(litPool))
 	for _, base := range litPool {
 		if !selected[base] {
@@ -417,11 +622,185 @@ func SummonSkillSetRandom(typeID, skillCap uint32) (skills, lib, talents []strin
 		if len(picked) >= n {
 			break
 		}
-		picked = append(picked, base)
+		add(base)
+	}
+	// 保底至少 1 个主动技能：用主动技**原地替换**一个被动技（数量不变），
+	// 优先在同区内替换，靠分区上限挡住时再跨区替换。
+	if len(activeSet) > 0 {
+		hasActive := false
+		for _, base := range picked {
+			if activeSet[base] {
+				hasActive = true
+				break
+			}
+		}
+		if !hasActive {
+			cands := make([]string, 0, len(activeSet))
+			for _, base := range litPool {
+				if activeSet[base] && !selected[base] {
+					cands = append(cands, base)
+				}
+			}
+			rand.Shuffle(len(cands), func(i, j int) { cands[i], cands[j] = cands[j], cands[i] })
+			for _, cand := range cands {
+				cz := zone[cand]
+				done := false
+				// 第一轮只换同区，第二轮不限区（换完 zoneCount 仍然合法）。
+				for pass := 0; pass < 2 && !done; pass++ {
+					for i, old := range picked {
+						if activeSet[old] || sig[old] {
+							continue // 天生技不参与「补主动」替换，必得就是必得
+						}
+						if pass == 0 && zone[old] != cz {
+							continue
+						}
+						newCount := zoneCount[cz]
+						if zone[old] != cz {
+							newCount++
+						}
+						if newCount > maxPerZone {
+							continue
+						}
+						zoneCount[zone[old]]--
+						zoneCount[cz]++
+						selected[cand] = true
+						delete(selected, old)
+						picked[i] = cand
+						done = true
+						break
+					}
+				}
+				if done {
+					break
+				}
+			}
+		}
+	}
+	// 跨区补主动可能把某一区换空（面板上整片空白）：名额还有余量时从空区补 1 个回来。
+	for z := 0; z <= 1; z++ {
+		if zoneCount[z] > 0 || len(picked) >= maxTotal {
+			continue
+		}
+		pool := commonPool
+		if z == 1 {
+			pool = racePool
+		}
+		for _, base := range pool {
+			if add(base) {
+				break
+			}
+		}
 	}
 	rand.Shuffle(len(picked), func(i, j int) { picked[i], picked[j] = picked[j], picked[i] })
 	// 点亮 ≠ 装孔：Skills/TalentSkills 留空，由玩家自行放入。
 	return nil, picked, nil
+}
+
+var (
+	summonSkillPassiveOnce sync.Once
+	summonSkillPassiveIdx  map[string]bool
+)
+
+// summonSkillPassiveMap 返回 base -> 是否「纯被动」技能的进程级索引。
+//
+// LoadSkillData() 每次调用都会重新读文件并全量解析 skills_data.json（毫秒级、
+// 还会重复分配内存），而开笼 / 预览是高频路径，逐只调用会把服务端拖慢。
+// 技能表是 embed 进去的、运行期不会变，所以这里只解析一次。
+func summonSkillPassiveMap() map[string]bool {
+	summonSkillPassiveOnce.Do(func() {
+		summonSkillPassiveIdx = map[string]bool{}
+		data, err := skillpkg.LoadSkillData()
+		if err != nil || data == nil {
+			log.Printf("summon_skill: 读取 skills_data 失败，被动标记不可用: %v", err)
+			return
+		}
+		cfg := LoadSummonSkillConfig()
+		if cfg == nil {
+			return
+		}
+		for base, jj := range cfg.baseJingjie {
+			full, ok := SummonSkillFullIDAt(base, jj)
+			for j := uint32(1); !ok && j <= 5; j++ {
+				full, ok = SummonSkillFullIDAt(base, j)
+			}
+			if !ok {
+				continue
+			}
+			if s, _ := summonSkillDataLookup(data, full); s != nil && s.Passive {
+				summonSkillPassiveIdx[base] = true
+			}
+		}
+	})
+	return summonSkillPassiveIdx
+}
+
+// summonSkillSplitRacePool 把可点亮池按「专精（种族）/公共」拆开。
+// 客户端按 data.race_skill_list[race] 判断一个 base 属于哪个区，这里用同一份
+// 配置索引：cfg.race[class][境界] 收录的就是种族技能。
+func summonSkillSplitRacePool(cfg *summonSkillConfig, typeID, skillCap uint32, litPool []string) (racePool, commonPool []string) {
+	if cfg == nil {
+		return nil, litPool
+	}
+	prop := summonpkg.SummonProp(typeID)
+	cls := summonRaceClass[prop.Race]
+	if cfg.RaceClass != nil {
+		if v, ok := cfg.RaceClass[prop.Race]; ok {
+			cls = v
+		}
+	}
+	raceSet := map[string]bool{}
+	if cls != 0 {
+		// j=0 桶里只有 policy.include_bases 点名的种族天生技（其余 jingjie=0 族
+		// 在 buildIndex 就被丢掉了），它们按客户端 race_skill_list 也属「专精」区。
+		for j := uint32(0); j <= skillCap; j++ {
+			for _, b := range cfg.race[cls][j] {
+				raceSet[b] = true
+			}
+		}
+	}
+	for _, base := range litPool {
+		if raceSet[base] {
+			racePool = append(racePool, base)
+		} else {
+			commonPool = append(commonPool, base)
+		}
+	}
+	return racePool, commonPool
+}
+
+// summonRaceCLS 返回 typeID 所属种族的 class（配置 race_class 优先，代码表兜底）。
+func (c *summonSkillConfig) summonRaceCLS(typeID uint32) uint32 {
+	prop := summonpkg.SummonProp(typeID)
+	cls := summonRaceClass[prop.Race]
+	if c.RaceClass != nil {
+		if v, ok := c.RaceClass[prop.Race]; ok {
+			cls = v
+		}
+	}
+	return cls
+}
+
+// signatureBases 返回该 typeID 的「出生技能」base：
+//   - 神兽（policy.supper_bases 里有 typeid）→ 神兽版出生技（替代基础版）；
+//   - 其他灵兽 → 同种族的基础版出生技（policy.include_bases 里 jingjie=0 且 class 匹配）。
+func (c *summonSkillConfig) signatureBases(typeID uint32) []string {
+	if s := c.Policy.SupperBases[fmt.Sprint(typeID)]; s != "" && c.baseJingjie[s] == 0 {
+		return []string{s}
+	}
+	if len(c.Policy.IncludeBases) == 0 {
+		return nil
+	}
+	cls := c.summonRaceCLS(typeID)
+	if cls == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(c.Policy.IncludeBases))
+	for _, b := range c.Policy.IncludeBases {
+		if c.baseJingjie[b] == 0 && c.baseClass[b] == cls {
+			out = append(out, b)
+		}
+	}
+	return out
 }
 
 // SummonSkillJingjie 返回技能 base 的解锁境界（客户端技能孔位按它解锁）。
@@ -434,191 +813,15 @@ func SummonSkillJingjie(base string) (uint32, bool) {
 	return jj, ok
 }
 
-// summonSkillCollect 收集境界 ≤ jingjie 的全部主动技能（active 不截断，由调用方
-// 决定激活数）与技能库（lib/talents）。
-func summonSkillCollect(typeID, jingjie uint32) (active, lib, talents []string, maxActive int) {
-	cfg := LoadSummonSkillConfig()
-	if cfg == nil {
-		log.Printf("summon_skill: 配置不可用，返回空技能库: %v", summonSkillErr)
-		return nil, nil, nil, 0
-	}
-	prop := SummonProp(typeID)
-	if jingjie == 0 {
-		jingjie = prop.Jingjie
-	}
-	if jingjie == 0 {
-		jingjie = 1
-	}
-	seen := map[string]bool{}
-	data, _ := LoadSkillData()
-	maxActive = cfg.Policy.MaxActiveSkills
-
-	take := func(base string) {
-		if seen[base] {
-			return
-		}
-		seen[base] = true
-		full := cfg.levelFor(base, jingjie)
-		if full == "" {
-			return // 配置里该族没有可用档：宁可不发，也不发一个客户端解析不了的值
-		}
-		// SkillLib 发 **base**：客户端 net/summon.lua:116 收到后会给每一项
-		// 追加 "1"，面板再 string.sub(id,1,-2) 砍位还原 base 去查境界表。
-		// 发完整 id 会被拼成 "61831"、砍位得 "6183"、查表失败 → 孔位全部
-		// 「未开启」（2026-12-08 我误改后引发的回归，已回退）。
-		lib = append(lib, base)
-		if data != nil {
-			if s, _ := summonSkillDataLookup(data, full); s != nil && s.Passive {
-				// 纯被动只进技能库/专精栏，不进"可使用"列表
-				talents = append(talents, full)
-				return
-			}
-		}
-		active = append(active, full)
-		talents = append(talents, full)
-	}
-
-	cls := summonRaceClass[prop.Race]
-	if cfg.RaceClass != nil {
-		if v, ok := cfg.RaceClass[prop.Race]; ok {
-			cls = v
-		}
-	}
-	startJ := uint32(1)
-	if cfg.Policy.IncludeZeroJingjie {
-		startJ = 0
-	}
-	if cls != 0 {
-		for j := startJ; j <= jingjie; j++ {
-			for _, b := range cfg.race[cls][j] {
-				take(b)
-			}
-		}
-	}
-	for j := startJ; j <= jingjie; j++ {
-		for _, b := range cfg.common[j] {
-			take(b)
-		}
-	}
-	return active, lib, talents, maxActive
-}
-
-// SummonSkillFullID 返回某 base 的**默认档**完整 id（该族最小档）。
-// 用于 boss 敌方技能与"没有境界上下文"的归一场景。
+// SummonSkillCarryJingjie 返回灵兽的「携带境界」，即兽笼预览上显示、点亮技能与
+// 开笼校验都不得超出的那个境界 —— 取自图鉴 info_summon_prop.jingjie。
 //
-// **注意反方向不成立**：传入已经是完整 id（"391"）时查不到（key 是 base），
-// 调用方必须先认完整 id、再当 base 查映射，否则会把正确数据判成脏值。
-func SummonSkillFullID(base string) (string, bool) {
-	cfg := LoadSummonSkillConfig()
-	if cfg == nil {
-		return "", false
+// 用户口径 2026-12-13：开笼出的灵兽恒定 1 级，但点亮范围与开笼门槛都按预览上
+// 显示的携带境界走；玩家境界不足该境界时拒绝开启。
+func SummonSkillCarryJingjie(typeID uint32) uint32 {
+	jj := summonpkg.SummonProp(typeID).Jingjie
+	if jj < 1 {
+		jj = 1
 	}
-	full, ok := cfg.full[base]
-	return full, ok
+	return jj
 }
-
-// SummonSkillFullIDAt 按**灵兽境界**取档（policy 生效），与 SummonSkillSet 同口径。
-// 迁移旧存档、465 激活归一这类"知道这只宠几境"的场景必须用它，
-// 否则会把老档的 base 一律转成最小档，面板等级显示得比客户端预览低。
-func SummonSkillFullIDAt(base string, jingjie uint32) (string, bool) {
-	cfg := LoadSummonSkillConfig()
-	if cfg == nil {
-		return "", false
-	}
-	full := cfg.levelFor(base, jingjie)
-	if full == "" {
-		return "", false
-	}
-	return full, true
-}
-
-// SummonSkillBasesForTest 暴露已收录的 base 列表（排序后），供等价性断言使用。
-func SummonSkillBasesForTest() []string {
-	cfg := LoadSummonSkillConfig()
-	if cfg == nil {
-		return nil
-	}
-	out := make([]string, 0, len(cfg.levels))
-	for b := range cfg.levels {
-		out = append(out, b)
-	}
-	sort.Strings(out)
-	return out
-}
-
-// migrateSummonSkillVer 把旧存档（SkillVer != 当前版本）的技能形态一次性转正：
-// 按当前境界重算 SkillLib/TalentSkills 为完整 id，并尽量保留已激活的 Skills。
-//
-// 落点在 state.go 的 Normalize（照 TalentInit 先例独立分支），**不能只挂在
-// ApplySummonGrowth 里**：那道门是 `Att==0 || Resid==0 || Name=="" ||
-// len(SkillLib)==0`，而待迁移的老存档恰恰字段齐全、SkillLib 非空（旧 base 形态），
-// 根本进不了门，等于一次都不执行。
-//
-// 已激活 Skills 的归一顺序（缺一不可）：
-//  1. 元素已在新库（完整 id）里 → 原样保留；
-//  2. 否则当 base 按该宠境界查档，映射结果在新库里 → 换成完整 id 保留；
-//  3. 其余丢弃并记日志（境界套装之外的融合/领悟技能、映射不到的脏值）。
-//
-// 第 1 步不是优化：省略它会让 "391"（465 修复后写入的正确形态）在第 2 步查不到
-// 而被误判成脏值丢弃——玩家花过的元宝不该因为修 bug 蒸发。
-//
-// 返回是否发生了改动（幂等：已是当前版本直接返回 false，不动任何数据）。
-func migrateSummonSkillVer(s *SummonInstance) bool {
-	if s == nil || s.SkillVer == summonSkillVerCurrent {
-		return false
-	}
-	lib, talents := SummonSkillLibAndTalents(s.TypeID, s.Jingjie)
-	// lib 是 **base** 列表（SkillLib 的正确形态）。
-	inBase := make(map[string]bool, len(lib))
-	for _, b := range lib {
-		inBase[b] = true
-	}
-	kept := make([]string, 0, len(s.Skills))
-	for _, old := range s.Skills {
-		if old == "" {
-			continue
-		}
-		// Skills 里的旧值可能是 base（"618"）也可能是完整 id（"6183"），
-		// 先还原成 base 再判：能映射到当前境界档就保留为完整 id。
-		b := old
-		if !inBase[b] {
-			b = baseOfSkillID(old)
-		}
-		if !inBase[b] {
-			// 3) 保留不了：明确记下来，别静默吃玩家的技能
-			log.Printf("summon: 迁移丢弃已激活技能 summon_id=%d typeid=%d skill=%q（不在境界 %d 套装内）",
-				s.SummonID, s.TypeID, old, s.Jingjie)
-			continue
-		}
-		full, ok := SummonSkillFullIDAt(b, s.Jingjie)
-		if !ok {
-			log.Printf("summon: 迁移丢弃已激活技能 summon_id=%d base=%q 取档失败（境界 %d）",
-				s.SummonID, b, s.Jingjie)
-			continue
-		}
-		kept = append(kept, full)
-	}
-	s.SkillLib, s.TalentSkills, s.Skills = lib, talents, kept
-	s.SkillVer = summonSkillVerCurrent
-	log.Printf("summon: 技能形态迁移 summon_id=%d typeid=%d jj=%d 库(base)=%d 专精=%d 已激活=%d",
-		s.SummonID, s.TypeID, s.Jingjie, len(s.SkillLib), len(s.TalentSkills), len(s.Skills))
-	return true
-}
-
-// baseOfSkillID 复刻客户端 string.sub(skill_id, 1, -2)：去掉末尾等级档还原 base。
-// 长度不足 2 时返回空串（客户端同样会得到空串，查表必然失败）。
-func baseOfSkillID(id string) string {
-	if len(id) < 2 {
-		return ""
-	}
-	return id[:len(id)-1]
-}
-
-// SummonSkillLibAndTalents 返回技能库（base 列表）与专精栏（完整 id）。
-// 迁移与测试用它避开 Skills 那一层。
-func SummonSkillLibAndTalents(typeID, jingjie uint32) (lib, talents []string) {
-	_, lib, talents = SummonSkillSet(typeID, jingjie)
-	return lib, talents
-}
-
-// ApplySummonGrowth 已迁移到 summon_growth.go（P1：属性改由实例资质驱动）。

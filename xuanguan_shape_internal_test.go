@@ -2,7 +2,10 @@ package fs2server
 
 // xuanguan_shape_internal_test.go —— 怪物外形必须与客户端角色名一致（不按数组下标乱配）。
 
-import "testing"
+import (
+	dungeoncfg "fs2server/internal/dungeon"
+	"testing"
+)
 
 func xuanGuanShapeSet() map[int32]bool {
 	out := map[int32]bool{}
@@ -31,7 +34,7 @@ func TestLoadClientCharacterNames(t *testing.T) {
 
 // 2. 怪物名→外形按客户端名表/别名解析：刍狗/山贼/野狼分别对应 25004/32035/23001。
 func TestMonsterShapesMatchClientNames(t *testing.T) {
-	enemies := buildXuanGuanEnemiesProfession(&XuanGuanLevelConfig{
+	enemies := buildXuanGuanEnemiesProfession(&dungeoncfg.XuanGuanLevelConfig{
 		Level: 1, MonsterCount: 3, Monsters: []string{"刍狗", "山贼", "野狼"},
 	})
 	if len(enemies) != 3 {
@@ -53,7 +56,7 @@ func TestMonsterShapesMatchClientNames(t *testing.T) {
 func TestGeneratedShapesExistInClient(t *testing.T) {
 	valid := xuanGuanShapeSet()
 	for _, level := range []int32{1, 21, 41, 61, 81} {
-		enemies := buildXuanGuanEnemiesProfession(&XuanGuanLevelConfig{
+		enemies := buildXuanGuanEnemiesProfession(&dungeoncfg.XuanGuanLevelConfig{
 			Level: level, MonsterCount: 5,
 			Monsters: []string{"刍狗", "山贼", "野狼", "妖狐", "骷髅兵"},
 		})

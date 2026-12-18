@@ -41,16 +41,14 @@ func auditFixture(t *testing.T) (*Server, *session, <-chan []byte, *BattleState)
 	st := &PlayerState{
 		UID: 100002, UMS: "audit", Name: "审", Icon: 10001,
 		Level: 60, JIngjie: 3, School: 1,
-		HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400,
-		SceneID: 1002, PosX: 483, PosY: 330,
-		Skills: []uint32{1110103, 1110203, 1110301},
-		Attrs:  map[string]uint64{"iAttack": 300, "iSpeed": 100},
+		HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400, SceneState: SceneState{SceneID: 1002, PosX: 483, PosY: 330}, Skills: []uint32{1110103, 1110203, 1110301},
+		Attrs: map[string]uint64{"iAttack": 300, "iSpeed": 100},
 	}
 	st.Normalize()
 	st.FightSummonID = 0
 	st.FightFabaoID = 0
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
-	fs := srv.StartPartyFight(sess, []int32{int32(st.UID)}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sess, []int32{int32(st.UID)}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("StartPartyFight 未建战斗")
 	}
@@ -106,7 +104,7 @@ func TestAuditWipeThenLaterActorStillCasts(t *testing.T) {
 		e.HP = 0
 	}
 	// 敌方全灭 → 触发即时收场
-	srv.maybeFinishOnWipe(sess, tables)
+	srv.Fight().maybeFinishOnWipe(sess, tables)
 	if !fs.Finishing {
 		t.Fatal("敌方全灭后应即时收场（Finishing=true）")
 	}
@@ -116,7 +114,7 @@ func TestAuditWipeThenLaterActorStillCasts(t *testing.T) {
 	before := len(castAnimations(drainFrames(ch, 50*time.Millisecond)))
 
 	cmd := FightCmd{OpID: heroID, Action: "skill", SkillID: "1110301", Force: 2, Order: 1}
-	srv.resolveOperatorCmd(sess, cmd, tables)
+	srv.Fight().resolveOperatorCmd(sess, cmd, tables)
 	after := len(castAnimations(drainFrames(ch, 100*time.Millisecond)))
 
 	t.Logf("收场后英雄施法产生的 13 施法包数: %d（收场前 %d）", after, before)
@@ -154,7 +152,7 @@ func TestAuditAreaSkillAfterWipeEmitsCast(t *testing.T) {
 	// 直接走 resolveOperatorCmd（等价 settleTurn 循环里的一次出手）
 	drainFrames(ch, 50*time.Millisecond)
 	cmd := FightCmd{OpID: heroID, Action: "skill", SkillID: "1210701", Force: 2, Order: 1}
-	srv.resolveOperatorCmd(sess, cmd, tables)
+	srv.Fight().resolveOperatorCmd(sess, cmd, tables)
 
 	frames := drainFrames(ch, 200*time.Millisecond)
 	casts := castAnimations(frames)
@@ -192,7 +190,7 @@ func TestAuditAreaSkillPartialWipe(t *testing.T) {
 
 	drainFrames(ch, 50*time.Millisecond)
 	cmd := FightCmd{OpID: heroID, Action: "skill", SkillID: "1210701", Force: 2, Order: deadOrder}
-	srv.resolveOperatorCmd(sess, cmd, tables)
+	srv.Fight().resolveOperatorCmd(sess, cmd, tables)
 
 	frames := drainFrames(ch, 200*time.Millisecond)
 	casts := castAnimations(frames)
@@ -223,14 +221,14 @@ func TestAuditSummonSkillAfterWipe(t *testing.T) {
 	for _, e := range fs.Enemies {
 		e.HP = 0
 	}
-	srv.maybeFinishOnWipe(sess, tables)
+	srv.Fight().maybeFinishOnWipe(sess, tables)
 	if !fs.Finishing {
 		t.Fatal("敌方全灭应即时收场")
 	}
 
 	drainFrames(ch, 50*time.Millisecond)
 	cmd := FightCmd{OpID: petID, Action: "skill", SkillID: "405", Force: 2, Order: 1}
-	srv.resolveOperatorCmd(sess, cmd, tables)
+	srv.Fight().resolveOperatorCmd(sess, cmd, tables)
 
 	frames := drainFrames(ch, 200*time.Millisecond)
 	casts := castAnimations(frames)
@@ -244,9 +242,10 @@ func TestAuditSummonSkillAfterWipe(t *testing.T) {
 // 敌方单位被灵兽全部击杀后，同回合后出手的英雄**不应**再释放技能。
 //
 // 完整走 settleTurn 链路：
-//   normalOps（按速度降序，灵兽 Spe=300 > 英雄 100 → 灵兽先手）
-//   → 灵兽 castPlan 清场 → maybeFinishOnWipe → checkVictory → FinishFight
-//   → 循环继续轮到英雄 → 修复前仍产出 13 施法包；修复后被 Finishing 守卫拦下。
+//
+//	normalOps（按速度降序，灵兽 Spe=300 > 英雄 100 → 灵兽先手）
+//	→ 灵兽 castPlan 清场 → maybeFinishOnWipe → checkVictory → FinishFight
+//	→ 循环继续轮到英雄 → 修复前仍产出 13 施法包；修复后被 Finishing 守卫拦下。
 //
 // 覆盖两道修复：① 组流层 0 目标闸（planTargets 不把施法者扣蓝行算目标）
 // ② 收场竞态守卫（操作者循环查 fs.Finishing）。
@@ -262,9 +261,12 @@ func TestAuditE2EPetWipesThenHeroCasts(t *testing.T) {
 	if fs.Summons == nil {
 		fs.Summons = map[int32]*SummonInstance{}
 	}
+	// 化烬 405（持有 5 级）的 need 是 `#k(iGrade)*4*1.5*3.4`，口径 A 下
+	// `#k(iGrade)` = 灵兽等级 60 → 1224 点法力；这里法力给足 2000，否则
+	// 施法被"蓝量不足"拦掉，本用例要守的收场时序就测不到了。
 	fs.Summons[petID] = &SummonInstance{
 		SummonID: 100003, TypeID: 3001, Grade: 60,
-		HP: 5000, MaxHP: 5000, MP: 1000, MaxMP: 1000,
+		HP: 5000, MaxHP: 5000, MP: 2000, MaxMP: 2000,
 		Att: 5000, Spe: 300, QiangHuo: 5000,
 		Skills: []string{"405"},
 	}
@@ -291,12 +293,12 @@ func TestAuditE2EPetWipesThenHeroCasts(t *testing.T) {
 
 	ops := []int32{heroID, petID}
 	cmds := map[int32]FightCmd{
-		petID: {OpID: petID, Action: "skill", SkillID: "405", Force: 2, Order: firstEnemyOrder},
+		petID:  {OpID: petID, Action: "skill", SkillID: "405", Force: 2, Order: firstEnemyOrder},
 		heroID: {OpID: heroID, Action: "skill", SkillID: "1210701", Force: 2, Order: firstEnemyOrder},
 	}
 
 	drainFrames(ch, 50*time.Millisecond)
-	srv.settleTurn(fs, sess, ops, cmds)
+	srv.Fight().settleTurn(fs, sess, ops, cmds)
 
 	frames := drainFrames(ch, 600*time.Millisecond)
 	casts := castAnimations(frames)
@@ -337,7 +339,7 @@ func TestAuditPureDamageAreaAfterWipe(t *testing.T) {
 	}
 	drainFrames(ch, 50*time.Millisecond)
 	cmd := FightCmd{OpID: heroID, Action: "skill", SkillID: "1220101", Force: 2, Order: 1}
-	srv.resolveOperatorCmd(sess, cmd, tables)
+	srv.Fight().resolveOperatorCmd(sess, cmd, tables)
 
 	frames := drainFrames(ch, 200*time.Millisecond)
 	casts := castAnimations(frames)
@@ -350,14 +352,14 @@ func TestAuditPureDamageAreaAfterWipe(t *testing.T) {
 	}
 }
 
-
 // TestAuditSelfBuffAreaAfterWipe 对照组②：己方增益技在敌方全灭后是否仍发包
 // —— 这是**合法**行为（给队友加血/上状态是有效操作），修复不能一刀切
 // 禁掉所有 area 技。
 //
 // 用真表样本：
-//   1210101 妙手回春（heal，target=ally/single）
-//   1210201 水镜（buff，target=ally/sort）
+//
+//	1210101 妙手回春（heal，target=ally/single）
+//	1210201 水镜（buff，target=ally/sort）
 //
 // 两者都不含 damage 段，敌方全灭不影响其目标解析 —— 必须照常发包。
 func TestAuditSelfBuffAreaAfterWipe(t *testing.T) {
@@ -382,7 +384,7 @@ func TestAuditSelfBuffAreaAfterWipe(t *testing.T) {
 			drainFrames(ch, 50*time.Millisecond)
 			// 点己方英雄格位（Force=1，order=8 = fightSelfOrder）
 			cmd := FightCmd{OpID: heroID, Action: "skill", SkillID: tc.skill, Force: 1, Order: fightSelfOrder}
-			srv.resolveOperatorCmd(sess, cmd, tables)
+			srv.Fight().resolveOperatorCmd(sess, cmd, tables)
 
 			frames := drainFrames(ch, 200*time.Millisecond)
 			casts := castAnimations(frames)
@@ -414,14 +416,14 @@ func TestAuditRootCauseMpRow(t *testing.T) {
 	// 情形 A：蓝量充足 → 有扣蓝行
 	sess.actor.State.MP = 6400
 	drainFrames(ch, 50*time.Millisecond)
-	srv.resolveOperatorCmd(sess, cmdA(heroID, "1220101"), tables)
+	srv.Fight().resolveOperatorCmd(sess, cmdA(heroID, "1220101"), tables)
 	withMP := castAnimations(drainFrames(ch, 200*time.Millisecond))
 	t.Logf("A) 蓝量充足时: %v", withMP)
 
 	// 情形 B：蓝量归零 → 技能扣不起蓝 → Resolve 报错 → 不发包
 	sess.actor.State.MP = 0
 	drainFrames(ch, 50*time.Millisecond)
-	srv.resolveOperatorCmd(sess, cmdA(heroID, "1220101"), tables)
+	srv.Fight().resolveOperatorCmd(sess, cmdA(heroID, "1220101"), tables)
 	noMP := castAnimations(drainFrames(ch, 200*time.Millisecond))
 	t.Logf("B) 蓝量归零时: %v", noMP)
 
@@ -454,9 +456,12 @@ func TestAuditFinishingGuardForSummon(t *testing.T) {
 	if fs.Summons == nil {
 		fs.Summons = map[int32]*SummonInstance{}
 	}
+	// 化烬 405（持有 5 级）的 need 是 `#k(iGrade)*4*1.5*3.4`，口径 A 下
+	// `#k(iGrade)` = 灵兽等级 60 → 1224 点法力；这里法力给足 2000，否则
+	// 施法被"蓝量不足"拦掉，本用例要守的收场时序就测不到了。
 	fs.Summons[petID] = &SummonInstance{
 		SummonID: 100003, TypeID: 3001, Grade: 60,
-		HP: 5000, MaxHP: 5000, MP: 1000, MaxMP: 1000,
+		HP: 5000, MaxHP: 5000, MP: 2000, MaxMP: 2000,
 		Att: 5000, Spe: 300, QiangHuo: 5000,
 		Skills: []string{"405"},
 	}
@@ -474,7 +479,7 @@ func TestAuditFinishingGuardForSummon(t *testing.T) {
 	last.HP, last.MaxHP = 1, 1
 
 	drainFrames(ch, 50*time.Millisecond)
-	srv.settleTurn(fs, sess, []int32{petID}, map[int32]FightCmd{
+	srv.Fight().settleTurn(fs, sess, []int32{petID}, map[int32]FightCmd{
 		petID: {OpID: petID, Action: "skill", SkillID: "405", Force: 2, Order: last.Order},
 	})
 	frames := drainFrames(ch, 300*time.Millisecond)
@@ -489,8 +494,6 @@ func TestAuditFinishingGuardForSummon(t *testing.T) {
 	}
 }
 
-
-
 func TestAuditFabaoAutoAfterWipe(t *testing.T) {
 	srv, sess, ch, fs := auditFixture(t)
 	tables := mustFightTables(t)
@@ -498,12 +501,12 @@ func TestAuditFabaoAutoAfterWipe(t *testing.T) {
 	for _, e := range fs.Enemies {
 		e.HP = 0
 	}
-	srv.maybeFinishOnWipe(sess, tables)
+	srv.Fight().maybeFinishOnWipe(sess, tables)
 	if !fs.Finishing {
 		t.Fatal("敌方全灭应即时收场")
 	}
 	drainFrames(ch, 50*time.Millisecond)
-	srv.fabaoAutoCast(sess, tables)
+	srv.Fabao().fabaoAutoCast(sess, tables)
 	frames := drainFrames(ch, 200*time.Millisecond)
 	casts := castAnimations(frames)
 	t.Logf("收场后法宝自动施放的 13 施法包: %v", casts)
@@ -511,7 +514,6 @@ func TestAuditFabaoAutoAfterWipe(t *testing.T) {
 		t.Errorf("收场后法宝仍发出 %v：不应再发战斗包", casts)
 	}
 }
-
 
 // TestAuditSingleTargetDeadRetargets 审查⑤：单体技目标已死时的 retarget
 // 兜底 —— 确认改打的是「存活敌人」而不是空白格。
@@ -529,7 +531,7 @@ func TestAuditSingleTargetRetargets(t *testing.T) {
 
 	drainFrames(ch, 50*time.Millisecond)
 	cmd := FightCmd{OpID: heroID, Action: "skill", SkillID: "1110301", Force: 2, Order: deadOrder}
-	srv.resolveOperatorCmd(sess, cmd, tables)
+	srv.Fight().resolveOperatorCmd(sess, cmd, tables)
 
 	frames := drainFrames(ch, 200*time.Millisecond)
 	casts := castAnimations(frames)
@@ -547,5 +549,3 @@ func TestAuditSingleTargetRetargets(t *testing.T) {
 		}
 	}
 }
-
-

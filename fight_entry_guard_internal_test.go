@@ -27,7 +27,7 @@ func TestFinishFightUsesPassedBattle(t *testing.T) {
 	a, b := mk(), mk()
 	sess.battle = b
 
-	srv.FinishFight(a, sess, false)
+	srv.Fight().FinishFight(a, sess, false)
 	if !a.Finishing {
 		t.Fatal("传入的 fs 未被收场")
 	}
@@ -46,7 +46,7 @@ func TestStartPartyFightRejectsDoubleEntry(t *testing.T) {
 	drainFrames(ch, 20*time.Millisecond)
 
 	uid := int32(sess.actor.State.UID)
-	fs := srv.StartPartyFight(sess, []int32{uid}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sess, []int32{uid}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("首次入场失败")
 	}
@@ -55,11 +55,11 @@ func TestStartPartyFightRejectsDoubleEntry(t *testing.T) {
 	if !srv.IsInBattle(uint32(uid)) {
 		t.Fatal("开战后 IsInBattle 应为 true")
 	}
-	if again := srv.StartPartyFight(sess, []int32{uid}, buildFightEnemies(false), FightOpts{}); again != nil {
+	if again := srv.Fight().StartPartyFight(sess, []int32{uid}, buildFightEnemies(false), FightOpts{}); again != nil {
 		t.Fatal("重复入场应被拒绝")
 	}
 
-	srv.FinishFight(fs, sess, false)
+	srv.Fight().FinishFight(fs, sess, false)
 	if srv.IsInBattle(uint32(uid)) {
 		t.Fatal("收场后 IsInBattle 应为 false")
 	}
@@ -74,7 +74,7 @@ func TestBattleTimeoutForceFinishes(t *testing.T) {
 	srv.FightMaxDuration = 40 * time.Millisecond
 	sess, ch := fightSession(t, srv)
 
-	srv.StartFight(sess, false)
+	srv.Fight().StartFight(sess, false)
 	drainFrames(ch, 20*time.Millisecond)
 	fs := sess.battle
 	if fs == nil {

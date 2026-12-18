@@ -1,6 +1,9 @@
 package fs2server
 
-import "testing"
+import (
+	fabaocfg "fs2server/internal/fabao"
+	"testing"
+)
 
 // fabao_state_internal_test.go —— 法宝改档迁移守卫。
 
@@ -27,7 +30,7 @@ func TestRepairFabaoStateDefaultInstance(t *testing.T) {
 	if f.Pos != 1 {
 		t.Fatalf("Pos=%d want=1", f.Pos)
 	}
-	if cfg, ok := FabaoConfigByTypeID(f.TypeID); !ok || f.Name != cfg.Name || f.Name == "" {
+	if cfg, ok := fabaocfg.FabaoConfigByTypeID(f.TypeID); !ok || f.Name != cfg.Name || f.Name == "" {
 		t.Fatalf("Name=%q 未按配置补齐", f.Name)
 	}
 	if f.Jingjie != 3 {
@@ -112,7 +115,7 @@ func TestRepairFabaoStateKeepNoFight(t *testing.T) {
 
 // 空列表与 TypeID==0 的无效项。
 func TestRepairFabaoStateEmptyAndInvalid(t *testing.T) {
-	st := &PlayerState{UID: 9004, JIngjie: 1, FightFabaoID: 7}
+	st := &PlayerState{UID: 9004, JIngjie: 1, FabaoState: FabaoState{FightFabaoID: 7}}
 	st.FabaoList = []FabaoInstance{{FabaoID: 9, TypeID: 0}, {FabaoID: 1, TypeID: 101}}
 	if !RepairFabaoState(st) {
 		t.Fatal("应产生变更")

@@ -11,7 +11,7 @@ import (
 	"log"
 	"time"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // HomeScanMsg 家园补偿扫描消息。

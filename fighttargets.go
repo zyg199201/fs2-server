@@ -1,32 +1,34 @@
 package fs2server
 
-import "math/rand"
-
-// fighttargets.go —— 目标解析器（M5.2，设计 §4.7①"目标选择归调用侧解析成
-// fighter_id"的通用实现）。
-//
-// 镜像基线 stub_login.py 的三件套（语义逐条对齐）：
-//   - _logic_row_col：order -> (row,col)，col=(order-1)%5、row=(order-1)//5
-//     （客户端 get_pixel_pos_by_logic_pos 同款，每行 5 列）；
-//   - _aoe_offsets：around=3x3 去中心八格 / rect=W×H 去中心 / cross=上下左右
-//     四格 / line=直线四格（axis row 只取水平、col 只取竖直——Go 版补齐 axis，
-//     基线 line 未分轴但数据 133040/143020 有 axis）；
-//   - _aoe_pick：中心目标（点选格）活者优先占 1 个名额，点空地取曼哈顿距离
-//     最近的活单位；其余候选按 (距离, order) 排序补足到 count。
-//
-// 其余 selector（Go 版扩展，全部有 skills.json 数据背书）：
-//   - single：点选目标（寻址失败/死亡报错，attackHandler 同口径）；
-//   - all：该阵营全部存活单位（剑指亡魂 敌方 all / 灵公显圣 己方 all）；
-//   - sort：按 by=hp_percent/speed 升降序取前 count 个；敌方 sort 一律强制
-//     include_selected（parseTargetSpec 归一化，块 A 全门派硬规则）：点选
-//     目标占 1 席，其余按 by/order 补 count-1。
-//
-// 过滤口径：untargetable 单位（封印/隐身）不可被选中——除非 spec.allow_sealed
-// （六棱飞霜"被封印目标爆裂"这类要选中封印单位的技能，_why 实证）。
-// revive 类需要选尸体：spec.include_dead=true 时存活过滤改为只取 hp<=0。
-
 import (
+	skillpkg "fs2server/internal/skill"
+	"math/rand"
+
+	// fighttargets.go —— 目标解析器（M5.2，设计 §4.7①"目标选择归调用侧解析成
+	// fighter_id"的通用实现）。
+	//
+	// 镜像基线 stub_login.py 的三件套（语义逐条对齐）：
+	//   - _logic_row_col：order -> (row,col)，col=(order-1)%5、row=(order-1)//5
+	//     （客户端 get_pixel_pos_by_logic_pos 同款，每行 5 列）；
+	//   - _aoe_offsets：around=3x3 去中心八格 / rect=W×H 去中心 / cross=上下左右
+	//     四格 / line=直线四格（axis row 只取水平、col 只取竖直——Go 版补齐 axis，
+	//     基线 line 未分轴但数据 133040/143020 有 axis）；
+	//   - _aoe_pick：中心目标（点选格）活者优先占 1 个名额，点空地取曼哈顿距离
+	//     最近的活单位；其余候选按 (距离, order) 排序补足到 count。
+	//
+	// 其余 selector（Go 版扩展，全部有 skills.json 数据背书）：
+	//   - single：点选目标（寻址失败/死亡报错，attackHandler 同口径）；
+	//   - all：该阵营全部存活单位（剑指亡魂 敌方 all / 灵公显圣 己方 all）；
+	//   - sort：按 by=hp_percent/speed 升降序取前 count 个；敌方 sort 一律强制
+	//     include_selected（parseTargetSpec 归一化，块 A 全门派硬规则）：点选
+	//     目标占 1 席，其余按 by/order 补 count-1。
+	//
+	// 过滤口径：untargetable 单位（封印/隐身）不可被选中——除非 spec.allow_sealed
+	// （六棱飞霜"被封印目标爆裂"这类要选中封印单位的技能，_why 实证）。
+	// revive 类需要选尸体：spec.include_dead=true 时存活过滤改为只取 hp<=0。
+
 	"fmt"
+	summonpkg "fs2server/internal/summon"
 	"sort"
 	"strings"
 )
@@ -264,7 +266,7 @@ var fanweiOffsets = map[string][][2]int{
 // 偏移数 + 1（中心占 1 席，基线 _aoe_pick 口径）。side 按 desc 措辞：
 // 「为己方范围目标」（金仙阵 1531302）→ ally，其余（对敌方范围目标）→ enemy。
 // 都不命中返回 nil——调用侧维持旧口径（点选单体）。
-func scopeTargetSpec(info *SkillData) *targetSpec {
+func scopeTargetSpec(info *skillpkg.SkillData) *targetSpec {
 	if info == nil {
 		return nil
 	}
@@ -438,7 +440,7 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 				return false
 			}
 		}
-		// 灵兽种族限定（森罗/高级召梦「魂类灵兽」）：SummonProp.Race。
+		// 灵兽种族限定（森罗/高级召梦「魂类灵兽」）：summonpkg.SummonProp.Race。
 		if len(spec.CondRaces) > 0 {
 			r := unitRaceOf(ctx, id)
 			hit := false
@@ -489,17 +491,43 @@ func resolveTargets(ctx *TurnCtx, spec *targetSpec, caster, cmdForce, cmdOrder i
 	switch selector {
 	case "single":
 		id, ok := ctx.FighterAt(cmdForce, cmdOrder)
-		if !ok || !eligible(id) {
-			// 点选位无合格单位：点选目标死了/被封印——敌人侧按基线 _aoe_pick
-			// 口径取曼哈顿最近活单位兜底（只对敌方可选目标做，己方/尸体不兜底）
-			if side == "enemy" && !spec.IncludeDead && !spec.AllowSealed {
-				if near := nearestEligible(ctx, membersOf(side), cmdForce, cmdOrder); near != 0 {
-					return []int32{near}
+		if ok && eligible(id) {
+			// 点选位必须真的属于目标阵营：己方单体（自动法宝回血等）被传了
+			// 敌方点选位时不能把敌人当治疗目标（录像 100008-2026-12-16-17-26-46
+			// 四海升平给敌方 +204 气血）。
+			for _, m := range membersOf(side) {
+				if m == id {
+					return []int32{id}
 				}
+			}
+		}
+		if side == "ally" && !spec.IncludeDead {
+			// 己方单体兜底：气血百分比最低的合格己方单位。
+			members := membersOf(side)
+			sort.SliceStable(members, func(i, j int) bool {
+				hi, mi, oki := ctx.HPInfoOf(members[i])
+				hj, mj, okj := ctx.HPInfoOf(members[j])
+				if oki && okj && mi > 0 && mj > 0 {
+					li, lj := int64(hi)*int64(mj), int64(hj)*int64(mi)
+					if li != lj {
+						return li < lj
+					}
+				}
+				return ctx.positions[members[i]].order < ctx.positions[members[j]].order
+			})
+			if len(members) > 0 {
+				return members[:1]
 			}
 			return nil
 		}
-		return []int32{id}
+		// 点选位无合格单位：点选目标死了/被封印——敌人侧按基线 _aoe_pick
+		// 口径取曼哈顿最近活单位兜底（只对敌方可选目标做，己方/尸体不兜底）
+		if side == "enemy" && !spec.IncludeDead && !spec.AllowSealed {
+			if near := nearestEligible(ctx, membersOf(side), cmdForce, cmdOrder); near != 0 {
+				return []int32{near}
+			}
+		}
+		return nil
 
 	case "all":
 		// 该阵营全部**合格**单位（剑指亡魂 敌方 all / 灵公显圣 己方 all）：
@@ -782,7 +810,7 @@ func unitRaceOf(ctx *TurnCtx, id int32) string {
 		return ""
 	}
 	if s := bs.summonByID(id); s != nil {
-		return SummonProp(s.TypeID).Race
+		return summonpkg.SummonProp(s.TypeID).Race
 	}
 	return ""
 }

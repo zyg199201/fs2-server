@@ -5,12 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 func loadCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
+	b, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rpc.cfg"))
 	if err != nil {
 		t.Fatalf("read rpc.cfg: %v", err)
 	}

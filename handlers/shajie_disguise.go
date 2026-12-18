@@ -38,7 +38,7 @@ func (f *ShajieFlow) applyDisguise(uid uint32, d *fs2server.ShajieFlowDisguise) 
 	}
 	changed := a.State.ShajieDisguise != d.Icon
 	if changed {
-		a.State.ShajieDisguise = d.Icon
+		fs2server.SetShajieDisguise(a.State, d.Icon)
 		if d.Say != "" && f.Say != nil {
 			// 389 npc_say 用玩家自己的实体 id 喊话：客户端没有别的系统提示通道。
 			f.Say(uid, int32(uid), d.Say, 5)
@@ -74,7 +74,7 @@ func (f *ShajieFlow) clearDisguise(uid uint32) {
 	if a == nil || a.State == nil || a.State.ShajieDisguise == 0 {
 		return
 	}
-	a.State.ShajieDisguise = 0
+	fs2server.SetShajieDisguise(a.State, 0)
 	f.mu.Lock()
 	rebuilt := f.stageDisguiseRebuilt[uid]
 	delete(f.stageDisguiseRebuilt, uid)

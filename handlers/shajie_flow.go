@@ -1,12 +1,13 @@
 package handlers
 
 import (
+	proto "fs2server/internal/protocol"
+	shajiepkg "fs2server/internal/shajie"
 	"log"
 	"sync"
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 // handlers/shajie_flow.go —— 乙阶段 E4 进本编排 + E5 副本结算。
@@ -41,22 +42,22 @@ type ShajieFlow struct {
 	TM      *fs2server.TeamManager
 	VM      *fs2server.VoteManager
 	Data    *fs2server.ShajieDataFile
-	CopyIDs *fs2server.ShajieCopyIDDataFile
-	Rewards *fs2server.ShajieRewardDataFile
+	CopyIDs *shajiepkg.ShajieCopyIDDataFile
+	Rewards *shajiepkg.ShajieRewardDataFile
 	Runs    *fs2server.ShajieRunManager
-	Quests  *fs2server.ShajieQuestDataFile
+	Quests  *shajiepkg.ShajieQuestDataFile
 
 	// QuestAdd / QuestFinish 把服务端任务链同步到客户端任务栏（467/482/470/469）。
 	// handlers 包不能碰 session，闭包由 main.go 用 Server 能力注入。
 	// QuestAdd 带 targets：追踪栏要靠它驱动司南寻路到当前节点目标。
-	QuestAdd    func(uid uint32, q fs2server.ShajieQuest, targets []fs2server.TrackTarget)
-	QuestFinish func(uid uint32, q fs2server.ShajieQuest)
+	QuestAdd    func(uid uint32, q shajiepkg.ShajieQuest, targets []fs2server.TrackTarget)
+	QuestFinish func(uid uint32, q shajiepkg.ShajieQuest)
 
 	// Flow 是任务链阶段流程配置（shajie_flow_data.json）。nil = 不跑阶段引擎，
 	// 退回「点 BOSS 批量补齐前置节点」的旧行为。
 	Flow *fs2server.ShajieFlowDataFile
 	// Achievements 是杀劫成就配置（shajie_achievement_data.json）。nil = 不判定成就。
-	Achievements *fs2server.ShajieAchievementDataFile
+	Achievements *shajiepkg.ShajieAchievementDataFile
 	// PushEntities / RemoveEntities / Say 是副本内动态实体的生成 / 删除 / 喊话能力，
 	// 由 main.go 注入 Server 侧实现（handlers 拿不到 session）。
 	PushEntities   func(uid uint32, scene int32, ents []fs2server.ShajieStageEntity)
@@ -90,9 +91,9 @@ type ShajieFlow struct {
 	EnterScene func(uid uint32, scene, x, y int32) bool
 	// PlayerPos 读取玩家当前场景坐标（传送点站定复检用；nil = 不做延时复检）。
 	PlayerPos func(uid uint32) (scene, x, y int32, ok bool)
-	// StartFight 启动副本战斗（Server.StartPartyFightByUIDs 的闭包）。
+	// StartFight 启动副本战斗（Server.Shajie().StartPartyFightByUIDs 的闭包）。
 	StartFight func(leaderUID uint32, participants []int32, enemies []*fs2server.FightEnemy, opts fs2server.FightOpts)
-	// GrantExp 发经验（Server.GrantExpByUID 的闭包）。
+	// GrantExp 发经验（Server.Shajie().GrantExpByUID 的闭包）。
 	GrantExp func(uid uint32, exp uint32)
 	// GrantSummonExp 给玩家出战灵兽发历练经验（副本逐关经验同步给宠物）。
 	GrantSummonExp func(uid uint32, exp uint32)
@@ -122,6 +123,8 @@ type ShajieFlow struct {
 	stageSlot map[stageRunKey]map[uint32]int
 	// 潜行状态（见 shajie_ai.go）：队伍局 → 巡逻实体 key → 运行状态。
 	stagePatrol map[stageRunKey]map[string]*stagePatrolState
+	// patrolBlind：队伍局 → 任务 id → 巡逻失明截止 unix 秒（真眼识破，玲珑塔）。
+	patrolBlind map[stageRunKey]map[string]int64
 	// stageDisguiseRebuilt uid → 乔装时是否真的重建过外形（解除时要还原）。
 	stageDisguiseRebuilt map[uint32]bool
 	// stageGuard 队伍局 → 驱赶类节点的守卫倒计时（官方 2011-05 玩法口径 +
@@ -174,9 +177,9 @@ func (f *ShajieFlow) persistState(uid uint32) {
 	st := a.State
 	if name == "" {
 		// 零值语义：不在副本中。旧档缺字段读出来也是零值，天然兼容。
-		st.ShajieCopyName, st.ShajieStep, st.ShajieDifficulty = "", 0, ""
+		fs2server.SetShajieCopy(st, "", 0, "")
 	} else {
-		st.ShajieCopyName, st.ShajieStep, st.ShajieDifficulty = name, step, diff
+		fs2server.SetShajieCopy(st, name, step, diff)
 	}
 	if f.SaveState != nil {
 		f.SaveState(uid)
@@ -220,23 +223,23 @@ func (f *ShajieFlow) chainIndex(copyName, questID string) int {
 }
 
 // currentQuest 读玩家当前任务链节点（快照，避免活引用跨锁）。
-func (f *ShajieFlow) currentQuest(uid uint32) (fs2server.ShajieQuest, bool) {
+func (f *ShajieFlow) currentQuest(uid uint32) (shajiepkg.ShajieQuest, bool) {
 	if f == nil || f.Quests == nil {
-		return fs2server.ShajieQuest{}, false
+		return shajiepkg.ShajieQuest{}, false
 	}
 	f.mu.Lock()
 	name, idx := f.questCopy[uid], f.questIndex[uid]
 	f.mu.Unlock()
 	nodes := f.chainNodes(name)
 	if idx < 0 || idx >= len(nodes) {
-		return fs2server.ShajieQuest{}, false
+		return shajiepkg.ShajieQuest{}, false
 	}
 	if q, ok := f.Quests.Quest(name, nodes[idx].Quest); ok {
 		return q, true
 	}
 	// 阶段节点引用的任务键在任务表缺失时，仍按 quest id 入栏（文案为空），
 	// 启动期数据守卫会拦下这种脏配置；这里只做兜底，不臆造任务名。
-	return fs2server.ShajieQuest{ID: nodes[idx].Quest}, true
+	return shajiepkg.ShajieQuest{ID: nodes[idx].Quest}, true
 }
 
 // startQuest 把任务链第 idx 个节点（nodes[] 下标）下发到客户端任务栏并记住进度。
@@ -252,7 +255,7 @@ func (f *ShajieFlow) startQuest(uid uint32, copyName string, idx int) {
 		f.mu.Unlock()
 		return
 	}
-	q := fs2server.ShajieQuest{ID: nodes[idx].Quest}
+	q := shajiepkg.ShajieQuest{ID: nodes[idx].Quest}
 	if f.Quests != nil {
 		if got, ok := f.Quests.Quest(copyName, q.ID); ok {
 			q = got
@@ -302,7 +305,7 @@ func (f *ShajieFlow) advanceQuestTo(uid uint32, copyName, questID string) {
 		if cur >= 0 && cur < len(nodes) && f.QuestFinish != nil {
 			q, ok := f.Quests.Quest(copyName, nodes[cur].Quest)
 			if !ok {
-				q = fs2server.ShajieQuest{ID: nodes[cur].Quest}
+				q = shajiepkg.ShajieQuest{ID: nodes[cur].Quest}
 			}
 			f.QuestFinish(uid, q)
 		}
@@ -336,6 +339,56 @@ func (f *ShajieFlow) finishQuestOnly(uid uint32) {
 	}
 	// 链末节点：任务栏已清空，仍要落盘（QuestID 已被 QuestFinish 清掉）。
 	f.persistState(uid)
+	// 通关即解散队伍：杀劫队伍是临时组队，不需要玩家再点「离开杀劫」走散队流程。
+	// 那条流程会先经过 TeamLeave/templeave，最容易留下队长/暂离错位（真机 12-14）。
+	f.dissolveTeamAfterClear(uid)
+}
+
+// dissolveTeamAfterClear 通关（任务链末节点完成）后自动解散 uid 所在队伍。
+//
+// 背景（2026-12-14 真机反馈）：「杀完 boss 通关后要点离开杀劫再散队，不然队伍
+// 状态异常，无法解散队伍，也无法回归队伍」。根因是散队要经过 352/353/364 那一套
+// 离队+暂离路径，任何一步的顺序错位都会留下「队长看到自己是队长、队友看到自己
+// 只是暂离」的脏状态。改成通关即散：此时 boss 已死、副本已判定通关，队伍关系
+// 直接拆掉，玩家随后从单人出口离开即可，永远不会再走到那两条路径上。
+//
+// 口径：只拆关系 + 发面板帧；不动场景、不传副本进度（人还在副本里，单人随时可走）。
+// 解散前先把暂离标记清零——解散后残留 temp_leave 正是之前"归不了队"的那个坑。
+func (f *ShajieFlow) dissolveTeamAfterClear(uid uint32) {
+	if f == nil || f.TM == nil || f.Cfg == nil {
+		return
+	}
+	team := f.TM.ByUID(uid)
+	if team == nil {
+		return
+	}
+	uids := f.TM.MemberUIDs(uid)
+	if len(uids) <= 1 {
+		return // 单人队伍没有解散语义
+	}
+	teamID := team.ID
+	for _, u := range uids {
+		f.TM.SetTempLeave(u, false) // 错位状态先抹平，再拆关系
+	}
+	// uids 是快照：HandleLeave 会改成员表，不能边遍历边问 MemberUIDs。
+	// 逐个离队（队长走时自动转让，最后一人离开时整队销毁）。
+	for _, u := range uids {
+		f.TM.HandleLeave(u)
+		// 334 含本人：客户端靠这一帧关队伍面板/播离队。
+		broadcastLeaveTeam(f.Cfg, f.TM, u, uids)
+		if a := f.TM.World.ByUID(u); a != nil {
+			sendPlayerLockTo(a, f.Cfg, 0)
+		}
+	}
+	// 补空 648：杀劫组队面板走 group_info 那一套，队伍销毁后要确定性归零。
+	for _, u := range uids {
+		if a := f.TM.World.ByUID(u); a != nil {
+			if err := SendGroupInfoEmpty(a, f.Cfg); err != nil {
+				log.Printf("shajie: 通关解散后空 648 发送失败 uid=%d: %v", u, err)
+			}
+		}
+	}
+	log.Printf("shajie: 通关自动解散队伍 team=%d 成员=%v", teamID, uids)
 }
 
 // finishCurrentQuest 完成当前节点并同步副本内实体（撤旧节点、生成新节点）。
@@ -555,32 +608,8 @@ func (f *ShajieFlow) EnterCopy(teamID, leaderUID uint32) bool {
 	startUnix := time.Now().Unix()
 	for _, uid := range uids {
 		if a := f.TM.World.ByUID(uid); a != nil && a.State != nil {
-			a.State.ShajieEnergyUsed = 0
-			a.State.ShajieExpGranted = 0
-			a.State.ShajieStartUnix = startUnix
-			// P3 局内状态与统计同样按新一局清零。
-			a.State.ShajieDisguise = 0
-			a.State.ShajieDogSpotted = false
-			a.State.ShajieCraftKills = 0
-			a.State.ShajieDriveTimes = nil
-			// 东海按人玩法状态按新一局清零。
-			a.State.ShajieItemDone = nil
-			a.State.ShajieItemCount = 0
-			a.State.ShajieItemBig = false
-			a.State.ShajieItemQuest = ""
-			a.State.ShajieUnderground = false
-			a.State.ShajieBudCut = 0
-			a.State.ShajieBudRepaired = false
-			a.State.ShajieHiddenCount = 0
-			a.State.ShajiePearlCount = 0
-			a.State.ShajiePearlStartUnix = 0
-			a.State.ShajiePearlFast = false
-			a.State.ShajieIceCrystal = 0
-			a.State.ShajieCountdownStart = 0
-			a.State.ShajieCountdownFired = false
-			a.State.ShajieRepairUnix = 0
-			a.State.ShajieHazardHit = false
-			a.State.ShajieRewardQuest = ""
+			// P3 局内状态、东海按人玩法状态按新一局清零。
+			fs2server.ResetShajieRun(a.State, startUnix, true)
 		}
 		if f.Runs == nil {
 			continue
@@ -727,909 +756,4 @@ func itoa32(v int32) string {
 		buf[i] = '-'
 	}
 	return string(buf[i:])
-}
-
-// StartBossFight 副本内点击 BOSS NPC 的开战入口（Server.ShajieBossFight hook）。
-// 只有 NPC 名与当前关卡 Process[step-1].Boss 完全一致才开打，避免乱点小怪
-// 进入错误战斗；已在战斗/未进本/非队员都拒绝。
-func (f *ShajieFlow) StartBossFight(uid uint32, bossName string) bool {
-	if f == nil || f.Data == nil || f.TM == nil || bossName == "" {
-		return false
-	}
-	if f.IsInBattle != nil && f.IsInBattle(uid) {
-		return false
-	}
-	team := f.TM.ByUID(uid)
-	if team == nil {
-		return false
-	}
-	f.mu.Lock()
-	name, step := f.active[uid], f.steps[uid]
-	f.mu.Unlock()
-	cp := f.Data.CopyByName(name)
-	if cp == nil {
-		return false
-	}
-	if !cp.HasStep(step) || cp.Process[step-1].Boss != bossName {
-		// 兜底：当前任务链已推进到该 BOSS 的 quest、但 steps 还滞后（重登恢复 /
-		// 守卫战补齐路径不会累加 steps）。按当前 quest 反推关卡步并回写。
-		matched := int32(0)
-		if q, ok := f.currentQuest(uid); ok {
-			for i := range cp.Process {
-				if cp.Process[i].Quest == q.ID && cp.Process[i].Boss == bossName {
-					matched = int32(i + 1)
-					break
-				}
-			}
-		}
-		if matched == 0 {
-			return false
-		}
-		step = matched
-		f.mu.Lock()
-		if f.steps == nil {
-			f.steps = map[uint32]int32{}
-		}
-		f.steps[uid] = step
-		f.mu.Unlock()
-	}
-	// 【顺序门禁】strict_order 副本（东海）要求当前任务节点就是这个 BOSS 节点。
-	// 不能只按 step 判断：东海在章鱼头领（step 2）打完后即可点敖丙（step 3），
-	// 若允许会跳过礁石/避水珠/口水怪四个节点。
-	if f.Flow != nil {
-		if flowCp := f.Flow.Copy(name); flowCp != nil && flowCp.StrictOrder {
-			if curNode, _, ok := f.currentNode(uid); !ok ||
-				curNode.Kind != fs2server.ShajieNodeBoss || curNode.Quest != cp.Process[step-1].Quest {
-				return false
-			}
-		}
-	}
-	// 开战前置道具（如 M007 每人至少 1 颗冰晶）：不足拒绝，提示由 BossHint 给。
-	if curNode, _, ok := f.currentNode(uid); ok && len(curNode.RequireItems) > 0 {
-		if a := f.actorOf(uid); a != nil && a.State != nil {
-			for _, r := range curNode.RequireItems {
-				if a.State.Items[r.Item] < uint32(r.Amount) {
-					return false
-				}
-			}
-		}
-	}
-	// 当前关卡的 boss quest 是任务链锚点：玩家直接点 BOSS 时把前置节点按权威链
-	// 补齐并切到 boss quest（不卡链兜底）；正常流程由阶段引擎逐步推进。
-	if f.Quests != nil {
-		f.advanceQuestTo(uid, name, cp.Process[step-1].Quest)
-	}
-	// 触发者排第一，其余按队伍顺序取在场、正常、未战斗的成员。
-	uids := f.partyParticipants(uid)
-	_, _, diff := f.VM.Selection(team.ID)
-	if d := f.currentDifficulty(uid); d != "" {
-		diff = d
-	}
-	copyID := f.VM.CopyID(team.ID)
-	participants := make([]int32, 0, len(uids))
-	for _, u := range uids {
-		participants = append(participants, int32(u))
-	}
-	if f.StartFight == nil {
-		return false
-	}
-	// 编成优先取阶段流程数据（shajie_flow_data.json 的 fights，按任务 id 索引）；
-	// 无配置时回退通用模板（不臆造编成与数值）。
-	enemies, ok := fs2server.BuildShajieFightEnemies(f.Flow, name, cp.Process[step-1].Quest, diff)
-	if !ok {
-		enemies = fs2server.BuildShajieEnemies(name, bossName)
-	}
-	winMode, phases := fs2server.BuildShajieFightOptions(f.Flow, name, cp.Process[step-1].Quest, diff)
-	// 战斗内任务追踪面板模板（649）：与编成同一份 fights 数据，{p}/{k} 由战斗
-	// 引擎按实时血量与器魂数替换。无配置 = 不刷面板。
-	panelDesc := ""
-	if f.Flow != nil {
-		if fx, ok := f.Flow.Fight(name, cp.Process[step-1].Quest); ok {
-			panelDesc = fx.PanelDesc
-		}
-	}
-	// 逐人解析本次要结算的关卡：优先按各自的当前任务链 quest 反推，
-	// 避免队友 steps 滞后（重登/守卫战补齐路径）导致结算成上一关、永远清不完。
-	usteps := make(map[uint32]int32, len(uids))
-	for _, u := range uids {
-		s := step
-		if q, ok := f.currentQuest(u); ok {
-			for i := range cp.Process {
-				if cp.Process[i].Quest == q.ID && cp.Process[i].Boss == bossName {
-					s = int32(i + 1)
-					break
-				}
-			}
-		}
-		usteps[u] = s
-		if s > 0 && cp.HasStep(s) && f.Quests != nil {
-			f.advanceQuestTo(u, name, cp.Process[s-1].Quest)
-		}
-	}
-	f.mu.Lock()
-	if f.bossStep == nil {
-		f.bossStep = map[uint32]int32{}
-	}
-	// 按参战者逐人登记：onFightEnd 是按人调用的，队友也要各自结算经验/精力/任务链
-	// （设计方案 §9 A16）。步数以本次解析结果为准，并回写 steps 修正滞后。
-	for _, u := range uids {
-		s := usteps[u]
-		if s <= 0 {
-			s = step
-		}
-		f.bossStep[u] = s
-		if f.steps == nil {
-			f.steps = map[uint32]int32{}
-		}
-		f.steps[u] = s
-	}
-	f.mu.Unlock()
-	f.StartFight(uid, participants, enemies, fs2server.FightOpts{CopyID: copyID, Step: step, WinMode: winMode, Phases: phases, PanelDesc: panelDesc})
-	log.Printf("shajie_flow: 副本开战 uid=%d boss=%q name=%q step=%d diff=%q members=%d enemies=%d",
-		uid, bossName, name, step, diff, len(uids), len(enemies))
-	return true
-}
-
-// currentDifficulty 读玩家本局难度（进本时记下的；重登恢复后仍在）。
-func (f *ShajieFlow) currentDifficulty(uid uint32) string {
-	if f == nil {
-		return ""
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.difficulty[uid]
-}
-
-// partyParticipants 取一次副本战斗的参战者：触发者排第一，其余按队伍顺序取
-// 在场、正常状态（非暂离）、未在战斗中的成员。BOSS 战与阶段实体战斗共用。
-func (f *ShajieFlow) partyParticipants(uid uint32) []uint32 {
-	uids := []uint32{uid}
-	if f == nil || f.TM == nil {
-		return uids
-	}
-	for _, other := range f.TM.MemberUIDs(uid) {
-		if other == uid {
-			continue
-		}
-		ms, ok := f.TM.MemberStateOf(other)
-		if !ok || ms != fs2server.TeamMemberNormal {
-			continue
-		}
-		if f.IsInBattle != nil && f.IsInBattle(other) {
-			continue
-		}
-		uids = append(uids, other)
-	}
-	return uids
-}
-
-// broadcastEnterCopy 给全队发 991（wire 1 值：副本中文名）。
-func (f *ShajieFlow) broadcastEnterCopy(uids []uint32, name string) {
-	if f.Cfg == nil || f.TM == nil || f.TM.World == nil {
-		return
-	}
-	fi := f.Cfg.ByName(fnClientEnterCopy)
-	if fi == nil {
-		log.Printf("shajie_flow: rpc.cfg 缺 %s", fnClientEnterCopy)
-		return
-	}
-	for _, uid := range uids {
-		a := f.TM.World.ByUID(uid)
-		if a == nil {
-			continue
-		}
-		if err := Send(a, f.Cfg, fi.ID, []interface{}{name}); err != nil {
-			log.Printf("shajie_flow: 991 发送失败 uid=%d: %v", uid, err)
-		}
-	}
-}
-
-// FinishRun 由 Server.onFightEnd 钩子按人调用。结算时机（设计方案 §5.7）：
-//   - 只有登记过的 BOSS 战才结算；阶段实体战斗走 FinishStageFight，普通遇敌/斩妖不参与；
-//   - 失败（含保护单位死亡）：不结算、不推进、不发 652/654，节点实体保留可无限重试；
-//   - 胜利：按 Process[step-1] 发本关经验、累计扣精力并刷新 647、推进任务链与关卡，
-//     **不发** 652/654、不发奖励；
-//   - 整链完成（主表全部关卡已清）：才发 652（经验合计）/654（pop=1）并把奖励真实
-//     入包落盘，同时判定整链类成就（完成次数 / 避开刍狗 / 工匠秒杀 / 赶官兵）。
-func (f *ShajieFlow) FinishRun(uid uint32, r fs2server.FightResult) {
-	if f == nil || f.Runs == nil || f.Data == nil {
-		return
-	}
-	win, protectedDied := r.Win, r.ProtectedDied
-	f.mu.Lock()
-	step, isBoss := f.bossStep[uid]
-	delete(f.bossStep, uid)
-	name, diff := f.active[uid], f.difficulty[uid]
-	f.mu.Unlock()
-	if !isBoss || name == "" {
-		return
-	}
-	cp := f.Data.CopyByName(name)
-	if cp == nil || !cp.HasStep(step) {
-		return
-	}
-	// 战斗内成就（31030 同回合死亡 / 31031 未变身死亡 / 31032 敌方全灭后误杀殿下）
-	// 胜负都判：31032 出现在判负局。
-	f.judgeFightAchievements(uid, name, diff, r)
-	if !win {
-		f.Runs.AddDie(uid)
-		log.Printf("shajie_flow: BOSS 战失败 uid=%d name=%q step=%d 保护单位死亡=%v（不结算、不推进，可重试）",
-			uid, name, step, protectedDied)
-		return
-	}
-	// 开战消耗（如 M007 每人扣 1 颗冰晶）：胜利才扣，失败可保留重试。
-	if node, _, ok := f.currentNode(uid); ok {
-		if a := f.actorOf(uid); a != nil {
-			for _, c := range node.ConsumeItems {
-				if c.Item != "" && c.Amount > 0 {
-					if err := ConsumeItem(a, f.Cfg, c.Item, uint32(c.Amount)); err != nil {
-						log.Printf("shajie_flow: 开战消耗失败 uid=%d item=%s×%d: %v", uid, c.Item, c.Amount, err)
-					}
-				}
-			}
-		}
-	}
-	// 战斗掉落（如章鱼头领掉避水珠）：按人各发一份，失败不发。
-	if f.Flow != nil {
-		if fight, ok := f.Flow.Fight(name, cp.Process[step-1].Quest); ok {
-			if a := f.actorOf(uid); a != nil {
-				for _, g := range fight.Drops {
-					if g.Item != "" && g.Amount > 0 {
-						if err := GrantItem(a, f.Cfg, g.Item, uint32(g.Amount)); err != nil {
-							log.Printf("shajie_flow: 战斗掉落失败 uid=%d item=%s×%d: %v", uid, g.Item, g.Amount, err)
-						}
-					}
-				}
-			}
-		}
-	}
-	// 逐关经验：Process[step-1].ExpByDifficulty[难度]，无权威配置不发。
-	exp := int32(0)
-	if cp.HasDifficulty(step, diff) {
-		exp = cp.Process[step-1].ExpByDifficulty[diff]
-	}
-	if exp > 0 && f.GrantExp != nil {
-		f.GrantExp(uid, uint32(exp))
-	}
-	// 宠物同步获得历练经验（出战灵兽；没有出战宠时给第一只）。
-	if exp > 0 && f.GrantSummonExp != nil {
-		f.GrantSummonExp(uid, uint32(exp))
-	}
-	if a := f.TM.World.ByUID(uid); a != nil && a.State != nil {
-		a.State.ShajieExpGranted += exp
-		// 心法声望产出：杀劫副本（蚩尤重生 / 地宫挑战等）每通关 1 关 30 点。
-		// 与 ShajieExpGranted 同一处写，随后的 advanceStep → persistState 落盘。
-		if gained := fs2server.AddXinfaShengWang(a.State, fs2server.XinfaShengWangPerCopyStep); gained > 0 {
-			log.Printf("shajie_flow: 心法声望 +%d uid=%d copy=%q step=%d", gained, uid, name, step)
-		}
-	}
-	// 逐关精力：Process[step-1].Energy 累计扣减并刷新 647。
-	f.consumeEnergy(uid, name, cp, step)
-	// 推进任务链与关卡（649 刷新在 advanceStep 里）。
-	f.finishCurrentQuest(uid)
-	f.advanceStep(uid, name, step)
-	f.mu.Lock()
-	next := f.steps[uid]
-	f.mu.Unlock()
-	log.Printf("shajie_flow: 关卡结算 uid=%d name=%q step=%d diff=%q exp=%d 剩余关卡=%d",
-		uid, name, step, diff, exp, next)
-	if next > 0 {
-		return
-	}
-	f.settleCopy(uid, name)
-}
-
-// consumeEnergy 累计扣本关精力并刷新 647（remain = total - 已扣）。
-func (f *ShajieFlow) consumeEnergy(uid uint32, copyName string, cp *fs2server.ShajieCopy, step int32) {
-	if f == nil || cp == nil || !cp.HasStep(step) {
-		return
-	}
-	a := f.TM.World.ByUID(uid)
-	if a == nil || a.State == nil {
-		return
-	}
-	a.State.ShajieEnergyUsed += cp.Process[step-1].Energy
-	f.persistState(uid)
-	if err := SendGroupUpdateEnergyWithData(a, f.Cfg, f.Data, copyName); err != nil {
-		log.Printf("shajie_flow: 647 刷新失败 uid=%d: %v", uid, err)
-	}
-}
-
-// settleCopy 整链完成后的总结算：652（经验合计 / 用时 / item_list）+ 654（结算面板），
-// 奖励真实入包并落盘。
-func (f *ShajieFlow) settleCopy(uid uint32, copyName string) {
-	run, ok := f.Runs.Finish(uid)
-	if !ok {
-		log.Printf("shajie_flow: 整链完成但无进行中的统计 uid=%d name=%q（跳过 652/654）", uid, copyName)
-		return
-	}
-	total := int32(0)
-	if a := f.TM.World.ByUID(uid); a != nil && a.State != nil {
-		total = a.State.ShajieExpGranted
-		a.State.ShajieExpGranted = 0
-	}
-	// item_list 来自 info_sj_reward.lua.dec 的奖励预览表（按副本名+难度选列）：
-	// 取**新版装备列**（item_ids）而不是 alpha 测试列，避免发 70 级以下旧装备盒。
-	// 物品 ID 权威，数量无权威源 → 固定 1，dyn_tips 空串；summon_exp/rank → 0。
-	// 奖励真实写入 PlayerState.Items 并落盘（每个 ID 各 1 个），与面板预览同口径。
-	items := []interface{}{}
-	if f.Rewards != nil {
-		for _, id := range f.Rewards.ItemIDs(run.CopyName, run.Difficulty, true) {
-			items = append(items, map[string]interface{}{
-				"type": id, "amount": int32(1), "dyn_tips": "",
-			})
-			if a := f.TM.World.ByUID(uid); a != nil {
-				if err := GrantShajieItem(a, f.Cfg, id, 1); err != nil {
-					log.Printf("shajie_flow: 365 发奖失败 uid=%d item=%s: %v", uid, id, err)
-				}
-			}
-		}
-		if f.SaveItems != nil {
-			f.SaveItems(uid)
-		}
-	}
-	// 杀妖活动额外掉落祭炼材料（按玩家当前境界），并展示在结算面板。
-	if a := f.TM.World.ByUID(uid); a != nil && a.State != nil {
-		for _, it := range fs2server.FazhenActivityLoot(int32(a.State.JIngjie)) {
-			items = append(items, map[string]interface{}{
-				"type": it.Item, "amount": int32(it.Count), "dyn_tips": "",
-			})
-			if err := GrantShajieItem(a, f.Cfg, it.Item, it.Count); err != nil {
-				log.Printf("shajie_flow: 祭炼材料发奖失败 uid=%d item=%s: %v", uid, it.Item, err)
-			}
-		}
-		if f.SaveItems != nil {
-			f.SaveItems(uid)
-		}
-	}
-	f.sendResult(uid, total, run.TimeMinutes, items)
-	f.showResult(uid, run, true)
-	// 整链类成就（完成次数 / 避开刍狗 / 工匠秒杀 / 赶官兵）：整链走完才判。
-	f.judgeCopyAchievements(uid, copyName, run.Difficulty)
-	f.persistState(uid)
-	log.Printf("shajie_flow: 整链结算 uid=%d name=%q diff=%q exp=%d time=%d items=%d",
-		uid, run.CopyName, run.Difficulty, total, run.TimeMinutes, len(items))
-}
-
-// advanceStep 标记已通关并推进到下一关，刷新 649 任务描述。
-func (f *ShajieFlow) advanceStep(uid uint32, copyName string, doneStep int32) {
-	if f == nil || f.Data == nil || f.TM == nil || f.TM.World == nil {
-		return
-	}
-	cp := f.Data.CopyByName(copyName)
-	if cp == nil {
-		return
-	}
-	f.mu.Lock()
-	if f.cleared == nil {
-		f.cleared = map[uint32]map[int32]bool{}
-	}
-	if f.cleared[uid] == nil {
-		f.cleared[uid] = map[int32]bool{}
-	}
-	f.cleared[uid][doneStep] = true
-	next := int32(0)
-	for i := int32(1); i <= int32(len(cp.Process)); i++ {
-		if !f.cleared[uid][i] {
-			next = i
-			break
-		}
-	}
-	if f.steps == nil {
-		f.steps = map[uint32]int32{}
-	}
-	f.steps[uid] = next
-	f.mu.Unlock()
-	// step 推进（含全通置 0）必须落盘；全通时 QuestID 已由 finishCurrentQuest 清空，
-	// 仍保留 copyName/difficulty，让重登后能看到“可点击离开”。
-	f.persistState(uid)
-
-	a := f.TM.World.ByUID(uid)
-	if a == nil {
-		return
-	}
-	desc, state := "", int32(0)
-	if next > 0 && cp.HasStep(next) {
-		desc = cp.Process[next-1].Boss
-	} else {
-		desc = "副本已完成，可点击离开"
-		state = 1
-	}
-	if err := SendGroupUpdateTaskDescWithValues(a, f.Cfg, desc, state); err != nil {
-		log.Printf("shajie_flow: 649 推进失败 uid=%d: %v", uid, err)
-	}
-}
-
-// sendResult 发 652：exp, summon_exp, time, item_list（wire 4 值）。
-func (f *ShajieFlow) sendResult(uid uint32, exp, minutes int32, items []interface{}) {
-	if f.Cfg == nil || f.TM == nil || f.TM.World == nil {
-		return
-	}
-	fi := f.Cfg.ByName(fnClientShajieResult)
-	if fi == nil {
-		log.Printf("shajie_flow: rpc.cfg 缺 %s", fnClientShajieResult)
-		return
-	}
-	a := f.TM.World.ByUID(uid)
-	if a == nil {
-		return
-	}
-	if err := Send(a, f.Cfg, fi.ID, []interface{}{exp, int32(0), minutes, items}); err != nil {
-		log.Printf("shajie_flow: 652 发送失败 uid=%d: %v", uid, err)
-	}
-}
-
-// showResult 发 654：msg_shajie_result_t 八字段 + pop（wire 2 值）。
-// 排名类字段无权威源恒 0；客户端 set_result 只展示，不参与准入。
-func (f *ShajieFlow) showResult(uid uint32, run *fs2server.ShajieRun, win bool) {
-	if f.Cfg == nil || f.TM == nil || f.TM.World == nil || run == nil {
-		return
-	}
-	fi := f.Cfg.ByName(fnClientShowResult)
-	if fi == nil {
-		log.Printf("shajie_flow: rpc.cfg 缺 %s", fnClientShowResult)
-		return
-	}
-	a := f.TM.World.ByUID(uid)
-	if a == nil {
-		return
-	}
-	result := map[string]interface{}{
-		"name":             run.CopyName,
-		"time":             run.TimeMinutes,
-		"time_rank":        int32(0),
-		"die_times":        run.DieTimes,
-		"die_times_rank":   int32(0),
-		"kill_amount":      run.KillAmount,
-		"kill_amount_rank": int32(0),
-		"total_rank":       int32(0),
-	}
-	pop := int32(0)
-	if win {
-		pop = 1 // 胜利才弹结算面板；失败不弹，避免误报通关
-	}
-	if err := Send(a, f.Cfg, fi.ID, []interface{}{result, pop}); err != nil {
-		log.Printf("shajie_flow: 654 发送失败 uid=%d: %v", uid, err)
-	}
-}
-
-// CopyNameOf 查玩家当前所在副本（658 退本 hook 用）；未进本返回空串。
-func (f *ShajieFlow) CopyNameOf(uid uint32) string {
-	if f == nil {
-		return ""
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.active[uid]
-}
-
-// ClearActive 清除玩家副本状态（658 退本回城后调用），重复调用幂等。
-func (f *ShajieFlow) ClearActive(uid uint32) {
-	if f == nil {
-		return
-	}
-	// 中途退本要清掉任务栏，不能复用 finishCurrentQuest——那个函数会入栏下一节点，
-	// 退本时反而留下 M006 这种任务残留。这里只结束当前节点，不再推进。
-	f.mu.Lock()
-	leaveCopy, leaveDiff := f.active[uid], f.difficulty[uid]
-	f.mu.Unlock()
-	if leaveCopy != "" {
-		f.judgeLeaveAchievements(uid, leaveCopy, leaveDiff)
-	}
-	if q, ok := f.currentQuest(uid); ok && f.QuestFinish != nil {
-		f.QuestFinish(uid, q)
-	}
-	// 退本必须撤掉副本内动态实体并清掉阶段引擎状态，否则重进会残留旧实体。
-	f.despawn(uid)
-	f.clearDisguise(uid)
-	f.mu.Lock()
-	delete(f.active, uid)
-	delete(f.steps, uid)
-	delete(f.difficulty, uid)
-	delete(f.cleared, uid)
-	delete(f.questCopy, uid)
-	delete(f.questIndex, uid)
-	delete(f.stageFight, uid)
-	delete(f.bossStep, uid)
-	delete(f.stageDisguiseRebuilt, uid)
-	f.mu.Unlock()
-	if f.Runs != nil {
-		f.Runs.Finish(uid) // 未结算就退本：清掉统计，不发奖励
-	}
-	// 局内累计（已扣精力 / 已发经验 / 计时起点）随退本清零。
-	if a := f.TM.World.ByUID(uid); a != nil && a.State != nil {
-		a.State.ShajieEnergyUsed = 0
-		a.State.ShajieExpGranted = 0
-		a.State.ShajieStartUnix = 0
-		a.State.ShajieDogSpotted = false
-		a.State.ShajieCraftKills = 0
-		a.State.ShajieDriveTimes = nil
-		// item_use 节点的按人进度随退本清零（下次进本重新开始）。
-		a.State.ShajieItemDone = nil
-		a.State.ShajieItemCount = 0
-		a.State.ShajieItemBig = false
-		a.State.ShajieItemQuest = ""
-		a.State.ShajieUnderground = false
-		// 退本恢复角色模型（可能死在沙土里/中途退本）。
-		f.setUndergroundVisual(uid, false)
-		a.State.ShajieBudCut = 0
-		a.State.ShajieBudRepaired = false
-		a.State.ShajieHiddenCount = 0
-		a.State.ShajiePearlCount = 0
-		a.State.ShajiePearlStartUnix = 0
-		a.State.ShajiePearlFast = false
-		a.State.ShajieIceCrystal = 0
-		a.State.ShajieCountdownStart = 0
-		a.State.ShajieCountdownFired = false
-		a.State.ShajieRepairUnix = 0
-		a.State.ShajieHazardHit = false
-		a.State.ShajieRewardQuest = ""
-		// 退本必须把本次投放的道具**用 367 删实例**（A3 / A18）。
-		// 不能用 366 置 0：客户端 find_least_item_id_by_type 取 count 最小的实例，
-		// 置 0 会留下 count=0 的僵尸实例 —— 快捷栏点击永远选中它，383 反查失败，
-		// 道具永久失效。
-		f.clearItemUseTools(uid, a)
-	}
-	// 释放按人槽位（实体 id 段随之归还）。
-	f.releaseStageSlot(uid)
-	// 清内存 + 清磁盘：重复调用只会把零值再写一次，幂等。
-	f.persistState(uid)
-}
-
-// clearItemUseTools 退本时删掉本次副本投放的道具。
-//
-// 删的是**实例**（367），不是把数量置 0 —— 理由见 ClearActive 里的注释（A18）。
-// 必须同步清 st.Items 与 st.ItemInst，否则存档里道具还在，重登又出现；
-// 且下次进副本发 365 时会复用已失效的实例 id，客户端 add_item 拒绝重复 id → 道具回不来。
-func (f *ShajieFlow) clearItemUseTools(uid uint32, a *fs2server.PlayerActor) {
-	f.clearItemUseToolsExcept(uid, a, nil)
-}
-
-// ClearQuestItems 清理副本任务道具。
-// keepCurrentReq=true（暂离回城）时保留当前节点的 RequireItems/ConsumeItems，
-// 保证重新进入 M007 时冰晶仍在；真退本传 false，全部清掉。
-func (f *ShajieFlow) ClearQuestItems(uid uint32, keepCurrentReq bool) {
-	if f == nil {
-		return
-	}
-	a := f.actorOf(uid)
-	if a == nil || a.State == nil {
-		return
-	}
-	keep := map[string]bool{}
-	if keepCurrentReq {
-		// 暂离/回城后重进仍可能需要的前置道具（如 M007 冰晶）：全副本范围保留，
-		// 不依赖当前节点是否还能取到（重登时内存任务链可能尚未恢复）。
-		if f.Flow != nil {
-			for _, c := range f.Flow.Copies {
-				for _, n := range c.Nodes {
-					for _, g := range n.RequireItems {
-						if g.Item != "" {
-							keep[g.Item] = true
-						}
-					}
-					for _, g := range n.ConsumeItems {
-						if g.Item != "" {
-							keep[g.Item] = true
-						}
-					}
-				}
-			}
-		}
-		if node, _, ok := f.currentNode(uid); ok {
-			for _, g := range node.RequireItems {
-				if g.Item != "" {
-					keep[g.Item] = true
-				}
-			}
-			for _, g := range node.ConsumeItems {
-				if g.Item != "" {
-					keep[g.Item] = true
-				}
-			}
-		}
-	}
-	f.clearItemUseToolsExcept(uid, a, keep)
-}
-
-// clearItemUseToolsExcept 是 clearItemUseTools 的可保留版本（keep 中的类型不删）。
-func (f *ShajieFlow) clearItemUseToolsExcept(uid uint32, a *fs2server.PlayerActor, keep map[string]bool) {
-	if f == nil || a == nil || a.State == nil || f.RemoveShortcutItems == nil {
-		return
-	}
-	// 收集本局可能投放/发放过的任务道具类型：
-	//   - item_use 的工具、入口发放、领奖实体、完成发放；
-	//   - 节点完成发放、BOSS 前置/消耗（如 M007 冰晶）。
-	// 退本时任务链可能已推进到别的节点，所以**遍历所有节点**收集，
-	// 避免漏清已经完成、但道具还留在背包/快捷栏里的那些。
-	types := map[string]bool{}
-	if f.Flow != nil {
-		for _, c := range f.Flow.Copies {
-			for _, n := range c.Nodes {
-				if iu := n.ItemUse; iu != nil {
-					for _, t := range iu.Tools {
-						if t.Item != "" {
-							types[t.Item] = true
-						}
-					}
-					if iu.Entry != nil {
-						for _, g := range iu.Entry.Grants {
-							if g.Item != "" {
-								types[g.Item] = true
-							}
-						}
-					}
-					if iu.RewardEntity != nil {
-						for _, g := range iu.RewardEntity.Grants {
-							if g.Item != "" {
-								types[g.Item] = true
-							}
-						}
-					}
-					for _, g := range iu.CompleteGrants {
-						if g.Item != "" {
-							types[g.Item] = true
-						}
-					}
-				}
-				for _, g := range n.GrantOnComplete {
-					if g.Item != "" {
-						types[g.Item] = true
-					}
-				}
-				for _, g := range n.RequireItems {
-					if g.Item != "" {
-						types[g.Item] = true
-					}
-				}
-				for _, g := range n.ConsumeItems {
-					if g.Item != "" {
-						types[g.Item] = true
-					}
-				}
-			}
-		}
-	}
-	if len(types) == 0 {
-		return
-	}
-	list := make([]string, 0, len(types))
-	for cType := range types {
-		if keep[cType] {
-			continue
-		}
-		// 只清「确实还在身上」的道具：GrantItem 只写 BagStacks，不能只看 ItemInst。
-		if bagHasCType(a.State, cType) || a.State.ItemInst[cType] != 0 {
-			list = append(list, cType)
-		}
-	}
-	if len(list) == 0 {
-		return
-	}
-	f.RemoveShortcutItems(uid, list)
-}
-
-// RestoreActive 依据 PlayerState 的持久化字段重建本进程内的副本上下文。
-// 只恢复权威副本名/关卡/难度/任务链下标，不切场景、不重开战、不重新投票。
-func (f *ShajieFlow) RestoreActive(uid uint32, copyName string, step int32, difficulty, questID string) bool {
-	return f.restoreActive(uid, copyName, step, difficulty, questID, true)
-}
-
-// restoreActive 是 RestoreActive 的可控落盘版本。登录 Pre 阶段传 persist=false，
-// 等 ResendCurrentQuest 改写 PlayerState.QuestID 之后再由调用方统一 persistState，
-// 避免磁盘上短暂保留旧 QuestID（质量门 CONCERNS #4）。
-func (f *ShajieFlow) restoreActive(uid uint32, copyName string, step int32, difficulty, questID string, persist bool) bool {
-	if f == nil || f.Data == nil || f.Quests == nil || copyName == "" || difficulty == "" {
-		return false
-	}
-	cp := f.Data.CopyByName(copyName)
-	if cp == nil || step < 0 || (step > 0 && !cp.HasStep(step)) {
-		return false
-	}
-	// 任务链锚点三级回退：存档 QuestID → 当前 step 的主表 Process[].Quest →
-	// 权威链首节点。绝不猜一个不在权威链里的任务 id。
-	// 下标一律取 nodes[] 链（与推进逻辑同源），避免任务表额外变体导致错位。
-	idx := f.chainIndex(copyName, questID)
-	if idx < 0 && step > 0 && cp.HasStep(step) {
-		idx = f.chainIndex(copyName, cp.Process[step-1].Quest)
-	}
-	if idx < 0 {
-		idx = 0
-	}
-	cleared := map[int32]bool{}
-	for i := int32(1); i <= int32(len(cp.Process)); i++ {
-		if i <= step {
-			cleared[i] = true
-		}
-	}
-	// step=0 表示主表全通：不重发任何任务节点，只清掉可能残留的旧任务，
-	// 让 649 显示“副本已完成，可点击离开”。
-	if step == 0 && questID != "" {
-		if q, ok := f.Quests.Quest(copyName, questID); ok && f.QuestFinish != nil {
-			f.QuestFinish(uid, q)
-		}
-	}
-	f.mu.Lock()
-	if f.active == nil {
-		f.active = map[uint32]string{}
-	}
-	if f.steps == nil {
-		f.steps = map[uint32]int32{}
-	}
-	if f.difficulty == nil {
-		f.difficulty = map[uint32]string{}
-	}
-	if f.cleared == nil {
-		f.cleared = map[uint32]map[int32]bool{}
-	}
-	if f.questCopy == nil {
-		f.questCopy = map[uint32]string{}
-	}
-	if f.questIndex == nil {
-		f.questIndex = map[uint32]int{}
-	}
-	f.active[uid] = copyName
-	f.steps[uid] = step
-	f.difficulty[uid] = difficulty
-	f.cleared[uid] = cleared
-	if step == 0 {
-		delete(f.questCopy, uid)
-		delete(f.questIndex, uid)
-	} else {
-		f.questCopy[uid] = copyName
-		f.questIndex[uid] = idx
-	}
-	f.mu.Unlock()
-	// 重登恢复：把存档里的计时起点接回统计，已扣精力 / 已发经验直接在 PlayerState
-	// 上读（647 与 652 合计都取那里），不重置为当前时刻。
-	if f.Runs != nil && f.TM != nil && f.TM.World != nil {
-		if _, ok := f.Runs.Get(uid); !ok {
-			var start time.Time
-			if a := f.TM.World.ByUID(uid); a != nil && a.State != nil && a.State.ShajieStartUnix > 0 {
-				start = time.Unix(a.State.ShajieStartUnix, 0)
-			}
-			f.Runs.Restore(uid, copyName, step, difficulty, start)
-		}
-	}
-	if persist {
-		f.persistState(uid)
-	}
-	return true
-}
-
-// SeedActiveForExit 只为“离开副本”hook 种下副本名，不恢复任务、不写盘。
-// 用于 Pre 阶段失败（如 difficulty 为空）但存档仍有 copyName 的场景：
-// 临时 NPC 点击后仍能找到主表权威 ExitPos，而不是静默清不掉状态。
-func (f *ShajieFlow) SeedActiveForExit(uid uint32, copyName string) {
-	if f == nil || copyName == "" {
-		return
-	}
-	f.mu.Lock()
-	if f.active == nil {
-		f.active = map[uint32]string{}
-	}
-	if _, ok := f.active[uid]; !ok {
-		f.active[uid] = copyName
-	}
-	f.mu.Unlock()
-}
-
-// ResendCurrentQuest 重登后把当前任务链节点重新入栏并追踪（467/482）。
-func (f *ShajieFlow) ResendCurrentQuest(uid uint32) {
-	q, ok := f.currentQuest(uid)
-	if !ok || f.QuestAdd == nil {
-		return
-	}
-	f.mu.Lock()
-	name := f.questCopy[uid]
-	f.mu.Unlock()
-	f.QuestAdd(uid, q, f.trackTargets(name, q.ID))
-}
-
-// setLoginContext / takeLoginContext 只在 flow.mu 下交换登录两阶段快照。
-func (f *ShajieFlow) setLoginContext(uid uint32, ctx shajieLoginCtx) {
-	if f == nil {
-		return
-	}
-	f.mu.Lock()
-	if f.loginCtx == nil {
-		f.loginCtx = map[uint32]shajieLoginCtx{}
-	}
-	f.loginCtx[uid] = ctx
-	f.mu.Unlock()
-}
-
-func (f *ShajieFlow) takeLoginContext(uid uint32) (shajieLoginCtx, bool) {
-	if f == nil {
-		return shajieLoginCtx{}, false
-	}
-	f.mu.Lock()
-	ctx, ok := f.loginCtx[uid]
-	delete(f.loginCtx, uid)
-	f.mu.Unlock()
-	return ctx, ok
-}
-
-// RestoreFromLogin 是登录 **Pre** 阶段：恢复内存/任务状态并决定 stub 抑制。
-// 648/647/649/650 不在这里发（客户端 300/472 之前会丢），留给 CompleteLoginRestore。
-// 不再因为 InitPos 与存档 SceneID 不一致就放弃恢复：进本落盘早于异步 EnterScene
-// 的几十毫秒窗口内断线也要能恢复；sceneMatched 只交给 Post 决定是否补临时出口。
-func (f *ShajieFlow) RestoreFromLogin(st *fs2server.PlayerState) (bool, bool) {
-	if f == nil || st == nil || st.ShajieCopyName == "" {
-		return false, false
-	}
-	cp := f.Data.CopyByName(st.ShajieCopyName)
-	if cp == nil {
-		log.Printf("shajie_flow: 重登跳过 uid=%d，存档副本名 %q 无权威主表", st.UID, st.ShajieCopyName)
-		return false, false
-	}
-	if st.ShajieDifficulty == "" {
-		log.Printf("shajie_flow: 重登跳过 uid=%d，存档 %q 缺 difficulty（旧档/脏档）", st.UID, st.ShajieCopyName)
-		return false, false
-	}
-	if !f.restoreActive(st.UID, st.ShajieCopyName, st.ShajieStep, st.ShajieDifficulty, st.QuestID, false) {
-		return false, false
-	}
-	// QuestAdd 会把 q.ID 写回 PlayerState.QuestID；之后再落盘，避免磁盘短暂旧值。
-	f.ResendCurrentQuest(st.UID)
-	f.persistState(st.UID)
-	hasTeam := f.TM != nil && f.TM.ByUID(st.UID) != nil
-	sceneMatched := len(cp.InitPos) >= 3 && cp.InitPos[0] == st.SceneID
-	f.setLoginContext(st.UID, shajieLoginCtx{
-		restored: true, hasTeam: hasTeam, sceneMatched: sceneMatched,
-		copyName: st.ShajieCopyName, step: st.ShajieStep,
-	})
-	return true, hasTeam
-}
-
-// CompleteLoginRestore 是登录 **Post** 阶段：capsule 300/472 之后补发队伍副本
-// 上下文；队伍已散、场景不匹配或 Pre 失败时返回 false，调用方补临时离开 NPC。
-func (f *ShajieFlow) CompleteLoginRestore(st *fs2server.PlayerState) bool {
-	if f == nil || st == nil || st.ShajieCopyName == "" {
-		return false
-	}
-	ctx, ok := f.takeLoginContext(st.UID)
-	if ok && ctx.restored && ctx.hasTeam && ctx.sceneMatched {
-		return f.resendGroupContext(st.UID, ctx.copyName, ctx.step)
-	}
-	// Pre 没成功也要让 658/临时入口找得到主表 ExitPos。
-	f.SeedActiveForExit(st.UID, st.ShajieCopyName)
-	return false
-}
-
-// resendGroupContext 给重登者本人补发 648（带 copy_name）与 647/649/650。
-// 服务端 TeamManager 内存里队伍仍在时，客户端才能重新显示杀劫团面板的“离开副本”按钮。
-func (f *ShajieFlow) resendGroupContext(uid uint32, copyName string, step int32) bool {
-	if f == nil || f.Cfg == nil || f.TM == nil || f.TM.World == nil || f.Data == nil {
-		return false
-	}
-	team := f.TM.ByUID(uid)
-	if team == nil {
-		return false
-	}
-	a := f.TM.World.ByUID(uid)
-	if a == nil || a.State == nil {
-		return false
-	}
-	if err := SendGroupInfoWithCopy(a, f.Cfg, f.TM, team.ID, copyName); err != nil {
-		log.Printf("shajie_flow: 重登 648 发送失败 uid=%d: %v", uid, err)
-	}
-	if err := SendGroupUpdateEnergyWithData(a, f.Cfg, f.Data, copyName); err != nil {
-		log.Printf("shajie_flow: 重登 647 发送失败 uid=%d: %v", uid, err)
-	}
-	cp := f.Data.CopyByName(copyName)
-	if step > 0 && cp != nil && cp.HasStep(step) {
-		if err := SendGroupUpdateTaskDescWithData(a, f.Cfg, f.Data, copyName, step); err != nil {
-			log.Printf("shajie_flow: 重登 649 发送失败 uid=%d: %v", uid, err)
-		}
-	} else {
-		// step=0 是主表全通后的合法状态：仍要给“可点击离开”提示。
-		if err := SendGroupUpdateTaskDescWithValues(a, f.Cfg, "副本已完成，可点击离开", 1); err != nil {
-			log.Printf("shajie_flow: 重登 649(全通) 发送失败 uid=%d: %v", uid, err)
-		}
-	}
-	if err := SendGroupUpdateTimeWithData(a, f.Cfg, f.Data, copyName); err != nil {
-		log.Printf("shajie_flow: 重登 650 发送失败 uid=%d: %v", uid, err)
-	}
-	return true
 }

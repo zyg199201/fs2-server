@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -43,21 +44,20 @@ func TestNPCTeleportRoutesThroughActor(t *testing.T) {
 	srv.World = NewWorld()
 	srv.DisableNPCPush = true
 
-	st := &PlayerState{UID: 63001, Name: "传送测试", Icon: 10001, Level: 60,
-		SceneID: 1002, PosX: 549, PosY: 195}
+	st := &PlayerState{UID: 63001, Name: "传送测试", Icon: 10001, Level: 60, SceneState: SceneState{SceneID: 1002, PosX: 549, PosY: 195}}
 	sess, ch, a := reloginActorSession(t, srv, st)
 
 	npcID, idx := teleportMenuOf(t, st.SceneID)
 
 	// 先点 NPC 登记菜单上下文（HandleMenuReturn 依赖 menuTable）。
-	srv.HandleClickNPC(sess, npcID)
+	srv.NPC().HandleClickNPC(sess, npcID)
 	select {
 	case <-ch: // 326 菜单
 	case <-time.After(time.Second):
 		t.Fatal("点击 NPC 未回 326 菜单")
 	}
 
-	srv.HandleMenuReturn(sess, npcID, idx)
+	srv.NPC().HandleMenuReturn(sess, npcID, idx)
 
 	// ① 连接 goroutine 不能再直接下发 28（切图必须由 actor 完成）。
 	select {
@@ -90,12 +90,11 @@ func TestNPCTeleportRoutesThroughActor(t *testing.T) {
 // 28/284/290 → 600ms → 17/284/82，且 State 与场景成员表同步迁移。
 func TestNPCTeleportApplySendsFullReenterSequence(t *testing.T) {
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir})
 	srv.World = NewWorld()
 	srv.DisableNPCPush = true
 
-	st := &PlayerState{UID: 63002, Name: "重建测试", Icon: 10001, Level: 60,
-		SceneID: 1002, PosX: 549, PosY: 195}
+	st := &PlayerState{UID: 63002, Name: "重建测试", Icon: 10001, Level: 60, SceneState: SceneState{SceneID: 1002, PosX: 549, PosY: 195}}
 	sess, ch, a := reloginActorSession(t, srv, st)
 
 	msg := reenterSceneMsg{s: srv, sess: sess, sceneID: 1001, x: 100, y: 100}

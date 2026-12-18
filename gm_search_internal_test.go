@@ -1,19 +1,16 @@
 package fs2server
 
 import (
+	itembag "fs2server/internal/bag"
 	"strings"
 	"testing"
 )
 
-// ensureItemMetaForTest 安全触发物品表加载（不走会 log.Fatalf 的 MustLoadItemMeta）。
+// ensureItemMetaForTest 安全触发物品表加载（不走会 log.Fatalf 的 itembag.MustLoadItemMeta）。
 func ensureItemMetaForTest(t *testing.T) {
 	t.Helper()
-	itemMetaOnce.Do(loadItemMeta)
-	if itemMetaErr != nil {
-		t.Fatalf("物品表加载失败: %v", itemMetaErr)
-	}
-	if len(itemMetaByType) == 0 {
-		t.Fatal("物品表为空")
+	if err := itembag.EnsureItemMeta(); err != nil {
+		t.Fatalf("物品表加载失败: %v", err)
 	}
 }
 

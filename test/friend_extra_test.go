@@ -5,7 +5,7 @@ import (
 
 	"fs2server"
 	"fs2server/handlers"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // 好友模块第二批协议的回归测试：559 签名 / 556 设置 / 553+531 验证 / 557 举报 / 561 状态。
@@ -104,12 +104,12 @@ func TestFriendConfig556(t *testing.T) {
 	h := friendHandler(t, cfg, fs, "rpc_server_friend_config_set")
 
 	h.Handle(a, []interface{}{
-		int32(1),      // 需要验证
-		int32(1),      // 拒收陌生人消息
-		int32(0),      // 不只允许 ID 查找
-		"我在闭关",       // 自动回复
-		int32(1),      // 拒绝代付
-		int32(0),      // 不拒绝组队邀请
+		int32(1), // 需要验证
+		int32(1), // 拒收陌生人消息
+		int32(0), // 不只允许 ID 查找
+		"我在闭关",   // 自动回复
+		int32(1), // 拒绝代付
+		int32(0), // 不拒绝组队邀请
 	})
 
 	c := a.State.FriendConfig

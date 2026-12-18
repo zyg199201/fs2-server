@@ -3,6 +3,7 @@ package fs2server
 import (
 	"errors"
 	"fmt"
+	summonpkg "fs2server/internal/summon"
 	"net/http"
 )
 
@@ -21,7 +22,7 @@ var errGmNoSummon = errors.New("灵兽不存在（summonId 无效）")
 //   - 境界由等级派生（SummonJingjieByGrade），不能直接写：set_jingjie 实际是
 //     把等级跳到该境界的起始级（SummonGradeByJingjie），再 ApplySummonGrowth
 //     派生出目标境界。
-//   - grant 用 SummonProp(typeID) 校验 typeid 合法（配置里存在的灵兽），分配唯一
+//   - grant 用 summonpkg.SummonProp(typeID) 校验 typeid 合法（配置里存在的灵兽），分配唯一
 //     SummonID（当前最大 +1）。
 
 // gmPetRequest 是 POST /api/player/pet 的请求体。
@@ -29,17 +30,17 @@ type gmPetRequest struct {
 	UID      uint32 `json:"uid"`
 	SummonID uint32 `json:"summonId"` // grant 时可省（发新宠）；其余 op 必填
 	Op       string `json:"op"`
-	Value    uint64 `json:"value"` // 等级/境界/品质/经验
+	Value    uint64 `json:"value"`  // 等级/境界/品质/经验
 	TypeID   uint32 `json:"typeId"` // grant 用
 }
 
 // RegisterGmPetHTTP 把灵兽端点挂到 mux 上（由 RegisterGmHTTP 间接调用）。
-func (s *Server) RegisterGmPetHTTP(mux *http.ServeMux) {
-	mux.HandleFunc("/api/player/pet", s.gmAuthWrap(s.gmHandlePlayerPet))
+func (m *GMService) RegisterGmPetHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/api/player/pet", m.gmAuthWrap(m.gmHandlePlayerPet))
 }
 
 // gmHandlePlayerPet 处理灵兽写，统一走 GmApply（守卫 / 审计）。
-func (s *Server) gmHandlePlayerPet(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandlePlayerPet(w http.ResponseWriter, r *http.Request) {
 	var req gmPetRequest
 	if !gmOpDecode(w, r, &req) {
 		return
@@ -57,9 +58,9 @@ func (s *Server) gmHandlePlayerPet(w http.ResponseWriter, r *http.Request) {
 	// 各 op 的前置校验（不依赖状态的参数检查）。
 	switch req.Op {
 	case "set_level":
-		if val == 0 || val > SummonGradeMax {
+		if val == 0 || val > summonpkg.SummonGradeMax {
 			gmOpWriteJSON(w, http.StatusBadRequest, false,
-				fmt.Sprintf("set_level 取值 1..%d", SummonGradeMax))
+				fmt.Sprintf("set_level 取值 1..%d", summonpkg.SummonGradeMax))
 			return
 		}
 	case "set_jingjie":
@@ -82,7 +83,7 @@ func (s *Server) gmHandlePlayerPet(w http.ResponseWriter, r *http.Request) {
 			gmOpWriteJSON(w, http.StatusBadRequest, false, "grant 需要 typeId")
 			return
 		}
-		if SummonProp(req.TypeID).Resid == 0 {
+		if summonpkg.SummonProp(req.TypeID).Resid == 0 {
 			gmOpWriteJSON(w, http.StatusBadRequest, false,
 				fmt.Sprintf("未知灵兽 typeId=%d", req.TypeID))
 			return
@@ -99,7 +100,7 @@ func (s *Server) gmHandlePlayerPet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := s.GmApply(gmApply{
+	res, err := m.GmApply(gmApply{
 		UID:          req.UID,
 		Op:           "pet_" + req.Op,
 		AllowOffline: true, // §5.5：灵兽纯状态域，离线可写
@@ -109,7 +110,7 @@ func (s *Server) gmHandlePlayerPet(w http.ResponseWriter, r *http.Request) {
 		},
 	})
 	okDetail := gmPetOkDetail(req, val)
-	s.gmOpRespond(w, res, err, okDetail)
+	m.gmOpRespond(w, res, err, okDetail)
 }
 
 // gmPetMutate 在状态上执行灵兽改动（纯状态，不推帧不落盘）。

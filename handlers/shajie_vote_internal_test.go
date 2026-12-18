@@ -2,10 +2,11 @@ package handlers
 
 import (
 	"encoding/binary"
+	shajiepkg "fs2server/internal/shajie"
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // shajie_vote_internal_test.go —— 乙阶段 E3（995/993/992 投票广播）wire 级守卫。
@@ -24,9 +25,9 @@ func newVoteFixture(t *testing.T) (*proto.RpcConfig, *fs2server.TeamManager, *fs
 
 // startVoteByHandler 用真帧驱动 999 起票（同时验证 995 广播由 handler 触发）。
 // sel 可选：注入 E4 selection（Record 副本权威名），验证 shajie_name 回填。
-func startVoteByHandler(t *testing.T, cfg *proto.RpcConfig, tm *fs2server.TeamManager, w *fs2server.World, vm *fs2server.VoteManager, difficult, reward string, sel ...*fs2server.ShajieSelectionManager) {
+func startVoteByHandler(t *testing.T, cfg *proto.RpcConfig, tm *fs2server.TeamManager, w *fs2server.World, vm *fs2server.VoteManager, difficult, reward string, sel ...*shajiepkg.ShajieSelectionManager) {
 	t.Helper()
-	var selMgr *fs2server.ShajieSelectionManager
+	var selMgr *shajiepkg.ShajieSelectionManager
 	if len(sel) > 0 {
 		selMgr = sel[0]
 	}
@@ -105,8 +106,8 @@ func TestPopVoteDialog_995(t *testing.T) {
 // 回填副本权威名（E4 loading 图预贴 "新ui/loading/<name>_N.fsi" 依赖此字段）。
 func TestPopVoteDialog_995_CopyName(t *testing.T) {
 	cfg, tm, w, vm, _ := newVoteFixture(t)
-	sel := fs2server.NewShajieSelectionManager()
-	sel.Record(1, fs2server.ShajieSelection{Name: "冰冻岐山", Diff: "困难", Step: 1})
+	sel := shajiepkg.NewShajieSelectionManager()
+	sel.Record(1, shajiepkg.ShajieSelection{Name: "冰冻岐山", Diff: "困难", Step: 1})
 	startVoteByHandler(t, cfg, tm, w, vm, "困难", "掉落经验", sel)
 	fid := cfg.ByName("rpc_client_shajie_pop_vote_dialog").ID
 	got := readShajieReply(t, cfg, w.ByUID(2), fid)
@@ -126,8 +127,8 @@ func TestPopVoteDialog_995_EnableDifficulties(t *testing.T) {
 	if err != nil {
 		t.Fatalf("加载权威副本表: %v", err)
 	}
-	sel := fs2server.NewShajieSelectionManager()
-	sel.Record(1, fs2server.ShajieSelection{Name: "冰冻岐山", Diff: "困难", Step: 1})
+	sel := shajiepkg.NewShajieSelectionManager()
+	sel.Record(1, shajiepkg.ShajieSelection{Name: "冰冻岐山", Diff: "困难", Step: 1})
 	// 用真帧驱动起票，Handler 带 Data（生产路径 main 注入同款）。
 	h := ShajieLeaderSetting{VM: vm, TM: tm, Cfg: cfg, Sel: sel, Data: data}
 	args := decodeCall(t, cfg, cfg.ByName("rpc_server_shajie_leader_setting").ID,
@@ -250,10 +251,10 @@ func TestRegisterVoteHandlers_CfgWired(t *testing.T) {
 	dispatch := map[int]Handler{}
 	RegisterVoteHandlers(dispatch, cfg, vm, tm)
 	for fid, want := range map[int]bool{
-		cfg.ByName("rpc_server_shajie_leader_setting").ID:  true,
-		cfg.ByName("rpc_server_shajie_member_confirm").ID:  true,
-		cfg.ByName("rpc_server_shajie_cancel_vote").ID:     true,
-		cfg.ByName("rpc_client_enter_copy").ID:             true,
+		cfg.ByName("rpc_server_shajie_leader_setting").ID: true,
+		cfg.ByName("rpc_server_shajie_member_confirm").ID: true,
+		cfg.ByName("rpc_server_shajie_cancel_vote").ID:    true,
+		cfg.ByName("rpc_client_enter_copy").ID:            true,
 	} {
 		if !want {
 			continue

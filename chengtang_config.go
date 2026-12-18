@@ -11,12 +11,13 @@ package fs2server
 //   - 爪牙海：2×人数 只，三类（伤害/控制/回复）一次性进场，会放技能；
 //   - 奖励：每人 roll 2~5 件（无经验），每日 3 次全奖之后零掉落。
 //
-// 结构参照 xuanguan_config.go：sync.Once 单例 + embedAll + 启动强校验，
+// 结构参照 xuanguan_config.go：sync.Once 单例 + assets.EmbedAll + 启动强校验，
 // 测试用 loadChengtangConfigFromFS 注入内存 FS。
 
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"io/fs"
 	"log"
 	"math"
@@ -147,7 +148,7 @@ var (
 // LoadChengtangConfig 加载成汤之乱配置（单例）。
 func LoadChengtangConfig() *ChengtangConfig {
 	chengtangConfigOnce.Do(func() {
-		chengtangConfig, chengtangConfigErr = loadChengtangConfigFromFS(embedAll)
+		chengtangConfig, chengtangConfigErr = loadChengtangConfigFromFS(assets.EmbedAll)
 	})
 	if chengtangConfigErr != nil {
 		return nil

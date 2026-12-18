@@ -6,7 +6,7 @@ import (
 
 	"fs2server"
 	"fs2server/handlers"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // team_batch2_test.go —— 组队核心第二批（345/350/354/357/358/359/361 + 335/337/340 + 重登同步）。

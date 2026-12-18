@@ -4,23 +4,28 @@ package handlers
 
 import (
 	"fmt"
+	itembag "fs2server/internal/bag"
+	proto "fs2server/internal/protocol"
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 func newBagGrantFixture(t *testing.T) (*fs2server.PlayerActor, *proto.RpcConfig) {
 	t.Helper()
 	cfg := loadSummonCfg(t)
 	st := &fs2server.PlayerState{
-		UID:            95001,
-		Items:          map[string]uint32{},
-		ItemInst:       map[string]uint32{},
-		GemItems:       map[uint32]string{},
-		GemSlots:       map[uint32]int32{},
-		EquipInstances: map[uint32]fs2server.EquipInst{},
-		EquipGroups:    map[int32]map[uint32]bool{},
+		UID: 95001,
+		BagState: fs2server.BagState{
+			Items:    map[string]uint32{},
+			ItemInst: map[string]uint32{},
+			GemItems: map[uint32]string{},
+			GemSlots: map[uint32]int32{},
+		},
+		EquipState: fs2server.EquipState{
+			EquipInstances: map[uint32]fs2server.EquipInst{},
+			EquipGroups:    map[int32]map[uint32]bool{},
+		},
 	}
 	st.NormalizeBag()
 	a := &fs2server.PlayerActor{UID: st.UID, State: st, Out: make(chan []byte, 256)}
@@ -31,7 +36,7 @@ func newBagGrantFixture(t *testing.T) (*fs2server.PlayerActor, *proto.RpcConfig)
 func TestGrantItemRespectsMaxStack(t *testing.T) {
 	a, cfg := newBagGrantFixture(t)
 	// RW01001 任务物品 iMaxAmount=10。
-	if got := fs2server.ItemMaxStack("RW01001"); got != 10 {
+	if got := itembag.ItemMaxStack("RW01001"); got != 10 {
 		t.Fatalf("RW01001 叠加上限=%d want=10", got)
 	}
 	if err := GrantItem(a, cfg, "RW01001", 12); err != nil {

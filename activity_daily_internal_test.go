@@ -9,8 +9,10 @@ import (
 
 func TestActivityDailyResetAndAdd(t *testing.T) {
 	st := &PlayerState{
-		ActivityDaily:     map[int32]int32{ActivityXuanGuanClear: 5},
-		ActivityDailyDate: "2000-01-01",
+		ActivityState: ActivityState{
+			ActivityDaily:     map[int32]int32{ActivityXuanGuanClear: 5},
+			ActivityDailyDate: "2000-01-01",
+		},
 	}
 	if got := ActivityDailyUsed(st, ActivityXuanGuanClear); got != 0 {
 		t.Fatalf("跨天应清零，实得 %d", got)
@@ -38,7 +40,7 @@ func TestActivityDailyResetAndAdd(t *testing.T) {
 	}
 
 	// ActivityDailyDate 为今天时，其它字段为零值也应正常读写。
-	st2 := &PlayerState{ActivityDailyDate: time.Now().In(activityCST).Format("2006-01-02")}
+	st2 := &PlayerState{ActivityState: ActivityState{ActivityDailyDate: time.Now().In(activityCST).Format("2006-01-02")}}
 	AddActivityDaily(st2, ActivitySummonLianyao, 3)
 	if got := ActivityDailyUsed(st2, ActivitySummonLianyao); got != 3 {
 		t.Fatalf("今天应保留累加值 3，实得 %d", got)

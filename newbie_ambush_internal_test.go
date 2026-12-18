@@ -11,6 +11,7 @@ package fs2server
 // 都在区外，只触发了第一场。改为 (195,45) 半径 32，覆盖石场周边可行走区域。
 
 import (
+	questcfg "fs2server/internal/quest"
 	"testing"
 	"time"
 )
@@ -29,12 +30,12 @@ func newbieAmbushTestState() *PlayerState {
 }
 
 // newbieAmbushTestStep 取 M010 第 2 步配置并校验是暗雷步骤。
-func newbieAmbushTestStep(t *testing.T) *NewbieStepCfg {
+func newbieAmbushTestStep(t *testing.T) *questcfg.NewbieStepCfg {
 	t.Helper()
-	if err := LoadNewbieConfig(); err != nil {
+	if err := questcfg.LoadNewbieConfig(); err != nil {
 		t.Fatalf("加载 newbie_quest.json 失败: %v", err)
 	}
-	cfg := NewbieStageCfgByNo(10)
+	cfg := questcfg.NewbieStageCfgByNo(10)
 	if cfg == nil || len(cfg.Steps) != 3 {
 		t.Fatalf("M010 步骤配置错: %+v", cfg)
 	}
@@ -57,24 +58,24 @@ func TestNewbieAmbushConfigLoad(t *testing.T) {
 		t.Fatalf("石精配置错: name=%q shape=%d attack=%d",
 			step.FightName, step.FightShape, step.FightAttack)
 	}
-	if got := newbieAmbushRadius(step); got != 32 {
+	if got := questcfg.NewbieAmbushRadius(step); got != 32 {
 		t.Fatalf("暗雷区半径=%d want 32", got)
 	}
-	if got := newbieAmbushStepLen(step); got != 12 {
+	if got := questcfg.NewbieAmbushStepLen(step); got != 12 {
 		t.Fatalf("暗雷触发步数=%d want 12", got)
 	}
 	// 暗雷不该再有可点击的石精实体，否则又回到「点 NPC 开战」。
-	for _, n := range newbieSpawnForStep(10, 1) {
+	for _, n := range questcfg.NewbieSpawnForStep(10, 1) {
 		if n.Name == "石精" {
 			t.Fatalf("M010 仍会刷出石精动态 NPC: %+v", n)
 		}
 	}
 	// 未配置时回退默认值（其他暗雷步骤复用）。
-	if got := newbieAmbushRadius(&NewbieStepCfg{}); got != newbieAmbushRadiusDefault {
-		t.Fatalf("默认半径=%d want %d", got, newbieAmbushRadiusDefault)
+	if got := questcfg.NewbieAmbushRadius(&questcfg.NewbieStepCfg{}); got != questcfg.NewbieAmbushRadiusDefault {
+		t.Fatalf("默认半径=%d want %d", got, questcfg.NewbieAmbushRadiusDefault)
 	}
-	if got := newbieAmbushStepLen(&NewbieStepCfg{}); got != newbieAmbushStepDefault {
-		t.Fatalf("默认步数=%d want %d", got, newbieAmbushStepDefault)
+	if got := questcfg.NewbieAmbushStepLen(&questcfg.NewbieStepCfg{}); got != questcfg.NewbieAmbushStepDefault {
+		t.Fatalf("默认步数=%d want %d", got, questcfg.NewbieAmbushStepDefault)
 	}
 }
 
@@ -165,19 +166,19 @@ func TestNewbieAmbushFightTrigger(t *testing.T) {
 	})
 
 	// 进区第一步：只对齐，不遇敌。
-	srv.NewbieOnMove(st, sess)
+	srv.newbie().NewbieOnMove(st, sess)
 	if sess.getBattle() != nil {
 		t.Fatal("进区第一步不应立即开战")
 	}
 	// 走 6 格：累计 6，未到阈值。
 	st.PosX += 6
-	srv.NewbieOnMove(st, sess)
+	srv.newbie().NewbieOnMove(st, sess)
 	if sess.getBattle() != nil {
 		t.Fatal("走 6 格不应触发（阈值 12 格）")
 	}
 	// 再走 6 格：累计 12 → 主动开暗雷战斗。
 	st.PosX += 6
-	srv.NewbieOnMove(st, sess)
+	srv.newbie().NewbieOnMove(st, sess)
 	fs := sess.getBattle()
 	if fs == nil || !fs.Active {
 		t.Fatal("区内走满 12 格应触发暗雷战斗")
@@ -211,7 +212,7 @@ func TestNewbieAmbushTwoFightsComplete(t *testing.T) {
 	sess, _ := newEscortSession(t, st)
 
 	// 第一场胜利：采集 +5，仍在暗雷步骤。
-	sess.s.NewbieOnFightEnd(st, sess, true, 0)
+	sess.s.newbie().NewbieOnFightEnd(st, sess, true, 0)
 	if st.NewbieStage != 10 || st.NewbieStep != 1 {
 		t.Fatalf("第一场后应仍在 M010 暗雷步骤，实得 stage=%d step=%d", st.NewbieStage, st.NewbieStep)
 	}
@@ -223,7 +224,7 @@ func TestNewbieAmbushTwoFightsComplete(t *testing.T) {
 	}
 
 	// 第二场胜利：采集满 10 颗 → 推进到回监工交差。
-	sess.s.NewbieOnFightEnd(st, sess, true, 0)
+	sess.s.newbie().NewbieOnFightEnd(st, sess, true, 0)
 	if st.NewbieStage != 10 || st.NewbieStep != 2 {
 		t.Fatalf("两场后应进入回监工交差步骤，实得 stage=%d step=%d", st.NewbieStage, st.NewbieStep)
 	}
@@ -252,7 +253,7 @@ func TestNewbieAmbushRealTrajectory(t *testing.T) {
 
 	// 胜利结算：对齐坐标基准（与 NewbieOnFightEnd 一致）。
 	sess, _ := newEscortSession(t, st)
-	sess.s.NewbieOnFightEnd(st, sess, true, 0)
+	sess.s.newbie().NewbieOnFightEnd(st, sess, true, 0)
 
 	// 第一场结束回城后：10:17:00~10:20:22 的真实坐标上报（新坐标）。
 	after := [][2]int32{
@@ -286,7 +287,7 @@ func TestNewbieAmbushOnlyInStep(t *testing.T) {
 	sess, _ := newEscortSession(t, st)
 	for i := 0; i < 5; i++ {
 		st.PosX += 6
-		sess.s.NewbieOnMove(st, sess)
+		sess.s.newbie().NewbieOnMove(st, sess)
 	}
 	if sess.getBattle() != nil {
 		t.Fatal("非暗雷步骤移动不应触发战斗")
@@ -303,7 +304,7 @@ func TestNewbieAmbushOutsideArea(t *testing.T) {
 	sess, _ := newEscortSession(t, st)
 	for i := 0; i < 10; i++ {
 		st.PosX += 6
-		sess.s.NewbieOnMove(st, sess)
+		sess.s.newbie().NewbieOnMove(st, sess)
 		if sess.getBattle() != nil {
 			t.Fatal("暗雷区外走动不应触发暗雷战斗")
 		}

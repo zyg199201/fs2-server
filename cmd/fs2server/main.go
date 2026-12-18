@@ -4,6 +4,13 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	itembag "fs2server/internal/bag"
+	dungeoncfg "fs2server/internal/dungeon"
+	equipcfg "fs2server/internal/equip"
+	fightpkg "fs2server/internal/fight"
+	shajiepkg "fs2server/internal/shajie"
+	socialpkg "fs2server/internal/social"
+	summonpkg "fs2server/internal/summon"
 	"io"
 	"io/fs"
 	"log"
@@ -14,7 +21,9 @@ import (
 
 	"fs2server"
 	"fs2server/handlers"
-	"fs2server/proto"
+	"fs2server/internal/assets"
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
 )
 
 // cmd/fs2server/main.go —— 真接线。
@@ -44,10 +53,10 @@ func main() {
 	}
 
 	// 新版装备：属性映射与规则表缺项即启动失败，避免带着半套规则运行。
-	if err := fs2server.LoadPropRule(); err != nil {
+	if err := config.LoadPropRule(); err != nil {
 		log.Fatalf("属性映射表非法: %v", err)
 	}
-	if err := fs2server.LoadEquipRules(); err != nil {
+	if err := equipcfg.LoadEquipRules(); err != nil {
 		log.Fatalf("装备规则表非法: %v", err)
 	}
 	// 战斗规则：暴击基础率/换算口径/倍率/敌人暴击等级，缺失或非法即启动失败。
@@ -65,9 +74,9 @@ func main() {
 	// 1) 配置：不存在则自动生成默认值（计划文档 §7 的"首次启动自动生成"）。
 	//    注意必须用 errors.Is 解包：LoadConfig 里 fmt.Errorf 的 %w 包着 *fs.PathError，
 	//    os.IsNotExist 不解包 %w，以前这里永远判不中，首次启动必 fatal。
-	cfg, err := fs2server.LoadConfig(iniPath)
+	cfg, err := config.LoadConfig(iniPath)
 	if errors.Is(err, fs.ErrNotExist) {
-		cfg = fs2server.DefaultConfig()
+		cfg = config.DefaultConfig()
 		if *addrFlag != "" {
 			cfg.Addr = *addrFlag // 让自动生成的 ini 也反映压测地址
 		}
@@ -100,8 +109,8 @@ func main() {
 
 	// 2) embed 素材：rpc.cfg + 禁词词表。
 	//    embed.FS 的 //go:embed 指令不能写在嵌套目录里（会去找 cmd/fs2server/embed），
-	//    所以这里走 fs2server.EmbeddedFS() 拿同一个 embedAll。
-	embedded := fs2server.EmbeddedFS()
+	//    所以这里走 assets.EmbeddedFS() 拿同一个 embedAll。
+	embedded := assets.EmbeddedFS()
 	raw, err := fs.ReadFile(embedded, "embed/rpc.cfg")
 	if err != nil {
 		log.Fatalf("读 embed/rpc.cfg: %v", err)
@@ -112,7 +121,7 @@ func main() {
 	}
 	logger.Printf("rpc.cfg 载入: struct %d, server fn %d, client fn %d",
 		len(rpcCfg.Structs), len(rpcCfg.ServerFuncs), len(rpcCfg.ClientFuncs))
-	forbids := fs2server.LoadForbidFilter()
+	forbids := socialpkg.LoadForbidFilter()
 	// 乙阶段 E0：杀劫副本主表（const_shajie_table 导出产物）。
 	// 660/661 的副本列表与关卡信息全部读这份数据，Go 里不硬编码副本名/难度。
 	shajieData, err := fs2server.LoadShajieData()
@@ -122,14 +131,14 @@ func main() {
 	logger.Printf("shajie: %d 个副本（权威主表，已排除 alpha）", len(shajieData.Copies))
 	// 乙阶段 E5：副本奖励预览表（info_sj_reward.lua.dec 导出）。
 	// 只用于 652 item_list 面板展示；物品数量/概率无权威源，不做实际发放。
-	shajieRewards, err := fs2server.LoadShajieRewardData()
+	shajieRewards, err := shajiepkg.LoadShajieRewardData()
 	if err != nil {
 		log.Fatalf("加载杀劫奖励表: %v", err)
 	}
 	logger.Printf("shajie: 奖励预览 %d 条（按副本名+难度索引）", len(shajieRewards.Rewards))
 	// 客户端 info_shajiecopy 关卡表：真实 copy_id（怪物阵容数据文件本地缺失，
 	// 本表只用于进本参数，不推导怪物类型/数量）。
-	shajieCopyIDs, err := fs2server.LoadShajieCopyIDData()
+	shajieCopyIDs, err := shajiepkg.LoadShajieCopyIDData()
 	if err != nil {
 		log.Fatalf("加载杀劫关卡表: %v", err)
 	}
@@ -144,7 +153,7 @@ func main() {
 	logger.Printf("scene: 跨场景传送表载入 %d 条传送点", sceneTransport.Count())
 	// 杀劫任务链（info/mission/sj_*.lua.dec 的 const_task_table 导出）：
 	// 进本入栏第一条；点 BOSS 前按主表 Process[].quest 把无实体前置节点补齐。
-	shajieQuestData, err := fs2server.LoadShajieQuestData()
+	shajieQuestData, err := shajiepkg.LoadShajieQuestData()
 	if err != nil {
 		log.Fatalf("加载杀劫任务链: %v", err)
 	}
@@ -157,7 +166,7 @@ func main() {
 	logger.Printf("shajie: 阶段流程载入 %d 个副本", len(shajieFlowData.Copies))
 	// 杀劫成就与 stats（shajie_achievement_data.json）：条目字段取客户端权威表，
 	// 判定口径按 trigger 数据驱动。
-	shajieAchData, err := fs2server.LoadShajieAchievementData()
+	shajieAchData, err := shajiepkg.LoadShajieAchievementData()
 	if err != nil {
 		log.Fatalf("加载杀劫成就: %v", err)
 	}
@@ -208,7 +217,7 @@ func main() {
 	trades := fs2server.NewTradeManager(world, cfg)
 	stalls := fs2server.NewStallManager(world)
 	// 乙阶段 E4/E5：面板选中项、进本编排与一局统计。
-	shajieSelections := fs2server.NewShajieSelectionManager()
+	shajieSelections := shajiepkg.NewShajieSelectionManager()
 	shajieRuns := fs2server.NewShajieRunManager()
 
 	// 5) 六个玩法模块挂进同一张 dispatch 表。
@@ -241,8 +250,8 @@ func main() {
 		TM:    trades,
 		SM:    stalls,
 	})
-	handlers.RegisterFightHandlers(dispatch, rpcCfg, &fs2server.FightState{
-		Participants: map[uint32]*fs2server.FightMember{},
+	handlers.RegisterFightHandlers(dispatch, rpcCfg, &fightpkg.FightState{
+		Participants: map[uint32]*fightpkg.FightMember{},
 		Bout:         1,
 	})
 	// T3 法宝 8 条 C2S（fid 1105-1112）：同上，按 rpc.cfg 函数名挂进同一张表。
@@ -267,7 +276,7 @@ func main() {
 
 	// 6) 起服务
 	// 无极玄关配置强校验：缺失/层号断档/数值非法时直接退出，避免带病上线。
-	fs2server.MustLoadXuanGuanConfig()
+	dungeoncfg.MustLoadXuanGuanConfig()
 	// 灵兽技能库配置（数据驱动，取代旧的正则解析 lua）：缺失/非法直接退出，
 	// 不带着空技能库跑起来（玩家会看到孔位全部「未开启」且无任何提示）。
 	fs2server.MustLoadSummonSkillConfig()
@@ -279,13 +288,13 @@ func main() {
 	// 药店配置强校验：商品非法时启动即报错，避免玩家点药店无反应。
 	fs2server.MustLoadNPCShops()
 	// 背包规则与物品元数据强校验：页大小/页数/叠加上限/拆解配置非法时直接退出。
-	fs2server.MustLoadBagRules()
-	fs2server.MustLoadItemMeta()
-	fs2server.MustLoadItemPrices()
+	itembag.MustLoadBagRules()
+	itembag.MustLoadItemMeta()
+	itembag.MustLoadItemPrices()
 	// 家园配置（建筑/科技/灵材/规则表）强校验：缺失或非法直接退出。
 	fs2server.MustLoadHomeConfig()
 	// 灵兽升级经验表强校验：项数/数值/递增非法时启动即报错。
-	fs2server.MustLoadSummonExpTable()
+	summonpkg.MustLoadSummonExpTable()
 	// 万兽鼎常规任务表强校验：4 阶段/怪物/等级门槛非法时启动即报错。
 	fs2server.MustLoadWanshouQuest()
 	srv := fs2server.NewServer(cfg)
@@ -300,18 +309,18 @@ func main() {
 	srv.SceneTransport = sceneTransport
 	// 组队 handler 注入（S1-15/16/17）：暂离/召唤/归队需要的 Server 能力经
 	// TeamBattleHooks 回调传入，handlers 包不引用 Server 内部类型。
-	// **生产必须注入真实回调**（此处接的 srv.IsInBattle / srv.ReenterSceneFor）：
+	// **生产必须注入真实回调**（此处接的 srv.IsInBattle / srv.Login().ReenterSceneFor）：
 	// nil 回调 = 战斗校验放行 + 召唤不切场景，仅测试允许；生产跑进 nil 分支
 	// 意味着"战斗中可被召回/归队"与"召回不切场景"两个语义漏洞。
 	handlers.RegisterTeamHandlers(dispatch, rpcCfg, teams, handlers.TeamBattleHooks{
 		IsInBattle:      srv.IsInBattle,
-		ReenterSceneFor: srv.ReenterSceneFor,
+		ReenterSceneFor: srv.Login().ReenterSceneFor,
 		// 356 归队 / 344 召回的传送由 handler 发起，handler 就运行在目标玩家
 		// 自己的 actor goroutine 内：ReenterSceneFor 是带 2s 超时的同步投递，
 		// 自己给自己投必然超时 → 传送永远返回 false，归队永远被回 337 面板
 		// （真机：「点回归队伍回归不了」）。这里注入非阻塞版，并让调用方把
 		// 「归队状态切换 + 339/341 广播」放进 after——客户端已在新场景才收帧。
-		ReenterSceneForAfter: srv.ReenterSceneForAsync,
+		ReenterSceneForAfter: srv.Login().ReenterSceneForAsync,
 		// 飞行中的成员不能被跟随/召回直接改坐标（真机 bug 2026-12-07：
 		// uid=100003 飞行降落后卡在 549,195）。召回时改为先下发 784 让其落地。
 		IsFlying:   teams.IsFlying,
@@ -326,17 +335,17 @@ func main() {
 		Flow:   shajieFlowData,
 
 		Achievements: shajieAchData,
-		QuestAdd: func(uid uint32, q fs2server.ShajieQuest, targets []fs2server.TrackTarget) {
-			srv.SendShajieQuestAdd(uid, q, targets)
+		QuestAdd: func(uid uint32, q shajiepkg.ShajieQuest, targets []fs2server.TrackTarget) {
+			srv.Shajie().SendShajieQuestAdd(uid, q, targets)
 		},
-		QuestFinish: func(uid uint32, q fs2server.ShajieQuest) {
-			srv.SendShajieQuestFinish(uid, q)
+		QuestFinish: func(uid uint32, q shajiepkg.ShajieQuest) {
+			srv.Shajie().SendShajieQuestFinish(uid, q)
 		},
-		PushEntities:   srv.PushShajieStageEntities,
-		RemoveEntities: srv.RemoveShajieStageEntities,
-		Say:            srv.SendShajieStageSay,
-		MoveEntity:     srv.MoveShajieStageEntity,
-		RebuildPlayer:  srv.RebuildShajiePlayerIcon,
+		PushEntities:   srv.Shajie().PushShajieStageEntities,
+		RemoveEntities: srv.Shajie().RemoveShajieStageEntities,
+		Say:            srv.Shajie().SendShajieStageSay,
+		MoveEntity:     srv.Shajie().MoveShajieStageEntity,
+		RebuildPlayer:  srv.Shajie().RebuildShajiePlayerIcon,
 		// 383 道具通路：进背包（365）→ 挂快捷栏（292）→ 退本用 367 删实例。
 		// 顺序不能颠倒：快捷栏点击要求物品已在背包，否则客户端弹「物品数量不足!」
 		// 且 383 根本不发（详见 handlers/shajie_item_use.go 注释）。
@@ -348,15 +357,15 @@ func main() {
 				logger.Printf("shajie: 发道具失败 uid=%d type=%s amount=%d: %v", a.UID, cType, amount, err)
 			}
 		},
-		ShortcutItem:        srv.SetShajieShortcutItems,
-		RemoveShortcutItems: srv.RemoveShajieShortcutItems,
-		CharAlpha:           srv.SetShajieCharAlpha,
-		EnterScene:          srv.ReenterSceneFor,
+		ShortcutItem:        srv.Shajie().SetShajieShortcutItems,
+		RemoveShortcutItems: srv.Shajie().RemoveShajieShortcutItems,
+		CharAlpha:           srv.Shajie().SetShajieCharAlpha,
+		EnterScene:          srv.Login().ReenterSceneFor,
 		StartFight: func(leaderUID uint32, participants []int32, enemies []*fs2server.FightEnemy, opts fs2server.FightOpts) {
-			srv.StartPartyFightByUIDs(leaderUID, participants, enemies, opts)
+			srv.Shajie().StartPartyFightByUIDs(leaderUID, participants, enemies, opts)
 		},
-		GrantExp:       srv.GrantExpByUID,
-		GrantSummonExp: srv.GrantSummonExpByUID,
+		GrantExp:       srv.Shajie().GrantExpByUID,
+		GrantSummonExp: srv.Shajie().GrantSummonExpByUID,
 		IsInBattle:     srv.IsInBattle,
 		SaveItems: func(uid uint32) {
 			if a := world.ByUID(uid); a != nil && a.State != nil {
@@ -468,7 +477,7 @@ func main() {
 		}
 		onTimeout := func() {
 			// 只给客户端一个 28，State 与磁盘都留给 actor/下次登录处理。
-			if !srv.SendEnterSceneToUID(uid, cp.ExitPos[0], cp.ExitPos[1], cp.ExitPos[2]) {
+			if !srv.Login().SendEnterSceneToUID(uid, cp.ExitPos[0], cp.ExitPos[1], cp.ExitPos[2]) {
 				logger.Printf("shajie: 退本超时且会话已断 uid=%d", uid)
 			}
 			logger.Printf("shajie: 退本投递超时 uid=%d，仅下发 28 到 ExitPos；保留副本状态供重登重试", uid)
@@ -478,7 +487,7 @@ func main() {
 		// 自己的 In 队列投递而死等 2s 超时，超时只下发一个 28、**服务端 State
 		// 仍停在副本地图**——真机表现为「打完点离开看着回城了，但队伍暂离/队长
 		// 与任务进度全错位，重登才恢复」。改走非阻塞 Send 版；投递失败才 onTimeout。
-		if !srv.ReenterSceneForAsync(uid, cp.ExitPos[0], cp.ExitPos[1], cp.ExitPos[2], clear) {
+		if !srv.Login().ReenterSceneForAsync(uid, cp.ExitPos[0], cp.ExitPos[1], cp.ExitPos[2], clear) {
 			onTimeout()
 			return true // 绝不跨协程 clear()
 		}
@@ -536,7 +545,7 @@ func main() {
 			logger.Printf("shajie: 副本 %q 无权威 ExitPos，不生成临时出口 uid=%d", st.ShajieCopyName, st.UID)
 			return
 		}
-		srv.PushShajieTempExitNPCAt(st.UID, st.SceneID, st.PosX, st.PosY)
+		srv.Shajie().PushShajieTempExitNPCAt(st.UID, st.SceneID, st.PosX, st.PosY)
 	}
 	// 临时离开 NPC（副本执事 / 副本出口）的 331 菜单与 658 **共用同一套决策**：
 	//   - 在副本里且未暂离 → 暂离（保留队伍 + 进度），队长暂离时移交 2P；
@@ -620,7 +629,7 @@ func main() {
 	srv.ShajieStageSceneEntered = shajieFlow.OnStageSceneEntered
 	srv.ShajieStageEntityAction = shajieFlow.OnStageEntityAction
 	srv.ShajieStageMove = shajieFlow.OnStageMove
-	shajieFlow.PlayerPos = srv.PlayerPos
+	shajieFlow.PlayerPos = srv.Login().PlayerPos
 	handlers.RegisterShajieStageHandlers(dispatch, rpcCfg, shajieFlow)
 	// 成就 C2S：523 拉全量 / 525 拉分类进度（客户端成就面板打开时请求）。
 	handlers.RegisterShajieAchieveHandlers(dispatch, rpcCfg, shajieFlow)
@@ -664,8 +673,8 @@ func main() {
 	srv.ChengtangChatTo = func(a *fs2server.PlayerActor, msg string) {
 		chatSvc.HandleServerChat(a, []interface{}{handlers.ChannelSystem, msg})
 	}
-	srv.SpawnChengtangBosses()
-	go srv.RunChengtangBroadcastTicker(nil, nil)
+	srv.Chengtang().SpawnChengtangBosses()
+	go srv.Chengtang().RunChengtangBroadcastTicker(nil, nil)
 	srv.ItemReplay = func(a *fs2server.PlayerActor) {
 		// 374 + 普通堆 + 宝石（统一栏位模型），随后装备实例按同一栏位回放。
 		handlers.ReplayBag(a, rpcCfg)
@@ -701,19 +710,19 @@ func main() {
 	// 这些走 fs2server 侧的导出包装（actor→内部 lookupSession→推送），
 	// 只封包+发帧，不投递消息（避免自死锁）；角色已下线（无会话）时安全跳过。
 	srv.GmPushProfileFn = func(a *fs2server.PlayerActor) {
-		srv.GmPushProfile(a)
+		srv.GM().GmPushProfile(a)
 	}
 	srv.GmPushPetFn = func(a *fs2server.PlayerActor) {
-		srv.GmPushSummonBar(a)
+		srv.GM().GmPushSummonBar(a)
 	}
 	srv.GmPushSkillFn = func(a *fs2server.PlayerActor) {
-		srv.GmPushSkillList(a)
+		srv.GM().GmPushSkillList(a)
 	}
 	srv.GmPushFabaoFn = func(a *fs2server.PlayerActor) {
-		srv.GmPushFabaoBar(a)
+		srv.GM().GmPushFabaoBar(a)
 	}
 	srv.GmPushHomeFn = func(a *fs2server.PlayerActor) {
-		srv.GmPushHomeBar(a)
+		srv.GM().GmPushHomeBar(a)
 	}
 	// 飞行系统 6 条 C2S（789–794）。
 	// 第 4 参注入 TeamManager.SetFlying：起飞/落地时同步"飞行中"状态，
@@ -731,7 +740,7 @@ func main() {
 			// handler 当前运行在 actor goroutine 内，直接调用 ReenterSceneFor 会
 			// 向自己的 In 队列投递而阻塞；用 goroutine 投递，handler 返回后由
 			// actor 正常消费，场景重建完成后再执行 after 推送家园数据。
-			go srv.ReenterSceneForWithAfter(a.UID, sceneID, x, y, after)
+			go srv.Login().ReenterSceneForWithAfter(a.UID, sceneID, x, y, after)
 		},
 		// §12 他人家园访问：在线目标取快照（不碰其 actor 的 State），离线从存档加载。
 		LoadHomeForVisit: func(targetUID uint32) *fs2server.PlayerState {
@@ -830,7 +839,7 @@ func main() {
 		t := time.NewTicker(400 * time.Millisecond)
 		defer t.Stop()
 		for range t.C {
-			srv.TickFollow()
+			srv.Quest().TickFollow()
 		}
 	}()
 	// 家园在线补偿扫描：惰性结算为权威，这里每 scan_interval_sec 扫一次在线玩家，
@@ -871,12 +880,12 @@ func main() {
 			}
 		}
 		if *gmDevFlag != "" {
-			fs2server.SetGmDevHTMLPath(*gmDevFlag)
+			assets.SetGmDevHTMLPath(*gmDevFlag)
 			logger.Printf("gmhttp: 开发期页面从磁盘读 %s", *gmDevFlag)
 		}
 		// 独立 goroutine：不阻塞主游戏端口启动；监听失败只记日志，不致命。
 		go func() {
-			if err := srv.StartGmHTTP(gmAddr); err != nil {
+			if err := srv.GM().StartGmHTTP(gmAddr); err != nil {
 				logger.Printf("gmhttp: %v", err)
 			}
 		}()

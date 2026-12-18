@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	itembag "fs2server/internal/bag"
 	"sort"
 	"strconv"
 	"strings"
@@ -27,16 +28,16 @@ const gmSearchDefaultLimit = 50
 // 注意别放单字词（如「药」「任务」）：整串命中会把分类直接劫持，GM 搜「药王鼎」
 // 时只会看到药品列表，反而找不到东西。别名一律 ≥2 字且不是高频物品名。
 var gmSearchAliases = map[string]string{
-	"回血": CatDrug, "加血": CatDrug, "血药": CatDrug, "补血": CatDrug,
-	"回蓝": CatDrug, "加蓝": CatDrug, "蓝药": CatDrug, "补蓝": CatDrug,
-	"礼包": CatGift, "首充": CatGift,
-	"内丹": CatNeidan,
-	"飞行器": CatFly, "坐骑": CatFly,
-	"图饰": CatTattoo,
-	"升级材料": CatUpgrade, "制作图纸": CatUpgrade,
-	"灵材": CatMaterial,
-	"任务物品": CatTask,
-	"宝石": CatGem,
+	"回血": itembag.CatDrug, "加血": itembag.CatDrug, "血药": itembag.CatDrug, "补血": itembag.CatDrug,
+	"回蓝": itembag.CatDrug, "加蓝": itembag.CatDrug, "蓝药": itembag.CatDrug, "补蓝": itembag.CatDrug,
+	"礼包": itembag.CatGift, "首充": itembag.CatGift,
+	"内丹":  itembag.CatNeidan,
+	"飞行器": itembag.CatFly, "坐骑": itembag.CatFly,
+	"图饰":   itembag.CatTattoo,
+	"升级材料": itembag.CatUpgrade, "制作图纸": itembag.CatUpgrade,
+	"灵材":   itembag.CatMaterial,
+	"任务物品": itembag.CatTask,
+	"宝石":   itembag.CatGem,
 }
 
 // GmItem 是搜索结果里一件物品的展示字段。
@@ -63,10 +64,12 @@ type GmItemQuery struct {
 	Quality string // "0".."4"，空 = 全部
 	Limit   int
 	Offset  int
+	// OnlyUsable 只返回服务端右键有落地的物品（GM 发放前排查用）。
+	OnlyUsable bool
 }
 
 // gmItemOf 把内存元数据转成展示结构。
-func gmItemOf(m ItemMeta) GmItem {
+func gmItemOf(m itembag.ItemMeta) GmItem {
 	usable, note := ItemUsable(m.CType)
 	return GmItem{
 		CType:      m.CType,
@@ -88,8 +91,7 @@ func gmItemOf(m ItemMeta) GmItem {
 // 与旧 SearchItems 的区别：先收集全部命中再排序分页（因为要报 total），
 // 10719 条规模下开销可忽略。offset 越界返回空切片但 total 正确。
 func SearchItemsQuery(q GmItemQuery) ([]GmItem, int) {
-	itemMetaOnce.Do(loadItemMeta)
-	if itemMetaErr != nil || len(itemMetaByType) == 0 {
+	if err := itembag.EnsureItemMeta(); err != nil {
 		return []GmItem{}, 0
 	}
 
@@ -105,7 +107,7 @@ func SearchItemsQuery(q GmItemQuery) ([]GmItem, int) {
 	needles := strings.Fields(strings.ToLower(needleRaw))
 
 	out := make([]GmItem, 0, 128)
-	for cType, m := range itemMetaByType {
+	for cType, m := range itembag.ItemMetaMap() {
 		if catFilter != "" && m.Cat != catFilter {
 			continue
 		}
@@ -114,6 +116,11 @@ func SearchItemsQuery(q GmItemQuery) ([]GmItem, int) {
 		}
 		if q.Quality != "" && strconv.Itoa(int(m.Grow)) != q.Quality {
 			continue
+		}
+		if q.OnlyUsable {
+			if usable, _ := ItemUsable(cType); !usable {
+				continue
+			}
 		}
 		if len(needles) > 0 && !gmMatchAll(needles, cType, m) {
 			continue
@@ -152,7 +159,7 @@ func gmSplitCatKey(cat string) (kind, prefix string) {
 }
 
 // gmMatchAll 判断物品是否同时命中所有关键词（AND）。
-func gmMatchAll(needles []string, cType string, m ItemMeta) bool {
+func gmMatchAll(needles []string, cType string, m itembag.ItemMeta) bool {
 	blob := strings.ToLower(cType + "\x00" + m.Name + "\x00" + m.Desc)
 	for _, n := range needles {
 		if !strings.Contains(blob, n) {
@@ -193,15 +200,14 @@ var gmEquipPrefixes = []struct {
 // 计数按 itemMetaByType 实时统计；顶层合计等于物品总数（子项只是装备内部的再切分，
 // 不重复计入合计）。
 func GmCategories() []GmCategory {
-	itemMetaOnce.Do(loadItemMeta)
-	if itemMetaErr != nil {
+	if err := itembag.EnsureItemMeta(); err != nil {
 		return []GmCategory{}
 	}
 	byCat := map[string]int{}
 	byPrefix := map[string]int{}
-	for cType, m := range itemMetaByType {
+	for cType, m := range itembag.ItemMetaMap() {
 		byCat[m.Cat]++
-		if m.Cat == CatEquip {
+		if m.Cat == itembag.CatEquip {
 			if len(cType) >= 2 {
 				byPrefix[cType[:2]]++
 			}
@@ -211,7 +217,7 @@ func GmCategories() []GmCategory {
 	equipChildren := make([]GmCategory, 0, len(gmEquipPrefixes))
 	for _, p := range gmEquipPrefixes {
 		equipChildren = append(equipChildren, GmCategory{
-			Key:   CatEquip + ":" + p.key,
+			Key:   itembag.CatEquip + ":" + p.key,
 			Name:  p.name,
 			Count: byPrefix[p.key],
 		})
@@ -219,19 +225,19 @@ func GmCategories() []GmCategory {
 
 	// 顺序固定（前端按此顺序渲染）。
 	return []GmCategory{
-		{Key: CatEquip, Name: "装备", Count: byCat[CatEquip], Children: equipChildren},
-		{Key: CatNormal, Name: "普通物品", Count: byCat[CatNormal]},
-		{Key: CatTreasure, Name: "宝物", Count: byCat[CatTreasure]},
-		{Key: CatGem, Name: "宝石", Count: byCat[CatGem]},
-		{Key: CatTask, Name: "任务物品", Count: byCat[CatTask]},
-		{Key: CatDrug, Name: "药品", Count: byCat[CatDrug]},
-		{Key: CatGift, Name: "礼包", Count: byCat[CatGift]},
-		{Key: CatNeidan, Name: "内丹", Count: byCat[CatNeidan]},
-		{Key: CatBuff, Name: "修行增益", Count: byCat[CatBuff]},
-		{Key: CatFly, Name: "飞行器", Count: byCat[CatFly]},
-		{Key: CatTattoo, Name: "图饰", Count: byCat[CatTattoo]},
-		{Key: CatUpgrade, Name: "升级材料", Count: byCat[CatUpgrade]},
-		{Key: CatExchange, Name: "兑换材料", Count: byCat[CatExchange]},
-		{Key: CatMaterial, Name: "灵材", Count: byCat[CatMaterial]},
+		{Key: itembag.CatEquip, Name: "装备", Count: byCat[itembag.CatEquip], Children: equipChildren},
+		{Key: itembag.CatNormal, Name: "普通物品", Count: byCat[itembag.CatNormal]},
+		{Key: itembag.CatTreasure, Name: "宝物", Count: byCat[itembag.CatTreasure]},
+		{Key: itembag.CatGem, Name: "宝石", Count: byCat[itembag.CatGem]},
+		{Key: itembag.CatTask, Name: "任务物品", Count: byCat[itembag.CatTask]},
+		{Key: itembag.CatDrug, Name: "药品", Count: byCat[itembag.CatDrug]},
+		{Key: itembag.CatGift, Name: "礼包", Count: byCat[itembag.CatGift]},
+		{Key: itembag.CatNeidan, Name: "内丹", Count: byCat[itembag.CatNeidan]},
+		{Key: itembag.CatBuff, Name: "修行增益", Count: byCat[itembag.CatBuff]},
+		{Key: itembag.CatFly, Name: "飞行器", Count: byCat[itembag.CatFly]},
+		{Key: itembag.CatTattoo, Name: "图饰", Count: byCat[itembag.CatTattoo]},
+		{Key: itembag.CatUpgrade, Name: "升级材料", Count: byCat[itembag.CatUpgrade]},
+		{Key: itembag.CatExchange, Name: "兑换材料", Count: byCat[itembag.CatExchange]},
+		{Key: itembag.CatMaterial, Name: "灵材", Count: byCat[itembag.CatMaterial]},
 	}
 }

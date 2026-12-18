@@ -10,6 +10,8 @@ package fs2server
 
 import (
 	"fmt"
+	"fs2server/internal/assets"
+	questcfg "fs2server/internal/quest"
 	"io/fs"
 	"regexp"
 	"strconv"
@@ -45,7 +47,7 @@ var (
 // LoadNewbieData 解析序章任务与对白（进程内单例）。
 func LoadNewbieData() (map[int32]*NewbieTask, map[int]string, error) {
 	newbieOnce.Do(func() {
-		raw, err := fs.ReadFile(embedAll, "embed/mission/newbie_jq.lua.dec")
+		raw, err := fs.ReadFile(assets.EmbedAll, "embed/mission/newbie_jq.lua.dec")
 		if err != nil {
 			newbieErr = fmt.Errorf("读 newbie_jq: %w", err)
 			return
@@ -236,7 +238,7 @@ func newbieDialogPage(id int, npcName string, npcIcon int32, npcScene int32,
 	}
 	// 具名角色：按名字查动态 spawn 表 → 静态 NPC 表的头像，查不到用步骤 NPC 兜底。
 	icon := npcIcon
-	if f := newbieSpawnIconByName(who); f != 0 {
+	if f := questcfg.NewbieSpawnIconByName(who); f != 0 {
 		icon = f
 	} else if d, err := LoadNPCData(); err == nil {
 		if n, ok2 := d.NPCByNameAndScene(who, npcScene); ok2 && n.Icon != 0 {

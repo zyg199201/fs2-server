@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"sync"
 	"testing"
 )
@@ -15,7 +16,7 @@ import (
 // 本测试让「建号写表」与「登录读表」并发跑，修复前必然 fatal（测试进程直接挂），
 // 修复后必须稳定通过。
 func TestPlayersMapConcurrentAccess(t *testing.T) {
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 
 	const rounds = 3000
 	var wg sync.WaitGroup
@@ -35,7 +36,7 @@ func TestPlayersMapConcurrentAccess(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for i := 0; i < rounds; i++ {
-			_ = s.UIDsForUMS("writer")
+			_ = s.Login().UIDsForUMS("writer")
 		}
 	}()
 
@@ -57,7 +58,7 @@ func TestPlayersMapConcurrentAccess(t *testing.T) {
 
 // TestNextUIDUnderLock 建号分配的 uid 不能重复。
 func TestNextUIDUnderLock(t *testing.T) {
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 
 	const n = 200
 	var wg sync.WaitGroup

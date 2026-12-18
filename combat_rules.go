@@ -8,7 +8,9 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"io/fs"
+	"math"
 	"sync"
 )
 
@@ -31,9 +33,10 @@ type DamageReductionRules struct {
 
 // CombatCritRules 暴击规则。
 //
-//	BaseRatePct   玩家方基础暴击率（%）；按 RateDivisor/RateCapPct 同一口径
-//	              反推出等价的暴击等级，写入角色属性，战斗掷骰与面板共用。
-//	RateDivisor   暴击等级 → 暴击率的换算分母：率 = 等级*100/(等级+分母)。
+//	BaseRatePct   玩家方基础暴击率（%）；按 RateDivisor 反推出基础暴击等级
+//	              写入角色属性（历史遗留反推口径，仅用于补齐缺失等级）。
+//	RateDivisor   legacy 线性分母（仅 BaseCritLevel 反推基础等级用）。暴击率
+//	              换算已统一为客户端 get_baoji_odds：lv^(2/3)*100/(等级*1.5+20)。
 //	RateCapPct    暴击率上限（%）。
 //	BaseDamagePct 暴击基础伤害倍率（150 = 1.5 倍），命中后再叠加暴伤程度。
 //	EnemyLevel    敌人自带暴击等级（物理/法术各一份），0 = 敌人不暴击。
@@ -52,7 +55,7 @@ var (
 )
 
 func loadCombatRules() error {
-	raw, err := fs.ReadFile(embedAll, "embed/data/combat_rules.json")
+	raw, err := fs.ReadFile(assets.EmbedAll, "embed/data/combat_rules.json")
 	if err != nil {
 		return fmt.Errorf("combat_rules: 读取规则表失败: %w", err)
 	}
@@ -108,24 +111,49 @@ func CombatRulesTable() *CombatRules {
 	return combatRulesVal
 }
 
-// BaseCritLevel 把配置里的基础暴击率按同一换算口径反推成暴击等级。
-// 例：base=5、divisor=1500 → 5*1500/(100-5)=78.9 → 79（正好 5%）。
-func BaseCritLevel() uint64 {
+// legacyBaseCritLevel 旧档里由线性公式反推写死的错误基础暴击等级：
+// 5*1500/(100-5)≈79。它只在旧线性口径下约等于 5%，代入客户端权威公式
+// get_baoji_odds 后 15 级会变成 43%。登录迁移时只替换恰好等于 79 的档，
+// 已叠加装备/养成的更高值不动。
+const legacyBaseCritLevel uint64 = 79
+
+// BaseCritLevelFor 把配置里的基础暴击率按客户端权威换算口径
+// （get_baoji_odds：level^(2/3)*100/(grade*1.5+20)）反推成对应等级的暴击等级。
+// 暴击等级为整数，取使 BaojiRate 最接近目标百分比的那个等级。
+func BaseCritLevelFor(grade uint64) uint64 {
 	cfg := CombatRulesTable()
 	if cfg == nil {
 		return 0
 	}
-	base := cfg.Crit.BaseRatePct
+	base := float64(cfg.Crit.BaseRatePct)
 	if base <= 0 {
 		return 0
 	}
-	d := cfg.Crit.RateDivisor
-	rest := int64(100) - base
-	if rest <= 0 || d <= 0 {
-		return 0
+	g := float64(grade)
+	if g < 1 {
+		g = 1
 	}
-	return uint64((base*d + rest - 1) / rest) // 向上取整
+	denom := g*1.5 + 20
+	// rate = lvl^(2/3)*100/denom → lvl = (base*denom/100)^(3/2)
+	raw := math.Pow(base*denom/100, 1.5)
+	lo := uint64(math.Floor(raw))
+	if lo < 1 {
+		lo = 1
+	}
+	best := lo
+	bestDiff := math.Abs(float64(BaojiRate(lo, grade)) - base)
+	for x := lo + 1; x <= lo+3; x++ {
+		d := math.Abs(float64(BaojiRate(x, grade)) - base)
+		if d < bestDiff {
+			best = x
+			bestDiff = d
+		}
+	}
+	return best
 }
+
+// BaseCritLevel 兼容旧调用：返回 90 级档位（测试/旧工具用）。
+func BaseCritLevel() uint64 { return BaseCritLevelFor(90) }
 
 // DamageReductionPct 通用防御/法抗减伤（%）：线性基准 属性×100/Basis，钳 0~CapPct。
 // 三套数值体系（玄关敌方 / 灵兽 / 玩家）统一走本公式（2026-12-09 用户拍板）。
@@ -166,15 +194,30 @@ func EnsureCombatBaseCrit(st *PlayerState) bool {
 			changed = true
 		}
 	}
-	lv := BaseCritLevel()
+	grade := uint64(st.Level)
+	if grade == 0 {
+		grade = st.Attrs["iGrade"]
+	}
+	if grade == 0 {
+		grade = 1
+	}
+	lv := BaseCritLevelFor(grade)
 	if lv > 0 {
-		if st.Attrs["iWuliBaojiji"] == 0 {
-			st.Attrs["iWuliBaojiji"] = lv
-			changed = true
+		var prevLv uint64
+		if grade > 1 {
+			prevLv = BaseCritLevelFor(grade - 1)
 		}
-		if st.Attrs["iFashuBaoji"] == 0 {
-			st.Attrs["iFashuBaoji"] = lv
-			changed = true
+		// 缺失（0）按当前等级补基础等级；旧档恰好为 legacyBaseCritLevel(79)
+		// 或上一级的基础等级（升级时未加装备），按当前等级重算；已叠加装备/
+		// 养成的更高值保留不动。
+		for _, key := range []string{"iWuliBaojiji", "iFashuBaoji"} {
+			cur := st.Attrs[key]
+			if cur == 0 || (cur == legacyBaseCritLevel && lv != legacyBaseCritLevel) || (prevLv > 0 && cur == prevLv) {
+				if cur != lv {
+					st.Attrs[key] = lv
+					changed = true
+				}
+			}
 		}
 	}
 	setIfMissing("iWuliBaoji", 0)   // 旧键（skills_data 的 stat_mod 仍在使用）

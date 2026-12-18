@@ -4,7 +4,8 @@ import (
 	"fmt"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 // handlers 是 rpc.cfg 客户端函数 → 场景/状态变更的适配层。
@@ -20,11 +21,20 @@ type SceneUpdateStatus struct{}
 func (SceneUpdateStatus) Name() string { return "rpc_server_update_status" }
 
 func (SceneUpdateStatus) Handle(a *fs2server.PlayerActor, scene *fs2server.Scene, args []interface{}) {
-	if len(args) < 2 {
+	if a == nil || scene == nil {
 		return
 	}
-	x, _ := args[0].(int32)
-	y, _ := args[1].(int32)
+	if !guardArgCount(a, "rpc_server_update_status", args, 2, 2) {
+		return
+	}
+	x, ok := guardInt32(a, "rpc_server_update_status", args, 0, validate.MinInt32, validate.MaxInt32)
+	if !ok {
+		return
+	}
+	y, ok := guardInt32(a, "rpc_server_update_status", args, 1, validate.MinInt32, validate.MaxInt32)
+	if !ok {
+		return
+	}
 	scene.OnMove(a.UID, float32(x), float32(y))
 }
 

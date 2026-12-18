@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 	"testing"
 )
@@ -23,7 +24,7 @@ func TestSkillIDStringNatural(t *testing.T) {
 
 // TestFilterCastableDropsPassive 灵兽/玩家共用的可放技能过滤必须剔掉被动技能。
 func TestFilterCastableDropsPassive(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Skipf("技能表不可用：%v", err)
 	}

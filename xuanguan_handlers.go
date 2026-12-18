@@ -1,5 +1,10 @@
 package fs2server
 
+import (
+	dungeoncfg "fs2server/internal/dungeon"
+	"log"
+)
+
 // xuanguan_handlers.go —— 无极玄关协议处理器。
 //
 // 协议列表（客户端 task.lua.dec / ranking.lua.dec 为准）：
@@ -9,8 +14,6 @@ package fs2server
 //   - 1118 rpc_server_rank_user_challenge_page: 排行榜请求（ctx,version,jingjie,page）
 //   - 1116 rpc_client_skip_challenge_levels: 跳层范围与单价（min,max,yuanbao_level）
 //   - 1114 rpc_client_rank_user_challenge_page: 排行榜数据（rankinfo_t[]）
-
-import "log"
 
 // xuanGuanIntArg 把 rpc 解码出的数字参数统一成 int32。
 func xuanGuanIntArg(args []interface{}, i int) (int32, bool) {
@@ -74,7 +77,7 @@ func (h XuanGuanStartChallenge) Handle(a *PlayerActor, args []interface{}) {
 	if sess == nil {
 		return
 	}
-	h.Server.startXuanGuanFight(sess)
+	h.Server.XuanGuan().startXuanGuanFight(sess)
 }
 
 // XuanGuanPopSkipPanel 1117 请求跳层面板处理器
@@ -93,22 +96,22 @@ func (h XuanGuanPopSkipPanel) Handle(a *PlayerActor, args []interface{}) {
 	}
 	st := sess.actor.State
 
-	cfg := LoadXuanGuanConfig()
+	cfg := dungeoncfg.LoadXuanGuanConfig()
 	if cfg == nil {
 		return
 	}
 
-	// 可跳到的最大层 = 历史最好成绩；最小层 = 当前层 + 1。
-	maxSkipLevel := st.XuanGuanBestLevel
+	// 可跳到的最大层：历史最好成绩；最好成绩不高于当前层时保底给当前这一层。
+	maxSkipLevelNow := maxSkipLevel(st)
 	minSkipLevel := st.XuanGuanLevel + 1
-	if maxSkipLevel <= st.XuanGuanLevel {
+	if maxSkipLevelNow <= st.XuanGuanLevel {
 		h.Server.sendPacket(sess, BuildNPCTalk(31009, "无极", "挑战宗师", "暂无可跳的关卡。"))
 		return
 	}
 
 	log.Printf("xuanguan: uid=%d 请求跳层（%d-%d，单价%d元宝）",
-		a.UID, minSkipLevel, maxSkipLevel, cfg.SkipCost.YuanbaoPerLevel)
-	h.Server.sendPacket(sess, BuildSkipChallengeLevels(minSkipLevel, maxSkipLevel, cfg.SkipCost.YuanbaoPerLevel))
+		a.UID, minSkipLevel, maxSkipLevelNow, cfg.SkipCost.YuanbaoPerLevel)
+	h.Server.sendPacket(sess, BuildSkipChallengeLevels(minSkipLevel, maxSkipLevelNow, cfg.SkipCost.YuanbaoPerLevel))
 }
 
 // XuanGuanSkipLevels 1119 执行跳层处理器
@@ -142,7 +145,7 @@ func (h XuanGuanSkipLevels) Handle(a *PlayerActor, args []interface{}) {
 		return
 	}
 	// 跳层成功：刷新挑战面板（层数/奖励预览均已变化）。
-	h.Server.sendXuanGuanPanel(sess)
+	h.Server.XuanGuan().sendXuanGuanPanel(sess)
 }
 
 // XuanGuanRankPage 1118 排行榜请求处理器

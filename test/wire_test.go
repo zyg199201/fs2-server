@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // wireGolden 是**跨语言 golden 表**：hex 列不是本文件算出来的，而是先用

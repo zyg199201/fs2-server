@@ -1,5 +1,11 @@
 package fs2server
 
+import (
+	worldcfg "fs2server/internal/world"
+
+	fabaocfg "fs2server/internal/fabao"
+)
+
 // gift.go —— 法宝与飞行器的一次性补发（用户决策 C：只给现有账号补发，
 // 新建角色建号时直接置 GiftDone=true，不再发放）。
 //
@@ -15,7 +21,7 @@ func EnsureFabaoGrant(st *PlayerState) bool {
 	if st == nil || st.FabaoGiftDone {
 		return false
 	}
-	cfgs := FabaoConfigs()
+	cfgs := fabaocfg.FabaoConfigs()
 	if len(cfgs) == 0 {
 		return false
 	}
@@ -40,7 +46,7 @@ func EnsureFabaoGrant(st *PlayerState) bool {
 	}
 	// 老档默认法宝（Normalize 建出的 101）Name/Jingjie 为空，按配置补齐。
 	for typeID, f := range existing {
-		if cfg, ok := FabaoConfigByTypeID(typeID); ok && f.Name == "" {
+		if cfg, ok := fabaocfg.FabaoConfigByTypeID(typeID); ok && f.Name == "" {
 			f.Name = cfg.Name
 		}
 		if f.Jingjie == 0 {
@@ -83,7 +89,7 @@ func EnsureFlyGrant(st *PlayerState) bool {
 	if st == nil || st.FlyGiftDone {
 		return false
 	}
-	cfgs := FlyItemConfigs()
+	cfgs := worldcfg.FlyItemConfigs()
 	if len(cfgs) == 0 {
 		return false
 	}

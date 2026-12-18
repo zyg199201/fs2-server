@@ -5,7 +5,7 @@ import (
 	"sort"
 	"sync"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // 摆摊层（P4：玩家摆摊卖物，上架即扣物、成交收钱、下架退还）。

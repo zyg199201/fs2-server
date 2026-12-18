@@ -1,6 +1,7 @@
 package test
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"testing"
 
 	"fs2server"
@@ -26,9 +27,9 @@ func TestIconToSchool(t *testing.T) {
 }
 
 func TestSkillsForSchool(t *testing.T) {
-	data, err := fs2server.LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	// Python 实测：Lv60 六门派技能数 32/32/34/26/28/30。
 	wantCounts := map[int32]int{1: 32, 2: 32, 3: 34, 4: 26, 5: 28, 6: 30}

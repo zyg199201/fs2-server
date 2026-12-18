@@ -1,6 +1,9 @@
 package fs2server
 
-import "testing"
+import (
+	zhenfacfg "fs2server/internal/zhenfa"
+	"testing"
+)
 
 // fazhen_config_internal_test.go —— 法阵配置解析守卫。
 // 数值取自 info_fazhen_config.lua.dec / info_fazhen_prop.lua.dec 的真实内容。
@@ -8,7 +11,7 @@ import "testing"
 func TestFazhenConfigList(t *testing.T) {
 	n := 0
 	for i := int32(1); ; i++ {
-		if _, ok := FazhenConfigAt(i); !ok {
+		if _, ok := zhenfacfg.FazhenConfigAt(i); !ok {
 			break
 		}
 		n++
@@ -16,16 +19,16 @@ func TestFazhenConfigList(t *testing.T) {
 	if n != 10 {
 		t.Fatalf("法阵配置数量=%d want=10", n)
 	}
-	if _, ok := FazhenConfigAt(0); ok {
+	if _, ok := zhenfacfg.FazhenConfigAt(0); ok {
 		t.Fatal("idx=0 应越界")
 	}
-	if _, ok := FazhenConfigAt(11); ok {
+	if _, ok := zhenfacfg.FazhenConfigAt(11); ok {
 		t.Fatal("idx=11 应越界")
 	}
 }
 
 func TestFazhenConfigFirstEntry(t *testing.T) {
-	cfg, ok := FazhenConfigAt(1)
+	cfg, ok := zhenfacfg.FazhenConfigAt(1)
 	if !ok {
 		t.Fatal("缺少第 1 条法阵配置")
 	}
@@ -50,33 +53,33 @@ func TestFazhenConfigFirstEntry(t *testing.T) {
 }
 
 func TestParseItemCounts(t *testing.T) {
-	got := ParseItemCounts(` "ZH00103":50, "ZH00297":15, "ZH00296":15,`)
+	got := zhenfacfg.ParseItemCounts(` "ZH00103":50, "ZH00297":15, "ZH00296":15,`)
 	if len(got) != 3 {
 		t.Fatalf("解析项数=%d want=3：%+v", len(got), got)
 	}
-	want := []ItemCount{{"ZH00103", 50}, {"ZH00297", 15}, {"ZH00296", 15}}
+	want := []zhenfacfg.ItemCount{{"ZH00103", 50}, {"ZH00297", 15}, {"ZH00296", 15}}
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("第 %d 项=%+v want=%+v", i, got[i], want[i])
 		}
 	}
-	if ParseItemCounts("") != nil && len(ParseItemCounts("")) != 0 {
+	if zhenfacfg.ParseItemCounts("") != nil && len(zhenfacfg.ParseItemCounts("")) != 0 {
 		t.Fatal("空串应解析为空")
 	}
 }
 
 func TestFazhenStuffForJingjie(t *testing.T) {
-	got := FazhenStuffForJingjie(2)
+	got := zhenfacfg.FazhenStuffForJingjie(2)
 	if len(got) != 3 || got[0].Item != "ZH00103" {
 		t.Fatalf("境界 2 的祭炼材料异常：%+v", got)
 	}
-	if FazhenStuffForJingjie(99) != nil {
+	if zhenfacfg.FazhenStuffForJingjie(99) != nil {
 		t.Fatal("未知境界应返回 nil")
 	}
 }
 
 func TestFazhenActivityLoot(t *testing.T) {
-	got := FazhenActivityLoot(2)
+	got := zhenfacfg.FazhenActivityLoot(2)
 	if len(got) != 3 {
 		t.Fatalf("境界 2 活动掉落项数=%d want=3：%+v", len(got), got)
 	}
@@ -88,13 +91,13 @@ func TestFazhenActivityLoot(t *testing.T) {
 			t.Fatalf("副材料数量=%d want=1：%+v", it.Count, it)
 		}
 	}
-	if FazhenActivityLoot(99) != nil {
+	if zhenfacfg.FazhenActivityLoot(99) != nil {
 		t.Fatal("未知境界应返回 nil")
 	}
 }
 
 func TestFazhenPropRange(t *testing.T) {
-	r := FazhenPropRange(2)
+	r := zhenfacfg.FazhenPropRange(2)
 	if r == nil {
 		t.Fatal("缺少境界 2 的属性范围")
 	}
@@ -103,10 +106,10 @@ func TestFazhenPropRange(t *testing.T) {
 	}
 	// 返回副本：外部修改不污染缓存。
 	r["iAttack"] = 1
-	if again := FazhenPropRange(2); again["iAttack"] != 1200 {
+	if again := zhenfacfg.FazhenPropRange(2); again["iAttack"] != 1200 {
 		t.Fatalf("属性范围缓存被污染：%d", again["iAttack"])
 	}
-	if FazhenPropRange(99) != nil {
+	if zhenfacfg.FazhenPropRange(99) != nil {
 		t.Fatal("未知境界应返回 nil")
 	}
 }

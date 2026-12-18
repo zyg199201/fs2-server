@@ -95,24 +95,30 @@ func TestLegacyBoxOpenAndSplit(t *testing.T) {
 
 	open := dispatch[cfg.ByName(fnServerEquipOpen).ID]
 	open.Handle(a, []interface{}{candidates[0], boxInst, int32(0)})
-	if st.Items[candidates[0]] != 1 {
-		t.Fatalf("开盒未发放 %s: %d", candidates[0], st.Items[candidates[0]])
+	if count := countLegacyInstances(st, candidates[0]); count != 1 {
+		t.Fatalf("开盒未发放实例 %s: count=%d", candidates[0], count)
 	}
-	if !st.EquipBoxOpened[uint32(boxInst)][candidates[0]] {
-		t.Fatal("开盒记录未写入")
+	if st.Items[candidates[0]] != 0 {
+		t.Fatalf("开盒后旧装备不应进普通堆: %d", st.Items[candidates[0]])
+	}
+	// 宝盒是消耗品（iMaxAmount=1，一盒一件）：开出一件必须扣掉一个盒子。
+	if used := st.Items["DH00102"]; used != 0 {
+		t.Fatalf("开盒后宝盒应被消耗，剩余 %d", used)
 	}
 	if st.Cash != 5000 {
 		t.Fatalf("开盒铜钱=%d want 5000", st.Cash)
 	}
 
-	// 同一件装备重复开启应被拒绝。
+	// 盒子已消耗，再开同一件应被拒绝（不再发放第二件）。
 	open.Handle(a, []interface{}{candidates[0], boxInst, int32(0)})
-	if st.Items[candidates[0]] != 1 {
-		t.Fatalf("重复开启不应再发放: %d", st.Items[candidates[0]])
+	if count := countLegacyInstances(st, candidates[0]); count != 1 {
+		t.Fatalf("重复开启不应再发放: count=%d", count)
 	}
 	drainPIDs(a)
 
 	// 2026-12-08 用户口径：拆解已停用，629 应拒绝且不消耗宝盒、不发材料。
+	st.Items["DH00102"] = 1
+	st.ItemInst["DH00102"] = uint32(boxInst)
 	split := dispatch[cfg.ByName(fnServerEquipSplit).ID]
 	split.Handle(a, []interface{}{boxInst})
 	if st.Items["DH00102"] != 1 {
@@ -121,10 +127,53 @@ func TestLegacyBoxOpenAndSplit(t *testing.T) {
 	if st.Items["QC02201"] != 0 {
 		t.Fatalf("拆解停用后不应发材料 QC02201=%d", st.Items["QC02201"])
 	}
-	if _, ok := st.EquipBoxOpened[uint32(boxInst)]; !ok {
-		t.Fatal("拆解停用后开盒记录不应被清理")
-	}
 	drainPIDs(a)
+}
+
+// TestLegacySetBoxOpenFallback 套装兑换宝盒（DT00104 珍稀套装武器）在该部位没有
+// 套装武器时应回退到同品质非套装（PE*），并且 383→608→开盒 整条链路要能走通。
+func TestLegacySetBoxOpenFallback(t *testing.T) {
+	a, cfg := newEquip2Fixture(t)
+	st := a.State
+	st.School = 1
+	st.Level = 60
+	dispatch := map[int]Handler{}
+	RegisterLegacyEquipHandlers(dispatch, cfg)
+
+	box, ok := fs2server.LegacyBoxConfigByKey("DT00104")
+	if !ok {
+		t.Fatal("DT00104 宝盒配置缺失")
+	}
+	candidates := fs2server.LegacyBoxCandidates(st, box)
+	if len(candidates) == 0 {
+		t.Fatal("DT00104 没有候选装备（套装缺武器应回退非套装）")
+	}
+	for _, key := range candidates {
+		if len(key) < 2 || key[:2] != "PE" {
+			t.Fatalf("DT00104 回退候选 %s 不是 PE*", key)
+		}
+	}
+
+	const boxInst = int32(9014)
+	st.Items["DT00104"] = 1
+	st.ItemInst["DT00104"] = uint32(boxInst)
+	st.Cash = 100000 // grow=3 珍稀套装开盒需要 20000 铜钱
+
+	if !TryEquipBoxSelect(a, cfg, boxInst) {
+		t.Fatal("TryEquipBoxSelect 未命中 DT 套装宝盒")
+	}
+	if pids := drainPIDs(a); !hasPID(pids, 608) {
+		t.Fatalf("套装宝盒选择界面缺 608: %v", pids)
+	}
+
+	open := dispatch[cfg.ByName(fnServerEquipOpen).ID]
+	open.Handle(a, []interface{}{candidates[0], boxInst, int32(0)})
+	if count := countLegacyInstances(st, candidates[0]); count != 1 {
+		t.Fatalf("套装宝盒开盒未发放实例 %s: count=%d", candidates[0], count)
+	}
+	if used := st.Items["DT00104"]; used != 0 {
+		t.Fatalf("开盒后宝盒应被消耗，剩余 %d", used)
+	}
 }
 
 func TestLegacyRefineHandlers(t *testing.T) {

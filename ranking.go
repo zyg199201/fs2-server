@@ -10,6 +10,8 @@ package fs2server
 
 import (
 	"fmt"
+	fabaocfg "fs2server/internal/fabao"
+	questcfg "fs2server/internal/quest"
 	"log"
 	"os"
 	"path/filepath"
@@ -130,7 +132,7 @@ var (
 func achievePointOf(id int32) int32 {
 	achievePointOnce.Do(func() {
 		achievePointByID = map[int32]int32{}
-		for _, c := range AchievementConfigs() {
+		for _, c := range questcfg.AchievementConfigs() {
 			achievePointByID[c.ID] = c.Point
 		}
 	})
@@ -288,7 +290,7 @@ func fabaoRows(states map[uint32]*PlayerState, assist bool, onlineFn func(uint32
 	for _, st := range states {
 		for i := range st.FabaoList {
 			f := &st.FabaoList[i]
-			fc, ok := FabaoConfigByTypeID(f.TypeID)
+			fc, ok := fabaocfg.FabaoConfigByTypeID(f.TypeID)
 			if !ok || fc == nil {
 				continue
 			}

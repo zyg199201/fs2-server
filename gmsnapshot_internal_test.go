@@ -7,6 +7,7 @@ package fs2server
 // 整个服务端进程会崩（不是"读到旧值"这么轻）。
 
 import (
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -14,22 +15,44 @@ import (
 // TestDeepCopyPlayerStateIsIndependent 改副本不能影响原状态（map 与 slice 都要独立）。
 func TestDeepCopyPlayerStateIsIndependent(t *testing.T) {
 	st := &PlayerState{
-		UID:       1,
-		Name:      "重明",
-		Attrs:     map[string]uint64{"iAttack": 10},
-		BagStacks: []BagStack{{CType: "YP01003", Amount: 2}},
+		UID:        1,
+		Name:       "重明",
+		Attrs:      map[string]uint64{"iAttack": 10},
+		BagState:   BagState{BagStacks: []BagStack{{CType: "YP01003", Amount: 2}}},
+		FabaoState: FabaoState{FabaoList: []FabaoInstance{{FabaoID: 7, Name: "番天印"}}},
+		FriendState: FriendState{
+			Friends: map[uint32]string{2: "昆仑道友"},
+		},
+		ShajieState: ShajieState{
+			ShajieRepairKilled: []string{"q|k"},
+			ShajieCounters:     map[string]int32{"bdqs_civil_saved": 1},
+		},
+		SceneState: SceneState{SceneID: 1001, PosX: 10, PosY: 20},
 	}
 	cp := DeepCopyPlayerState(st)
 	if cp == nil {
 		t.Fatal("DeepCopyPlayerState 返回 nil")
 	}
+	if len(cp.FabaoList) != 1 || cp.FabaoList[0].FabaoID != 7 ||
+		cp.Friends[2] != "昆仑道友" || cp.ShajieCounters["bdqs_civil_saved"] != 1 ||
+		cp.SceneID != 1001 || cp.PosX != 10 || cp.PosY != 20 {
+		t.Fatalf("子状态字段未随深拷贝保留: %+v", cp)
+	}
 	cp.Attrs["iAttack"] = 99
 	cp.BagStacks[0].Amount = 7
+	cp.FabaoList[0].Name = "改"
+	cp.Friends[2] = "改"
+	cp.ShajieRepairKilled[0] = "改"
+	cp.ShajieCounters["bdqs_civil_saved"] = 9
 	if st.Attrs["iAttack"] != 10 {
 		t.Fatalf("map 共享了底层数据: %v", st.Attrs)
 	}
 	if st.BagStacks[0].Amount != 2 {
 		t.Fatalf("slice 共享了底层数据: %v", st.BagStacks)
+	}
+	if st.FabaoList[0].Name != "番天印" || st.Friends[2] != "昆仑道友" ||
+		st.ShajieRepairKilled[0] != "q|k" || st.ShajieCounters["bdqs_civil_saved"] != 1 {
+		t.Fatalf("子状态 map/slice 与原状态共享底层数据: %+v", st)
 	}
 }
 
@@ -41,11 +64,11 @@ func TestGmSnapshotOfflineLoadsFromDisk(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := &Server{
-		Cfg:     &ServerConfig{PlayersDir: dir},
+		Cfg:     &config.ServerConfig{PlayersDir: dir},
 		Players: map[uint32]*PlayerState{},
 		byUID:   map[uint32]*session{},
 	}
-	cp, err := s.GmSnapshot(uid, time.Second)
+	cp, err := s.GM().GmSnapshot(uid, time.Second)
 	if err != nil {
 		t.Fatalf("快照失败: %v", err)
 	}
@@ -57,11 +80,11 @@ func TestGmSnapshotOfflineLoadsFromDisk(t *testing.T) {
 // TestGmSnapshotMissingPlayer 角色不存在时报错（不 panic）。
 func TestGmSnapshotMissingPlayer(t *testing.T) {
 	s := &Server{
-		Cfg:     &ServerConfig{PlayersDir: t.TempDir()},
+		Cfg:     &config.ServerConfig{PlayersDir: t.TempDir()},
 		Players: map[uint32]*PlayerState{},
 		byUID:   map[uint32]*session{},
 	}
-	if _, err := s.GmSnapshot(999999, time.Second); err == nil {
+	if _, err := s.GM().GmSnapshot(999999, time.Second); err == nil {
 		t.Fatal("不存在的角色应返回错误")
 	}
 }
@@ -70,7 +93,7 @@ func TestGmSnapshotMissingPlayer(t *testing.T) {
 func TestGmSnapshotTimeoutReturnsError(t *testing.T) {
 	dir := t.TempDir()
 	s := &Server{
-		Cfg:     &ServerConfig{PlayersDir: dir},
+		Cfg:     &config.ServerConfig{PlayersDir: dir},
 		Players: map[uint32]*PlayerState{},
 		byUID:   map[uint32]*session{},
 	}
@@ -81,7 +104,7 @@ func TestGmSnapshotTimeoutReturnsError(t *testing.T) {
 	s.registerSession(uid, &session{s: s, actor: a})
 
 	start := time.Now()
-	_, err := s.GmSnapshot(uid, 120*time.Millisecond)
+	_, err := s.GM().GmSnapshot(uid, 120*time.Millisecond)
 	elapsed := time.Since(start)
 	if err == nil {
 		t.Fatal("actor 不消费时应超时返回错误")
@@ -95,7 +118,7 @@ func TestGmSnapshotTimeoutReturnsError(t *testing.T) {
 func TestGmSnapshotOnlineFromActor(t *testing.T) {
 	dir := t.TempDir()
 	s := &Server{
-		Cfg:     &ServerConfig{PlayersDir: dir},
+		Cfg:     &config.ServerConfig{PlayersDir: dir},
 		Players: map[uint32]*PlayerState{},
 		byUID:   map[uint32]*session{},
 	}
@@ -106,7 +129,7 @@ func TestGmSnapshotOnlineFromActor(t *testing.T) {
 	t.Cleanup(a.Close)
 	s.registerSession(uid, &session{s: s, actor: a})
 
-	cp, err := s.GmSnapshot(uid, time.Second)
+	cp, err := s.GM().GmSnapshot(uid, time.Second)
 	if err != nil {
 		t.Fatalf("在线快照失败: %v", err)
 	}

@@ -10,6 +10,8 @@ package fs2server
 
 import (
 	"encoding/json"
+	"fs2server/internal/assets"
+	equipcfg "fs2server/internal/equip"
 	"io/fs"
 	"log"
 	"strconv"
@@ -101,7 +103,7 @@ var (
 func DepartLocations() map[string]string {
 	departLocationOnce.Do(func() {
 		departLocations = map[string]string{}
-		raw, err := fs.ReadFile(embedAll, "embed/data/depart_location.json")
+		raw, err := fs.ReadFile(assets.EmbedAll, "embed/data/depart_location.json")
 		if err != nil {
 			log.Printf("rank: 读取 depart_location.json 失败（分系榜将为空）: %v", err)
 			return
@@ -119,13 +121,13 @@ func DepartLocations() map[string]string {
 }
 
 // departmentNameOf 用 School + Depart 反查系名；解析不到返回空串。
-// 不写死系号：系名来自 EquipRulesTable().Departments，系号经
+// 不写死系号：系名来自 equipcfg.EquipRulesTable().Departments，系号经
 // departGroupIndexOfName 对齐（西昆仑的列表顺序与真实系号相反）。
 func departmentNameOf(st *PlayerState) string {
 	if st == nil {
 		return ""
 	}
-	rules := EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	if rules == nil {
 		return ""
 	}

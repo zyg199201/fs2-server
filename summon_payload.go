@@ -133,8 +133,41 @@ func buildSummonSkillMap(s *SummonInstance) map[string]interface{} {
 	return map[string]interface{}{
 		"Skills":       summonStringsToIfaces(s.Skills),
 		"SkillLib":     summonStringsToIfaces(s.SkillLib),
-		"TalentSkills": summonStringsToIfaces(s.TalentSkills),
+		"TalentSkills": summonStringsToIfaces(summonTalentsForPayload(s)),
 	}
+}
+
+// summonTalentsForPayload 返回下发给客户端的专精栏（struct66 TalentSkills）。
+//
+// 客户端把 tRaceSkillList（= 本字段）只用在**两格**上：
+//
+//	uitemplate2/summon/灵兽.lua  control62「天生技能」 / control63「技能奖励」
+//	panel2/summon/summon_main_panel.lua:1461-1516 update_race_skill
+//
+// 语义就是两项：
+//
+//	① 天生技能 = 出生技（SUMMON_CONST.BIRTH_SKILL 族：仙灵 611 / 精怪 312 / 魂 461 /
+//	   魔 164 / 异物 761，神兽版 950/920/930/940/960）
+//	② 技能奖励 = 类型技能（SUMMON_CONST.TYPE_TO_SKILL：攻 43 / 法 44 / 血 45 / 敏 46；
+//	   神兽 info_supper_summon 的 type_skill_base_id 910-913）——info_skill_config 里
+//	   这批条的 type 文案就是「技能收集奖励，被动技能」，按技能库条目数发档
+//	   （summon_collect.go）。
+//
+// 客户端在列表不足 2 项时会自己补一个 locked 的 `achieve_id.."1"`（攻型即 431
+// 锋芒毕露）当「还没到第一档」的占位，所以奖励技没到手时这里不发它是正确的。
+//
+// 历史口径（2026-12-06 ~ 2026-12-16）把**整个按境界取档的技能列表**塞进这里
+// （如花 41 项），客户端只取前两格 → 第二格显示成第一个非出生技（精怪 3143
+// 隐身），玩家看到的就是「技能奖励是个普通主动技能」。2026-12-16 用户反馈后
+// 改成按语义重建：**不信任存档内容**，老档（41 项）也直接纠正，无需迁移。
+func summonTalentsForPayload(s *SummonInstance) []string {
+	if s == nil {
+		return nil
+	}
+	out := make([]string, 0, 2)
+	out = append(out, SummonBirthSkills(s)...)
+	out = append(out, SummonCollectRewardSkills(s)...)
+	return out
 }
 
 // BuildSummonInfoValues 是 S2C 406 的 3 个上线值（arg_count=4 → 3 个值）：

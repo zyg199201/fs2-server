@@ -133,5 +133,3 @@ func TestMainlineChaptersCoverAllSixteen(t *testing.T) {
 		t.Fatalf("等级档位只有 %d 种，曲线没铺开: %s", len(buckets), fmt.Sprint(buckets))
 	}
 }
-
-

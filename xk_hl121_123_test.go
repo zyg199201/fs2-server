@@ -12,6 +12,8 @@ package fs2server
 // 本文件断言，已列入阻塞清单。
 
 import (
+	"fs2server/internal/assets"
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 	"testing"
 )
@@ -71,9 +73,9 @@ func hlEnv(sid string) *EffectEnv {
 // skillHandler.resolveSkill 同构）。
 func hlDefs(t *testing.T, sid string) []Effect {
 	t.Helper()
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	info := data.ByID[sid]
 	if info == nil {
@@ -83,7 +85,7 @@ func hlDefs(t *testing.T, sid string) []Effect {
 	if len(defs) == 0 {
 		t.Fatalf("%s 缺 effect_defs", sid)
 	}
-	resolved, err := resolveEffectFormulas(defs, info.Formulas)
+	resolved, err := skillpkg.ResolveEffectFormulas(defs, info.Formulas)
 	if err != nil {
 		t.Fatalf("%s 公式解析失败: %v", sid, err)
 	}
@@ -95,9 +97,9 @@ func hlDefs(t *testing.T, sid string) []Effect {
 func hlEnvFor(t *testing.T, sid string) *EffectEnv {
 	t.Helper()
 	env := hlEnv(sid)
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	if s := data.ByID[sid]; s != nil && s.Target != nil {
 		env.GroupSpec = parseTargetSpec(s.Target)
@@ -161,9 +163,9 @@ func hlInt(t *testing.T, p map[string]any, key string) int {
 // ---------- A. 数据守卫 ----------
 
 func TestHLDataGuards(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	mustTarget := func(sid string, checks map[string]any) {
 		t.Helper()
@@ -681,7 +683,7 @@ func TestHLGumaiHpMax(t *testing.T) {
 
 // 河洛全组 xuli 与客户端权威表一致（蓄力技不能漏配）。
 func TestHLXuliMatchesClient(t *testing.T) {
-	raw, err := embedAll.ReadFile("embed/info/info_skill_config.lua.dec")
+	raw, err := assets.EmbedAll.ReadFile("embed/info/info_skill_config.lua.dec")
 	if err != nil {
 		t.Fatalf("读客户端表失败: %v", err)
 	}

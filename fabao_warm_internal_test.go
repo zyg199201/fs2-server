@@ -146,11 +146,11 @@ func TestHomeFabaoInfuse(t *testing.T) {
 
 func TestHomeFabaoInfuseReject(t *testing.T) {
 	cfgs := []struct {
-		name      string
-		prepare   func(st *PlayerState)
-		building  uint32
-		fabao     uint32
-		wantTip   string
+		name     string
+		prepare  func(st *PlayerState)
+		building uint32
+		fabao    uint32
+		wantTip  string
 	}{
 		{
 			name:     "建筑不存在",

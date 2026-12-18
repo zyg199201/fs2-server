@@ -22,11 +22,11 @@ func TestReenterSceneForAsyncSwitchesSceneAndRunsAfter(t *testing.T) {
 	s, _ := newTeamSyncServer(t)
 	st := newSyncActorState(8200, 1001, 3, 3)
 	sess := newTestSessionWithConn(s, 1, newFlagConn())
-	s.spawnActor(sess, st)
+	s.Login().spawnActor(sess, st)
 
 	var afterScene atomic.Int32
 	var afterUIDScene atomic.Int32
-	ok := s.ReenterSceneForAsync(8200, 1002, 300, 300, func() {
+	ok := s.Login().ReenterSceneForAsync(8200, 1002, 300, 300, func() {
 		// after 必须在 actor goroutine 内、权威坐标写完并重建实体之后执行：
 		// 此刻 st.SceneID 已经是目标场景，否则"归队在 after 里切状态"的语义不成立。
 		afterScene.Store(st.SceneID)
@@ -52,7 +52,7 @@ func TestReenterSceneForAsyncSwitchesSceneAndRunsAfter(t *testing.T) {
 func TestReenterSceneForAsyncWithoutSession(t *testing.T) {
 	s, _ := newTeamSyncServer(t)
 	var ran atomic.Bool
-	if s.ReenterSceneForAsync(999999, 1002, 1, 1, func() { ran.Store(true) }) {
+	if s.Login().ReenterSceneForAsync(999999, 1002, 1, 1, func() { ran.Store(true) }) {
 		t.Fatal("会话/actor 不存在时应返回 false")
 	}
 	time.Sleep(50 * time.Millisecond)

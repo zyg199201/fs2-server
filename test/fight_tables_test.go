@@ -1,16 +1,15 @@
 package test
 
 import (
+	fightpkg "fs2server/internal/fight"
 	"testing"
-
-	"fs2server"
 )
 
 // test/fight_tables_test.go —— 战斗客户端资源表（client_skill/fight_status）
 // 的加载与锚点断言。锚点见 fight-cmd 重构计划任务 2.3。
 
 func TestFightTablesLoad(t *testing.T) {
-	tables, err := fs2server.LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatalf("LoadFightTables: %v", err)
 	}
@@ -25,7 +24,7 @@ func TestFightTablesLoad(t *testing.T) {
 
 // 锚点：1110101 ∈ client_skill 且 skill_effect="11101"
 func TestFightTablesAnchorClientSkill(t *testing.T) {
-	tables, err := fs2server.LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatalf("LoadFightTables: %v", err)
 	}
@@ -44,7 +43,7 @@ func TestFightTablesAnchorClientSkill(t *testing.T) {
 // T8 守护：法宝/灵兽技必须并入 client_skill，否则 composer 白名单
 // （fightcomposer.go checkComposeWhitelist）会拒绝组装 → 战斗没有施法帧/伤害。
 func TestFightTablesAnchorFabaoAndSummonSkills(t *testing.T) {
-	tables, err := fs2server.LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatalf("LoadFightTables: %v", err)
 	}
@@ -68,7 +67,7 @@ func TestFightTablesAnchorFabaoAndSummonSkills(t *testing.T) {
 
 // 锚点：die/seal/xuli ∈ fight_status，且 HasStatus 白名单判断可用
 func TestFightTablesAnchorFightStatus(t *testing.T) {
-	tables, err := fs2server.LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatalf("LoadFightTables: %v", err)
 	}

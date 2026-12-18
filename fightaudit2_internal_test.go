@@ -27,16 +27,14 @@ func auditFixture2(t *testing.T) (*Server, *session, <-chan []byte, *BattleState
 	st := &PlayerState{
 		UID: 100002, UMS: "audit2", Name: "审2", Icon: 10001,
 		Level: 60, JIngjie: 3, School: 1,
-		HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400,
-		SceneID: 1002, PosX: 483, PosY: 330,
-		Skills: []uint32{1110103, 1110203, 1110301},
-		Attrs:  map[string]uint64{"iAttack": 300, "iSpeed": 100},
+		HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400, SceneState: SceneState{SceneID: 1002, PosX: 483, PosY: 330}, Skills: []uint32{1110103, 1110203, 1110301},
+		Attrs: map[string]uint64{"iAttack": 300, "iSpeed": 100},
 	}
 	st.Normalize()
 	st.FightSummonID = 0
 	st.FightFabaoID = 0
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
-	fs := srv.StartPartyFight(sess, []int32{int32(st.UID)}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sess, []int32{int32(st.UID)}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("StartPartyFight 未建战斗")
 	}
@@ -69,7 +67,7 @@ func TestAuditEnemyTurnAfterHeroesDead(t *testing.T) {
 	fs.Ctx.SetSource(fs)
 
 	drainFrames(ch, 50*time.Millisecond)
-	srv.enemyTurn(sess, tables)
+	srv.Fight().enemyTurn(sess, tables)
 	frames := drainFrames(ch, 400*time.Millisecond)
 
 	// 统计敌方动作组数（7 开头的组流首条）
@@ -106,7 +104,7 @@ func TestAuditEnemyTurnNoTargetAfterHeroesDead(t *testing.T) {
 	fs.Ctx.SetSource(fs)
 
 	drainFrames(ch, 50*time.Millisecond)
-	srv.enemyTurn(sess, tables)
+	srv.Fight().enemyTurn(sess, tables)
 	frames := drainFrames(ch, 400*time.Millisecond)
 	groups := 0
 	for _, p := range frames {
@@ -151,7 +149,7 @@ func TestAuditStateRollbackOnComposeFail(t *testing.T) {
 	// 组流失败：SkillID 改成不在 client_skill 表内的 id
 	bad := plans[0]
 	bad.SkillID = "9999999"
-	ok := srv.castPlan(sess, &bad, mustFightTables(t))
+	ok := srv.Fight().castPlan(sess, &bad, mustFightTables(t))
 	t.Logf("组流失败返回: %v（false=失败）", ok)
 
 	after := len(fs.Ctx.StatesOf(heroID))
@@ -172,10 +170,11 @@ func TestAuditStateRollbackOnComposeFail(t *testing.T) {
 // TestAuditWipeOutAcrossSelectors 排查③：打空判定对各类选择器是否一致生效。
 //
 // 样本：
-//   1220101 翔击  —— area + enemy（纯伤害）
-//   1120801 剑指亡魂 —— all + enemy（legacy 回退，无 effect_defs）
-//   1210701 泣血  —— area + enemy（含从属 heal 段）
-//   1110603 群体攻击 —— 群体多目标（单公式 legacy）
+//
+//	1220101 翔击  —— area + enemy（纯伤害）
+//	1120801 剑指亡魂 —— all + enemy（legacy 回退，无 effect_defs）
+//	1210701 泣血  —— area + enemy（含从属 heal 段）
+//	1110603 群体攻击 —— 群体多目标（单公式 legacy）
 //
 // 三者都应在「敌方全灭」时静默跳过，不发 13 施法包。
 func TestAuditWipeOutAcrossSelectors(t *testing.T) {
@@ -207,7 +206,7 @@ func TestAuditWipeOutAcrossSelectors(t *testing.T) {
 				e.HP = 0
 			}
 			drainFrames(ch, 50*time.Millisecond)
-			srv.resolveOperatorCmd(sess, FightCmd{
+			srv.Fight().resolveOperatorCmd(sess, FightCmd{
 				OpID: heroID, Action: "skill", SkillID: tc.skill, Force: 2, Order: 1,
 			}, tables)
 			frames := drainFrames(ch, 200*time.Millisecond)
@@ -226,6 +225,3 @@ func TestAuditWipeOutAcrossSelectors(t *testing.T) {
 		})
 	}
 }
-
-
-

@@ -1,6 +1,9 @@
 package fs2server
 
-import "testing"
+import (
+	"fs2server/internal/config"
+	"testing"
+)
 
 // quest_guide_internal_test.go —— 新手引导任务（【新手指引】）一次性可通（P2-4）。
 
@@ -39,7 +42,7 @@ func TestGuideQuestsLoaded(t *testing.T) {
 
 func TestGuideQuestCompletesOnce(t *testing.T) {
 	mustLoadRealQuestConfig(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, frames := captureSession(t, srv)
 	done := make(chan struct{})
 	go func() {
@@ -59,7 +62,7 @@ func TestGuideQuestCompletesOnce(t *testing.T) {
 
 	id := guideQuestIDs()[0]
 	q, _ := QuestByID(id)
-	srv.AcceptQuest(sess, id)
+	srv.Quest().AcceptQuest(sess, id)
 	if st.QuestSlot(id) == nil {
 		t.Fatalf("引导任务接取失败: %s", id)
 	}
@@ -72,7 +75,7 @@ func TestGuideQuestCompletesOnce(t *testing.T) {
 			st.AddQuestCount(id, id+"__"+q.Steps[i].ItemID, q.Steps[i].Count)
 		}
 	}
-	srv.FinishQuest(sess, id)
+	srv.Quest().FinishQuest(sess, id)
 	if !st.CompletedQuests[id] {
 		t.Fatal("引导任务交完应写永久完成")
 	}
@@ -80,7 +83,7 @@ func TestGuideQuestCompletesOnce(t *testing.T) {
 		t.Fatal("引导任务交完应删槽")
 	}
 	// 已永久完成 → 不能再接。
-	srv.AcceptQuest(sess, id)
+	srv.Quest().AcceptQuest(sess, id)
 	if st.QuestSlot(id) != nil {
 		t.Fatal("一次性引导不该能接第二次")
 	}

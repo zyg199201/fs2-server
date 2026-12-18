@@ -1,12 +1,15 @@
 package fs2server
 
-import "testing"
+import (
+	"fs2server/internal/config"
+	"testing"
+)
 
 // 心法属性接入（497 i_attribute）回归：
 // 心法等级必须能通过 mergeXinfaAttrBonus 合并进属性列表，且只影响上限类属性。
 
 func xinfaAttrValue(values [][2]int32, name string) (int32, bool) {
-	id, ok := PropNameToID(name)
+	id, ok := config.PropNameToID(name)
 	if !ok {
 		return 0, false
 	}
@@ -19,8 +22,8 @@ func xinfaAttrValue(values [][2]int32, name string) (int32, bool) {
 }
 
 func TestMergeXinfaAttrBonus(t *testing.T) {
-	if err := LoadPropRule(); err != nil {
-		t.Fatalf("LoadPropRule: %v", err)
+	if err := config.LoadPropRule(); err != nil {
+		t.Fatalf("config.LoadPropRule: %v", err)
 	}
 
 	st := &PlayerState{Level: 100}
@@ -45,10 +48,10 @@ func TestMergeXinfaAttrBonus(t *testing.T) {
 }
 
 func TestMergeXinfaAttrBonusAccumulates(t *testing.T) {
-	if err := LoadPropRule(); err != nil {
-		t.Fatalf("LoadPropRule: %v", err)
+	if err := config.LoadPropRule(); err != nil {
+		t.Fatalf("config.LoadPropRule: %v", err)
 	}
-	attackID, ok := PropNameToID("iAttack")
+	attackID, ok := config.PropNameToID("iAttack")
 	if !ok {
 		t.Fatal("prop_rule 缺 iAttack")
 	}
@@ -83,8 +86,8 @@ func TestMergeXinfaAttrBonusEmpty(t *testing.T) {
 // 属性名依据客户端权威映射 panel/main/detail_prop_panel.lua.dec 的
 // prop_mapping_rule1/2（面板实际读取的键）。
 func TestXinfaAdvancedAttrBonus(t *testing.T) {
-	if err := LoadPropRule(); err != nil {
-		t.Fatalf("LoadPropRule: %v", err)
+	if err := config.LoadPropRule(); err != nil {
+		t.Fatalf("config.LoadPropRule: %v", err)
 	}
 	cases := []struct {
 		id   uint32
@@ -118,7 +121,7 @@ func TestXinfaAdvancedAttrBonus(t *testing.T) {
 		}
 	}
 	// 同时确认属性名都能被 497 打包解析（否则仍会被静默丢弃）
-	if _, ok := PropNameToID("iWuliBaojiji"); !ok {
+	if _, ok := config.PropNameToID("iWuliBaojiji"); !ok {
 		t.Fatal("iWuliBaojiji 不在 prop_rule")
 	}
 }

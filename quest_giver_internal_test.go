@@ -97,4 +97,3 @@ func idsOf(qs []*QuestConfig) []string {
 	}
 	return out
 }
-

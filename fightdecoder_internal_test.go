@@ -7,10 +7,11 @@ package fs2server
 // 含反例（篡改意图后比对必须失败），证明比对真的在比对而不是恒过。
 
 import (
+	fightpkg "fs2server/internal/fight"
 	"strconv"
 	"testing"
 
-	"fs2server/fightbuilder"
+	"fs2server/internal/fightbuilder"
 )
 
 // decodePacket 走真实串行化路径（BuildFightMsg 321 帧），剥掉 8 字节帧头后解码。
@@ -260,7 +261,7 @@ func TestDecodeMultiGroupWindows(t *testing.T) {
 }
 
 func TestDecodeFlowRawMsgs(t *testing.T) {
-	// fightflow.StartFight/FinishFight 风格的原始消息串（多段以 ";" 连接）
+	// fightflow.Fight().StartFight/FinishFight 风格的原始消息串（多段以 ";" 连接）
 	msg := "60,1,1,1001,0,0,0" +
 		";65,击败所有刀客" +
 		";62,100001,玩家,1,8,9," +
@@ -330,7 +331,7 @@ func TestDecodeDropsOutsideWindow(t *testing.T) {
 // ASCII 在两条路径下等价）。
 func planToMsg(t *testing.T, plan *CastPlan) string {
 	t.Helper()
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatal(err)
 	}

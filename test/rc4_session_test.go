@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // TestNewKeyChunk 验收握手 chunk2：明文 = [u32 seed LE][n 字节随机]，
@@ -18,7 +18,7 @@ import (
 // 取前 4 字节作为 RC4 seed（stub_login.py:7467-7474）。
 // 这里用同一把私钥做私钥解密，验证明文布局与长度。
 func TestNewKeyChunk(t *testing.T) {
-	pemBytes, err := os.ReadFile(filepath.Join("..", "embed", "rsa_client_prikey.pem"))
+	pemBytes, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rsa_client_prikey.pem"))
 	if err != nil {
 		t.Fatalf("读 embed/rsa_client_prikey.pem: %v", err)
 	}

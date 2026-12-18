@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 func TestPackUnpackRoundtrip(t *testing.T) {

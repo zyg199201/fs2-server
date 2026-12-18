@@ -10,7 +10,10 @@ package fs2server
 //
 // 所有 iHpPercent / iMpPercent 的出口都必须走 battlePct —— 本文件锁死这条约定。
 
-import "testing"
+import (
+	"fs2server/internal/config"
+	"testing"
+)
 
 // TestBattlePctTable 锁死 battlePct 的取整与钳位口径。
 func TestBattlePctTable(t *testing.T) {
@@ -103,8 +106,8 @@ func TestOpenFrameAndDamageFrameSamePercent(t *testing.T) {
 // TestPanelAndBattleShareXinfaBonusKeys 锁死 A-1/A-2：心法/装备的加成键
 // 在战斗侧必须与面板同源（面板显示的值 == 战斗实际生效的值）。
 func TestPanelAndBattleShareXinfaBonusKeys(t *testing.T) {
-	if err := LoadPropRule(); err != nil {
-		t.Fatalf("LoadPropRule: %v", err)
+	if err := config.LoadPropRule(); err != nil {
+		t.Fatalf("config.LoadPropRule: %v", err)
 	}
 	// 12 条基础心法：乾坤(攻击) / 刚毅(防御) / 凌波(速度) / 四强 / 四抗 / 紫薇(血蓝上限)
 	st := &PlayerState{
@@ -130,7 +133,7 @@ func TestPanelAndBattleShareXinfaBonusKeys(t *testing.T) {
 	// 面板值（CharAttributes 返回 prop id → 值）
 	panel := map[string]int32{}
 	for _, kv := range CharAttributes(st) {
-		if name := PropIDToName(kv[0]); name != "" {
+		if name := config.PropIDToName(kv[0]); name != "" {
 			panel[name] = kv[1]
 		}
 	}
@@ -216,14 +219,14 @@ func TestSummonEntryKeepsSaveHPPanelAndBattleSameSource(t *testing.T) {
 	const fid = int32(7001)
 	st := &PlayerState{
 		UID: 1,
-		Summons: []SummonInstance{{
+		SummonState: SummonState{Summons: []SummonInstance{{
 			SummonID: uint32(fid), TypeID: 11011, Grade: 61, Jingjie: 4,
 			Att: 100, Spe: 50, MaxHP: 1000, MaxMP: 500, HP: 1000, MP: 500,
 			Name: "同源灵兽", TalentInit: true,
-		}},
-		NeidanPack: []NeidanSlot{
+		}}},
+		NeidanState: NeidanState{NeidanPack: []NeidanSlot{
 			{ID: 2, TypeID: 1009, SType: "ND01009", OwnerID: fid, Pos: 2, Level: 1},
-		},
+		}},
 	}
 	fs := &BattleState{Ctx: NewTurnCtx()}
 	p := &FightPlayer{UID: 1, St: st}

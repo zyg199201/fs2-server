@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -86,7 +87,7 @@ func TestRotateEventWindow(t *testing.T) {
 
 func TestEventQuestAcceptRespectsWindow(t *testing.T) {
 	mustLoadRealQuestConfig(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, frames := captureSession(t, srv)
 	done := make(chan struct{})
 	go func() {
@@ -115,7 +116,7 @@ func TestEventQuestAcceptRespectsWindow(t *testing.T) {
 		}
 	}
 	if closedID != "" {
-		srv.AcceptQuest(sess, closedID)
+		srv.Quest().AcceptQuest(sess, closedID)
 		if st.QuestSlot(closedID) != nil {
 			t.Fatalf("未开放的活动不该接下: %s", closedID)
 		}
@@ -123,7 +124,7 @@ func TestEventQuestAcceptRespectsWindow(t *testing.T) {
 	if openID == "" {
 		t.Skip("当前没有开放中的活动，跳过接取验证")
 	}
-	srv.AcceptQuest(sess, openID)
+	srv.Quest().AcceptQuest(sess, openID)
 	if st.QuestSlot(openID) == nil {
 		t.Fatalf("开放中的活动应能接: %s", openID)
 	}
@@ -138,7 +139,7 @@ func TestEventQuestAcceptRespectsWindow(t *testing.T) {
 			st.AddQuestCount(openID, openID+"__"+q.Steps[i].ItemID, q.Steps[i].Count)
 		}
 	}
-	srv.FinishQuest(sess, openID)
+	srv.Quest().FinishQuest(sess, openID)
 	if st.QuestSlot(openID) != nil {
 		t.Fatal("活动交完应删槽")
 	}

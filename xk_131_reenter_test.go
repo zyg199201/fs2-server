@@ -9,13 +9,14 @@ package fs2server
 // 本测试锁住 sceneReenterPackets 的包序列与分帧（600ms 前/后），
 // 防止再被简化成"只发 28"。
 
-import "testing"
+import (
+	summonpkg "fs2server/internal/summon"
+	"testing"
+)
 
 func TestReenterScenePacketOrder(t *testing.T) {
 	st := &PlayerState{
-		UID: 100005, Name: "九黎", Icon: 101, Level: 30,
-		SceneID: 1002, PosX: 78, PosY: 104,
-		Faction: "九黎",
+		UID: 100005, Name: "九黎", Icon: 101, Level: 30, SceneState: SceneState{SceneID: 1002, PosX: 78, PosY: 104}, Faction: "九黎",
 	}
 	first, second := sceneReenterPackets(st)
 	// 28 enter_scene → 284 hero_prop → 290 player_detail
@@ -43,14 +44,14 @@ func TestReenterScenePacketOrder(t *testing.T) {
 // TestSummonResidLookup 灵兽 resid 补档守卫：Python 基线发 info_summon_prop
 // 的 resid（11011→22001），缺它客户端头像白块。
 func TestSummonResidLookup(t *testing.T) {
-	if got := SummonResid(11011); got != 22001 {
-		t.Fatalf("SummonResid(11011)=%d，期望 22001（刺灵形象资源）", got)
+	if got := summonpkg.SummonResid(11011); got != 22001 {
+		t.Fatalf("summonpkg.SummonResid(11011)=%d，期望 22001（刺灵形象资源）", got)
 	}
 	s := NewSummonInstance(1, 11011)
 	if s.Resid != 22001 {
 		t.Fatalf("NewSummonInstance 未写入 resid，实得 %d", s.Resid)
 	}
-	st := &PlayerState{UID: 1, Summons: []SummonInstance{{SummonID: 1, TypeID: 11011}}}
+	st := &PlayerState{UID: 1, SummonState: SummonState{Summons: []SummonInstance{{SummonID: 1, TypeID: 11011}}}}
 	st.Normalize()
 	if st.Summons[0].Resid != 22001 {
 		t.Fatalf("Normalize 未补老档 resid，实得 %d", st.Summons[0].Resid)
@@ -62,8 +63,10 @@ func TestSummonResidLookup(t *testing.T) {
 func TestSummonIDRemap(t *testing.T) {
 	st := &PlayerState{
 		UID: 100005, Name: "九黎",
-		Summons:       []SummonInstance{{SummonID: 1, TypeID: 11011, Pos: 1}},
-		FightSummonID: 1,
+		SummonState: SummonState{
+			Summons:       []SummonInstance{{SummonID: 1, TypeID: 11011, Pos: 1}},
+			FightSummonID: 1,
+		},
 	}
 	st.Normalize()
 	if st.Summons[0].SummonID != 10000501 {

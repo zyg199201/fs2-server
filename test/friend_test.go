@@ -9,7 +9,7 @@ import (
 
 	"fs2server"
 	"fs2server/handlers"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // TestFriendApplyAndAccept 覆盖申请 → 接受的全链路状态变更，并验收
@@ -408,7 +408,7 @@ func newFriendActor(t *testing.T, uid uint32, name string) *fs2server.PlayerActo
 
 func loadFriendCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
+	b, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rpc.cfg"))
 	if err != nil {
 		t.Fatalf("读 embed/rpc.cfg: %v", err)
 	}

@@ -6,11 +6,13 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"fs2server/internal/assets"
+	dungeoncfg "fs2server/internal/dungeon"
+	proto "fs2server/internal/protocol"
+	skillpkg "fs2server/internal/skill"
 	"math/rand"
 	"testing"
 	"time"
-
-	"fs2server/proto"
 )
 
 // TestEnemyCastSideFlip targetsOf：敌方施法时 enemy<->ally 翻转，self 不变。
@@ -60,7 +62,7 @@ func TestEnemyCastBuildSpellPlan(t *testing.T) {
 	e := &FightEnemy{ID: 900001}
 
 	// 空灵决（1320702，ally single heal）：目标选残血友军 900002。
-	plan := s.buildEnemySpellPlan(fs, e, 900002, EnemySkill{ID: "1320702"})
+	plan := s.Fight().buildEnemySpellPlan(fs, e, 900002, EnemySkill{ID: "1320702"})
 	if plan == nil {
 		t.Fatal("敌方治疗技能应产出 CastPlan")
 	}
@@ -78,7 +80,7 @@ func TestEnemyCastBuildSpellPlan(t *testing.T) {
 	}
 
 	// 祭剑（1110301）：伤害打玩家，自增益「祭剑」挂在自己身上。
-	plan = s.buildEnemySpellPlan(fs, e, 100001, EnemySkill{ID: "1110301"})
+	plan = s.Fight().buildEnemySpellPlan(fs, e, 100001, EnemySkill{ID: "1110301"})
 	if plan == nil {
 		t.Fatal("敌方祭剑应产出 CastPlan")
 	}
@@ -112,7 +114,7 @@ func TestEnemyHealSelfScopeTargetsAlly(t *testing.T) {
 	s := &Server{}
 	sk := EnemySkill{ID: "6411", Name: "普渡", Category: "heal", Heal: true}
 
-	target, ok := s.enemySkillTarget(fs, e1, sk)
+	target, ok := s.XuanGuan().enemySkillTarget(fs, e1, sk)
 	if !ok {
 		t.Fatal("普渡应能找到友方目标")
 	}
@@ -120,7 +122,7 @@ func TestEnemyHealSelfScopeTargetsAlly(t *testing.T) {
 		t.Fatalf("应选血量百分比最低的友军 900002，实得 %d", target)
 	}
 
-	plan := s.buildEnemySpellPlan(fs, e1, target, sk)
+	plan := s.Fight().buildEnemySpellPlan(fs, e1, target, sk)
 	if plan == nil {
 		t.Fatal("普渡应产出 CastPlan")
 	}
@@ -211,9 +213,9 @@ func TestEnemySkillPanelBonus(t *testing.T) {
 		t.Fatalf("未产出伤害行: %+v", plan.Groups[0].Rows)
 		return 0
 	}
-	base := dmgOf(s.buildEnemySpellPlan(fs, e, 100001, EnemySkill{ID: "1110102"}))
+	base := dmgOf(s.Fight().buildEnemySpellPlan(fs, e, 100001, EnemySkill{ID: "1110102"}))
 	ctx.AddState(e.ID, &activeState{Key: "狂暴", Attrs: map[string]int32{"iAttack": 500}})
-	buffed := dmgOf(s.buildEnemySpellPlan(fs, e, 100001, EnemySkill{ID: "1110102"}))
+	buffed := dmgOf(s.Fight().buildEnemySpellPlan(fs, e, 100001, EnemySkill{ID: "1110102"}))
 	if buffed <= base {
 		t.Fatalf("+500 攻击后技能伤害应提升，base=%d buffed=%d", base, buffed)
 	}
@@ -224,7 +226,7 @@ func TestEnemySkillPanelBonus(t *testing.T) {
 
 // TestEnemySkillMetadata 连招/蓄力/治疗元数据从技能数据推导。
 func TestEnemySkillMetadata(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能数据加载失败: %v", err)
 	}
@@ -263,7 +265,7 @@ func containsStr(list []string, want string) bool {
 
 // TestBuildEnemySkillsKeepsComboPair 技能组强制保留「祭剑+战击」连招对。
 func TestBuildEnemySkillsKeepsComboPair(t *testing.T) {
-	data, _ := LoadSkillData()
+	data, _ := skillpkg.LoadSkillData()
 	pool := []string{"1110102", "1110301", "1320702", "1310101", "1110601"}
 	rng := rand.New(rand.NewSource(7))
 	skills := buildEnemySkills(data, pool, "damage", false, rng, 60)
@@ -280,14 +282,14 @@ func TestBuildEnemySkillsKeepsComboPair(t *testing.T) {
 func TestChooseEnemySkillCombo(t *testing.T) {
 	ctx := newAttackCtx(testIAttack)
 	fs := &BattleState{Ctx: ctx}
-	data, _ := LoadSkillData()
+	data, _ := skillpkg.LoadSkillData()
 	ji, _ := newEnemySkill(data, "1110301", 60)
 	zhan, _ := newEnemySkill(data, "1110102", 60)
 	e := &FightEnemy{ID: 900001, HP: 5000, MaxHP: 5000, MP: 5000, MaxMP: 5000,
 		Skills: []EnemySkill{ji, zhan}}
 	ctx.AddState(e.ID, &activeState{Key: "祭剑", Turns: 3, Layers: 1})
 	srv := &Server{}
-	if got := srv.chooseEnemySkill(fs, e); got == nil || got.ID != "1110102" {
+	if got := srv.XuanGuan().chooseEnemySkill(fs, e); got == nil || got.ID != "1110102" {
 		t.Fatalf("祭剑状态存在时应优先战击 1110102，实得 %+v", got)
 	}
 }
@@ -297,12 +299,12 @@ func TestEnemyChargeTwoTurns(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	fs := sess.battle
 
-	data, _ := LoadSkillData()
+	data, _ := skillpkg.LoadSkillData()
 	sk, ok := newEnemySkill(data, "1430801", 60)
 	if !ok || sk.Xuli <= 0 {
 		t.Fatalf("测试前提：后羿射日 1430801 应为蓄力技，ok=%v", ok)
@@ -313,7 +315,7 @@ func TestEnemyChargeTwoTurns(t *testing.T) {
 		Skills: []EnemySkill{sk}}
 	fs.Enemies = []*FightEnemy{e}
 
-	pose := srv.enemyTurn(sess, tables)
+	pose := srv.Fight().enemyTurn(sess, tables)
 	if len(pose) != 1 || !pose[0].NoCast {
 		t.Fatalf("第 1 回合应只有 1 条蓄力姿势（NoCast），实得 %+v", pose)
 	}
@@ -325,7 +327,7 @@ func TestEnemyChargeTwoTurns(t *testing.T) {
 	}
 	drainFrames(ch, 50*time.Millisecond)
 
-	release := srv.enemyTurn(sess, tables)
+	release := srv.Fight().enemyTurn(sess, tables)
 	if len(release) != 1 || !release[0].Release || release[0].NoCast {
 		t.Fatalf("第 2 回合应释放蓄力技（Release），实得 %+v", release)
 	}
@@ -351,12 +353,12 @@ func TestEnemyChargeDelayedByControl(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	fs := sess.battle
 
-	data, _ := LoadSkillData()
+	data, _ := skillpkg.LoadSkillData()
 	sk, _ := newEnemySkill(data, "1430801", 60)
 	id := fs.Enemies[0].ID
 	e := &FightEnemy{ID: id, Name: "测试蓄力怪", HP: 100000, MaxHP: 100000,
@@ -365,14 +367,14 @@ func TestEnemyChargeDelayedByControl(t *testing.T) {
 	fs.Enemies = []*FightEnemy{e}
 	fs.Ctx.SetFlag(e.ID, FlagNoAct)
 
-	if plans := srv.enemyTurn(sess, tables); len(plans) != 0 {
+	if plans := srv.Fight().enemyTurn(sess, tables); len(plans) != 0 {
 		t.Fatalf("被控制时不应出手，实得 %d 条", len(plans))
 	}
 	if e.ChargingSkill != sk.ID {
 		t.Fatalf("被控制应延后而非取消蓄力，实得 %q", e.ChargingSkill)
 	}
 	fs.Ctx.ClearFlag(e.ID, FlagNoAct)
-	release := srv.enemyTurn(sess, tables)
+	release := srv.Fight().enemyTurn(sess, tables)
 	if len(release) != 1 || !release[0].Release {
 		t.Fatalf("解除控制后应释放蓄力技，实得 %+v", release)
 	}
@@ -399,7 +401,7 @@ func TestXuanGuanOrdersCompact(t *testing.T) {
 // TestXuanGuanUsesLevelConfig 阵容数量/名字/站位来自每层配置。
 func TestXuanGuanUsesLevelConfig(t *testing.T) {
 	for _, level := range []int32{20, 21, 60, 100} {
-		lvl := GetXuanGuanLevel(level)
+		lvl := dungeoncfg.GetXuanGuanLevel(level)
 		if lvl == nil {
 			t.Fatalf("第%d层配置为空", level)
 		}
@@ -422,7 +424,7 @@ func TestXuanGuanUsesLevelConfig(t *testing.T) {
 		}
 	}
 	// 首领层：最后一只名字带“首领·”前缀。
-	lvl := GetXuanGuanLevel(20)
+	lvl := dungeoncfg.GetXuanGuanLevel(20)
 	enemies := buildXuanGuanEnemies(lvl)
 	last := enemies[len(enemies)-1]
 	rules := LoadXuanGuanEnemyRules()
@@ -435,12 +437,12 @@ func TestXuanGuanUsesLevelConfig(t *testing.T) {
 func TestXuanGuanLineupVaries(t *testing.T) {
 	lineup := func(level int32) string {
 		s := ""
-		for _, e := range buildXuanGuanEnemies(GetXuanGuanLevel(level)) {
+		for _, e := range buildXuanGuanEnemies(dungeoncfg.GetXuanGuanLevel(level)) {
 			s += fmt.Sprintf("%s|%d|%s|%s|%s|%d;", e.Name, e.Order, e.Faction, e.Race, e.Role, e.Shape)
 		}
 		return s
 	}
-	sameConfig := func(a, b *XuanGuanLevelConfig) bool {
+	sameConfig := func(a, b *dungeoncfg.XuanGuanLevelConfig) bool {
 		if a == nil || b == nil || a.MonsterCount != b.MonsterCount || len(a.Monsters) != len(b.Monsters) {
 			return false
 		}
@@ -455,7 +457,7 @@ func TestXuanGuanLineupVaries(t *testing.T) {
 	for level := int32(2); level <= 100; level++ {
 		cur, prev := lineup(level), lineup(level-1)
 		seen[cur] = true
-		if !sameConfig(GetXuanGuanLevel(level), GetXuanGuanLevel(level-1)) && cur == prev {
+		if !sameConfig(dungeoncfg.GetXuanGuanLevel(level), dungeoncfg.GetXuanGuanLevel(level-1)) && cur == prev {
 			t.Fatalf("第%d层与第%d层配置不同但阵容完全相同: %s", level, level-1, cur)
 		}
 	}
@@ -467,7 +469,7 @@ func TestXuanGuanLineupVaries(t *testing.T) {
 // loadBattleSayServer 构造带 rpc.cfg 的服务器（389 需要 PackCall 配置）。
 func loadBattleSayServer(t *testing.T) *Server {
 	t.Helper()
-	raw, err := embedAll.ReadFile("embed/rpc.cfg")
+	raw, err := assets.EmbedAll.ReadFile("embed/rpc.cfg")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -486,7 +488,7 @@ func TestSendBattleSay389(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	srv.registerSession(100002, sess)
 
-	srv.SendBattleSay(100002, 900001, "阵眼不破，万法难伤！", 3)
+	srv.Shajie().SendBattleSay(100002, 900001, "阵眼不破，万法难伤！", 3)
 	frames := drainFrames(ch, 100*time.Millisecond)
 	if len(frames) != 1 {
 		t.Fatalf("应收到 1 条喊话，实得 %d", len(frames))
@@ -515,7 +517,7 @@ func TestSendBattleSayAll(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	srv.registerSession(100002, sess)
 	fs := &BattleState{Sessions: map[uint32]*session{100002: sess}}
-	srv.SendBattleSayAll(fs, 900001, "同伴倒下，我会更强！", 2)
+	srv.Shajie().SendBattleSayAll(fs, 900001, "同伴倒下，我会更强！", 2)
 	frames := drainFrames(ch, 100*time.Millisecond)
 	if len(frames) != 1 || payloadPID(frames[0]) != 389 {
 		t.Fatalf("广播应收到 1 条 389，实得 %d 条", len(frames))
@@ -564,19 +566,19 @@ func TestTauntOverrideSkillSide(t *testing.T) {
 	ctx := newAttackCtx(testIAttack)
 	ctx.SetTaunt(900002, 100001)
 	cmd := FightCmd{OpID: 100001, Action: "skill", Force: 2, Order: 13, SkillID: "1320702"}
-	heal := &SkillData{Target: map[string]any{"side": "ally", "selector": "single"}}
+	heal := &skillpkg.SkillData{Target: map[string]any{"side": "ally", "selector": "single"}}
 	if got := tauntOverride(ctx, cmd, heal); got.Force != 2 || got.Order != 13 {
 		t.Fatalf("友方技能不应改向，实得 force=%d order=%d", got.Force, got.Order)
 	}
 	// 全体技能不改向。
-	all := &SkillData{Target: map[string]any{"side": "enemy", "selector": "all"}}
+	all := &skillpkg.SkillData{Target: map[string]any{"side": "enemy", "selector": "all"}}
 	if got := tauntOverride(ctx, cmd, all); got.Force != 2 || got.Order != 13 {
 		t.Fatalf("全体技能不应改向，实得 force=%d order=%d", got.Force, got.Order)
 	}
 	// 嘲讽者死亡后忽略改向。
 	src := ctx.src.(*stubUnitSource)
 	src.hps[900002] = [2]int32{0, 500}
-	dmg := &SkillData{Target: map[string]any{"side": "enemy", "selector": "single"}}
+	dmg := &skillpkg.SkillData{Target: map[string]any{"side": "enemy", "selector": "single"}}
 	if got := tauntOverride(ctx, cmd, dmg); got.Force != 2 || got.Order != 13 {
 		t.Fatalf("嘲讽者死亡后不应改向，实得 force=%d order=%d", got.Force, got.Order)
 	}

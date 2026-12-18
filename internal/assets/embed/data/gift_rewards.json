@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "gifts": {
+    "LH00025": {
+      "rewards": [{ "cType": "ZH00436", "amount": 1 }]
+    },
+    "LH00031": {
+      "rewards": [{ "cType": "ZH00437", "amount": 1 }]
+    },
+    "LH00041": {
+      "rewards": [{ "cType": "ZH00436", "amount": 1 }]
+    }
+  }
+}

@@ -11,6 +11,8 @@ package fs2server
 //   - 玩家触发登记按组去重（1410701-04 只登记 1 条风怒 cast 触发）。
 
 import (
+	"fs2server/internal/config"
+	skillpkg "fs2server/internal/skill"
 	"math"
 	"testing"
 	"time"
@@ -297,7 +299,7 @@ func TestTickLingersDealtTotalConvert(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	uid := int32(sess.actor.State.UID)
@@ -312,7 +314,7 @@ func TestTickLingersDealtTotalConvert(t *testing.T) {
 		},
 	})
 
-	plan := srv.tickLingers(sess, tables)
+	plan := srv.Fight().tickLingers(sess, tables)
 	if plan == nil {
 		t.Fatal("第 1 次 tick 应产出计划")
 	}
@@ -328,7 +330,7 @@ func TestTickLingersDealtTotalConvert(t *testing.T) {
 		t.Fatalf("第 1 跳应即时转化 round(327×0.3)=98，实得 %d（行 %+v）", got, plan.Groups[0].Rows)
 	}
 
-	plan = srv.tickLingers(sess, tables)
+	plan = srv.Fight().tickLingers(sess, tables)
 	if plan == nil {
 		t.Fatal("第 2 次 tick（到期）应产出计划")
 	}
@@ -381,7 +383,7 @@ func TestTickLingersInstantStillTicks(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	uid := int32(sess.actor.State.UID)
@@ -396,7 +398,7 @@ func TestTickLingersInstantStillTicks(t *testing.T) {
 		},
 	})
 
-	plan := srv.tickLingers(sess, tables)
+	plan := srv.Fight().tickLingers(sess, tables)
 	if plan == nil {
 		t.Fatal("第 1 次 tick 应产出计划")
 	}
@@ -420,7 +422,7 @@ func TestTickLingersInstantStillTicks(t *testing.T) {
 		t.Fatalf("首次 tick 后应 Rounds=1 DealtTotal=327，实得 %+v", lt)
 	}
 
-	plan = srv.tickLingers(sess, tables)
+	plan = srv.Fight().tickLingers(sess, tables)
 	if plan == nil {
 		t.Fatal("第 2 次 tick（到期）应产出计划")
 	}
@@ -518,7 +520,7 @@ func TestStarDotInstantTicksEqualTurnsPlusOne(t *testing.T) {
 	uid := int32(sess.actor.State.UID)
 	// 星落 1410203 不在 fightSession 默认技能表：追加后 325 才能通过技能表校验
 	sess.actor.State.Skills = append(sess.actor.State.Skills, 1410203)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	enemy := sess.battle.Enemies[0].ID
@@ -526,7 +528,7 @@ func TestStarDotInstantTicksEqualTurnsPlusOne(t *testing.T) {
 	sess.battle.Enemies[0].HP = 50000
 	sess.battle.Enemies[0].MaxHP = 50000
 
-	srv.handleLogin(sess, 325, buildFightPayload(uid, "skill", "1410203", "2", "13"))
+	srv.Login().handleLogin(sess, 325, buildFightPayload(uid, "skill", "1410203", "2", "13"))
 	drainFrames(ch, 200*time.Millisecond)
 
 	ls := sess.battle.Ctx.Lingers
@@ -552,7 +554,7 @@ func TestStarDotInstantTicksEqualTurnsPlusOne(t *testing.T) {
 	wantHeal := int32(math.Round(float64(base) * 0.3))
 	tickHits := 0
 	for i := int32(0); i < rounds; i++ {
-		plan := srv.tickLingers(sess, tables)
+		plan := srv.Fight().tickLingers(sess, tables)
 		if plan == nil {
 			t.Fatalf("第 %d 次 tick 应产出计划", i+1)
 		}
@@ -610,7 +612,7 @@ func TestSpendResourceWithoutTable(t *testing.T) {
 // TestTickPerTurnDispelDataDriven 629/630 除秽：数据声明 dispel_per_turn trait，
 // 引擎每回合按 value_formula 概率驱散目标身上一枚负面状态（不驱散增益自身）。
 func TestTickPerTurnDispelDataDriven(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -638,7 +640,7 @@ func TestTickPerTurnDispelDataDriven(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	uid := int32(sess.actor.State.UID)
@@ -648,7 +650,7 @@ func TestTickPerTurnDispelDataDriven(t *testing.T) {
 		Traits: []string{"dispel_per_turn"}, Params: map[string]any{"value_formula": "100"}})
 	ctx.AddState(uid, &activeState{Key: "蝎子蛊", Turns: 3, Negative: true})
 	ctx.AddLinger(LingerTick{Target: uid, Key: "除秽", Rounds: 3, Scope: map[string]uint64{}})
-	plan := srv.tickLingers(sess, tables)
+	plan := srv.Fight().tickLingers(sess, tables)
 	if plan == nil {
 		t.Fatal("tick 应产出计划")
 	}
@@ -658,7 +660,7 @@ func TestTickPerTurnDispelDataDriven(t *testing.T) {
 	if ctx.FindState(uid, "除秽") == nil {
 		t.Error("除秽自身是增益，不应被驱散")
 	}
-	wire, _ := statusWireKey("蝎子蛊")
+	wire, _ := config.StatusWireKey("蝎子蛊")
 	cleared := false
 	for _, a := range plan.Groups[0].Addons {
 		if a.Target == uid && a.Key == wire && a.Clear {

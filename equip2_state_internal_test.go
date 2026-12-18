@@ -2,6 +2,8 @@ package fs2server
 
 import (
 	"fmt"
+	"fs2server/internal/config"
+	equipcfg "fs2server/internal/equip"
 	"testing"
 )
 
@@ -12,10 +14,10 @@ func newEquipTestState() *PlayerState {
 }
 
 func TestEquipRulesLoad(t *testing.T) {
-	if err := LoadEquipRules(); err != nil {
-		t.Fatalf("LoadEquipRules: %v", err)
+	if err := equipcfg.LoadEquipRules(); err != nil {
+		t.Fatalf("equipcfg.LoadEquipRules: %v", err)
 	}
-	r := EquipRulesTable()
+	r := equipcfg.EquipRulesTable()
 	if r == nil {
 		t.Fatal("规则表为空")
 	}
@@ -31,24 +33,24 @@ func TestEquipRulesLoad(t *testing.T) {
 }
 
 func TestEquipRulesValidateMissingField(t *testing.T) {
-	r := &EquipRules{
+	r := &equipcfg.EquipRules{
 		Version:      1,
 		EquipVersion: 2,
-		Groups:       EquipGroupRules{StartID: 501, BuiltinCount: 3, DefaultCurrent: 501, MaxCustom: 10, NamePrefix: "方案"},
-		Bag:          EquipBagRules{FirstBag: 1, BagCount: 4, SlotPerBag: 36},
+		Groups:       equipcfg.EquipGroupRules{StartID: 501, BuiltinCount: 3, DefaultCurrent: 501, MaxCustom: 10, NamePrefix: "方案"},
+		Bag:          equipcfg.EquipBagRules{FirstBag: 1, BagCount: 4, SlotPerBag: 36},
 		Messages: map[string]string{
 			"bagFull": "x", "notInBag": "x", "wrongSchool": "x",
 			"levelTooLow": "x", "invalidGroup": "x", "notWorn": "x",
 		},
 		AttrFields: map[string]string{},
 	}
-	if err := r.validate(); err == nil {
+	if err := r.Validate(); err == nil {
 		t.Fatal("attrFields 为空时应报错")
 	}
 }
 
 func TestNewEquipConfigQuery(t *testing.T) {
-	cfg, ok := NewEquipConfigByKey("GEA1101")
+	cfg, ok := equipcfg.NewEquipConfigByKey("GEA1101")
 	if !ok {
 		t.Fatal("GEA1101 未找到")
 	}
@@ -58,7 +60,7 @@ func TestNewEquipConfigQuery(t *testing.T) {
 	if cfg.Name == "" {
 		t.Fatal("GEA1101 名称为空")
 	}
-	keys := EquipKeysBySet(100001)
+	keys := equipcfg.EquipKeysBySet(100001)
 	if len(keys) == 0 {
 		t.Fatal("套装 100001 装备列表为空")
 	}
@@ -177,12 +179,14 @@ func TestEquipBagSlotAvoidsItems(t *testing.T) {
 
 func TestMigrateNewEquipItems(t *testing.T) {
 	st := &PlayerState{
-		UID:        100003,
-		School:     5,
-		Level:      126,
-		Items:      map[string]uint32{"BEE2402": 1, "BEE3409": 2},
-		ItemInst:   map[string]uint32{"BEE2402": 7, "BEE3409": 8},
-		NextItemID: 5,
+		UID:    100003,
+		School: 5,
+		Level:  126,
+		BagState: BagState{
+			Items:      map[string]uint32{"BEE2402": 1, "BEE3409": 2},
+			ItemInst:   map[string]uint32{"BEE2402": 7, "BEE3409": 8},
+			NextItemID: 5,
+		},
 	}
 	st.Normalize()
 
@@ -232,11 +236,13 @@ func TestMigrateNewEquipItems(t *testing.T) {
 
 func TestMigrateNewEquipItemsZeroCount(t *testing.T) {
 	st := &PlayerState{
-		UID:      100004,
-		School:   5,
-		Level:    126,
-		Items:    map[string]uint32{"BEE2402": 0},
-		ItemInst: map[string]uint32{"BEE2402": 9},
+		UID:    100004,
+		School: 5,
+		Level:  126,
+		BagState: BagState{
+			Items:    map[string]uint32{"BEE2402": 0},
+			ItemInst: map[string]uint32{"BEE2402": 9},
+		},
 	}
 	st.Normalize()
 	if _, ok := st.Items["BEE2402"]; ok {
@@ -256,7 +262,7 @@ func TestEquipAttrMerge(t *testing.T) {
 		st.Attrs = map[string]uint64{}
 	}
 	before := CharAttributes(st)
-	attackID, ok := PropNameToID("iAttack")
+	attackID, ok := config.PropNameToID("iAttack")
 	if !ok {
 		t.Fatal("iAttack 未找到")
 	}
@@ -271,7 +277,7 @@ func TestEquipAttrMerge(t *testing.T) {
 	if _, reason := st.WearEquip(inst.ID, 501); reason != "" {
 		t.Fatalf("穿戴失败: %s", reason)
 	}
-	cfg, _ := NewEquipConfigByKey("GEA1101")
+	cfg, _ := equipcfg.NewEquipConfigByKey("GEA1101")
 	after := CharAttributes(st)
 	var afterAttack int32
 	for _, kv := range after {
@@ -286,10 +292,10 @@ func TestEquipAttrMerge(t *testing.T) {
 
 // 穿戴按装备系别归组：玉虚宫玩家在 501（风火）下穿仁佑武器，应落到 502。
 func TestWearEquipAutoRoutesByDepartment(t *testing.T) {
-	if err := LoadEquipRules(); err != nil {
-		t.Fatalf("LoadEquipRules: %v", err)
+	if err := equipcfg.LoadEquipRules(); err != nil {
+		t.Fatalf("equipcfg.LoadEquipRules: %v", err)
 	}
-	if got := EquipRulesTable().Departments["5"]; len(got) != 3 || got[1] != "仁佑" {
+	if got := equipcfg.EquipRulesTable().Departments["5"]; len(got) != 3 || got[1] != "仁佑" {
 		t.Fatalf("departments[5]=%v，与客户端 DEPART_LIST 不一致", got)
 	}
 	st := &PlayerState{UID: 2001, School: 5, Level: 60}
@@ -319,8 +325,8 @@ func TestWearEquipAutoRoutesByDepartment(t *testing.T) {
 
 // 登录归位：501 里历史穿错的仁佑装备应迁到 502，且幂等。
 func TestReconcileEquipDepartments(t *testing.T) {
-	if err := LoadEquipRules(); err != nil {
-		t.Fatalf("LoadEquipRules: %v", err)
+	if err := equipcfg.LoadEquipRules(); err != nil {
+		t.Fatalf("equipcfg.LoadEquipRules: %v", err)
 	}
 	st := &PlayerState{UID: 2002, School: 5, Level: 60}
 	st.Normalize()
@@ -343,15 +349,13 @@ func TestReconcileEquipDepartments(t *testing.T) {
 
 // 全门派覆盖：所有新装备配置的 department 都必须能归入本门派对应系别组。
 func TestAllSchoolEquipDepartmentsRoutable(t *testing.T) {
-	if err := LoadEquipRules(); err != nil {
-		t.Fatalf("LoadEquipRules: %v", err)
+	if err := equipcfg.LoadEquipRules(); err != nil {
+		t.Fatalf("equipcfg.LoadEquipRules: %v", err)
 	}
-	if newEquipCfgByKey == nil {
-		loadNewEquipConfigs()
-	}
-	rules := EquipRulesTable()
+	equipcfg.EnsureNewEquipConfigs()
+	rules := equipcfg.EquipRulesTable()
 	seen := map[int32]map[string]bool{}
-	for key, cfg := range newEquipCfgByKey {
+	for key, cfg := range equipcfg.AllNewEquipConfigs() {
 		if cfg == nil || cfg.SchoolLimit < 1 || cfg.SchoolLimit > 6 || cfg.Department == "" {
 			continue
 		}
@@ -390,8 +394,8 @@ func TestAllSchoolEquipDepartmentsRoutable(t *testing.T) {
 
 // 首次点亮装备集部位应排入 621 通知；同部位重复获得不重复通知。
 func TestMarkEquipCollectedQueuesNotice(t *testing.T) {
-	if err := LoadEquipRules(); err != nil {
-		t.Fatalf("LoadEquipRules: %v", err)
+	if err := equipcfg.LoadEquipRules(); err != nil {
+		t.Fatalf("equipcfg.LoadEquipRules: %v", err)
 	}
 	st := newEquipTestState()
 	if _, ok := GrantEquipInstance(st, "GEA1101"); !ok {
@@ -414,8 +418,8 @@ func TestMarkEquipCollectedQueuesNotice(t *testing.T) {
 
 // 收集点亮要同时写入门派维度，621 通知携带门派。
 func TestMarkEquipCollectedByDept(t *testing.T) {
-	if err := LoadEquipRules(); err != nil {
-		t.Fatalf("LoadEquipRules: %v", err)
+	if err := equipcfg.LoadEquipRules(); err != nil {
+		t.Fatalf("equipcfg.LoadEquipRules: %v", err)
 	}
 	st := newEquipTestState()
 	if _, ok := GrantEquipInstance(st, "GEE1101"); !ok { // 风火 武器
@@ -440,17 +444,70 @@ func TestMarkEquipCollectedByDept(t *testing.T) {
 	}
 }
 
+// 收集点亮必须精确到等级档：收 70 级件不能把 30 级同部位一起点亮。
+func TestMarkEquipCollectedByLevel(t *testing.T) {
+	if err := equipcfg.LoadEquipRules(); err != nil {
+		t.Fatalf("equipcfg.LoadEquipRules: %v", err)
+	}
+	st := newEquipTestState()
+	// BED2101 = 100002/重明/部位1/lv30；BED4101 = 同套同系同部位/lv70。
+	if _, ok := GrantEquipInstance(st, "BED4101"); !ok {
+		t.Fatal("发放 BED4101 失败")
+	}
+	lv70 := equipcfg.EquipCollectedLevelKey(100002, equipcfg.CollectLevelIndex(70))
+	lv30 := equipcfg.EquipCollectedLevelKey(100002, equipcfg.CollectLevelIndex(30))
+	if got := st.EquipCollectedByLevel[lv70]["重明"][1]; !got {
+		t.Fatalf("70 级重明武器应点亮，实际 %+v", st.EquipCollectedByLevel[lv70])
+	}
+	if got := st.EquipCollectedByLevel[lv30]["重明"][1]; got {
+		t.Fatal("收 70 级件不应点亮 30 级同部位")
+	}
+	if got := st.EquipCollectedByLevel[lv70]["雷翼"]; got != nil && len(got) > 0 {
+		t.Fatalf("重明件不应点亮雷翼，实际 %+v", got)
+	}
+	// 不同套系同档同部位互不影响
+	p70 := equipcfg.EquipCollectedLevelKey(100003, equipcfg.CollectLevelIndex(70))
+	if got := st.EquipCollectedByLevel[p70]["重明"][1]; got {
+		t.Fatal("100002 的件不应点亮 100003 同档同部位")
+	}
+}
+
 // 虚拟 setid 编解码必须一一对应。
 func TestCollectSetIDRoundTrip(t *testing.T) {
-	id := CollectSetID(100001, "天命")
-	setID, dept, virtual := ParseCollectSetID(id)
-	if !virtual || setID != 100001 || dept != "天命" {
-		t.Fatalf("解析失败: id=%d -> set=%d dept=%s virtual=%v", id, setID, dept, virtual)
+	id := equipcfg.CollectSetID(100001, "天命")
+	setID, dept, lidx, virtual := equipcfg.ParseCollectSetID(id)
+	if !virtual || setID != 100001 || dept != "天命" || lidx != 0 {
+		t.Fatalf("解析失败: id=%d -> set=%d dept=%s lidx=%d virtual=%v", id, setID, dept, lidx, virtual)
 	}
-	if got := CollectSetID(100001, ""); got != 100001 {
+	if got := equipcfg.CollectSetID(100001, ""); got != 100001 {
 		t.Fatalf("空门派应返回真实 setid，实际 %d", got)
 	}
-	if setID, _, virtual := ParseCollectSetID(100001); virtual || setID != 100001 {
+	if setID, _, _, virtual := equipcfg.ParseCollectSetID(100001); virtual || setID != 100001 {
 		t.Fatalf("真实 setid 不应被识别成虚拟 id: set=%d virtual=%v", setID, virtual)
+	}
+}
+
+// 带等级档的虚拟 setid：编解码一一对应，且不与旧编码撞号。
+func TestCollectLevelSetIDRoundTrip(t *testing.T) {
+	for _, lv := range equipcfg.CollectLevels {
+		id := equipcfg.CollectLevelSetID(100003, "重明", lv)
+		if id < equipcfg.CollectLevelSetIDBase || id >= equipcfg.CollectSetIDBase {
+			t.Fatalf("等级档虚拟 id 越界: lv=%d id=%d", lv, id)
+		}
+		setID, dept, lidx, virtual := equipcfg.ParseCollectSetID(id)
+		if !virtual || setID != 100003 || dept != "重明" || lidx != equipcfg.CollectLevelIndex(lv) {
+			t.Fatalf("解析失败: lv=%d id=%d -> set=%d dept=%s lidx=%d virtual=%v",
+				lv, id, setID, dept, lidx, virtual)
+		}
+	}
+	// 旧编码仍要能解析（168 个组合不重叠）
+	for _, dept := range equipcfg.CollectDepartments {
+		oldID := equipcfg.CollectSetID(100002, dept)
+		if _, d, lidx, v := equipcfg.ParseCollectSetID(oldID); !v || d != dept || lidx != 0 {
+			t.Fatalf("旧编码解析失败: dept=%s id=%d", dept, oldID)
+		}
+	}
+	if got := equipcfg.CollectLevelSetID(100003, "重明", 45); got != 100003 {
+		t.Fatalf("非整档应退回真实 setid，实际 %d", got)
 	}
 }

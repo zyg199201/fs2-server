@@ -9,7 +9,7 @@ import (
 
 	"fs2server"
 	"fs2server/handlers"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // 本文件覆盖 P4 交易层：玩家对玩家交易（trade.go）、摆摊（stall.go）
@@ -45,7 +45,7 @@ func newTradeActor(t *testing.T, uid uint32, name string) *fs2server.PlayerActor
 
 func loadTradeCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
+	b, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rpc.cfg"))
 	if err != nil {
 		t.Fatalf("读 embed/rpc.cfg: %v", err)
 	}

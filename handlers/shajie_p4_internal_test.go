@@ -2,11 +2,12 @@ package handlers
 
 import (
 	"encoding/binary"
+	shajiepkg "fs2server/internal/shajie"
 	"testing"
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // shajie_p4_internal_test.go —— P4 成就与 stats 守卫。
@@ -24,7 +25,7 @@ func p4Fixture(t *testing.T) *flowFixture {
 // p4FixtureDiff 按指定难度进本并接好成就配置。
 func p4FixtureDiff(t *testing.T, difficulty string) *flowFixture {
 	t.Helper()
-	ach, err := fs2server.LoadShajieAchievementData()
+	ach, err := shajiepkg.LoadShajieAchievementData()
 	if err != nil {
 		t.Fatalf("加载成就表: %v", err)
 	}
@@ -98,7 +99,7 @@ func p4DrainFrames(t *testing.T, cfg *proto.RpcConfig, a *fs2server.PlayerActor)
 }
 
 // p4AchByID 从配置里按成就 id 取条目（测试索引用，不参与分支判断）。
-func p4AchByID(t *testing.T, f *flowFixture, id int32) fs2server.ShajieAchievement {
+func p4AchByID(t *testing.T, f *flowFixture, id int32) shajiepkg.ShajieAchievement {
 	t.Helper()
 	cp := f.flow.Achievements.Copy("午门法场")
 	if cp == nil {
@@ -110,12 +111,12 @@ func p4AchByID(t *testing.T, f *flowFixture, id int32) fs2server.ShajieAchieveme
 		}
 	}
 	t.Fatalf("成就配置缺 id=%d", id)
-	return fs2server.ShajieAchievement{}
+	return shajiepkg.ShajieAchievement{}
 }
 
 // TestP4_AchievementDataGuard：成就条目字段与客户端权威表一致，难度门槛按 A17。
 func TestP4_AchievementDataGuard(t *testing.T) {
-	ach, err := fs2server.LoadShajieAchievementData()
+	ach, err := shajiepkg.LoadShajieAchievementData()
 	if err != nil {
 		t.Fatalf("加载成就表: %v", err)
 	}
@@ -317,8 +318,25 @@ func TestP4_SendAchievements_517_522(t *testing.T) {
 	}
 	stats := arg["stats"].([]interface{})
 	achieve := arg["achieve"].([]interface{})
-	if len(stats) != 18 {
-		t.Fatalf("517 stats 条数=%d want 18（午门10 + 东海8，31036 双统计）", len(stats))
+	// 517 stats 条数跟数据同源：cat/type 命中「杀劫」的成就各占一行，stats2 再占一行。
+	// 不写死数字——每加一个副本（梦境朝歌、临潼关）都会让总数变化，硬编码只会变成假回归。
+	wantStats := 0
+	for _, cp := range f.flow.Achievements.Copies {
+		if cp == nil {
+			continue
+		}
+		for _, ach := range cp.Achievements {
+			if ach.Category != "杀劫" && ach.Type != "杀劫" {
+				continue
+			}
+			wantStats++
+			if ach.Stats2 > 0 {
+				wantStats++
+			}
+		}
+	}
+	if len(stats) != wantStats {
+		t.Fatalf("517 stats 条数=%d want %d（杀劫类成就 + stats2，含午门/东海/梦境朝歌/临潼关）", len(stats), wantStats)
 	}
 	if len(achieve) != 2 {
 		t.Fatalf("517 achieve 条数=%d want 2（只回已达成的）", len(achieve))
@@ -343,8 +361,8 @@ func TestP4_SendAchievements_517_522(t *testing.T) {
 		t.Fatalf("522 帧数=%d want 1: %v", len(lim), frames)
 	}
 	rows := lim[0][0].([]interface{})
-	if len(rows) != 18 {
-		t.Fatalf("522 条数=%d want 18", len(rows))
+	if len(rows) != wantStats {
+		t.Fatalf("522 条数=%d want %d", len(rows), wantStats)
 	}
 	for _, raw := range rows {
 		row := raw.(map[string]interface{})

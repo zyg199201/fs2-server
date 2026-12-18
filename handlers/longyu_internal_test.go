@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // 每条 C2S 走完整链路：PackCall 造 wire → ParseFPacket → UnpackCall → dispatch →
@@ -29,7 +29,7 @@ const (
 
 func loadLongyuCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
+	b, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rpc.cfg"))
 	if err != nil {
 		t.Fatalf("读 embed/rpc.cfg: %v", err)
 	}
@@ -51,9 +51,9 @@ func newLongyuFixture(t *testing.T) *longyuFixture {
 	t.Helper()
 	cfg := loadLongyuCfg(t)
 	st := &fs2server.PlayerState{
-		UID:   93001,
-		Name:  "longyu-test",
-		Items: map[string]uint32{},
+		UID:      93001,
+		Name:     "longyu-test",
+		BagState: fs2server.BagState{Items: map[string]uint32{}},
 	}
 	a := &fs2server.PlayerActor{
 		UID:   st.UID,
@@ -215,58 +215,58 @@ func TestLongyuGain(t *testing.T) {
 		t.Fatalf("初始状态非零：total=%d past=%d", f.st.LongyuTotalTime, f.st.LongyuTimePast)
 	}
 	f.call(t, longyuFIDGain)
-	if f.st.LongyuTotalTime != longyuTotalTimeDefault {
-		t.Fatalf("gain 后 total=%d，期望 %d", f.st.LongyuTotalTime, longyuTotalTimeDefault)
+	if f.st.LongyuTotalTime != fs2server.LongyuTotalTimeDefault {
+		t.Fatalf("gain 后 total=%d，期望 %d", f.st.LongyuTotalTime, fs2server.LongyuTotalTimeDefault)
 	}
-	if f.st.LongyuTimePast != longyuGainStep {
-		t.Fatalf("gain 后 past=%d，期望 %d", f.st.LongyuTimePast, longyuGainStep)
+	if f.st.LongyuTimePast != fs2server.LongyuGainStep {
+		t.Fatalf("gain 后 past=%d，期望 %d", f.st.LongyuTimePast, fs2server.LongyuGainStep)
 	}
-	if got := f.st.Items[longyuJinghuaItemKey]; got != longyuJinghuaGain {
-		t.Fatalf("gain 后精华=%d，期望 %d", got, longyuJinghuaGain)
+	if got := f.st.Items[fs2server.LongyuJinghuaItemKey]; got != fs2server.LongyuJinghuaGain {
+		t.Fatalf("gain 后精华=%d，期望 %d", got, fs2server.LongyuJinghuaGain)
 	}
-	f.wantInfo(t, int32(longyuTotalTimeDefault), int32(longyuGainStep), longyuJinghuaNeed, longyuMoneyNeed)
+	f.wantInfo(t, int32(fs2server.LongyuTotalTimeDefault), int32(fs2server.LongyuGainStep), longyuJinghuaNeed, longyuMoneyNeed)
 	f.noMoreFrames(t)
 }
 
 // 1789 gain 再领一次：进度累加且封顶，不会越过 total_time。
 func TestLongyuGainCapsAtTotal(t *testing.T) {
 	f := newLongyuFixture(t)
-	f.st.LongyuTotalTime = longyuTotalTimeDefault
-	f.st.LongyuTimePast = longyuTotalTimeDefault - 10 // 剩 10 秒，+60 应夹到 3600
+	f.st.LongyuTotalTime = fs2server.LongyuTotalTimeDefault
+	f.st.LongyuTimePast = fs2server.LongyuTotalTimeDefault - 10 // 剩 10 秒，+60 应夹到 3600
 	f.call(t, longyuFIDGain)
-	if f.st.LongyuTimePast != longyuTotalTimeDefault {
-		t.Fatalf("gain 封顶后 past=%d，期望 %d", f.st.LongyuTimePast, longyuTotalTimeDefault)
+	if f.st.LongyuTimePast != fs2server.LongyuTotalTimeDefault {
+		t.Fatalf("gain 封顶后 past=%d，期望 %d", f.st.LongyuTimePast, fs2server.LongyuTotalTimeDefault)
 	}
-	f.wantInfo(t, int32(longyuTotalTimeDefault), int32(longyuTotalTimeDefault), longyuJinghuaNeed, longyuMoneyNeed)
+	f.wantInfo(t, int32(fs2server.LongyuTotalTimeDefault), int32(fs2server.LongyuTotalTimeDefault), longyuJinghuaNeed, longyuMoneyNeed)
 	f.noMoreFrames(t)
 }
 
 // 1790 info：只读查询，回 1787，状态一字不改。
 func TestLongyuInfo(t *testing.T) {
 	f := newLongyuFixture(t)
-	f.st.LongyuTotalTime = longyuTotalTimeDefault
+	f.st.LongyuTotalTime = fs2server.LongyuTotalTimeDefault
 	f.st.LongyuTimePast = 1200
 	f.call(t, longyuFIDInfo)
-	if f.st.LongyuTotalTime != longyuTotalTimeDefault || f.st.LongyuTimePast != 1200 {
+	if f.st.LongyuTotalTime != fs2server.LongyuTotalTimeDefault || f.st.LongyuTimePast != 1200 {
 		t.Fatalf("info 不应改状态：total=%d past=%d", f.st.LongyuTotalTime, f.st.LongyuTimePast)
 	}
 	if len(f.st.Items) != 0 {
 		t.Fatalf("info 不应改 Items：%+v", f.st.Items)
 	}
-	f.wantInfo(t, int32(longyuTotalTimeDefault), 1200, longyuJinghuaNeed, longyuMoneyNeed)
+	f.wantInfo(t, int32(fs2server.LongyuTotalTimeDefault), 1200, longyuJinghuaNeed, longyuMoneyNeed)
 	f.noMoreFrames(t)
 }
 
 // 1791 quicken：加速推进 300 秒，回 1787。
 func TestLongyuQuicken(t *testing.T) {
 	f := newLongyuFixture(t)
-	f.st.LongyuTotalTime = longyuTotalTimeDefault
+	f.st.LongyuTotalTime = fs2server.LongyuTotalTimeDefault
 	f.st.LongyuTimePast = 1200
 	f.call(t, longyuFIDQuicken)
 	if f.st.LongyuTimePast != 1200+longyuQuickStepWant {
 		t.Fatalf("quicken 后 past=%d，期望 %d", f.st.LongyuTimePast, 1200+longyuQuickStepWant)
 	}
-	f.wantInfo(t, int32(longyuTotalTimeDefault), 1200+longyuQuickStepWant, longyuJinghuaNeed, longyuMoneyNeed)
+	f.wantInfo(t, int32(fs2server.LongyuTotalTimeDefault), 1200+longyuQuickStepWant, longyuJinghuaNeed, longyuMoneyNeed)
 	f.noMoreFrames(t)
 }
 
@@ -274,20 +274,20 @@ func TestLongyuQuicken(t *testing.T) {
 func TestLongyuQuickenOldSaveAndCap(t *testing.T) {
 	f := newLongyuFixture(t)
 	f.call(t, longyuFIDQuicken)
-	if f.st.LongyuTotalTime != longyuTotalTimeDefault || f.st.LongyuTimePast != longyuQuickStepWant {
+	if f.st.LongyuTotalTime != fs2server.LongyuTotalTimeDefault || f.st.LongyuTimePast != longyuQuickStepWant {
 		t.Fatalf("老档 quicken 后 total=%d past=%d", f.st.LongyuTotalTime, f.st.LongyuTimePast)
 	}
-	f.wantInfo(t, int32(longyuTotalTimeDefault), longyuQuickStepWant, longyuJinghuaNeed, longyuMoneyNeed)
+	f.wantInfo(t, int32(fs2server.LongyuTotalTimeDefault), longyuQuickStepWant, longyuJinghuaNeed, longyuMoneyNeed)
 	f.noMoreFrames(t)
 
 	f = newLongyuFixture(t)
-	f.st.LongyuTotalTime = longyuTotalTimeDefault
-	f.st.LongyuTimePast = longyuTotalTimeDefault - 1
+	f.st.LongyuTotalTime = fs2server.LongyuTotalTimeDefault
+	f.st.LongyuTimePast = fs2server.LongyuTotalTimeDefault - 1
 	f.call(t, longyuFIDQuicken)
-	if f.st.LongyuTimePast != longyuTotalTimeDefault {
-		t.Fatalf("quicken 封顶后 past=%d，期望 %d", f.st.LongyuTimePast, longyuTotalTimeDefault)
+	if f.st.LongyuTimePast != fs2server.LongyuTotalTimeDefault {
+		t.Fatalf("quicken 封顶后 past=%d，期望 %d", f.st.LongyuTimePast, fs2server.LongyuTotalTimeDefault)
 	}
-	f.wantInfo(t, int32(longyuTotalTimeDefault), int32(longyuTotalTimeDefault), longyuJinghuaNeed, longyuMoneyNeed)
+	f.wantInfo(t, int32(fs2server.LongyuTotalTimeDefault), int32(fs2server.LongyuTotalTimeDefault), longyuJinghuaNeed, longyuMoneyNeed)
 	f.noMoreFrames(t)
 }
 
@@ -295,8 +295,8 @@ func TestLongyuQuickenOldSaveAndCap(t *testing.T) {
 func TestLongyuStart(t *testing.T) {
 	f := newLongyuFixture(t)
 	f.call(t, longyuFIDStart)
-	if f.st.LongyuTotalTime != longyuTotalTimeDefault {
-		t.Fatalf("start 后 total=%d，期望 %d", f.st.LongyuTotalTime, longyuTotalTimeDefault)
+	if f.st.LongyuTotalTime != fs2server.LongyuTotalTimeDefault {
+		t.Fatalf("start 后 total=%d，期望 %d", f.st.LongyuTotalTime, fs2server.LongyuTotalTimeDefault)
 	}
 	if f.st.LongyuTimePast != 0 {
 		t.Fatalf("start 不应清/改 past：past=%d", f.st.LongyuTimePast)
@@ -306,7 +306,7 @@ func TestLongyuStart(t *testing.T) {
 	if args := f.frameArgs(t, longyuFIDOpenPanel, panel); len(args) != 0 {
 		t.Fatalf("open_cuilian_panel 上线值数=%d，期望 0", len(args))
 	}
-	f.wantInfo(t, int32(longyuTotalTimeDefault), 0, longyuJinghuaNeed, longyuMoneyNeed)
+	f.wantInfo(t, int32(fs2server.LongyuTotalTimeDefault), 0, longyuJinghuaNeed, longyuMoneyNeed)
 	f.noMoreFrames(t)
 }
 

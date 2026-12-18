@@ -3,6 +3,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/config"
 	"io"
 	"net"
 	"net/http"
@@ -24,7 +25,7 @@ func TestGmHTTPSmokeRealListen(t *testing.T) {
 	}
 
 	s := &Server{
-		Cfg:     &ServerConfig{PlayersDir: dir, GmToken: gmTestToken},
+		Cfg:     &config.ServerConfig{PlayersDir: dir, GmToken: gmTestToken},
 		RpcCfg:  mailTestCfg(t),
 		Players: map[uint32]*PlayerState{},
 		byUID:   map[uint32]*session{},
@@ -37,7 +38,7 @@ func TestGmHTTPSmokeRealListen(t *testing.T) {
 	}
 	defer l.Close()
 	go func() {
-		_ = s.ServeGmHTTP(l) // 阻塞服务，测试结束关 listener 即退出
+		_ = s.GM().ServeGmHTTP(l) // 阻塞服务，测试结束关 listener 即退出
 	}()
 
 	base := "http://" + l.Addr().String()

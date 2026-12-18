@@ -38,9 +38,7 @@ func newPartyFixture(t *testing.T) *partyFixture {
 		st := &PlayerState{
 			UID: uid, UMS: name, Name: name, Icon: icon,
 			Level: 60, JIngjie: 3, School: 1,
-			HPMax: hp, HP: hp, MPMax: mp, MP: mp,
-			SceneID: 1002, PosX: 1, PosY: 2,
-			Attrs: map[string]uint64{"iAttack": 300, "iSpeed": 100},
+			HPMax: hp, HP: hp, MPMax: mp, MP: mp, SceneState: SceneState{SceneID: 1002, PosX: 1, PosY: 2}, Attrs: map[string]uint64{"iAttack": 300, "iSpeed": 100},
 		}
 		st.Normalize()
 		st.FightSummonID = 0
@@ -108,7 +106,7 @@ func joinedPayload(frames [][]byte) string {
 // 只发给目标玩家，其他队员零收帧；否则客户端没有 60 会丢弃后续所有战斗帧（H-1）。
 func TestPartyStartReplayOnlyTarget(t *testing.T) {
 	f := newPartyFixture(t)
-	f.srv.sendBattleOpenFrames(f.fs, f.b.UID)
+	f.srv.Fight().sendBattleOpenFrames(f.fs, f.b.UID)
 	fa := drainFrames(f.chA, 120*time.Millisecond)
 	fb := drainFrames(f.chB, 120*time.Millisecond)
 
@@ -138,7 +136,7 @@ func TestPartyStartReplayOnlyTarget(t *testing.T) {
 // 英雄的 62 入场帧对所有人可见（S2-14）。
 func TestPartyStartBroadcastsWorld(t *testing.T) {
 	f := newPartyFixture(t)
-	f.srv.sendBattleOpenFrames(f.fs, 0)
+	f.srv.Fight().sendBattleOpenFrames(f.fs, 0)
 	fa := drainFrames(f.chA, 100*time.Millisecond)
 	fb := drainFrames(f.chB, 100*time.Millisecond)
 
@@ -161,7 +159,7 @@ func TestPartyStartBroadcastsWorld(t *testing.T) {
 // TestParty15ForAllFids 15 初始血蓝必须覆盖所有参战英雄 fid（S2-15）。
 func TestParty15ForAllFids(t *testing.T) {
 	f := newPartyFixture(t)
-	f.srv.sendBattleOpenFrames(f.fs, 0)
+	f.srv.Fight().sendBattleOpenFrames(f.fs, 0)
 	frames := drainFrames(f.chA, 100*time.Millisecond)
 
 	init := ""
@@ -208,7 +206,7 @@ func TestPartyFabao64(t *testing.T) {
 	f.fs.OpOwner[f.b.FabaoFID] = f.b.UID
 	f.fs.Ctx.RegisterAt(f.b.FabaoFID, UnitFabao, 1, fightFabaoOrder)
 
-	f.srv.sendBattleOpenFrames(f.fs, 0)
+	f.srv.Fight().sendBattleOpenFrames(f.fs, 0)
 	fa := drainFrames(f.chA, 100*time.Millisecond)
 	fb := drainFrames(f.chB, 100*time.Millisecond)
 	wantA := fmt.Sprintf("64,%d,%d,104,1", fabaoFighterID(f.a.UID, 71), f.a.UID)
@@ -224,7 +222,7 @@ func TestPartyFabao64(t *testing.T) {
 // TestPartyPanelPerOwner 67/70 按 owner 单发：A 的面板绝不能出现 B 的英雄 id（反之亦然）。
 func TestPartyPanelPerOwner(t *testing.T) {
 	f := newPartyFixture(t)
-	f.srv.sendBattleOpenFrames(f.fs, 0)
+	f.srv.Fight().sendBattleOpenFrames(f.fs, 0)
 	fa := drainFrames(f.chA, 100*time.Millisecond)
 	fb := drainFrames(f.chB, 100*time.Millisecond)
 
@@ -249,7 +247,7 @@ func TestPartyPanelPerOwner(t *testing.T) {
 // TestParty66Personalized 66 按玩家个性化：A 的 66 只含本机英雄 fid，不含 B。
 func TestParty66Personalized(t *testing.T) {
 	f := newPartyFixture(t)
-	f.srv.sendBattleOpenFrames(f.fs, 0)
+	f.srv.Fight().sendBattleOpenFrames(f.fs, 0)
 	fa := drainFrames(f.chA, 100*time.Millisecond)
 	fb := drainFrames(f.chB, 100*time.Millisecond)
 
@@ -272,7 +270,7 @@ func TestParty66Personalized(t *testing.T) {
 // TestPartyReadyFrames 6 就绪帧只发本机 op：A 只收 6,A（两轮），绝不收 6,B。
 func TestPartyReadyFrames(t *testing.T) {
 	f := newPartyFixture(t)
-	f.srv.sendBattleOpenFrames(f.fs, 0)
+	f.srv.Fight().sendBattleOpenFrames(f.fs, 0)
 	fa := drainFrames(f.chA, 100*time.Millisecond)
 	fb := drainFrames(f.chB, 100*time.Millisecond)
 
@@ -304,7 +302,7 @@ func TestPartySkullSoulPerHolder(t *testing.T) {
 
 	f.fs.Ctx.AddResource(f.a.HeroFID, "skull", 4)
 	f.fs.Ctx.MarkSkullDirty()
-	f.srv.flushSkull(f.sessA, false)
+	f.srv.Fight().flushSkull(f.sessA, false)
 	fa := drainFrames(f.chA, 80*time.Millisecond)
 	fb := drainFrames(f.chB, 80*time.Millisecond)
 	if want := fmt.Sprintf("75,%d,4", f.a.HeroFID); !strings.Contains(joinedPayload(fa), want) {
@@ -316,7 +314,7 @@ func TestPartySkullSoulPerHolder(t *testing.T) {
 
 	f.fs.Ctx.AddResource(f.b.HeroFID, "soul", 5)
 	f.fs.Ctx.MarkSoulDirty()
-	f.srv.flushSoul(f.sessB, false)
+	f.srv.Fight().flushSoul(f.sessB, false)
 	fa = drainFrames(f.chA, 80*time.Millisecond)
 	fb = drainFrames(f.chB, 80*time.Millisecond)
 	if want := fmt.Sprintf("74,%d,5", f.b.HeroFID); !strings.Contains(joinedPayload(fb), want) {

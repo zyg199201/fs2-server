@@ -9,7 +9,7 @@ import (
 
 	"fs2server"
 	"fs2server/handlers"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // actorOf 构造一个已注册格式的 actor。
@@ -169,8 +169,9 @@ func TestTeamHandlersRegister(t *testing.T) {
 	// 362 位置拉取 + S1-15/16/17 的 364 暂离、344 召回、356 归队
 	// + 队伍列表/申请流的 360 分页、363 申请、349 拉申请、346 清申请
 	// + 第二批的 345/350/354/357/358/359/361
-	if len(dispatch) != 22 {
-		t.Fatalf("dispatch=%d want=22", len(dispatch))
+	// + 组队阵法：rpc_server_lineup_info / rpc_server_lineup_set_default → 共 24 条
+	if len(dispatch) != 24 {
+		t.Fatalf("dispatch=%d want=24", len(dispatch))
 	}
 	tempLeave := cfg.ByName("rpc_server_temp_leave")
 	callBack := cfg.ByName("rpc_server_call_back_member")

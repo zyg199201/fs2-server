@@ -1,14 +1,15 @@
 package fs2server
 
 import (
+	equipcfg "fs2server/internal/equip"
+	gatewaypkg "fs2server/internal/gateway"
+	proto "fs2server/internal/protocol"
 	"log"
 	"net"
 	"runtime/debug"
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"fs2server/proto"
 )
 
 // Msg 是发给 PlayerActor 的命令。实现 Apply 的方法在 actor 自己的 goroutine 里被调用，
@@ -61,6 +62,11 @@ type PlayerActor struct {
 	// runDone 在 Run 退出时关闭，供测试/收服等待 actor 真正停下。
 	// 不能用 `for range a.Out` 等：P1-2 之后 Out 永不 close（见 Close 说明）。
 	runDone chan struct{}
+
+	// reqGuardOnce/reqGuard 按需构造该玩家的请求守卫（序号去重 + 高风险防抖）。
+	// 与角色会话同生命周期，每次登录新建 PlayerActor 时自然重置。
+	reqGuardOnce sync.Once
+	reqGuard     *gatewaypkg.Guard
 }
 
 // NewPlayerActor 建一个可运行的 actor。conn 可以为 nil（测试/无下行场景）。
@@ -285,8 +291,8 @@ func (a *PlayerActor) FlushEquipCollectNotices() {
 	}
 	for _, ev := range events {
 		// 新版装备按门派下发虚拟 setid，客户端据此点亮对应门派页签；
-		// 门派为空时 CollectSetID 原样返回真实 setid。
-		setID := CollectSetID(ev.SetID, ev.Dept)
+		// 门派为空时 equipcfg.CollectSetID 原样返回真实 setid。
+		setID := equipcfg.CollectSetID(ev.SetID, ev.Dept)
 		pak, err := proto.PackCall(a.Rpc, fi.ID, []interface{}{setID, ev.Slot})
 		if err != nil {
 			continue

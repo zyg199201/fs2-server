@@ -20,6 +20,8 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
+	"fs2server/internal/config"
 	"io/fs"
 	"log"
 	"math"
@@ -61,7 +63,7 @@ var (
 // LoadAbilityConfig 加载实力权重配置（单例）。
 func LoadAbilityConfig() *AbilityConfig {
 	abilityConfigOnce.Do(func() {
-		abilityConfig, abilityConfigErr = loadAbilityConfigFromFS(embedAll)
+		abilityConfig, abilityConfigErr = loadAbilityConfigFromFS(assets.EmbedAll)
 	})
 	if abilityConfigErr != nil {
 		return nil
@@ -174,7 +176,7 @@ func AbilityOfSigned(weights AbilityWeights, attrs map[string]int64, base int32)
 func AbilityAttrsFromValues(values [][2]int32) map[string]uint64 {
 	out := make(map[string]uint64, len(values))
 	for _, kv := range values {
-		name := PropIDToName(kv[0])
+		name := config.PropIDToName(kv[0])
 		if name == "" {
 			continue
 		}
@@ -257,7 +259,7 @@ func FabaoPropIDToName(id int32) string {
 
 func loadFabaoPropRule() {
 	fabaoPropIDByName = make(map[int32]string)
-	raw, err := fs.ReadFile(embedAll, "embed/data/fabao_prop_rule.lua.dec")
+	raw, err := fs.ReadFile(assets.EmbedAll, "embed/data/fabao_prop_rule.lua.dec")
 	if err != nil {
 		log.Printf("ability: 法宝属性映射表读取失败（法宝实力退化为境界基数）: %v", err)
 		return

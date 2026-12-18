@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 func newBagProtoFixture(t *testing.T) (*fs2server.PlayerActor, *proto.RpcConfig) {
@@ -229,7 +229,7 @@ func TestBag858SellRejects(t *testing.T) {
 }
 
 // TestBag379OneArgWire 真实客户端 379 的线上形态只有 item_move_t 一个值
-//（rpc.cfg arg_count=2，ctx 不序列化）。整理背包连发的就是这种包。
+// （rpc.cfg arg_count=2，ctx 不序列化）。整理背包连发的就是这种包。
 func TestBag379OneArgWire(t *testing.T) {
 	a, cfg := newBagProtoFixture(t)
 	st := a.State

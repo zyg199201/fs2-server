@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	fightpkg "fs2server/internal/fight"
 	"testing"
 	"time"
 )
@@ -52,7 +53,7 @@ func TestDonghaiUnitsHaveDamagingSkill(t *testing.T) {
 
 // probeEnemySkillOnce 让一只标准敌人（atk=3000）对单个 75 级玩家施放一个技能，
 // 返回本回合掉血与施法次数。仅供诊断用（TestProbeEnemySkillDamage 手动开启）。
-func probeEnemySkillOnce(t *testing.T, srv *Server, tables *FightTables, sid string, atk int32) (int32, int) {
+func probeEnemySkillOnce(t *testing.T, srv *Server, tables *fightpkg.FightTables, sid string, atk int32) (int32, int) {
 	t.Helper()
 	sess, _ := captureSession(t, srv)
 	hpMax := hpMaxPerPlayer
@@ -82,7 +83,7 @@ func probeEnemySkillOnce(t *testing.T, srv *Server, tables *FightTables, sid str
 	})
 	hp0 := p.HP
 	casts := 0
-	for _, pl := range srv.enemyTurn(sess, tables) {
+	for _, pl := range srv.Fight().enemyTurn(sess, tables) {
 		if pl.SkillID != "" && pl.SkillID != enemyAttackSkillID {
 			casts++
 		}

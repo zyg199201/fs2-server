@@ -5,10 +5,11 @@ package handlers
 import (
 	"encoding/binary"
 	"encoding/json"
+	equipcfg "fs2server/internal/equip"
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 type repairFixture struct {
@@ -22,10 +23,10 @@ func newRepairFixture(t *testing.T, cash uint64) *repairFixture {
 	t.Helper()
 	cfg := loadNeidanCfg(t)
 	st := &fs2server.PlayerState{
-		UID:            93001,
-		Name:           "repair-test",
-		Cash:           cash,
-		EquipInstances: map[uint32]fs2server.EquipInst{},
+		UID:        93001,
+		Name:       "repair-test",
+		Cash:       cash,
+		EquipState: fs2server.EquipState{EquipInstances: map[uint32]fs2server.EquipInst{}},
 	}
 	a := &fs2server.PlayerActor{
 		UID:   st.UID,
@@ -100,7 +101,7 @@ func (f *repairFixture) drain() map[int][]interface{} {
 // TestRepairCashAndFastRepair 504 计算费用、506 扣费并修满。
 func TestRepairCashAndFastRepair(t *testing.T) {
 	f := newRepairFixture(t, 1000)
-	cfg, ok := fs2server.NewEquipConfigByKey("GEE1401")
+	cfg, ok := equipcfg.NewEquipConfigByKey("GEE1401")
 	if !ok || cfg.Durability < 60 {
 		t.Fatalf("GEE1401 配置不可用或耐久不足：%+v", cfg)
 	}
@@ -141,7 +142,7 @@ func TestRepairCashAndFastRepair(t *testing.T) {
 // TestFastRepairNoCash 金钱不足时不扣费、不改耐久。
 func TestFastRepairNoCash(t *testing.T) {
 	f := newRepairFixture(t, 10)
-	cfg, ok := fs2server.NewEquipConfigByKey("GEE1401")
+	cfg, ok := equipcfg.NewEquipConfigByKey("GEE1401")
 	if !ok || cfg.Durability < 60 {
 		t.Fatalf("GEE1401 配置不可用或耐久不足：%+v", cfg)
 	}
@@ -182,8 +183,8 @@ func TestShortcutSaveRoundTrip(t *testing.T) {
 		t.Fatalf("ParseShortcuts 读回不一致：%+v", d)
 	}
 
-	// 620 帧：index=0 战斗栏、index=1 普通栏。
-	frame := fs2server.BuildShortcut(0, d.Fight)
+	// 620 帧：index=1 战斗栏（index=0 是普通栏）。
+	frame := fs2server.BuildFightShortcutPacket(d.Fight)
 	if len(frame) < 8 || binary.LittleEndian.Uint32(frame[:4]) != 620 {
 		t.Fatalf("620 帧头错误：%x", frame[:8])
 	}

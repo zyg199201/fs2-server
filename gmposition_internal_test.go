@@ -18,7 +18,7 @@ func gmPosOnlineFixture(t *testing.T, uid uint32, st *PlayerState) (*Server, *ht
 // TestGmPositionOnline 在线传送：SceneID/PosX/PosY 已改（走 actor 同步重建）。
 func TestGmPositionOnline(t *testing.T) {
 	const uid = uint32(100040)
-	st := &PlayerState{UID: uid, Name: "在线", SceneID: 1001, PosX: 100, PosY: 100}
+	st := &PlayerState{UID: uid, Name: "在线", SceneState: SceneState{SceneID: 1001, PosX: 100, PosY: 100}}
 	_, mux, dir := gmPosOnlineFixture(t, uid, st)
 
 	body := `{"uid":100040,"op":"teleport","scene":1002,"x":483,"y":330}`
@@ -52,7 +52,7 @@ func TestGmPositionOnline(t *testing.T) {
 func TestGmPositionOfflineRejected(t *testing.T) {
 	const uid = uint32(100041)
 	_, mux, dir := gmOpsFixture(t)
-	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "离线", SceneID: 1001}); err != nil {
+	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "离线", SceneState: SceneState{SceneID: 1001}}); err != nil {
 		t.Fatal(err)
 	}
 	rec := gmOpsPost(t, mux, "/api/player/position", `{"uid":100041,"scene":1002,"x":10,"y":10}`, true)
@@ -71,7 +71,7 @@ func TestGmPositionOfflineRejected(t *testing.T) {
 // TestGmPositionBattleRejected 战斗中传送 → 409（完全只读边界）。
 func TestGmPositionBattleRejected(t *testing.T) {
 	const uid = uint32(100042)
-	st := &PlayerState{UID: uid, Name: "战斗中", SceneID: 1001, PosX: 1, PosY: 1}
+	st := &PlayerState{UID: uid, Name: "战斗中", SceneState: SceneState{SceneID: 1001, PosX: 1, PosY: 1}}
 	s, mux, _ := gmPosOnlineFixture(t, uid, st)
 	s.registerBattle(uid, &BattleState{Active: true})
 

@@ -6,7 +6,10 @@ package fs2server
 //  2. 蚩尤之力吸收上限走 52 状态属性行（客户端 desc_ex %s 填充）；
 //  3. 施法者自身扣蓝不下发 5 数字行（只更新 15 法量），由 composer 过滤。
 
-import "testing"
+import (
+	skillpkg "fs2server/internal/skill"
+	"testing"
+)
 
 // jl133CaliberCtx 十字测试阵地：玩家 100001(order3)；敌 900001 在 order13 且**已死亡**；
 // 活敌在十字四向 order 8/12/14/18（fanwei1 = 上下左右 4 格 + 中心）。
@@ -90,15 +93,15 @@ func TestJL133AreaCenterOnEmptyCell(t *testing.T) {
 // TestJL133ChiYouShieldAbsorbParam52 蚩尤之力：52 状态属性行带吸收上限
 // （客户端 desc_ex「星图效果：免伤上限增加%s」；只发 50 时 %s 为空）。
 func TestJL133ChiYouShieldAbsorbParam52(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	defs := data.EffectDefsOf("1331002")
 	if len(defs) == 0 {
 		t.Fatal("1331002 缺 effect_defs")
 	}
-	resolved, err := resolveEffectFormulas(defs, data.ByID["1331002"].Formulas)
+	resolved, err := skillpkg.ResolveEffectFormulas(defs, data.ByID["1331002"].Formulas)
 	if err != nil {
 		t.Fatalf("公式解析: %v", err)
 	}
@@ -134,11 +137,11 @@ func TestJL133ChiYouShieldAbsorbParam52(t *testing.T) {
 // TestJL133HuChiTransferToCaster 护持转移回血必须给**施加者**，而不是受击时的
 // 攻击者（真机 2026-12-03 实证 `4,900002,262` 把血回给了攻击的怪）。
 func TestJL133HuChiTransferToCaster(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
-	resolved, err := resolveEffectFormulas(data.EffectDefsOf("1330702"), data.ByID["1330702"].Formulas)
+	resolved, err := skillpkg.ResolveEffectFormulas(data.EffectDefsOf("1330702"), data.ByID["1330702"].Formulas)
 	if err != nil {
 		t.Fatalf("护持公式解析: %v", err)
 	}
@@ -157,9 +160,12 @@ func TestJL133HuChiTransferToCaster(t *testing.T) {
 		},
 	}
 	ctx.SetSource(src)
-	// ① 玩家对灵兽施加护持（点选 order4 = 灵兽）。
+	// ① 玩家对灵兽施加护持（点选 order4 = 灵兽）。生产路径由 resolveSkill 传入
+	// 顶层 target（ally/single）；测试同步补齐，否则效果自带 target 缺省按 enemy
+	// 解析会命中不了己方灵兽（单体目标阵营校验，2026-12-16）。
 	applyEnv := &EffectEnv{Caster: player, SkillID: "1330702",
-		Scope: map[string]uint64{}, CmdForce: 1, CmdOrder: 4}
+		Scope: map[string]uint64{}, CmdForce: 1, CmdOrder: 4,
+		GroupSpec: scopeTargetSpec(data.ByID["1330702"])}
 	if err := runEffectDefs(ctx, &ActionGroup{}, resolved, applyEnv); err != nil {
 		t.Fatalf("护持施放失败: %v", err)
 	}

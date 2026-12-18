@@ -18,6 +18,8 @@ package fs2server
 import (
 	"encoding/json"
 	"errors"
+	"fs2server/internal/config"
+	skillpkg "fs2server/internal/skill"
 	"os"
 	"strings"
 	"testing"
@@ -42,15 +44,18 @@ func TestApplyEffectDamageRow(t *testing.T) {
 	if err := applyEffect(ctx, g, eff, "131010", map[string]uint64{"iAttack": 307}, 900001); err != nil {
 		t.Fatalf("applyEffect(damage): %v", err)
 	}
-	if len(g.Rows) != 1 || len(g.Percents) != 1 {
-		t.Fatalf("damage 应产出 1 条 4 行 + 1 条 15 行，实得 rows=%d percents=%d", len(g.Rows), len(g.Percents))
+	if len(g.Rows) != 1 || len(g.Percents) != 2 {
+		t.Fatalf("damage 应产出 1 条 4 行 + 2 条 15 行（iHp+iHpPercent），实得 rows=%d percents=%d", len(g.Rows), len(g.Percents))
 	}
 	r := g.Rows[0]
 	if r.Target != 900001 || r.Value != -407 || r.Kind != "hp" || r.Crit || !r.Hit {
 		t.Fatalf("damage 4 行不符: %+v", r)
 	}
 	// (5000-407)*100/5000 = 91.7 → battlePct 四舍五入 = 92（与 attackHandler 同口径）
-	if p := g.Percents[0]; p.Target != 900001 || p.Prop != "iHpPercent" || p.Value != battlePct(5000-407, 5000) {
+	if p := g.Percents[0]; p.Target != 900001 || p.Prop != "iHp" || p.Value != 5000-407 {
+		t.Fatalf("damage 15 iHp 绝对血量行不符: %+v", p)
+	}
+	if p := g.Percents[1]; p.Target != 900001 || p.Prop != "iHpPercent" || p.Value != battlePct(5000-407, 5000) {
 		t.Fatalf("damage 15 行不符: %+v", p)
 	}
 }
@@ -95,22 +100,26 @@ func TestApplyEffectHealRow(t *testing.T) {
 	if err := applyEffect(ctx, g, eff, "142010", map[string]uint64{"iAttack": 307}, 900002); err != nil {
 		t.Fatalf("applyEffect(heal): %v", err)
 	}
-	if len(g.Rows) != 1 || len(g.Percents) != 1 {
-		t.Fatalf("heal 应产出 1 条 4 行 + 1 条 15 行，实得 rows=%d percents=%d", len(g.Rows), len(g.Percents))
+	if len(g.Rows) != 1 || len(g.Percents) != 2 {
+		t.Fatalf("heal 应产出 1 条 4 行 + 2 条 15 行（iHp+iHpPercent），实得 rows=%d percents=%d", len(g.Rows), len(g.Percents))
 	}
 	r := g.Rows[0]
 	if r.Target != 900002 || r.Value != 400 || r.Kind != "hp" || r.Crit || !r.Hit {
 		t.Fatalf("heal 4 行不符（应为有效治疗 400）: %+v", r)
 	}
-	if p := g.Percents[0]; p.Target != 900002 || p.Prop != "iHpPercent" || p.Value != 100 {
+	if p := g.Percents[0]; p.Target != 900002 || p.Prop != "iHp" || p.Value != 500 {
+		t.Fatalf("heal 15 iHp 绝对血量行不符（100+400=500）: %+v", p)
+	}
+	if p := g.Percents[1]; p.Target != 900002 || p.Prop != "iHpPercent" || p.Value != 100 {
 		t.Fatalf("heal 15 行不符（应钳 100）: %+v", p)
 	}
 }
 
 // ---------- dot 映射 ----------
 
-// TestApplyEffectDotAddonAndLinger dot 模板：50 状态行（state/turns）+ 引擎
-// LingerTick 登记（设计 §4.7③——施法回合只发包，跳伤由回合头按 Linger 表结算）。
+// TestApplyEffectDotAddonAndLinger dot 模板：50 状态行（state/turns）+ 52 层数行
+// （客户端 desc_ex「叠加层数：%s」靠 52 渲染，2026-12-15 用户反馈右键看不到层数）
+// + 引擎 LingerTick 登记（设计 §4.7③——施法回合只发包，跳伤由回合头按 Linger 表结算）。
 func TestApplyEffectDotAddonAndLinger(t *testing.T) {
 	ctx := newEffectCtx(307)
 	g := &ActionGroup{}
@@ -120,12 +129,16 @@ func TestApplyEffectDotAddonAndLinger(t *testing.T) {
 	if err := applyEffect(ctx, g, eff, "131010", map[string]uint64{"iAttack": 307}, 900001); err != nil {
 		t.Fatalf("applyEffect(dot): %v", err)
 	}
-	if len(g.Addons) != 1 {
-		t.Fatalf("dot 应产出 1 条 50 状态行，实得 %d", len(g.Addons))
+	if len(g.Addons) != 2 {
+		t.Fatalf("dot 应产出 50 状态行 + 52 层数行（2 条），实得 %d", len(g.Addons))
 	}
 	a := g.Addons[0]
 	if a.Target != 900001 || a.Key != "xiezigu" || a.Bout == nil || *a.Bout != 3 || a.Clear {
 		t.Fatalf("dot 50 行不符: %+v", a)
+	}
+	l := g.Addons[1]
+	if l.Key != "xiezigu" || len(l.Params) != 1 || l.Params[0] != 1 {
+		t.Fatalf("dot 52 层数行不符（首挂应 1 层）: %+v", l)
 	}
 	if len(ctx.Lingers) != 1 {
 		t.Fatalf("dot 应登记 1 条 LingerTick，实得 %d", len(ctx.Lingers))
@@ -419,11 +432,11 @@ func effectStateKey(eff Effect) string {
 	return ""
 }
 
-// wireStateKey 声明态键 → wire 行键（statusWireKey 映射，无映射/已是英文键
+// wireStateKey 声明态键 → wire 行键（config.StatusWireKey 映射，无映射/已是英文键
 // 原样返回）——声明用中文状态名、wire 行是映射后英文键，manifest 匹配必须
 // 走同一条映射。
 func wireStateKey(key string) string {
-	if wire, ok := statusWireKey(key); ok {
+	if wire, ok := config.StatusWireKey(key); ok {
 		return wire
 	}
 	return key
@@ -708,8 +721,10 @@ func TestApplyHealRatioSingleTarget(t *testing.T) {
 	if len(hpRows) != 1 || hpRows[0].Target != 100001 || hpRows[0].Value != 392 {
 		t.Fatalf("星落转化应只治血量最低的 100001 共 +392，实得 %v", hpRows)
 	}
-	if len(g.Percents) != 1 || g.Percents[0].Target != 100001 {
-		t.Fatalf("应只产出 1 条治疗血条行，实得 %v", g.Percents)
+	if len(g.Percents) != 2 || g.Percents[0].Target != 100001 ||
+		g.Percents[0].Prop != "iHp" || g.Percents[0].Value != 1672 ||
+		g.Percents[1].Prop != "iHpPercent" || g.Percents[1].Value != 13 {
+		t.Fatalf("应只产出 1 组治疗血量行（iHp=1672 + iHpPercent=13），实得 %v", g.Percents)
 	}
 }
 
@@ -752,7 +767,7 @@ func TestApplyTransferState(t *testing.T) {
 		t.Error("目标身上的梦魇应被移除（转移语义）")
 	}
 	// 51 清除行发给源目标。
-	// wire key 经 statusWireKey 映射为 mengyan（fight_status addon_id）。
+	// wire key 经 config.StatusWireKey 映射为 mengyan（fight_status addon_id）。
 	cleared := false
 	for _, a := range g.Addons {
 		if a.Target == 900001 && (a.Key == "梦魇" || a.Key == "mengyan") && a.Clear {
@@ -768,7 +783,7 @@ func TestApplyTransferState(t *testing.T) {
 // transfer_state 且带 state/formula（不是硬编码在引擎里）；引擎从数据取参数
 // 走通用原语，desc「按几率把敌方灵兽梦魇转移到自己」才有权威依据。
 func TestZhaomeng4845DataDriven(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -809,19 +824,19 @@ func TestZhaomeng4845DataDriven(t *testing.T) {
 // TestPetBiasBatchDataGuards 宠物技能偏差修复数据守卫：12 条纯数据修正均有
 // 权威 desc 依据，防止后续数据导出回滚这些声明。
 func TestPetBiasBatchDataGuards(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
 	D := data.ByID
-	defs := func(k string) []EffectDef {
+	defs := func(k string) []skillpkg.EffectDef {
 		v := D[k]
 		if v == nil {
 			t.Fatalf("%s 缺 by_id 条目", k)
 		}
 		return v.EffectDefs
 	}
-	js := func(d []EffectDef) string {
+	js := func(d []skillpkg.EffectDef) string {
 		b, _ := json.Marshal(d)
 		return string(b)
 	}
@@ -896,11 +911,11 @@ func TestPetBiasBatchDataGuards(t *testing.T) {
 // 明鉴状态由数据声明 block_stealth trait，隐身状态由数据声明 stealth trait；
 // 引擎只认 trait 交集，不认技能 id（禁止静态构建技能效果）。
 func TestMingjianNoStealthDataDriven(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
-	defWithTrait := func(skill, trait string) EffectDef {
+	defWithTrait := func(skill, trait string) skillpkg.EffectDef {
 		for _, d := range data.EffectDefsOf(skill) {
 			if tr, ok := d.Params["traits"].([]any); ok {
 				for _, x := range tr {
@@ -911,9 +926,9 @@ func TestMingjianNoStealthDataDriven(t *testing.T) {
 			}
 		}
 		t.Fatalf("%s 缺 traits 含 %q 的 effect_def", skill, trait)
-		return EffectDef{}
+		return skillpkg.EffectDef{}
 	}
-	traitsOf := func(d EffectDef) []string {
+	traitsOf := func(d skillpkg.EffectDef) []string {
 		var out []string
 		if tr, ok := d.Params["traits"].([]any); ok {
 			for _, x := range tr {
@@ -951,7 +966,7 @@ func TestMingjianNoStealthDataDriven(t *testing.T) {
 	}
 	for _, a := range e.g.Addons {
 		if a.Target == 900001 {
-			w, _ := statusWireKey(ysState)
+			w, _ := config.StatusWireKey(ysState)
 			if a.Key == w && !a.Clear {
 				t.Errorf("明鉴状态下不应发隐身状态行，实得 %+v", a)
 			}
@@ -971,11 +986,11 @@ func TestMingjianNoStealthDataDriven(t *testing.T) {
 // 0.5^(境界-5)*50%」——数值必须由数据公式声明，引擎按施法时属性快照求值，
 // 不硬编码满级 50。
 func TestZuiShengHealDownPctFormulaDataDriven(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
-	var def EffectDef
+	var def skillpkg.EffectDef
 	found := false
 	for _, d := range data.ByID["1735"].EffectDefs {
 		if st, _ := d.Params["state"].(string); st == "醉生" {
@@ -1017,7 +1032,7 @@ func TestZuiShengHealDownPctFormulaDataDriven(t *testing.T) {
 // 375/385 同仇敌忾的几率基数、递减幅度、衰减资源键与复活效果声明必须来自
 // skills_data.json（权威 desc），Go 钩子不再静态构建技能效果。
 func TestSummonDeathHooksDataDriven(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -1061,11 +1076,14 @@ func TestSummonDeathHooksDataDriven(t *testing.T) {
 // TestHuzhuShareDamage 护主 771/772 desc「主人降低X%伤害，施术者将受到Y%伤害」
 // 数据驱动：目标减伤 + 施术者（施加者）承伤，走 emitDamage 咽喉（不是回血）。
 func TestHuzhuShareDamage(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
-	for _, c := range []struct{ id string; pct float64 }{{"7715", 60}, {"7725", 90}} {
+	for _, c := range []struct {
+		id  string
+		pct float64
+	}{{"7715", 60}, {"7725", 90}} {
 		found := false
 		for _, e := range data.ByID[c.id].EffectDefs {
 			if e.Params["state"] == "护主" {
@@ -1083,7 +1101,7 @@ func TestHuzhuShareDamage(t *testing.T) {
 	ctx := newEffectCtx(307)
 	ctx.SetSource(&stubUnitSource{
 		attrs: map[int32]map[string]uint64{100001: {"iAttack": 100}, 100002: {"iAttack": 100}},
-		hps: map[int32][2]int32{100001: {10000, 10000}, 100002: {10000, 10000}, 900001: {10000, 10000}},
+		hps:   map[int32][2]int32{100001: {10000, 10000}, 100002: {10000, 10000}, 900001: {10000, 10000}},
 	})
 	ctx.RegisterAt(100002, UnitSummon, 1, 10)
 	ctx.AddState(100001, &activeState{Key: "护主", Turns: 3, Params: map[string]any{
@@ -1122,7 +1140,7 @@ func hpOf(ctx *TurnCtx, fid int32) int32 {
 // TestHPCostDeathBranch 致死分支数据守卫：174/175 沸血、189/190 焚魄追加
 // cond.caster_dying 伤害；785/786 自焚追加 cond.caster_dying 的 3*3 治疗/回蓝。
 func TestHPCostDeathBranch(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -1168,7 +1186,7 @@ func TestHPCostDeathBranch(t *testing.T) {
 // TestInterruptOnControl 邪视 480 desc「自己或目标死亡、被控制将打断邪视」：
 // dot 数据声明 interrupt_on_control trait，目标被挂 cannot_act 控制时通用打断。
 func TestInterruptOnControl(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}

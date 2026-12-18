@@ -6,7 +6,7 @@ import (
 
 	"fs2server"
 	"fs2server/handlers"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // team_temp_leave_test.go —— S1-15/16/17（364 暂离 / 344 召回 / 356 归队）。

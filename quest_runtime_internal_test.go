@@ -8,10 +8,12 @@ import "testing"
 // 老档（只有旧字段）迁移后，步号/进度/done 位必须一致，且迁移幂等。
 func TestMigrateQuestStateFromLegacy(t *testing.T) {
 	st := &PlayerState{
-		ActiveQuestID:  "jq_newM015",
-		QuestStepIndex: 2,
-		QuestProgress:  map[string]int32{"jq_newM015": 2, "jq_newM015__RW01": 1},
-		QuestDoneFlags: map[string]bool{"jq_newM015__0": true, "jq_newM015__1": true},
+		QuestState: QuestState{
+			ActiveQuestID:  "jq_newM015",
+			QuestStepIndex: 2,
+			QuestProgress:  map[string]int32{"jq_newM015": 2, "jq_newM015__RW01": 1},
+			QuestDoneFlags: map[string]bool{"jq_newM015__0": true, "jq_newM015__1": true},
+		},
 	}
 	MigrateQuestState(st, 1700000000)
 	rt := st.QuestSlot("jq_newM015")
@@ -36,10 +38,12 @@ func TestMigrateQuestStateFromLegacy(t *testing.T) {
 // 迁移只搬本任务的进度键，不能把别的任务的进度带过来。
 func TestMigrateQuestStateKeepsOnlyOwnProgress(t *testing.T) {
 	st := &PlayerState{
-		ActiveQuestID:  "jq_newM015",
-		QuestStepIndex: 1,
-		QuestProgress:  map[string]int32{"jq_newM015": 1, "cg_otherM001": 9},
-		QuestDoneFlags: map[string]bool{"cg_otherM001__0": true},
+		QuestState: QuestState{
+			ActiveQuestID:  "jq_newM015",
+			QuestStepIndex: 1,
+			QuestProgress:  map[string]int32{"jq_newM015": 1, "cg_otherM001": 9},
+			QuestDoneFlags: map[string]bool{"cg_otherM001__0": true},
+		},
 	}
 	MigrateQuestState(st, 1)
 	rt := st.QuestSlot("jq_newM015")
@@ -72,10 +76,12 @@ func TestNormalizeQuestMigratesLegacySlot(t *testing.T) {
 	setupQuestTest(t)
 	st := &PlayerState{
 		Level: 20, JIngjie: 3,
-		ActiveQuestID:  "jq_newM015",
-		QuestStepIndex: 1,
-		QuestProgress:  map[string]int32{"jq_newM015": 0},
-		QuestDoneFlags: map[string]bool{"jq_newM015__0": true},
+		QuestState: QuestState{
+			ActiveQuestID:  "jq_newM015",
+			QuestStepIndex: 1,
+			QuestProgress:  map[string]int32{"jq_newM015": 0},
+			QuestDoneFlags: map[string]bool{"jq_newM015__0": true},
+		},
 	}
 	NormalizeQuest(st)
 	if st.QuestSlot("jq_newM015") == nil {

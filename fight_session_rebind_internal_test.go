@@ -6,6 +6,7 @@ package fs2server
 //   M-3 旧连接的注销不得删掉新连接。
 
 import (
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -22,7 +23,7 @@ func TestRebindSessionMovesBattleFramesToNewConnection(t *testing.T) {
 	fs.bindSession(uid, oldSess)
 
 	payload := []byte("15,300001,iHpPercent,100")
-	srv.sendBattleTo(fs, uid, payload)
+	srv.Fight().sendBattleTo(fs, uid, payload)
 	select {
 	case <-oldCh:
 	case <-time.After(time.Second):
@@ -36,7 +37,7 @@ func TestRebindSessionMovesBattleFramesToNewConnection(t *testing.T) {
 		t.Fatalf("重绑后 sessionOf=%p want=%p", got, newSess)
 	}
 
-	srv.sendBattleTo(fs, uid, payload)
+	srv.Fight().sendBattleTo(fs, uid, payload)
 	select {
 	case <-newCh:
 	case <-time.After(time.Second):
@@ -82,7 +83,7 @@ func TestSendBattleToFallsBackWhenRegisteredSessionClosed(t *testing.T) {
 	oldSess.closed.Store(true)
 	srv.registerSession(uid, newSess)
 
-	srv.sendBattleTo(fs, uid, []byte("6,300003"))
+	srv.Fight().sendBattleTo(fs, uid, []byte("6,300003"))
 	select {
 	case <-newCh:
 	case <-time.After(time.Second):
@@ -114,18 +115,18 @@ func TestUnregisterSessionKeepsNewOwner(t *testing.T) {
 // TestLogoutKeepsSharedTurnTimer：多人战斗里一名玩家掉线，战斗仍 Active，
 // 不得永久置位 TurnTimerKilled（否则剩余玩家的回合超时被一起杀死）。
 func TestLogoutKeepsSharedTurnTimer(t *testing.T) {
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	s.World = NewWorld()
 
 	st := &PlayerState{UID: 310001, Name: "掉线者"}
 	sess := newTestSession(s, 1)
-	s.spawnActor(sess, st)
+	s.Login().spawnActor(sess, st)
 
 	fs := &BattleState{Active: true, Turn: 1, Sessions: map[uint32]*session{}}
 	fs.bindSession(st.UID, sess)
 	sess.battle = fs
 
-	s.logout(sess)
+	s.Login().logout(sess)
 	if fs.TurnTimerKilled {
 		t.Fatal("战斗仍 Active 时掉线杀死了共享回合定时器")
 	}
@@ -137,18 +138,18 @@ func TestLogoutKeepsSharedTurnTimer(t *testing.T) {
 // TestLogoutKillsTimerAfterFightEnded：战斗已收场（Finishing）时，
 // logout 可以安全终止定时器链。
 func TestLogoutKillsTimerAfterFightEnded(t *testing.T) {
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	s.World = NewWorld()
 
 	st := &PlayerState{UID: 310002, Name: "收场后下线"}
 	sess := newTestSession(s, 2)
-	s.spawnActor(sess, st)
+	s.Login().spawnActor(sess, st)
 
 	fs := &BattleState{Active: false, Finishing: true, Turn: 1, Sessions: map[uint32]*session{}}
 	fs.bindSession(st.UID, sess)
 	sess.battle = fs
 
-	s.logout(sess)
+	s.Login().logout(sess)
 	if !fs.TurnTimerKilled {
 		t.Fatal("收场后 logout 未终止定时器链")
 	}

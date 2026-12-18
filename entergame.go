@@ -3,6 +3,7 @@ package fs2server
 import (
 	"encoding/binary"
 	"encoding/json"
+	"fs2server/internal/config"
 	"log"
 )
 
@@ -106,9 +107,12 @@ type ShortcutEntry struct {
 }
 
 // ShortcutData 是 PlayerState.Shortcuts 的 JSON 结构：fight=战斗栏，normal=普通栏。
+// by_depart 按「职业系 3 位前缀」各存一份战斗栏摆法（151/152/153…）：
+// 三个系的技能完全不同，切系后各用各的，不能把上一系的格子留在 F1..F9。
 type ShortcutData struct {
-	Fight  []ShortcutEntry `json:"fight"`
-	Normal []ShortcutEntry `json:"normal"`
+	Fight    []ShortcutEntry            `json:"fight"`
+	Normal   []ShortcutEntry            `json:"normal"`
+	ByDepart map[string][]ShortcutEntry `json:"by_depart,omitempty"`
 }
 
 // ParseShortcuts 解析快捷栏存档；空串或非法 JSON 返回空结构（不报错）。
@@ -124,7 +128,9 @@ func ParseShortcuts(raw string) ShortcutData {
 }
 
 // BuildShortcut 构造 pid=620：[i32 index][u32 count] + 每项 [i32 index][str link]。
-// index=0 为战斗栏，非 0 为普通栏（客户端 net/equip.lua rpc_client_shortcut）。
+// index=0 为普通栏（客户端 import(list, true)），非 0 为战斗栏（import(list)，
+// 战斗页用 1）——见 net/equip.lua.dec rpc_client_shortcut；切页/填充入口见
+// shortcut_fill.go。
 func BuildShortcut(index int32, items []ShortcutEntry) []byte {
 	p := u32LE(620)
 	p = append(p, i32LE(index)...)
@@ -297,7 +303,7 @@ func CharAttributes(st *PlayerState) [][2]int32 {
 	// 暴击体系（物理/法术暴击等级、暴击程度）：基础值来自 EnsureCombatBaseCrit，
 	// 装备加成随后由 mergeEquipAttrBonus 叠加。属性 id 统一由 prop_rule 解析。
 	for _, name := range combatCritPropNames {
-		id, ok := PropNameToID(name)
+		id, ok := config.PropNameToID(name)
 		if !ok {
 			continue
 		}
@@ -309,7 +315,7 @@ func CharAttributes(st *PlayerState) [][2]int32 {
 	// 必须放在装备/心法加成合并之后——客户端面板的能力说明指明实力含装备收集强化、
 	// 心法等级等，这些均已折算进属性，故对属性加权天然含它们。
 	// key 由 prop_rule 解析，Go 不写死编号；配置不可用时跳过（不阻断登录）。
-	if id, ok := PropNameToID("iAbility"); ok {
+	if id, ok := config.PropNameToID("iAbility"); ok {
 		if cfg := LoadAbilityConfig(); cfg != nil {
 			values = append(values, [2]int32{id, HeroAbility(cfg, values)})
 		}
@@ -346,7 +352,7 @@ func mergeAttrBonus(values [][2]int32, bonus map[string]int64) [][2]int32 {
 		index[kv[0]] = i
 	}
 	for name, val := range bonus {
-		id, ok := PropNameToID(name)
+		id, ok := config.PropNameToID(name)
 		if !ok {
 			// 静默丢弃是历史行为，但会让「配置写了属性、游戏里完全没反应」
 			// 无从排查（如旧套装奖励里的未注册键）。至少留痕。

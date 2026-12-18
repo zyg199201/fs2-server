@@ -1,5 +1,7 @@
 package fs2server
 
+import skillpkg "fs2server/internal/skill"
+
 // fightjl133.go 九黎 133 木正系被动钩子（战神/狂血/绝境/神明）。
 //
 // 依据：
@@ -41,7 +43,7 @@ func (e *engine) passiveGroupFormula(holder int32, group string) int64 {
 	if sid == "" {
 		return 0
 	}
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		return 0
 	}
@@ -65,12 +67,12 @@ func (e *engine) emitRawHeal(target int32, amount int64) {
 	if amount <= 0 {
 		return
 	}
-	pct, ok := e.hpPercentAfter(target, int32(amount))
+	cur, pct, ok := e.hpAfter(target, int32(amount))
 	if !ok {
 		return
 	}
 	e.g.Rows = append(e.g.Rows, EffectRow{Target: target, Value: int32(amount), Kind: "hp", Hit: true})
-	e.g.Percents = append(e.g.Percents, PercentRow{Target: target, Prop: "iHpPercent", Value: pct})
+	e.g.Percents = appendHPWire(e.g.Percents, target, cur, pct)
 }
 
 // applyZhanShen 战神（133010）：单次受到伤害超过自身血量上限 50% 时回复气血。

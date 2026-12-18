@@ -1,6 +1,8 @@
 package fs2server
 
 import (
+	shajiepkg "fs2server/internal/shajie"
+	skillpkg "fs2server/internal/skill"
 	"log"
 	"math/rand"
 )
@@ -13,19 +15,19 @@ import (
 
 // StartPartyFightByUIDs 按 uid 查当前会话后启动组队战斗。
 // leaderUID 必须是队长（起票/收票者）；participants 保持队伍顺序。
-func (s *Server) StartPartyFightByUIDs(leaderUID uint32, participants []int32, enemies []*FightEnemy, opts FightOpts) *BattleState {
-	if s == nil {
+func (svc *ShajieService) StartPartyFightByUIDs(leaderUID uint32, participants []int32, enemies []*FightEnemy, opts FightOpts) *BattleState {
+	if svc.Server == nil {
 		return nil
 	}
-	return s.StartPartyFight(s.lookupSession(leaderUID), participants, enemies, opts)
+	return svc.Fight().StartPartyFight(svc.lookupSession(leaderUID), participants, enemies, opts)
 }
 
 // GrantExpByUID 按 uid 查会话后加经验（quest.go 的 GrantExp 薄包装）。
-func (s *Server) GrantExpByUID(uid uint32, exp uint32) {
-	if s == nil || exp == 0 {
+func (svc *ShajieService) GrantExpByUID(uid uint32, exp uint32) {
+	if svc.Server == nil || exp == 0 {
 		return
 	}
-	if sess := s.lookupSession(uid); sess != nil {
+	if sess := svc.lookupSession(uid); sess != nil {
 		GrantExp(sess, exp)
 	}
 }
@@ -34,11 +36,11 @@ func (s *Server) GrantExpByUID(uid uint32, exp uint32) {
 //
 // 口径：优先出战灵兽（FightSummonID）；没有出战宠时给灵兽栏第一只。
 // 满级溢出经验按既有规则转存灵葫（无葫则作废）。
-func (s *Server) GrantSummonExpByUID(uid uint32, exp uint32) {
-	if s == nil || exp == 0 {
+func (svc *ShajieService) GrantSummonExpByUID(uid uint32, exp uint32) {
+	if svc.Server == nil || exp == 0 {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil || sess.actor == nil || sess.actor.State == nil {
 		return
 	}
@@ -62,8 +64,8 @@ func (s *Server) GrantSummonExpByUID(uid uint32, exp uint32) {
 	notifySummonExp(sess, st, SummonExpResult{
 		Routed: true, SummonID: sid, ExpChanged: true, LevelUp: target.Grade > before,
 	})
-	if s.Cfg != nil && s.Cfg.PlayersDir != "" {
-		if err := SavePlayer(s.Cfg.PlayersDir, st.UID, st); err != nil {
+	if svc.Cfg != nil && svc.Cfg.PlayersDir != "" {
+		if err := SavePlayer(svc.Cfg.PlayersDir, st.UID, st); err != nil {
 			log.Printf("shajie_bridge: 灵兽经验落盘失败 uid=%d: %v", uid, err)
 		}
 	}
@@ -123,6 +125,62 @@ func BuildShajieFightEnemies(flow *ShajieFlowDataFile, copyName, questID, diffic
 	return out, true
 }
 
+// BuildShajieFightEnemiesForParty 是 BuildShajieFightEnemies 的「人数缩放」版本
+// （临潼关原服口径：满队遇敌更多；2026-12-14 用户拍板补）。
+//
+// 只对配了 party_extra_from 的单位生效：在场人数超过阈值后，每多一人追加一个
+// 复制体，站位取该单位的 party_orders（启动期已校验不与固定编成撞号）。
+// partySize<=0 时等价于原函数，既有调用与测试不受影响。
+func BuildShajieFightEnemiesForParty(flow *ShajieFlowDataFile, copyName, questID, difficulty string, partySize int) ([]*FightEnemy, bool) {
+	base, ok := BuildShajieFightEnemies(flow, copyName, questID, difficulty)
+	if !ok || partySize <= 0 {
+		return base, ok
+	}
+	fight, found := flow.Fight(copyName, questID)
+	if !found {
+		return base, ok
+	}
+	out := base
+	nextID := int32(fightEnemyBase) + int32(len(base))
+	for _, u := range fight.Units {
+		if u.PartyExtraFrom <= 0 || len(u.PartyOrders) == 0 || !ShajieUnitAllowed(u, difficulty) {
+			continue
+		}
+		extra := partySize - int(u.PartyExtraFrom)
+		if extra > len(u.PartyOrders) {
+			extra = len(u.PartyOrders)
+		}
+		if extra <= 0 {
+			continue
+		}
+		hp, hpOK := fight.UnitHP(u, difficulty)
+		if !hpOK {
+			continue
+		}
+		proto := shajieUnitToEnemy(u, hp, nextID, 0, difficulty)
+		proto.ReviveLeft = -1
+		for i := 0; i < extra; i++ {
+			cp := *proto
+			cp.ID = nextID + int32(i)
+			cp.Order = u.PartyOrders[i]
+			out = append(out, &cp)
+		}
+		nextID += int32(extra)
+	}
+	return out, true
+}
+
+// BuildShajieArrowDamage 取一场战斗的雷箭伤害（fights[].arrow_damage）。
+func BuildShajieArrowDamage(flow *ShajieFlowDataFile, copyName, questID string) int32 {
+	if flow == nil {
+		return 0
+	}
+	if f, ok := flow.Fight(copyName, questID); ok {
+		return f.ArrowDamage
+	}
+	return 0
+}
+
 // pickIntByDifficulty 取按难度分档的数值，缺键回退单值（回退是「不猜」：
 // 数据没写这一档就用作者给的统一值，而不是拿相邻难度凑）。
 func pickIntByDifficulty(m map[string]int32, difficulty string, fallback int32) int32 {
@@ -154,10 +212,24 @@ func shajieUnitToEnemy(u ShajieFlowUnit, hp int32, id int32, index int, difficul
 		Qiang: qiang, Kangxing: u.Kangxing, Chuantou: u.Chuantou,
 		Grade:     u.Grade,
 		Protected: u.Role == ShajieUnitProtected,
-		Surrender: u.Surrender, Invincible: u.Invincible, IsBoss: u.Boss,
-		SupportOnly: u.SupportOnly,
-		Bubble:      u.Bubble, DeathBubble: u.DeathBubble, HPBubble: u.HPBubble,
+		Surrender: u.Surrender, SurrenderDelay: u.SurrenderDelayTurns,
+		Invincible: u.Invincible, IsBoss: u.Boss,
+		InvincibleWhile: u.InvincibleWhile,
+		SupportOnly:     u.SupportOnly,
+		Bubble:          u.Bubble, DeathBubble: u.DeathBubble, HPBubble: u.HPBubble,
 		RallyBubble: u.RallyBubble,
+	}
+	// 心防流失（梦境朝歌）：流失值按难度分档，配了才落字段。
+	if d := u.ProtectDrain; d != nil {
+		e.ProtectDrain = pickIntByDifficulty(d.ByDifficulty, difficulty, d.Base)
+		e.ProtectDrainUnit = d.Unit
+	}
+	// 吞噬己方单位（梦境朝歌病魔）：按名字找目标，不依赖站位 order。
+	if dv := u.Devour; dv != nil && dv.EveryTurns > 0 {
+		e.Devour = &DevourSpec{
+			EveryTurns: dv.EveryTurns, Target: dv.Target,
+			HealPct: dv.HealPct, AtkPct: dv.AtkPct,
+		}
 	}
 	if len(u.Skills) > 0 {
 		applyEnemySkills(e, u.Skills, u.Boss, index)
@@ -165,16 +237,93 @@ func shajieUnitToEnemy(u ShajieFlowUnit, hp int32, id int32, index int, difficul
 	if u.Aura != nil {
 		e.AuraStat = u.Aura.Stat
 		e.AuraValue = u.Aura.Value
+		// heal 是绝对数（见 applyAuraTick：e.HP += int32(heal)），所以按难度
+		// 换算出的绝对值必须分难度给，否则神话场的回血只有普通档的零头。
+		if v, ok := u.Aura.ByDifficulty[difficulty]; ok {
+			e.AuraValue = v
+		}
+	}
+	// 阵亡狂暴（death_enrage）：本单位倒下时给存活 BOSS 永久加成。
+	if de := u.DeathEnrage; de != nil {
+		e.DeathEnrageStat = de.Stat
+		e.DeathEnrageValue = de.Value
 	}
 	if t := u.Transform; t != nil {
 		e.TransformResID = t.ResID
 		e.TransformHPRatio = t.HPRatio
 	}
+	// —— 临潼关（sj_ltg）机制 ——
+	// 复生：revive_times 按难度分档（0 = 无限，>0 = 次数）。
+	if u.ReviveTurns > 0 {
+		e.ReviveTurns = u.ReviveTurns
+		if times := pickIntByDifficulty(u.ReviveTimesByDifficulty, difficulty, u.ReviveTimes); times > 0 {
+			e.ReviveLeft = times
+		} else {
+			e.ReviveLeft = -1
+		}
+	}
+	e.SoulOnDeath = u.SoulOnDeath
+	if s := u.Soul; s != nil {
+		cp := *s
+		cp.Start = pickIntByDifficulty(s.StartByDifficulty, difficulty, s.Start)
+		e.Soul = &cp
+	}
+	e.FleeAtHPRatio = u.FleeAtHPRatio
+	e.FleeOnlyIfPeerAlive = u.FleeOnlyIfPeerAlive
+	e.FleeBuffAtk = u.FleeBuffAtk
+	e.FleeBuffSpeed = u.FleeBuffSpeed
 	if len(u.Split) > 0 {
 		e.SplitBoomRatio = u.SplitBoomRatio
 		e.SplitInto = toSplitSpecs(u.Split)
 	}
+	// 死亡刷怪（玲珑塔「桩碎刷宝剑」）：数值在开战时就按难度解析完，死亡瞬间只
+	// 分配 fighter_id 与技能，避免「进场即白板」。
+	if len(u.LinkDeathSpawn) > 0 {
+		e.LinkSpawn = toLinkSpawnSpecs(u.LinkDeathSpawn, difficulty)
+	}
+	// 场景物件（冰冻岐山火堆）：可打、不解封就没法出手。
+	e.Object = u.Object
+	e.PurgeOnHit = u.PurgeOnHit
+	e.PurgeHealRatio = u.PurgeHealRatio
+	e.PurgeBubble = u.PurgeBubble
+	// 定时孵化（冰冻岐山蛛卵）：产出编成在开战时就解析好，回合到点只分配 id。
+	e.HatchTurns = u.HatchTurns
+	e.HatchLimit = u.HatchLimit
+	e.HatchBubble = u.HatchBubble
+	for _, hu := range u.HatchUnits {
+		e.HatchUnits = append(e.HatchUnits, HatchUnitSpec{
+			Name: hu.Name, Shape: hu.Shape, HP: hu.HP, Order: hu.Order, Skill: hu.Skill,
+		})
+	}
 	return e
+}
+
+// toLinkSpawnSpecs 把死亡刷怪编成转成战斗引擎的 LinkSpawnSpec。
+// 数值按难度解析（缺档回退单值，口径与 pickIntByDifficulty 一致）；HP 已在启动期
+// 校验为绝对值，这里不再做 boss 比例换算。
+func toLinkSpawnSpecs(units []ShajieFlowUnit, difficulty string) []LinkSpawnSpec {
+	out := make([]LinkSpawnSpec, 0, len(units))
+	for _, u := range units {
+		hp := pickIntByDifficulty(u.HPByDifficulty, difficulty, u.HP)
+		if hp <= 0 {
+			continue
+		}
+		out = append(out, LinkSpawnSpec{
+			Name:        u.Name,
+			Shape:       u.Shape,
+			Order:       u.Order,
+			HP:          hp,
+			Atk:         pickIntByDifficulty(u.AtkByDifficulty, difficulty, u.Atk),
+			Def:         pickIntByDifficulty(u.DefByDifficulty, difficulty, u.Def),
+			Speed:       pickIntByDifficulty(u.SpeedByDifficulty, difficulty, u.Speed),
+			Grade:       u.Grade,
+			Skill:       u.Skill,
+			Skills:      u.Skills,
+			Bubble:      u.Bubble,
+			DeathBubble: u.DeathBubble,
+		})
+	}
+	return out
 }
 
 // applyEnemySkills 把技能 id 列表落到战斗单位上（主编成与阶段切技能组共用）。
@@ -185,7 +334,7 @@ func applyEnemySkills(e *FightEnemy, ids []string, boss bool, index int) {
 	if e == nil || len(ids) == 0 {
 		return
 	}
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		return
 	}
@@ -279,11 +428,11 @@ func ShajieTempExitNPCID(sceneID int32) int32 {
 // SceneID 不一致的窗口（进本落盘早于异步 EnterScene）里，InitPos 并不是玩家
 // 真实所在图，所以实体 id 与坐标都用 st 的当前值；点击后走 Server.ShajieLeave
 // 回主表权威 ExitPos。emulator convenience，不是客户端权威世界 NPC。
-func (s *Server) PushShajieTempExitNPCAt(uid uint32, sceneID, x, y int32) {
-	if s == nil {
+func (svc *ShajieService) PushShajieTempExitNPCAt(uid uint32, sceneID, x, y int32) {
+	if svc.Server == nil {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil {
 		return
 	}
@@ -297,10 +446,10 @@ func (s *Server) PushShajieTempExitNPCAt(uid uint32, sceneID, x, y int32) {
 		Name:    "副本执事",
 		Title:   "临时离开入口",
 	}
-	s.sendPacket(sess, BuildPlayerDetail(id, n.Icon, PlayerDetailVersion, 1, n.Name, n.Title, "", 1, 1))
-	s.sendPacket(sess, BuildAddNPC(id, n.Icon, n.Name, n.X, n.Y, n.Title))
-	s.sendPacket(sess, BuildPlayerInfoFull(id, 0, n.Title, n.Name, 0))
-	s.sendPacket(sess, BuildNameTitleColor(id, npcNameColorDefault))
+	svc.sendPacket(sess, BuildPlayerDetail(id, n.Icon, PlayerDetailVersion, 1, n.Name, n.Title, "", 1, 1))
+	svc.sendPacket(sess, BuildAddNPC(id, n.Icon, n.Name, n.X, n.Y, n.Title, NpcDirFor(sess, n.X, n.Y)))
+	svc.sendPacket(sess, BuildPlayerInfoFull(id, 0, n.Title, n.Name, 0))
+	svc.sendPacket(sess, BuildNameTitleColor(id, npcNameColorDefault))
 	menu := NPCMenuFor(id, n)
 	menuMu.Lock()
 	menuTable[id] = menu
@@ -310,34 +459,34 @@ func (s *Server) PushShajieTempExitNPCAt(uid uint32, sceneID, x, y int32) {
 // SendShajieQuestAdd 进本任务链节点入栏 + 追踪（467/482）。
 // handlers 包拿不到 session，故在根包封装；同时把节点写进 PlayerState.QuestID，
 // 让客户端任务栏与服务端的“当前任务”口径一致。
-func (s *Server) SendShajieQuestAdd(uid uint32, q ShajieQuest, targets []TrackTarget) {
-	if s == nil || q.ID == "" {
+func (svc *ShajieService) SendShajieQuestAdd(uid uint32, q shajiepkg.ShajieQuest, targets []TrackTarget) {
+	if svc.Server == nil || q.ID == "" {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil || sess.actor == nil || sess.actor.State == nil {
 		return
 	}
 	sess.actor.State.QuestID = q.ID
-	s.sendPacket(sess, BuildAddMission(q.ID, 0))
+	svc.sendPacket(sess, BuildAddMission(q.ID, 0))
 	desc := q.Name
 	if desc == "" {
 		desc = q.ID
 	}
-	s.sendPacket(sess, BuildTrackDesc(q.ID, 0, desc, []string{q.Background}, targets))
+	svc.sendPacket(sess, BuildTrackDesc(q.ID, 0, desc, []string{q.Background}, targets))
 }
 
 // SendShajieQuestFinish 完成并移除任务链节点（470/469）。
-func (s *Server) SendShajieQuestFinish(uid uint32, q ShajieQuest) {
-	if s == nil || q.ID == "" {
+func (svc *ShajieService) SendShajieQuestFinish(uid uint32, q shajiepkg.ShajieQuest) {
+	if svc.Server == nil || q.ID == "" {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil {
 		return
 	}
-	s.sendPacket(sess, BuildFinishMission(q.ID))
-	s.sendPacket(sess, BuildDelMission(q.ID, 1))
+	svc.sendPacket(sess, BuildFinishMission(q.ID))
+	svc.sendPacket(sess, BuildDelMission(q.ID, 1))
 	if sess.actor != nil && sess.actor.State != nil && sess.actor.State.QuestID == q.ID {
 		sess.actor.State.QuestID = ""
 	}

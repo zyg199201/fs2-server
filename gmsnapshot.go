@@ -55,14 +55,14 @@ func (m gmSnapshotMsg) Apply(st *PlayerState, _ *PlayerActor) {
 
 // GmSnapshot 取角色状态快照：在线走 actor 消息（带超时），离线读存档。
 // 角色不存在或超时返回中文错误。
-func (s *Server) GmSnapshot(uid uint32, timeout time.Duration) (*PlayerState, error) {
-	if s == nil || uid == 0 {
+func (m *GMService) GmSnapshot(uid uint32, timeout time.Duration) (*PlayerState, error) {
+	if m.Server == nil || uid == 0 {
 		return nil, fmt.Errorf("uid 非法")
 	}
 	if timeout <= 0 {
 		timeout = gmSnapshotTimeoutDefault
 	}
-	if sess := s.lookupSession(uid); sess != nil && sess.actor != nil {
+	if sess := m.lookupSession(uid); sess != nil && sess.actor != nil {
 		m := gmSnapshotMsg{done: make(chan *PlayerState, 1)}
 		if !sess.actor.Send(m) {
 			// actor 已关闭/队列满：此时角色多半正在下线，回落到读存档比直接报错有用。
@@ -79,7 +79,7 @@ func (s *Server) GmSnapshot(uid uint32, timeout time.Duration) (*PlayerState, er
 			}
 		}
 	}
-	dir := s.playersDir()
+	dir := m.playersDir()
 	if dir == "" {
 		return nil, fmt.Errorf("未配置角色存档目录")
 	}

@@ -1,12 +1,14 @@
 package handlers
 
 import (
+	proto "fs2server/internal/protocol"
+	"fs2server/internal/validate"
+	zhenfacfg "fs2server/internal/zhenfa"
 	"log"
 	"math/rand"
 	"sort"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 // handlers/fabao.go 是法宝模块 8 条 C2S（fid 1105-1112）的 handler 与 S2C 回包。
@@ -100,22 +102,6 @@ func (h fabaoHandler) reply(a *fs2server.PlayerActor, name string, values []inte
 
 // ---- 参数解析（UnpackCall 产出，类型断言防御） ----
 
-func fabaoArgID(args []interface{}, i int) (uint32, bool) {
-	n, ok := argInt32(args, i)
-	if !ok || n < 0 {
-		return 0, false
-	}
-	return uint32(n), true
-}
-
-func fabaoArgString(args []interface{}, i int) (string, bool) {
-	if i < 0 || i >= len(args) {
-		return "", false
-	}
-	s, ok := args[i].(string)
-	return s, ok
-}
-
 func fabaoAsInt32(v interface{}) (int32, bool) {
 	switch n := v.(type) {
 	case int32:
@@ -128,27 +114,6 @@ func fabaoAsInt32(v interface{}) (int32, bool) {
 		return int32(n), true
 	}
 	return 0, false
-}
-
-// fabaoLockSet 把 lock_list（array:-1 → []interface{} 或 []int32）转成集合。
-func fabaoLockSet(args []interface{}, i int) map[int32]bool {
-	out := map[int32]bool{}
-	if i < 0 || i >= len(args) {
-		return out
-	}
-	switch v := args[i].(type) {
-	case []int32:
-		for _, k := range v {
-			out[k] = true
-		}
-	case []interface{}:
-		for _, item := range v {
-			if k, ok := fabaoAsInt32(item); ok {
-				out[k] = true
-			}
-		}
-	}
-	return out
 }
 
 // ---- state 读写辅助（只在 actor goroutine 内调用） ----
@@ -245,17 +210,26 @@ type FabaoExchangeMaterial struct{ fabaoHandler }
 
 // FabaoExchangeMaterial 处理 rpc_server_fabao_exchange_material(1105)。
 // 2026-12-08 用户口径：兑换界面已删除，1105 同步停用（静默忽略，兼容旧客户端重复调用）。
-// 祭炼材料改由沙界副本与承塔杀妖掉落（见 fs2server.FazhenActivityLoot）。
+// 祭炼材料改由沙界副本与承塔杀妖掉落（见 zhenfacfg.FazhenActivityLoot）。
 func (h FabaoExchangeMaterial) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	_ = a
-	_ = args
+	if a == nil {
+		return
+	}
+	if !guardArgCount(a, "rpc_server_fabao_exchange_material", args, 0, 0) {
+		return
+	}
 }
 
 // FabaoInit 处理 rpc_server_fabao_init(1106)，0 个有效参数（ctx 不上线）。
 type FabaoInit struct{ fabaoHandler }
 
 func (h FabaoInit) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	_ = args
+	if a == nil {
+		return
+	}
+	if !guardArgCount(a, "rpc_server_fabao_init", args, 0, 0) {
+		return
+	}
 	h.enqueue(a, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh fabaoHandler) {
 		hh.sendInit(a, st)
 	})
@@ -266,7 +240,12 @@ func (h FabaoInit) Handle(a *fs2server.PlayerActor, args []interface{}) {
 type FabaoInitAllPos struct{ fabaoHandler }
 
 func (h FabaoInitAllPos) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	_ = args
+	if a == nil {
+		return
+	}
+	if !guardArgCount(a, "rpc_server_fabao_init_allpos", args, 0, 0) {
+		return
+	}
 	h.enqueue(a, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh fabaoHandler) {
 		hh.sendInit(a, st)
 	})
@@ -277,13 +256,32 @@ func (h FabaoInitAllPos) Handle(a *fs2server.PlayerActor, args []interface{}) {
 type FabaoJilian struct{ fabaoHandler }
 
 func (h FabaoJilian) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	id, okID := fabaoArgID(args, 0)
-	idx, okIdx := argInt32(args, 1)
-	level, okLevel := argInt32(args, 2)
-	if !okID || !okIdx || !okLevel || idx <= 0 || level <= 0 || level > 3 {
+	if a == nil {
 		return
 	}
-	locks := fabaoLockSet(args, 3)
+	const op = "rpc_server_fabao_jilian"
+	if !guardArgCount(a, op, args, 4, 4) {
+		return
+	}
+	id32, okID := guardInt32(a, op, args, 0, 1, validate.MaxInt32)
+	idx, okIdx := guardInt32(a, op, args, 1, 1, validate.MaxInt32)
+	level, okLevel := guardInt32(a, op, args, 2, 1, 3)
+	if !okID || !okIdx || !okLevel {
+		return
+	}
+	lockList, okLocks := guardInt32ListAllowEmpty(a, op, args, 3, 5)
+	if !okLocks {
+		return
+	}
+	locks := make(map[int32]bool, len(lockList))
+	for _, pos := range lockList {
+		if pos < 0 || pos > 4 {
+			reject(a, op, "lock position out of range")
+			return
+		}
+		locks[pos] = true
+	}
+	id := uint32(id32)
 	h.enqueue(a, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh fabaoHandler) {
 		f := fabaoByID(st, id)
 		if f == nil {
@@ -295,7 +293,7 @@ func (h FabaoJilian) Handle(a *fs2server.PlayerActor, args []interface{}) {
 			replyFabaoFazhenCurrent(a, hh, st, f, id, idx)
 			return
 		}
-		cfg, ok := fs2server.FazhenConfigAt(idx)
+		cfg, ok := zhenfacfg.FazhenConfigAt(idx)
 		if !ok {
 			replyFabaoFazhenCurrent(a, hh, st, f, id, idx)
 			return
@@ -316,9 +314,7 @@ func (h FabaoJilian) Handle(a *fs2server.PlayerActor, args []interface{}) {
 				stuff = cfg.Stuff3
 			}
 		}
-		if st.Items == nil {
-			st.Items = map[string]uint32{}
-		}
+		fs2server.EnsureItems(st)
 		// 任一材料/金钱不足：不写属性、不扣资源，回当前快照让面板恢复可操作。
 		for _, it := range stuff {
 			if it.Count > 0 && st.Items[it.Item] < it.Count {
@@ -345,11 +341,11 @@ func (h FabaoJilian) Handle(a *fs2server.PlayerActor, args []interface{}) {
 			types = append(types, it.Item)
 		}
 		if cash > 0 {
-			st.Cash -= uint64(cash)
+			fs2server.DeductCash(st, uint64(cash))
 		}
 
 		slot := ensureFazhenSlot(f, idx)
-		rollFazhenProps(slot, fs2server.FazhenPropRange(cfg.Jingjie), int(level), locks)
+		rollFazhenProps(slot, zhenfacfg.FazhenPropRange(cfg.Jingjie), int(level), locks)
 		// 活动面板「法宝升级」每次成功祭炼计 1 次（act_acount=1，做满发赏金）。
 		fs2server.ActivityProgress(st, fs2server.ActivityFabaoJilian, 1)
 		hh.reply(a, fnClientFabaoFazhenInfo, fs2server.BuildFabaoFazhenValues(id, slot))
@@ -436,11 +432,19 @@ func rollFazhenProps(slot *fs2server.FazhenSlot, ranges map[string]int32, level 
 type FabaoJilianConfirm struct{ fabaoHandler }
 
 func (h FabaoJilianConfirm) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	id, okID := fabaoArgID(args, 0)
-	idx, okIdx := argInt32(args, 1)
-	if !okID || !okIdx || idx <= 0 {
+	if a == nil {
 		return
 	}
+	const op = "rpc_server_fabao_jilian_confirm"
+	if !guardArgCount(a, op, args, 2, 2) {
+		return
+	}
+	id32, okID := guardInt32(a, op, args, 0, 1, validate.MaxInt32)
+	idx, okIdx := guardInt32(a, op, args, 1, 1, validate.MaxInt32)
+	if !okID || !okIdx {
+		return
+	}
+	id := uint32(id32)
 	h.enqueue(a, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh fabaoHandler) {
 		f := fabaoByID(st, id)
 		if f == nil {
@@ -455,11 +459,19 @@ func (h FabaoJilianConfirm) Handle(a *fs2server.PlayerActor, args []interface{})
 type FabaoSetChant struct{ fabaoHandler }
 
 func (h FabaoSetChant) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	id, okID := fabaoArgID(args, 0)
-	name, okName := fabaoArgString(args, 1)
+	if a == nil {
+		return
+	}
+	const op = "rpc_server_fabao_set_chant"
+	if !guardArgCount(a, op, args, 2, 2) {
+		return
+	}
+	id32, okID := guardInt32(a, op, args, 0, 1, validate.MaxInt32)
+	name, okName := guardString(a, op, args, 1, 64, true)
 	if !okID || !okName {
 		return
 	}
+	id := uint32(id32)
 	h.enqueue(a, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh fabaoHandler) {
 		f := fabaoByID(st, id)
 		if f == nil {
@@ -478,15 +490,23 @@ func (h FabaoSetChant) Handle(a *fs2server.PlayerActor, args []interface{}) {
 type FabaoSetFight struct{ fabaoHandler }
 
 func (h FabaoSetFight) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	id, ok := fabaoArgID(args, 0)
+	if a == nil {
+		return
+	}
+	const op = "rpc_server_fabao_setfight"
+	if !guardArgCount(a, op, args, 1, 1) {
+		return
+	}
+	id32, ok := guardInt32(a, op, args, 0, 0, validate.MaxInt32)
 	if !ok {
 		return
 	}
+	id := uint32(id32)
 	h.enqueue(a, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh fabaoHandler) {
 		if id != 0 && fabaoByID(st, id) == nil {
 			return
 		}
-		st.FightFabaoID = id
+		fs2server.SetFightFabaoID(st, id)
 		hh.reply(a, fnClientFabaoSetFight, fabaoSetfightValues(id))
 	})
 }
@@ -495,11 +515,19 @@ func (h FabaoSetFight) Handle(a *fs2server.PlayerActor, args []interface{}) {
 type FabaoSwap struct{ fabaoHandler }
 
 func (h FabaoSwap) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	id1, ok1 := fabaoArgID(args, 0)
-	id2, ok2 := fabaoArgID(args, 1)
-	if !ok1 || !ok2 || id1 == 0 || id2 == 0 {
+	if a == nil {
 		return
 	}
+	const op = "rpc_server_fabao_swap"
+	if !guardArgCount(a, op, args, 2, 2) {
+		return
+	}
+	id1_32, ok1 := guardInt32(a, op, args, 0, 1, validate.MaxInt32)
+	id2_32, ok2 := guardInt32(a, op, args, 1, 1, validate.MaxInt32)
+	if !ok1 || !ok2 {
+		return
+	}
+	id1, id2 := uint32(id1_32), uint32(id2_32)
 	h.enqueue(a, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh fabaoHandler) {
 		i, j := fabaoIndexOf(st, id1), fabaoIndexOf(st, id2)
 		if i < 0 || j < 0 {

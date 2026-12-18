@@ -12,11 +12,13 @@ package handlers
 // 因此可直接读写 a.State；数值/文案/组 id 全部来自 fs2server 的查表函数。
 
 import (
+	equipcfg "fs2server/internal/equip"
+	proto "fs2server/internal/protocol"
 	"log"
 	"sort"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/validate"
 )
 
 const (
@@ -46,13 +48,78 @@ func equip2Map(inst fs2server.EquipInst) map[string]interface{} {
 	}
 }
 
+// equip2LegacyMap 旧装备（GE/BE/PE/OE/BT/PT）在 1651/1652 里的条目。
+// 客户端 equip_data_mgr 只把 id/type 当选址，其余字段用于 tips：
+//
+//	last       耐久（0/120 就是这个字段缺了）
+//	strengthen 强化次数（旧版按 type 记在 EquipStrengthen）
+func equip2LegacyMap(st *fs2server.PlayerState, inst fs2server.LegacyEquipInst) map[string]interface{} {
+	m := map[string]interface{}{
+		"id":   int32(inst.ID),
+		"type": inst.Type,
+		"last": inst.Last,
+	}
+	if st != nil {
+		// 强化次数按实例取（实例键优先，回退类型键）；顺带下发上限，
+		// 与客户端其它旧装备「强化次数 x/y」口径对齐。
+		m["strengthen"] = fs2server.LegacyStrengthenCountOf(st, inst)
+		if cfg, ok := fs2server.LegacyEquipConfigByKey(inst.Type); ok {
+			jj := fs2server.LegacyJingjieByLevel(cfg.LevelLimit)
+			m["max_strengthen_count"] = fs2server.LegacyMaxStrengthen(fs2server.LegacyGrowByQuality(inst.Type[:1]), jj)
+			// 镶金：旧装备原作没有，补的这套要下发给客户端 tips/面板显示 X/Y。
+			m["orange"] = inst.Orange
+			m["max_orange"] = fs2server.LegacyOrangeCap(cfg)
+			m["orange_step"] = fs2server.LegacyOrangeStep(fs2server.LegacyOrangeCap(cfg))
+		}
+	}
+	return m
+}
+
+// equip2LegacyInfoMap 1633（单件详情）里的旧装备条目。
+// 旧版强化属性是绝对值，没有新版 strattrs 的百分比对，所以属性组留空，
+// 只保证客户端认得出这件装备、能显示当前强化次数。
+func equip2LegacyInfoMap(st *fs2server.PlayerState, inst fs2server.LegacyEquipInst) map[string]interface{} {
+	m := equip2LegacyMap(st, inst)
+	m["strattrs"] = []interface{}{}
+	m["next_strattrs"] = []interface{}{}
+	// orange / max_orange / orange_step 已由 equip2LegacyMap 按实例填好，这里不能再写 0，
+	// 否则 1633 单件详情一回就把客户端 tips 的「已镶碎片」冲成 0。
+	m["orattrs"] = []interface{}{}
+	m["next_orattrs"] = []interface{}{}
+	if cfg, ok := fs2server.LegacyEquipConfigByKey(inst.Type); ok {
+		if capCnt := fs2server.LegacyOrangeCap(cfg); capCnt > 0 {
+			m["orattrs"] = equip2AttrMaps(legacyOrangePairs(cfg, inst.Orange))
+			m["next_orattrs"] = equip2AttrMaps(legacyOrangePairs(cfg, inst.Orange+fs2server.LegacyOrangeStep(capCnt)))
+		}
+	}
+	return m
+}
+
+// equip2InstMapsMixed 新版实例 + 旧装备实例混合打包。
+// 旧装备在 LegacyEquipInstances，不在 EquipInstances；只用 equip2InstMaps
+// 会把它们全部丢掉，客户端装备栏就是空槽。Bag<=0 才是在身上的。
+func equip2InstMapsMixed(st *fs2server.PlayerState, ids []int32) []interface{} {
+	out := make([]interface{}, 0, len(ids))
+	for _, id := range ids {
+		if inst, ok := st.EquipInstanceByID(uint32(id)); ok {
+			out = append(out, equip2Map(inst))
+			continue
+		}
+		if inst, ok := st.LegacyEquipInstanceByID(uint32(id)); ok && inst.Bag <= 0 {
+			out = append(out, equip2LegacyMap(st, inst))
+		}
+	}
+	return out
+}
+
 func equip2InfoMap(inst fs2server.EquipInst) map[string]interface{} {
 	var strAttrs, nextStrAttrs, orAttrs, nextOrAttrs []fs2server.EquipAttrPair
-	if cfg, ok := fs2server.NewEquipConfigByKey(inst.Type); ok {
+	if cfg, ok := equipcfg.NewEquipConfigByKey(inst.Type); ok {
 		strAttrs = fs2server.EquipStrengthenAttrs(cfg, inst.Strengthen)
 		nextStrAttrs = fs2server.EquipStrengthenAttrs(cfg, inst.Strengthen+1)
 		orAttrs = fs2server.EquipOrangeAttrs(cfg, inst.Orange)
-		nextOrAttrs = fs2server.EquipOrangeAttrs(cfg, inst.Orange+1)
+		// 镶金按碎片步进，下一次是 +step（不是 +1），否则界面「下次镶嵌效果」会算错。
+		nextOrAttrs = fs2server.EquipOrangeAttrs(cfg, inst.Orange+fs2server.EquipOrangeStep(cfg.Key))
 	}
 	return map[string]interface{}{
 		"id":            int32(inst.ID),
@@ -126,11 +193,14 @@ func sendEquip2Rename(a *fs2server.PlayerActor, cfg *proto.RpcConfig, gid int32,
 func sendEquip2Info(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState, ids []int32) {
 	list := make([]interface{}, 0, len(ids))
 	for _, id := range ids {
-		inst, ok := st.EquipInstanceByID(uint32(id))
-		if !ok {
+		if inst, ok := st.EquipInstanceByID(uint32(id)); ok {
+			list = append(list, equip2InfoMap(inst))
 			continue
 		}
-		list = append(list, equip2InfoMap(inst))
+		// 旧装备：不回 1633 客户端就认定「没有这件装备」。
+		if inst, ok := st.LegacyEquipInstanceByID(uint32(id)); ok {
+			list = append(list, equip2LegacyInfoMap(st, inst))
+		}
 	}
 	sendEquip2(a, cfg, fnClientEquip2Info, []interface{}{list})
 }
@@ -138,11 +208,17 @@ func sendEquip2Info(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2serve
 func sendEquip2Last(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState, ids []int32) {
 	list := make([]interface{}, 0, len(ids))
 	for _, id := range ids {
-		inst, ok := st.EquipInstanceByID(uint32(id))
-		if !ok {
+		if inst, ok := st.EquipInstanceByID(uint32(id)); ok {
+			list = append(list, equip2LastMap(inst))
 			continue
 		}
-		list = append(list, equip2LastMap(inst))
+		// 旧装备耐久：不回 1635 客户端 tips 就显示 0/120。
+		if inst, ok := st.LegacyEquipInstanceByID(uint32(id)); ok {
+			list = append(list, map[string]interface{}{
+				"id":   int32(inst.ID),
+				"last": inst.Last,
+			})
+		}
 	}
 	sendEquip2(a, cfg, fnClientEquip2Last, []interface{}{list})
 }
@@ -156,8 +232,26 @@ func sendEquip2Wield(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2serv
 }
 
 func sendEquip2GroupEquipList(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState, gid int32) {
+	ids := int32IDs(st.EquipGroupInstances(gid))
+	// 旧装备穿在身上不进 EquipGroupInstances，要并进组列表，否则重开面板又空。
+	for id := range st.LegacyWornByGroup[gid] {
+		ids = append(ids, int32(id))
+	}
 	sendEquip2(a, cfg, fnClientEquip2GroupEquipList,
-		[]interface{}{gid, equip2InstMaps(st, int32IDs(st.EquipGroupInstances(gid)))})
+		[]interface{}{gid, equip2InstMapsMixed(st, ids)})
+}
+
+// sendEquip2WieldMixed 1651：新版 + 旧装备混合的穿戴同步。
+func sendEquip2WieldMixed(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState, gid int32, ids []int32) {
+	sendEquip2(a, cfg, fnClientEquip2Wield, []interface{}{gid, equip2InstMapsMixed(st, ids)})
+}
+
+// sendEquip2UnwieldMixed 1650：新旧混合卸下同步。
+func sendEquip2UnwieldMixed(a *fs2server.PlayerActor, cfg *proto.RpcConfig, gid int32, ids []int32) {
+	if len(ids) == 0 {
+		return
+	}
+	sendEquip2(a, cfg, fnClientEquip2Unwield, []interface{}{ids, gid})
 }
 
 // sendEquipInstanceAdd 以 365 把一件背包装备重建到客户端 item_mgr。
@@ -295,38 +389,6 @@ func (h equip2Handler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	}
 }
 
-func equip2ArgInt32(args []interface{}, i int) (int32, bool) {
-	return argInt32(args, i)
-}
-
-func equip2ArgString(args []interface{}, i int) (string, bool) {
-	if i < 0 || i >= len(args) {
-		return "", false
-	}
-	s, ok := args[i].(string)
-	return s, ok
-}
-
-// equip2ArgIDs 解析 array<int32> 参数（UnpackCall 产出 []interface{}）。
-func equip2ArgIDs(args []interface{}, i int) []int32 {
-	if i < 0 || i >= len(args) {
-		return nil
-	}
-	switch v := args[i].(type) {
-	case []int32:
-		return v
-	case []interface{}:
-		out := make([]int32, 0, len(v))
-		for _, item := range v {
-			if n, ok := item.(int32); ok {
-				out = append(out, n)
-			}
-		}
-		return out
-	}
-	return nil
-}
-
 func int32IDs(in []uint32) []int32 {
 	out := make([]int32, len(in))
 	for i, id := range in {
@@ -336,6 +398,7 @@ func int32IDs(in []uint32) []int32 {
 }
 
 // equipBagInstanceIDByType 返回背包中指定 newequip key 的最小实例 id。
+// 新版实例表查不到时回退旧装备实例表（旧面板只带 equip key）。
 func equipBagInstanceIDByType(st *fs2server.PlayerState, key string) (uint32, bool) {
 	if st == nil || key == "" {
 		return 0, false
@@ -350,7 +413,10 @@ func equipBagInstanceIDByType(st *fs2server.PlayerState, key string) (uint32, bo
 			best, found = id, true
 		}
 	}
-	return best, found
+	if found {
+		return best, true
+	}
+	return st.LegacyEquipBagInstanceIDByType(key)
 }
 
 // equipWornInstanceIDByType 返回指定组内指定 key 的最小实例 id。
@@ -369,7 +435,10 @@ func equipWornInstanceIDByType(st *fs2server.PlayerState, key string, gid int32)
 			best, found = id, true
 		}
 	}
-	return best, found
+	if found {
+		return best, true
+	}
+	return st.LegacyEquipWornInstanceIDByType(key)
 }
 
 // equipAnyInstanceIDByType 返回任意状态（背包或穿戴）下指定 key 的最小实例 id。
@@ -387,7 +456,10 @@ func equipAnyInstanceIDByType(st *fs2server.PlayerState, key string) (uint32, bo
 			best, found = id, true
 		}
 	}
-	return best, found
+	if found {
+		return best, true
+	}
+	return st.LegacyEquipAnyInstanceIDByType(key)
 }
 
 // resolveGemEquipInstanceID 旧宝石协议只带 equip key：
@@ -419,46 +491,54 @@ func RegisterEquip2Handlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 		dispatch[fi.ID] = equip2Handler{cfg: cfg, fn: fn}
 	}
 
-		// 1658 当前组：校验后回 1634。
-		reg(fnServerEquip2GroupCurrent, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-			gid, ok := equip2ArgInt32(args, 0)
-			if !ok {
-				return false
-			}
-			if !st.SetEquipCurrentGroup(gid) {
-				itemUseTip(a, cfg, fs2server.EquipMessage("invalidGroup"))
-				return false
-			}
-			sendEquip2Current(a, cfg, st)
-			// 属性按「当前选择系别」的装备组计算：切组后立刻重发 495，
-			// 避免客户端仍显示上一个系别的属性。
-			sendEquipAttrs(a, st)
-			// 联动切系：内置三系组（501/502/503）对应门派的三个职业，
-			// 切换后同步 st.Depart，并补发 614 + 497 + 293，
-			// 让主界面技能列表、战斗面板、快捷栏一起换。
-			if rules := fs2server.EquipRulesTable(); rules != nil {
-				start := rules.Groups.StartID
-				if gid >= start && gid < start+rules.Groups.BuiltinCount {
-					if dep, ok := fs2server.DepartForEquipGroup(st.School, int(gid-start)); ok {
-						st.Depart = dep
-						a.SendOut(fs2server.BuildGroupCurrentPacket(dep))
-						for _, pkt := range fs2server.BuildSkillListPackets(fs2server.CastableSkillIDs(st)) {
-							a.SendOut(pkt)
-						}
-					}
-				}
-			}
-			return true
-		})
-
-	// 1659 改名：回 1636。
-	reg(fnServerEquip2GroupRename, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-		gid, ok := equip2ArgInt32(args, 0)
+	// 1658 当前组：校验后回 1634。
+	reg(fnServerEquip2GroupCurrent, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
+		if !guardArgCount(a, fnServerEquip2GroupCurrent, args, 1, 1) {
+			return false
+		}
+		gid, ok := guardInt32(a, fnServerEquip2GroupCurrent, args, 0, validate.MinInt32, validate.MaxInt32)
 		if !ok {
 			return false
 		}
-		name, ok := equip2ArgString(args, 1)
-		if !ok || name == "" {
+		if !st.SetEquipCurrentGroup(gid) {
+			itemUseTip(a, cfg, fs2server.EquipMessage("invalidGroup"))
+			return false
+		}
+		sendEquip2Current(a, cfg, st)
+		// 属性按「当前选择系别」的装备组计算：切组后立刻重发 495，
+		// 避免客户端仍显示上一个系别的属性。
+		sendEquipAttrs(a, st)
+		// 联动切系：内置三系组（501/502/503）对应门派的三个职业，
+		// 切换后同步 st.Depart，并补发 614 + 497 + 293 + 620，
+		// 让主界面技能列表、战斗面板、快捷栏一起换。
+		if rules := equipcfg.EquipRulesTable(); rules != nil {
+			start := rules.Groups.StartID
+			if gid >= start && gid < start+rules.Groups.BuiltinCount {
+				if dep, ok := fs2server.DepartForEquipGroup(st.School, int(gid-start)); ok {
+					fs2server.SetDepart(st, dep)
+					a.SendOut(fs2server.BuildGroupCurrentPacket(dep))
+					// 620 按新系清空并重排战斗页 F1..F9，避免上一职业的
+					// 技能占着格子（293 只填空格、不覆盖旧内容）。
+					for _, pkt := range fs2server.BuildDepartSkillPackets(st) {
+						a.SendOut(pkt)
+					}
+				}
+			}
+		}
+		return true
+	})
+
+	// 1659 改名：回 1636。
+	reg(fnServerEquip2GroupRename, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
+		if !guardArgCount(a, fnServerEquip2GroupRename, args, 2, 2) {
+			return false
+		}
+		gid, ok := guardInt32(a, fnServerEquip2GroupRename, args, 0, validate.MinInt32, validate.MaxInt32)
+		if !ok {
+			return false
+		}
+		name, ok := guardString(a, fnServerEquip2GroupRename, args, 1, 64, false)
+		if !ok {
 			return false
 		}
 		if !st.SetEquipGroupName(gid, name) {
@@ -471,8 +551,11 @@ func RegisterEquip2Handlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 
 	// 1660 详情：回 1637。
 	reg(fnServerEquip2Info, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-		ids := equip2ArgIDs(args, 0)
-		if len(ids) == 0 {
+		if !guardArgCount(a, fnServerEquip2Info, args, 1, 1) {
+			return false
+		}
+		ids, ok := guardInt32List(a, fnServerEquip2Info, args, 0, 256)
+		if !ok {
 			return false
 		}
 		sendEquip2Info(a, cfg, st, ids)
@@ -481,8 +564,11 @@ func RegisterEquip2Handlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 
 	// 1661 耐久：回 1638。
 	reg(fnServerEquip2Last, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-		ids := equip2ArgIDs(args, 0)
-		if len(ids) == 0 {
+		if !guardArgCount(a, fnServerEquip2Last, args, 1, 1) {
+			return false
+		}
+		ids, ok := guardInt32List(a, fnServerEquip2Last, args, 0, 256)
+		if !ok {
 			return false
 		}
 		sendEquip2Last(a, cfg, st, ids)
@@ -491,16 +577,25 @@ func RegisterEquip2Handlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 
 	// 1665 卸下：1647 → 365 → 495。
 	reg(fnServerEquip2Unwield, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-		ids := equip2ArgIDs(args, 0)
-		gid, ok := equip2ArgInt32(args, 1)
-		if !ok || len(ids) == 0 {
+		if !guardArgCount(a, fnServerEquip2Unwield, args, 2, 2) {
+			return false
+		}
+		ids, ok := guardInt32List(a, fnServerEquip2Unwield, args, 0, 256)
+		if !ok {
+			return false
+		}
+		for _, id := range ids {
+			if id <= 0 {
+				reject(a, fnServerEquip2Unwield, "non-positive equip id")
+				return false
+			}
+		}
+		gid, ok := guardInt32(a, fnServerEquip2Unwield, args, 1, validate.MinInt32, validate.MaxInt32)
+		if !ok {
 			return false
 		}
 		done := make([]int32, 0, len(ids))
 		for _, id := range ids {
-			if id <= 0 {
-				continue
-			}
 			if reason := st.UnwieldEquip(uint32(id), gid); reason != "" {
 				itemUseTip(a, cfg, fs2server.EquipMessage(reason))
 				continue
@@ -523,11 +618,23 @@ func RegisterEquip2Handlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 
 	// 1667 查询组内装备：回 1652。
 	reg(fnServerEquip2GroupEquipList, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-		gid, ok := equip2ArgInt32(args, 0)
+		if !guardArgCount(a, fnServerEquip2GroupEquipList, args, 1, 1) {
+			return false
+		}
+		gid, ok := guardInt32(a, fnServerEquip2GroupEquipList, args, 0, validate.MinInt32, validate.MaxInt32)
 		if !ok {
 			return false
 		}
 		sendEquip2GroupEquipList(a, cfg, st, gid)
 		return false
 	})
+}
+
+// PushEquipDurability 重发当前组装备列表，用于战斗结束扣耐久后刷新客户端 tips。
+// 由 main 注入到 Server.EquipDurabilityChanged，根包不反向依赖 handlers。
+func PushEquipDurability(a *fs2server.PlayerActor, cfg *proto.RpcConfig) {
+	if a == nil || a.State == nil || cfg == nil {
+		return
+	}
+	sendEquip2GroupEquipList(a, cfg, a.State, a.State.EquipCurrentGroup)
 }

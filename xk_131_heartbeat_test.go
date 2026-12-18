@@ -33,7 +33,7 @@ func TestTimeframeHeartbeatNoReply(t *testing.T) {
 func TestSkullCountUsesCmd75(t *testing.T) {
 	srv := NewServer(nil)
 	sess, ch := captureSession(t, srv)
-	srv.pushSkullCount(sess, 100005, 6)
+	srv.Fight().pushSkullCount(sess, 100005, 6)
 	select {
 	case p := <-ch:
 		msg := string(p)

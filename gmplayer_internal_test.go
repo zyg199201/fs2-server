@@ -16,25 +16,27 @@ import (
 // TestBuildGmPlayerDetailFillsSections 各分区字段都被填充。
 func TestBuildGmPlayerDetailFillsSections(t *testing.T) {
 	st := &PlayerState{
-		UID:       100003,
-		Name:      "重明",
-		Level:     50,
-		Yuanbao:   100,
-		Exp:       500,
-		Attrs:     map[string]uint64{"iAttack": 812},
-		BagSize:   36,
-		BagStacks: []BagStack{{InstID: 1, CType: "YP01003", Amount: 2, Slot: 1}},
-		// 宝石与装备实例同样占背包格，详情页必须一并列出（早先漏了会误判物品丢失）。
-		GemItems:       map[uint32]string{3: "BS01010"},
-		GemSlots:       map[uint32]int32{3: 5},
-		EquipInstances: map[uint32]EquipInst{4: {ID: 4, Type: "GEA1101", Bag: 1, Pos: 7}},
-		Skills:         []uint32{11101},
-		Summons:        []SummonInstance{{SummonID: 1, TypeID: 11011, Grade: 10, Name: "刺灵", Exp: 30}},
-		FabaoList:      []FabaoInstance{{FabaoID: 2, TypeID: 1001, Name: "乾坤圈", Grade: 3}},
-		NeidanPack:     []NeidanSlot{{ID: 5, TypeID: 2001, Level: 2}},
-		Xinfa:          XinfaState{Levels: map[uint32]uint32{10001: 3}},
-		Home:           HomeData{Grade: 5, Lingqi: 88},
-		Mailbox:        []MailItem{{MailID: 9, Subject: "补偿", Attach: []MailAttach{{CType: "YP01003", Name: "谷神丸", Amount: 1}}}},
+		UID:     100003,
+		Name:    "重明",
+		Level:   50,
+		Yuanbao: 100,
+		Exp:     500,
+		Attrs:   map[string]uint64{"iAttack": 812},
+		BagState: BagState{
+			BagSize:   36,
+			BagStacks: []BagStack{{InstID: 1, CType: "YP01003", Amount: 2, Slot: 1}},
+			// 宝石与装备实例同样占背包格，详情页必须一并列出（早先漏了会误判物品丢失）。
+			GemItems: map[uint32]string{3: "BS01010"},
+			GemSlots: map[uint32]int32{3: 5},
+		},
+		EquipState:  EquipState{EquipInstances: map[uint32]EquipInst{4: {ID: 4, Type: "GEA1101", Bag: 1, Pos: 7}}},
+		Skills:      []uint32{11101},
+		SummonState: SummonState{Summons: []SummonInstance{{SummonID: 1, TypeID: 11011, Grade: 10, Name: "刺灵", Exp: 30}}},
+		FabaoState:  FabaoState{FabaoList: []FabaoInstance{{FabaoID: 2, TypeID: 1001, Name: "乾坤圈", Grade: 3}}},
+		NeidanState: NeidanState{NeidanPack: []NeidanSlot{{ID: 5, TypeID: 2001, Level: 2}}},
+		Xinfa:       XinfaState{Levels: map[uint32]uint32{10001: 3}},
+		Home:        HomeData{Grade: 5, Lingqi: 88},
+		Mailbox:     []MailItem{{MailID: 9, Subject: "补偿", Attach: []MailAttach{{CType: "YP01003", Name: "谷神丸", Amount: 1}}}},
 	}
 	d := BuildGmPlayerDetail(st, true)
 	if d.UID != 100003 || d.Name != "重明" || !d.Online {

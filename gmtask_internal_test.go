@@ -10,8 +10,8 @@ import (
 func TestGmTaskResetNewbie(t *testing.T) {
 	const uid = uint32(100110)
 	_, mux, dir := gmOpsFixture(t)
-	st := &PlayerState{UID: uid, Name: "离线", NewbieStage: 6, NewbieStep: 2,
-		NewbieCount: 3, NewbieKillMask: 0b111, SceneID: 1002, PosX: 483, PosY: 330}
+	st := &PlayerState{UID: uid, Name: "离线",
+		QuestState: QuestState{NewbieStage: 6, NewbieStep: 2, NewbieCount: 3, NewbieKillMask: 0b111}, SceneState: SceneState{SceneID: 1002, PosX: 483, PosY: 330}}
 	if err := SavePlayer(dir, uid, st); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func TestGmTaskResetNewbie(t *testing.T) {
 // TestGmTaskResetNewbieOnlineRejected 在线 reset_newbie → 409（危险操作）。
 func TestGmTaskResetNewbieOnlineRejected(t *testing.T) {
 	const uid = uint32(100111)
-	st := &PlayerState{UID: uid, Name: "在线", NewbieStage: 5}
+	st := &PlayerState{UID: uid, Name: "在线", QuestState: QuestState{NewbieStage: 5}}
 	_, mux, _ := gmOpsOnlineFixture(t, uid, st)
 	rec := gmOpsPost(t, mux, "/api/player/task", `{"uid":100111,"op":"reset_newbie"}`, true)
 	if rec.Code != http.StatusConflict {
@@ -50,7 +50,7 @@ func TestGmTaskResetNewbieOnlineRejected(t *testing.T) {
 func TestGmTaskSkipNewbie(t *testing.T) {
 	const uid = uint32(100112)
 	_, mux, dir := gmOpsFixture(t)
-	st := &PlayerState{UID: uid, Name: "离线", NewbieStage: 6, NewbieStep: 0}
+	st := &PlayerState{UID: uid, Name: "离线", QuestState: QuestState{NewbieStage: 6, NewbieStep: 0}}
 	if err := SavePlayer(dir, uid, st); err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestGmTaskSkipNewbie(t *testing.T) {
 func TestGmTaskSkipNewbieClamp(t *testing.T) {
 	const uid = uint32(100113)
 	_, mux, dir := gmOpsFixture(t)
-	st := &PlayerState{UID: uid, Name: "离线", NewbieStage: 18}
+	st := &PlayerState{UID: uid, Name: "离线", QuestState: QuestState{NewbieStage: 18}}
 	if err := SavePlayer(dir, uid, st); err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestGmTaskSkipNewbieClamp(t *testing.T) {
 func TestGmTaskResetQuest(t *testing.T) {
 	const uid = uint32(100114)
 	_, mux, dir := gmOpsFixture(t)
-	st := &PlayerState{UID: uid, Name: "离线", QuestID: "zhixian_zyM001", ZhanmoKills: 3, ZhanmoNeed: 5}
+	st := &PlayerState{UID: uid, Name: "离线", QuestState: QuestState{QuestID: "zhixian_zyM001", ZhanmoKills: 3, ZhanmoNeed: 5}}
 	if err := SavePlayer(dir, uid, st); err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestGmTaskResetQuest(t *testing.T) {
 // TestGmTaskResetQuestOnlineRejected 在线 reset_quest → 409。
 func TestGmTaskResetQuestOnlineRejected(t *testing.T) {
 	const uid = uint32(100115)
-	st := &PlayerState{UID: uid, Name: "在线", QuestID: "x", ZhanmoKills: 2}
+	st := &PlayerState{UID: uid, Name: "在线", QuestState: QuestState{QuestID: "x", ZhanmoKills: 2}}
 	_, mux, _ := gmOpsOnlineFixture(t, uid, st)
 	rec := gmOpsPost(t, mux, "/api/player/task", `{"uid":100115,"op":"reset_quest"}`, true)
 	if rec.Code != http.StatusConflict {
@@ -112,7 +112,7 @@ func TestGmTaskResetQuestOnlineRejected(t *testing.T) {
 func TestGmTaskSetZhanmo(t *testing.T) {
 	const uid = uint32(100116)
 	_, mux, dir := gmOpsFixture(t)
-	st := &PlayerState{UID: uid, Name: "离线", ZhanmoKills: 0, ZhanmoNeed: 5}
+	st := &PlayerState{UID: uid, Name: "离线", QuestState: QuestState{ZhanmoKills: 0, ZhanmoNeed: 5}}
 	if err := SavePlayer(dir, uid, st); err != nil {
 		t.Fatal(err)
 	}

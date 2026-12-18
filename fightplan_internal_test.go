@@ -13,7 +13,7 @@ func TestFightPlanUnitRegistration(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 
 	ctx := sess.battle.Ctx
@@ -34,7 +34,7 @@ func TestFightPlanUnitRegistration(t *testing.T) {
 	srv2 := NewServer(nil)
 	srv2.DisableNPCPush = true
 	sess2, ch2 := fightSession(t, srv2)
-	srv2.StartFight(sess2, false)
+	srv2.Fight().StartFight(sess2, false)
 	drainFrames(ch2, 50*time.Millisecond)
 	for _, e := range sess2.battle.Enemies {
 		if ut, ok := sess2.battle.Ctx.UnitOf(e.ID); !ok || ut != UnitEnemy {

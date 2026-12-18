@@ -1,10 +1,11 @@
 package fs2server
 
 import (
+	fightpkg "fs2server/internal/fight"
 	"strings"
 	"testing"
 
-	"fs2server/fightbuilder"
+	"fs2server/internal/fightbuilder"
 )
 
 // fightcomposer_internal_test.go —— CastPlan → WireBuilder 命令流（M4/Task 2.2，设计 §4.5）。
@@ -28,7 +29,7 @@ func compCmdAt(t *testing.T, cmds []fightbuilder.Cmd, idx int) fightbuilder.Cmd 
 }
 
 func TestComposeCast(t *testing.T) {
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,18 +85,22 @@ func TestComposeCast(t *testing.T) {
 					Dies: []int32{900001},
 				}},
 			},
-			// composer 补 iHpPercent=0：4,15 在 die(50)+82 前
-			wantIDs: []int{7, 11, 12, 1, 13, 3, 4, 15, 50, 82, 2, 8},
+			// composer 补 iHp=0 + iHpPercent=0：4,15,15 在 die(50)+82 前
+			wantIDs: []int{7, 11, 12, 1, 13, 3, 4, 15, 15, 50, 82, 2, 8},
 			check: func(t *testing.T, cmds []fightbuilder.Cmd) {
-				hp0 := compCmdAt(t, cmds, 7) // 15 行
-				if hp0[1] != int32(900001) || hp0[2] != "iHpPercent" || hp0[3] != int32(0) {
-					t.Fatalf("死亡应自动补 iHpPercent=0，实得 %v", hp0)
+				hpAbs := compCmdAt(t, cmds, 7) // 15 iHp
+				if hpAbs[1] != int32(900001) || hpAbs[2] != "iHp" || hpAbs[3] != int32(0) {
+					t.Fatalf("死亡应自动补 iHp=0，实得 %v", hpAbs)
 				}
-				die := compCmdAt(t, cmds, 8) // 50,die
+				hpPct := compCmdAt(t, cmds, 8) // 15 iHpPercent
+				if hpPct[1] != int32(900001) || hpPct[2] != "iHpPercent" || hpPct[3] != int32(0) {
+					t.Fatalf("死亡应自动补 iHpPercent=0，实得 %v", hpPct)
+				}
+				die := compCmdAt(t, cmds, 9) // 50,die
 				if die[1] != int32(900001) || die[2] != "die" {
 					t.Fatalf("死亡应写 50,die，实得 %v", die)
 				}
-				quit := compCmdAt(t, cmds, 9) // 82
+				quit := compCmdAt(t, cmds, 10) // 82
 				if quit[1] != int32(900001) {
 					t.Fatalf("死亡应写 82，实得 %v", quit)
 				}
@@ -148,7 +153,7 @@ func TestComposeCast(t *testing.T) {
 // hits-only 组：Hits 是派生字段（W3），不可独立成组——
 // 只填 Hits 会走"空动作组"响亮报错，而不是静默并入前段动作组。
 func TestComposeCastHitsOnlyGroup(t *testing.T) {
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +170,7 @@ func TestComposeCastHitsOnlyGroup(t *testing.T) {
 
 // 白名单违规：SkillID 不在 client_skill 也不在内置键 → error，不发脏流。
 func TestComposeCastBadSkillID(t *testing.T) {
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +185,7 @@ func TestComposeCastBadSkillID(t *testing.T) {
 
 // 白名单违规：AddonID 不在 fight_status → error。
 func TestComposeCastBadAddonID(t *testing.T) {
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatal(err)
 	}

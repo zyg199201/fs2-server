@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"encoding/binary"
+	"fs2server/internal/config"
 	"sync"
 	"testing"
 	"time"
@@ -20,7 +21,7 @@ import (
 // 该方向钉死：PASS=服务端确实把 A 的帧发到了 B 的连接，问题在客户端渲染。
 func TestSceneEnterBroadcastServerE2E(t *testing.T) {
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir, AccountsDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir, AccountsDir: dir})
 	srv.World = NewWorld()
 	srv.DisableNPCPush = true // 避免 NPC 帧淹没连接
 
@@ -53,10 +54,9 @@ func TestSceneEnterBroadcastServerE2E(t *testing.T) {
 
 	newState := func(uid uint32, name string, icon int32, x, y int32) *PlayerState {
 		st := &PlayerState{
-			UID: uid, Name: name, Icon: icon, Level: 1,
-			SceneID: 1002, PosX: x, PosY: y, HP: 100, HPMax: 100, MP: 50, MPMax: 50,
+			UID: uid, Name: name, Icon: icon, Level: 1, SceneState: SceneState{SceneID: 1002, PosX: x, PosY: y}, HP: 100, HPMax: 100, MP: 50, MPMax: 50,
 			// 非 nil 空切片：让 Normalize 不再补默认灵兽/法宝，减少 406/395 噪声。
-			Summons: []SummonInstance{}, FabaoList: []FabaoInstance{},
+			SummonState: SummonState{Summons: []SummonInstance{}}, FabaoState: FabaoState{FabaoList: []FabaoInstance{}},
 		}
 		st.Normalize()
 		return st
@@ -64,10 +64,10 @@ func TestSceneEnterBroadcastServerE2E(t *testing.T) {
 	stA := newState(1001, "A", 10001, 100, 100)
 	stB := newState(1002, "B", 10002, 105, 100)
 
-	srv.spawnActor(sessA, stA)    // A 登录并在场景 1002
-	srv.sendEnterGame(sessA, stA, false) // A 完整进图（含 600ms）
-	srv.spawnActor(sessB, stB)    // B 登录同场景：Enter 广播给 A
-	srv.sendEnterGame(sessB, stB, false) // B 完整进图：pushScenePlayers 把 A 推给 B
+	srv.Login().spawnActor(sessA, stA)           // A 登录并在场景 1002
+	srv.Login().sendEnterGame(sessA, stA, false) // A 完整进图（含 600ms）
+	srv.Login().spawnActor(sessB, stB)           // B 登录同场景：Enter 广播给 A
+	srv.Login().sendEnterGame(sessB, stB, false) // B 完整进图：pushScenePlayers 把 A 推给 B
 
 	assertFrames := func(sink *[]frame, wantUID uint32, label string) {
 		t.Helper()

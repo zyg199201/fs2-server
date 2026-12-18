@@ -25,12 +25,12 @@ type gmHomeRequest struct {
 }
 
 // RegisterGmHomeHTTP 把家园端点挂到 mux 上（由 RegisterGmHTTP 间接调用）。
-func (s *Server) RegisterGmHomeHTTP(mux *http.ServeMux) {
-	mux.HandleFunc("/api/player/home", s.gmAuthWrap(s.gmHandlePlayerHome))
+func (m *GMService) RegisterGmHomeHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/api/player/home", m.gmAuthWrap(m.gmHandlePlayerHome))
 }
 
 // gmHandlePlayerHome 处理家园写。
-func (s *Server) gmHandlePlayerHome(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandlePlayerHome(w http.ResponseWriter, r *http.Request) {
 	var req gmHomeRequest
 	if !gmOpDecode(w, r, &req) {
 		return
@@ -82,9 +82,9 @@ func (s *Server) gmHandlePlayerHome(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	res, err := s.GmApply(ga)
+	res, err := m.GmApply(ga)
 	if err != nil {
-		s.gmOpRespond(w, res, err, "")
+		m.gmOpRespond(w, res, err, "")
 		return
 	}
 	okDetail := gmHomeOkDetail(req)
@@ -98,7 +98,7 @@ func (s *Server) gmHandlePlayerHome(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	s.gmOpRespond(w, res, err, okDetail)
+	m.gmOpRespond(w, res, err, okDetail)
 }
 
 // gmHomeMutate 在状态上执行家园标量改动（不推帧不落盘）。钳制交给 NormalizeHome。

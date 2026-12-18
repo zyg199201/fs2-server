@@ -1,0 +1,8228 @@
+{
+ "meta": {
+  "source": "_offline/exported/data/info/mission/sj_wmfc.lua.dec + docs/superpowers/specs/2026-12-05-午门法场副本流程-design.md",
+  "note": "任务链阶段流程配置。quest/kind 取客户端权威任务链；实体坐标、数量、图标与交互方式为设计方案 §9 A1 审批后的自定值（客户端无权威源）；say 为客户端 const_string_table 原文（sj_wmfc*/sj_ltg*）。临潼关（sj_ltg，2026-12-14）按 docs/superpowers/specs/2026-12-14-临潼关副本玩法重设计-design.md 落盘：20 节点 / 11 场编成 / 4 个传送点，机制字段 revive/soul/soul_on_death/flee/party_scale 均为自定口径。2026-12-15 坐标体检：临潼「出洞」触发区 (46,21)→(49,21)→(39,20)（46 覆盖 M004 噬魂傀儡 (44,20)；49 离出生点 7 格过远，改到出生点左侧 3 格、离傀儡 5 格）；午门「登上城门」半径 10→3、「走下城门」触发区 (190,150)→(196,148)、落点 (200,84)→(196,66)（原落点埋城墙里且与登城落点同格）；玲珑塔三处、冰冻岐山一处的传送落点由障碍格改到可走格。所有传送触发区/落点现已由 TestShajiePortal_CoordsWalkable 守卫生效。",
+  "count": 6
+ },
+ "copies": [
+  {
+   "name": "午门法场",
+   "source": "data/info/mission/sj_wmfc.lua.dec",
+   "nodes": [
+    {
+     "quest": "sj_wmfcM001",
+     "kind": "interact_all",
+     "entities": [
+      {
+       "key": "xianren_1",
+       "name": "被俘线人",
+       "title": "密林小道",
+       "icon": 31040,
+       "x": 40,
+       "y": 150,
+       "action": "fight",
+       "enemy": "刍狗",
+       "menu": "解救",
+       "auto_fight_radius": 3,
+       "say": "哦，天哪！我竟然还没死！这些没完没了的狗差点就让我先殿下一步走了。"
+      },
+      {
+       "key": "xianren_2",
+       "name": "被俘线人",
+       "title": "密林小道",
+       "icon": 31040,
+       "x": 52,
+       "y": 142,
+       "action": "fight",
+       "enemy": "刍狗",
+       "menu": "解救",
+       "auto_fight_radius": 3,
+       "say": "剩下的就交给你们了，我得回家换衣服了。"
+      },
+      {
+       "key": "xianren_3",
+       "name": "被俘线人",
+       "title": "密林小道",
+       "icon": 31040,
+       "x": 64,
+       "y": 150,
+       "action": "fight",
+       "enemy": "工匠",
+       "menu": "解救",
+       "auto_fight_radius": 3,
+       "say": "抓紧时间，就看你们的了。"
+      }
+     ],
+     "patrols": [
+      {
+       "key": "chugou_1",
+       "name": "刍狗",
+       "title": "密林小道",
+       "icon": 25004,
+       "enemy": "刍狗",
+       "say": "汪——汪——",
+       "vision": 5,
+       "speed": 2,
+       "path": [
+        {
+         "x": 46,
+         "y": 146
+        },
+        {
+         "x": 46,
+         "y": 160
+        }
+       ],
+       "repairer": {
+        "key": "gongjiang_1",
+        "name": "工匠",
+        "title": "密林小道",
+        "icon": 32030,
+        "x": 48,
+        "y": 152,
+        "say": "要不是得修理这些脆皮的刍狗，我早就对你们这些可疑的人动手了！",
+        "repair_sec": 60
+       }
+      },
+      {
+       "key": "chugou_2",
+       "name": "刍狗",
+       "title": "密林小道",
+       "icon": 25004,
+       "enemy": "刍狗",
+       "say": "汪——汪——",
+       "vision": 5,
+       "speed": 2,
+       "path": [
+        {
+         "x": 58,
+         "y": 146
+        },
+        {
+         "x": 58,
+         "y": 160
+        }
+       ],
+       "repairer": {
+        "key": "gongjiang_2",
+        "name": "工匠",
+        "title": "密林小道",
+        "icon": 32030,
+        "x": 62,
+        "y": 156,
+        "say": "要不是得修理这些脆皮的刍狗，我早就对你们这些可疑的人动手了！",
+        "repair_sec": 60
+       }
+      },
+      {
+       "key": "chugou_3",
+       "name": "刍狗",
+       "title": "密林小道",
+       "icon": 25004,
+       "enemy": "刍狗",
+       "say": "汪——汪——",
+       "vision": 5,
+       "speed": 2,
+       "path": [
+        {
+         "x": 34,
+         "y": 150
+        },
+        {
+         "x": 34,
+         "y": 136
+        }
+       ],
+       "repairer": {
+        "key": "gongjiang_3",
+        "name": "工匠",
+        "title": "密林小道",
+        "icon": 32030,
+        "x": 32,
+        "y": 140,
+        "say": "要不是得修理这些脆皮的刍狗，我早就对你们这些可疑的人动手了！",
+        "repair_sec": 60
+       }
+      },
+      {
+       "key": "chugou_4",
+       "name": "刍狗",
+       "title": "密林小道",
+       "icon": 25004,
+       "enemy": "刍狗",
+       "say": "汪——汪——",
+       "vision": 5,
+       "speed": 2,
+       "path": [
+        {
+         "x": 70,
+         "y": 150
+        },
+        {
+         "x": 70,
+         "y": 136
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM002",
+     "kind": "auto"
+    },
+    {
+     "quest": "sj_wmfcM003",
+     "kind": "interact_all",
+     "defend_win_turns": 2,
+     "entities": [
+      {
+       "key": "shoucheng_1",
+       "name": "守城官兵",
+       "title": "城门",
+       "icon": 32009,
+       "x": 186,
+       "y": 71,
+       "action": "fight",
+       "enemy": "守城官兵",
+       "menu": "上城门",
+       "say": "纣王的行为连我们这些士卒也看不下去了。纵然如此,我们却也无能为力。只愿上苍恩泽于家乡的百姓,不受战火的洗礼。诸位不宜在此久留,请速速离开！"
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM004",
+     "kind": "reach",
+     "area": {
+      "name": "城楼",
+      "x": 190,
+      "y": 150,
+      "radius": 8
+     }
+    },
+    {
+     "quest": "sj_wmfcM005",
+     "kind": "boss",
+     "entities": [
+      {
+       "key": "baiyan_1",
+       "name": "白眼娘",
+       "icon": 32031,
+       "x": 125,
+       "y": 156,
+       "action": "fight",
+       "enemy": "白眼娘",
+       "menu": "挑战"
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM006",
+     "kind": "interact_all",
+     "guard_timeout_sec": 30,
+     "guard_fight": "sj_wmfc_guard",
+     "disguise": {
+      "icon": 32031,
+      "say": "虽然乔装成他的模样是委屈了各位，但只要能安全地赶走法场的官兵，也是值得的。",
+      "rebuild": true
+     },
+     "zone": {
+      "name": "监斩区",
+      "x": 98,
+      "y": 82,
+      "radius": 16
+     },
+     "entities": [
+      {
+       "key": "baiyan_1",
+       "name": "白眼娘",
+       "title": "城楼",
+       "icon": 32031,
+       "x": 125,
+       "y": 156,
+       "action": "talk",
+       "menu": "乔装",
+       "apply_disguise": true
+      },
+      {
+       "key": "xingchang_1",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 86,
+       "y": 70,
+       "action": "drive",
+       "say": "快跑！白眼娘又来叽歪啦！"
+      },
+      {
+       "key": "xingchang_2",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 92,
+       "y": 70,
+       "action": "drive",
+       "say": "快跑啊！！那个城楼子上的死变态又下来欺负人啦！！！"
+      },
+      {
+       "key": "xingchang_3",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 98,
+       "y": 70,
+       "action": "drive",
+       "say": "官爷饶命，饶了我这个瞎老婆子吧……"
+      },
+      {
+       "key": "xingchang_4",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 104,
+       "y": 70,
+       "action": "drive",
+       "say": "白眼娘回来了！大家快跑啊！"
+      },
+      {
+       "key": "xingchang_5",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 110,
+       "y": 70,
+       "action": "drive",
+       "say": "快跑！白眼娘又来叽歪啦！"
+      },
+      {
+       "key": "xingchang_6",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 86,
+       "y": 76,
+       "action": "drive",
+       "say": "快跑啊！！那个城楼子上的死变态又下来欺负人啦！！！"
+      },
+      {
+       "key": "xingchang_7",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 92,
+       "y": 76,
+       "action": "drive",
+       "say": "官爷饶命，饶了我这个瞎老婆子吧……"
+      },
+      {
+       "key": "xingchang_8",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 98,
+       "y": 76,
+       "action": "drive",
+       "say": "白眼娘回来了！大家快跑啊！"
+      },
+      {
+       "key": "xingchang_9",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 104,
+       "y": 76,
+       "action": "drive",
+       "say": "快跑！白眼娘又来叽歪啦！"
+      },
+      {
+       "key": "xingchang_10",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 110,
+       "y": 76,
+       "action": "drive",
+       "say": "快跑啊！！那个城楼子上的死变态又下来欺负人啦！！！"
+      },
+      {
+       "key": "xingchang_11",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 86,
+       "y": 82,
+       "action": "drive",
+       "say": "官爷饶命，饶了我这个瞎老婆子吧……"
+      },
+      {
+       "key": "xingchang_12",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 92,
+       "y": 82,
+       "action": "drive",
+       "say": "白眼娘回来了！大家快跑啊！"
+      },
+      {
+       "key": "xingchang_13",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 98,
+       "y": 82,
+       "action": "drive",
+       "say": "快跑！白眼娘又来叽歪啦！"
+      },
+      {
+       "key": "xingchang_14",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 104,
+       "y": 82,
+       "action": "drive",
+       "say": "快跑啊！！那个城楼子上的死变态又下来欺负人啦！！！"
+      },
+      {
+       "key": "xingchang_15",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 110,
+       "y": 82,
+       "action": "drive",
+       "say": "官爷饶命，饶了我这个瞎老婆子吧……"
+      },
+      {
+       "key": "xingchang_16",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 86,
+       "y": 88,
+       "action": "drive",
+       "say": "白眼娘回来了！大家快跑啊！"
+      },
+      {
+       "key": "xingchang_17",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 92,
+       "y": 88,
+       "action": "drive",
+       "say": "快跑！白眼娘又来叽歪啦！"
+      },
+      {
+       "key": "xingchang_18",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 98,
+       "y": 88,
+       "action": "drive",
+       "say": "快跑啊！！那个城楼子上的死变态又下来欺负人啦！！！"
+      },
+      {
+       "key": "xingchang_19",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 104,
+       "y": 88,
+       "action": "drive",
+       "say": "官爷饶命，饶了我这个瞎老婆子吧……"
+      },
+      {
+       "key": "xingchang_20",
+       "name": "刑场官兵",
+       "title": "法场",
+       "icon": 32009,
+       "x": 110,
+       "y": 88,
+       "action": "drive",
+       "say": "白眼娘回来了！大家快跑啊！"
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM007",
+     "kind": "reach",
+     "area": {
+      "name": "刑台",
+      "x": 98,
+      "y": 82,
+      "radius": 12
+     }
+    },
+    {
+     "quest": "sj_wmfcM008",
+     "kind": "boss",
+     "entities": [
+      {
+       "key": "jianzhanguan_1",
+       "name": "监斩官",
+       "icon": 32062,
+       "x": 98,
+       "y": 82,
+       "action": "fight",
+       "enemy": "监斩官",
+       "menu": "挑战"
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM009",
+     "kind": "auto",
+     "undisguise": true
+    }
+   ],
+   "portals": [
+    {
+     "name": "登上城门",
+     "from": {
+      "x": 200,
+      "y": 72,
+      "radius": 3
+     },
+     "to": {
+      "x": 190,
+      "y": 150
+     },
+     "unlock_after": "sj_wmfcM003"
+    },
+    {
+     "name": "走下城门",
+     "from": {
+      "x": 196,
+      "y": 148,
+      "radius": 4
+     },
+     "to": {
+      "x": 196,
+      "y": 66
+     },
+     "unlock_after": "sj_wmfcM003",
+     "stay_sec": 2
+    }
+   ],
+   "fights": [
+    {
+     "quest": "sj_wmfcM003",
+     "units": [
+      {
+       "name": "守城官兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 13,
+       "hp_by_difficulty": {
+        "普通": 3000,
+        "困难": 6000,
+        "神话": 9000
+       }
+      },
+      {
+       "name": "守城官兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 3000,
+        "困难": 6000,
+        "神话": 9000
+       }
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM005",
+     "units": [
+      {
+       "name": "白眼娘",
+       "shape": 32031,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "surrender": true,
+       "invincible": true,
+       "atk": 0,
+       "def": 0,
+       "speed": 50,
+       "hp_by_difficulty": {
+        "普通": 99999,
+        "困难": 99999,
+        "神话": 99999
+       }
+      },
+      {
+       "name": "大宝",
+       "shape": 24002,
+       "role": "enemy",
+       "order": 8,
+       "atk_by_difficulty": {
+        "普通": 600,
+        "困难": 800,
+        "神话": 1000
+       },
+       "def_by_difficulty": {
+        "普通": 400,
+        "困难": 600,
+        "神话": 800
+       },
+       "speed": 20,
+       "hp_by_difficulty": {
+        "普通": 12000,
+        "困难": 9000,
+        "神话": 12000
+       },
+       "split_boom_ratio": 0.1,
+       "split": [
+        {
+         "name": "小宝",
+         "shape": 24002,
+         "hp": 5000,
+         "order": 6,
+         "skill": "",
+         "split_boom_ratio": 0.1,
+         "split": [
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 1,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 2,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 3,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 4,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          }
+         ]
+        },
+        {
+         "name": "小宝",
+         "shape": 24002,
+         "hp": 5000,
+         "order": 11,
+         "skill": "",
+         "split_boom_ratio": 0.1,
+         "split": [
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 5,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 7,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 9,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 12,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "大宝",
+       "shape": 24002,
+       "role": "enemy",
+       "order": 18,
+       "difficulties": [
+        "困难",
+        "神话"
+       ],
+       "atk_by_difficulty": {
+        "普通": 600,
+        "困难": 800,
+        "神话": 1000
+       },
+       "def_by_difficulty": {
+        "普通": 400,
+        "困难": 600,
+        "神话": 800
+       },
+       "speed": 20,
+       "hp_by_difficulty": {
+        "普通": 12000,
+        "困难": 9000,
+        "神话": 12000
+       },
+       "split_boom_ratio": 0.1,
+       "split": [
+        {
+         "name": "小宝",
+         "shape": 24002,
+         "hp": 5000,
+         "order": 16,
+         "skill": "",
+         "split_boom_ratio": 0.1,
+         "split": [
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 14,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 15,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 17,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 19,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          }
+         ]
+        },
+        {
+         "name": "小宝",
+         "shape": 24002,
+         "hp": 5000,
+         "order": 21,
+         "skill": "",
+         "split_boom_ratio": 0.1,
+         "split": [
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 20,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 22,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 23,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          },
+          {
+           "name": "小小宝",
+           "shape": 24002,
+           "hp": 1200,
+           "order": 24,
+           "skill": "",
+           "split_boom_ratio": 0.1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfcM008",
+     "units": [
+      {
+       "name": "监斩官",
+       "shape": 32062,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "surrender": true,
+       "surrender_delay_turns": 1,
+       "speed": 50,
+       "atk": 1400,
+       "atk_by_difficulty": {
+        "普通": 1400,
+        "困难": 1800,
+        "神话": 2200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "hp_by_difficulty": {
+        "普通": 20000,
+        "困难": 40000,
+        "神话": 60000
+       }
+      },
+      {
+       "name": "屠夫",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 3,
+       "def": 400,
+       "speed": 25,
+       "atk_by_difficulty": {
+        "普通": 600,
+        "困难": 750,
+        "神话": 900
+       },
+       "hp_by_difficulty": {
+        "普通": 9000,
+        "困难": 12000,
+        "神话": 15000
+       }
+      },
+      {
+       "name": "刽子手",
+       "shape": 24001,
+       "role": "enemy",
+       "order": 8,
+       "def": 300,
+       "speed": 60,
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 8000,
+        "神话": 10000
+       },
+       "transform": {
+        "res_id": 24005,
+        "hp_ratio": 0.5
+       }
+      },
+      {
+       "name": "刀斧手",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 7,
+       "def": 150,
+       "speed": 40,
+       "atk_by_difficulty": {
+        "普通": 450,
+        "困难": 550,
+        "神话": 650
+       },
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 3500,
+        "神话": 4500
+       }
+      },
+      {
+       "name": "刀斧手",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 9,
+       "def": 150,
+       "speed": 40,
+       "atk_by_difficulty": {
+        "普通": 450,
+        "困难": 550,
+        "神话": 650
+       },
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 3500,
+        "神话": 4500
+       }
+      },
+      {
+       "name": "殿下",
+       "shape": 32005,
+       "role": "protected",
+       "order": 12,
+       "def": 200,
+       "speed": 10,
+       "hp_by_difficulty": {
+        "普通": 5000,
+        "困难": 7000,
+        "神话": 9000
+       }
+      },
+      {
+       "name": "殿下",
+       "shape": 32005,
+       "role": "protected",
+       "order": 14,
+       "def": 200,
+       "speed": 10,
+       "hp_by_difficulty": {
+        "普通": 5000,
+        "困难": 7000,
+        "神话": 9000
+       }
+      },
+      {
+       "name": "刽子手",
+       "shape": 24001,
+       "role": "enemy",
+       "order": 18,
+       "def": 300,
+       "speed": 60,
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 8000,
+        "神话": 10000
+       },
+       "transform": {
+        "res_id": 24005,
+        "hp_ratio": 0.5
+       }
+      },
+      {
+       "name": "刀斧手",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 17,
+       "def": 150,
+       "speed": 40,
+       "atk_by_difficulty": {
+        "普通": 450,
+        "困难": 550,
+        "神话": 650
+       },
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 3500,
+        "神话": 4500
+       }
+      },
+      {
+       "name": "刀斧手",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 19,
+       "def": 150,
+       "speed": 40,
+       "atk_by_difficulty": {
+        "普通": 450,
+        "困难": 550,
+        "神话": 650
+       },
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 3500,
+        "神话": 4500
+       }
+      }
+     ]
+    },
+    {
+     "quest": "sj_wmfc_guard",
+     "units": [
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 7,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 8,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 11,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 12,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 13,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 14,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 17,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 18,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 19,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 20,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 21,
+       "hp": 2200,
+       "skill": ""
+      },
+      {
+       "name": "守卫",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 22,
+       "hp": 2200,
+       "skill": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "东海",
+   "source": "sj_dh.lua.dec",
+   "strict_order": true,
+   "nodes": [
+    {
+     "quest": "sj_dhM001",
+     "enter_say": "哪吒：帮我在沙堆附近挖三颗珍珠。兽牙已经放进你的背包和快捷栏，选中后右键使用。",
+     "kind": "item_use",
+     "item_use": {
+      "count": 1,
+      "tools": [
+       {
+        "item": "RW01041",
+        "name": "兽牙",
+        "tolerance": 14,
+        "on_use": "pearl",
+        "targets": [
+         {
+          "key": "pearl_big",
+          "name": "大珍珠",
+          "icon": 32047,
+          "x": 50,
+          "y": 28,
+          "grade": "big"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_dhM0011",
+     "enter_say": "哪吒：这颗珍珠有点小，再找找旁边那颗。",
+     "kind": "item_use",
+     "item_use": {
+      "count": 1,
+      "tools": [
+       {
+        "item": "RW01041",
+        "name": "兽牙",
+        "tolerance": 14,
+        "on_use": "pearl",
+        "targets": [
+         {
+          "key": "pearl_small_1",
+          "name": "珍珠",
+          "icon": 32047,
+          "x": 104,
+          "y": 30,
+          "grade": "small"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_dhM00111",
+     "enter_say": "哪吒：就差最后一颗了，继续在沙堆附近找。",
+     "kind": "item_use",
+     "speed_check": {
+      "from_pearl": true,
+      "window_sec": 45
+     },
+     "item_use": {
+      "count": 1,
+      "tools": [
+       {
+        "item": "RW01041",
+        "name": "兽牙",
+        "tolerance": 14,
+        "on_use": "pearl",
+        "targets": [
+         {
+          "key": "pearl_small_2",
+          "name": "珍珠",
+          "icon": 32047,
+          "x": 62,
+          "y": 96,
+          "grade": "small"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_dhM0012",
+     "enter_say": "哪吒：珍珠找齐了，去大蚌壳那边看看，先收拾守壳的蚌精。",
+     "kind": "interact_all",
+     "entities": [
+      {
+       "key": "big_shell",
+       "name": "大蚌壳",
+       "icon": 32047,
+       "x": 70,
+       "y": 55,
+       "action": "talk",
+       "menu": "查看",
+       "say": "大蚌壳紧闭着，先收拾守壳的蚌精。"
+      },
+      {
+       "key": "guard_clam_1",
+       "name": "守壳蚌精",
+       "icon": 32047,
+       "x": 56,
+       "y": 50,
+       "action": "fight",
+       "enemy": "守壳蚌精",
+       "menu": "挑战"
+      },
+      {
+       "key": "guard_clam_2",
+       "name": "守壳蚌精",
+       "icon": 32047,
+       "x": 74,
+       "y": 60,
+       "action": "fight",
+       "enemy": "守壳蚌精",
+       "menu": "挑战"
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM002",
+     "enter_say": "哪吒：巡海夜叉李艮来捣乱了，就在东北边，去会会他。",
+     "kind": "boss",
+     "entities": [
+      {
+       "key": "boss_ligen",
+       "name": "李艮",
+       "icon": 32045,
+       "x": 169,
+       "y": 52,
+       "action": "fight",
+       "enemy": "李艮",
+       "menu": "挑战"
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM0022",
+     "enter_say": "哪吒：站到沙堆左下角的沙土漩涡（30,35）处会自动潜入沙土，用遁袭驱赶蚌精。",
+     "kind": "reach",
+     "area": {
+      "name": "沙土漩涡",
+      "x": 30,
+      "y": 35,
+      "radius": 3
+     },
+     "set_states": [
+      "underground"
+     ],
+     "grant_on_complete": [
+      {
+       "item": "RW01043",
+       "name": "遁袭",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM0021",
+     "enter_say": "哪吒：在土里用小刃掐断四株嫩芽，小心掘土龟会把你拱出地面。",
+     "kind": "item_use",
+     "item_use": {
+      "entry": {
+       "key": "conch_left",
+       "name": "沙土",
+       "x": 30,
+       "y": 35,
+       "radius": 3,
+       "auto": true,
+       "state": "underground",
+       "say": "你潜入了沙土里。"
+      },
+      "tools": [
+       {
+        "item": "RW01042",
+        "name": "小刃",
+        "tolerance": 14,
+        "requires": "underground",
+        "on_use": "bud",
+        "targets": [
+         {
+          "key": "bud_1",
+          "name": "嫩芽",
+          "icon": 22006,
+          "x": 42,
+          "y": 12
+         },
+         {
+          "key": "bud_2",
+          "name": "嫩芽",
+          "icon": 22006,
+          "x": 100,
+          "y": 12
+         },
+         {
+          "key": "bud_3",
+          "name": "嫩芽",
+          "icon": 22006,
+          "x": 42,
+          "y": 40
+         },
+         {
+          "key": "bud_4",
+          "name": "嫩芽",
+          "icon": 22006,
+          "x": 100,
+          "y": 40
+         }
+        ]
+       },
+       {
+        "item": "RW01043",
+        "name": "遁袭",
+        "tolerance": 14,
+        "requires": "underground",
+        "on_use": "drive",
+        "optional": true,
+        "no_grant": true,
+        "targets": [
+         {
+          "key": "clam_1",
+          "name": "蚌精",
+          "icon": 32047,
+          "x": 60,
+          "y": 26
+         },
+         {
+          "key": "clam_2",
+          "name": "蚌精",
+          "icon": 32047,
+          "x": 88,
+          "y": 26
+         },
+         {
+          "key": "clam_3",
+          "name": "蚌精",
+          "icon": 32047,
+          "x": 116,
+          "y": 10
+         },
+         {
+          "key": "clam_4",
+          "name": "蚌精",
+          "icon": 32047,
+          "x": 150,
+          "y": 12
+         }
+        ]
+       }
+      ],
+      "hazards": [
+       {
+        "key": "turtle_1",
+        "name": "掘土龟",
+        "x": 60,
+        "y": 50,
+        "radius": 8,
+        "clear_state": "underground",
+        "say": "你被掘土龟拉出了沙土！"
+       },
+       {
+        "key": "turtle_2",
+        "name": "掘土龟",
+        "x": 100,
+        "y": 50,
+        "radius": 8,
+        "clear_state": "underground",
+        "say": "你被掘土龟拉出了沙土！"
+       }
+      ],
+      "repairers": [
+       {
+        "key": "repair_1",
+        "name": "蚌精",
+        "x": 60,
+        "y": 26,
+        "interval_sec": 10,
+        "target_tool": "RW01042",
+        "disabled_by": "clam_1",
+        "say": "一只蚌精钻出来，修复了一株嫩芽！"
+       },
+       {
+        "key": "repair_2",
+        "name": "蚌精",
+        "x": 88,
+        "y": 26,
+        "interval_sec": 10,
+        "target_tool": "RW01042",
+        "disabled_by": "clam_2",
+        "say": "一只蚌精钻出来，修复了一株嫩芽！"
+       },
+       {
+        "key": "repair_3",
+        "name": "蚌精",
+        "x": 116,
+        "y": 10,
+        "interval_sec": 10,
+        "target_tool": "RW01042",
+        "disabled_by": "clam_3",
+        "say": "一只蚌精钻出来，修复了一株嫩芽！"
+       },
+       {
+        "key": "repair_4",
+        "name": "蚌精",
+        "x": 150,
+        "y": 12,
+        "interval_sec": 10,
+        "target_tool": "RW01042",
+        "disabled_by": "clam_4",
+        "say": "一只蚌精钻出来，修复了一株嫩芽！"
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_dhM0023",
+     "enter_say": "哪吒：海藻蔫了，你从沙土里回到了地面。",
+     "kind": "auto",
+     "clear_states": [
+      "underground"
+     ]
+    },
+    {
+     "quest": "sj_dhM006",
+     "enter_say": "哪吒：章鱼头领在西北边，击败它会掉避水珠。",
+     "kind": "boss",
+     "entities": [
+      {
+       "key": "boss_zhangyu",
+       "name": "章鱼头领",
+       "icon": 32046,
+       "x": 28,
+       "y": 76,
+       "action": "fight",
+       "enemy": "章鱼头领",
+       "menu": "挑战"
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM003",
+     "enter_say": "哪吒：往北边礁石走，那里能找到龙女侍卫的踪迹。",
+     "kind": "reach",
+     "area": {
+      "name": "北边礁石",
+      "x": 150,
+      "y": 130,
+      "radius": 12
+     }
+    },
+    {
+     "quest": "sj_dhM004",
+     "enter_say": "哪吒：南边那窝口水怪会往避水珠上喷黏液——先去清干净；再用三颗珠子罩住三个幻化点，罩满了才拿得到冰晶。",
+     "kind": "item_use",
+     "item_use": {
+      "count": 3,
+      "tools": [
+       {
+        "item": "RW01044",
+        "name": "避水珠",
+        "tolerance": 16,
+        "no_grant": true,
+        "targets": [
+         {
+          "key": "hide_1",
+          "name": "幻化点",
+          "icon": 31059,
+          "x": 110,
+          "y": 60
+         },
+         {
+          "key": "hide_2",
+          "name": "幻化点",
+          "icon": 31059,
+          "x": 142,
+          "y": 60
+         },
+         {
+          "key": "hide_3",
+          "name": "幻化点",
+          "icon": 31059,
+          "x": 110,
+          "y": 92
+         }
+        ]
+       }
+      ],
+      "countdown": {
+       "sec": 90,
+       "hostile": {
+        "key": "guard_hostile",
+        "name": "龙女侍卫",
+        "icon": 31044
+       },
+       "fight": "sj_dhM004_guard",
+       "say": "雨水冲刷之下，龙女侍卫幻化成功了！"
+      },
+      "reward_entity": {
+       "key": "guard_reward",
+       "name": "龙女侍卫",
+       "icon": 31044,
+       "x": 110,
+       "y": 60,
+       "say": "龙女侍卫消散，留下了冰晶。",
+       "grants": [
+        {
+         "item": "RW01045",
+         "name": "冰晶",
+         "amount": 1
+        }
+       ]
+      }
+     }
+    },
+    {
+     "quest": "sj_dhM0041",
+     "enter_say": "哪吒：黏蛭护着口水怪的皮，先清蛭才打得穿——不过每死一只，它会更凶。",
+     "kind": "interact_all",
+     "entities": [
+      {
+       "key": "mouth_1",
+       "name": "口水怪",
+       "icon": 32052,
+       "x": 120,
+       "y": 70,
+       "action": "fight",
+       "enemy": "口水怪",
+       "menu": "挑战"
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM0042",
+     "enter_say": "哪吒：口水怪倒了，地上这滩黏液还堵着路，清干净再往里走。",
+     "kind": "interact_all",
+     "entities": [
+      {
+       "key": "slime_pool",
+       "name": "黏液潭",
+       "icon": 23003,
+       "x": 130,
+       "y": 80,
+       "action": "talk",
+       "menu": "清理"
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM007",
+     "enter_say": "哪吒：敖丙就在南边，带上冰晶再去挑战。",
+     "kind": "boss",
+     "entities": [
+      {
+       "key": "boss_aobing",
+       "name": "敖丙",
+       "icon": 32064,
+       "x": 168,
+       "y": 115,
+       "action": "fight",
+       "enemy": "敖丙",
+       "menu": "挑战"
+      }
+     ],
+     "require_items": [
+      {
+       "item": "RW01045",
+       "name": "冰晶",
+       "amount": 1
+      }
+     ],
+     "consume_items": [
+      {
+       "item": "RW01045",
+       "name": "冰晶",
+       "amount": 1
+      }
+     ]
+    }
+   ],
+   "fights": [
+    {
+     "quest": "sj_dhM0012",
+     "panel_desc": "蚌精守壳 · 打碎它会分裂，用群攻",
+     "units": [
+      {
+       "name": "守壳蚌精",
+       "shape": 32047,
+       "role": "enemy",
+       "order": 12,
+       "hp": 4000,
+       "atk": 1650,
+       "def": 3000,
+       "speed": 90,
+       "grade": 70,
+       "skills": [
+        "1110104"
+       ],
+       "bubble": "壳在，我就在！",
+       "split_boom_ratio": 0.08,
+       "split": [
+        {
+         "name": "碎壳小蚌",
+         "shape": 32047,
+         "order": 11,
+         "hp": 1200
+        },
+        {
+         "name": "碎壳小蚌",
+         "shape": 32047,
+         "order": 16,
+         "hp": 1200
+        }
+       ]
+      },
+      {
+       "name": "守壳蚌精",
+       "shape": 32047,
+       "role": "enemy",
+       "order": 14,
+       "hp": 4000,
+       "atk": 1650,
+       "def": 3000,
+       "speed": 90,
+       "grade": 70,
+       "skills": [
+        "1110104"
+       ],
+       "split_boom_ratio": 0.08,
+       "split": [
+        {
+         "name": "碎壳小蚌",
+         "shape": 32047,
+         "order": 9,
+         "hp": 1200
+        },
+        {
+         "name": "碎壳小蚌",
+         "shape": 32047,
+         "order": 21,
+         "hp": 1200
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM002",
+     "win_mode": "boss",
+     "panel_desc": "李艮 {p}% · 左海魂封治疗，右海魄群伤",
+     "units": [
+      {
+       "name": "李艮",
+       "shape": 32045,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "hp_by_difficulty": {
+        "普通": 20000,
+        "困难": 40000,
+        "神话": 60000
+       },
+       "atk_by_difficulty": {
+        "普通": 2240,
+        "困难": 2730,
+        "神话": 3220
+       },
+       "def_by_difficulty": {
+        "普通": 3000,
+        "困难": 4000,
+        "神话": 5000
+       },
+       "speed_by_difficulty": {
+        "普通": 105,
+        "困难": 115,
+        "神话": 125
+       },
+       "grade": 70,
+       "skills": [
+        "1110104",
+        "1110204",
+        "1610904"
+       ],
+       "bubble": "巡海夜叉在此！左护海魂，右随海魄，谁敢近前！",
+       "rally_bubble": "少了半边翅膀，也要拖你们下水！",
+       "death_bubble": "哪吒小儿……你赢了……"
+      },
+      {
+       "name": "海之魂",
+       "shape": 23006,
+       "role": "enemy",
+       "order": 12,
+       "hp_ratio_of_boss": 0.3,
+       "atk_by_difficulty": {
+        "普通": 1540,
+        "困难": 1820,
+        "神话": 2100
+       },
+       "def_by_difficulty": {
+        "普通": 1500,
+        "困难": 2000,
+        "神话": 2500
+       },
+       "speed": 130,
+       "grade": 70,
+       "skills": [
+        "1420104",
+        "1110104"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangshui": 300
+        },
+        "困难": {
+         "iQiangshui": 450
+        },
+        "神话": {
+         "iQiangshui": 600
+        }
+       },
+       "bubble": "海魂缠身……你的医术，不灵了。"
+      },
+      {
+       "name": "海之魄",
+       "shape": 32051,
+       "role": "enemy",
+       "order": 14,
+       "hp_ratio_of_boss": 0.3,
+       "atk_by_difficulty": {
+        "普通": 1610,
+        "困难": 1890,
+        "神话": 2170
+       },
+       "def_by_difficulty": {
+        "普通": 1500,
+        "困难": 2000,
+        "神话": 2500
+       },
+       "speed": 110,
+       "grade": 70,
+       "skills": [
+        "1110204",
+        "1310104"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangshui": 400
+        },
+        "困难": {
+         "iQiangshui": 600
+        },
+        "神话": {
+         "iQiangshui": 800
+        }
+       },
+       "bubble": "海魄翻涌——都给本王沉下去！"
+      },
+      {
+       "name": "潮汐侍从",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 7,
+       "difficulties": [
+        "困难",
+        "神话"
+       ],
+       "hp_ratio_of_boss": 0.22,
+       "atk_by_difficulty": {
+        "普通": 1400,
+        "困难": 1680,
+        "神话": 1960
+       },
+       "def_by_difficulty": {
+        "普通": 1500,
+        "困难": 2000,
+        "神话": 2500
+       },
+       "speed": 120,
+       "grade": 70,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "潮汐侍从",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 17,
+       "difficulties": [
+        "神话"
+       ],
+       "hp_ratio_of_boss": 0.22,
+       "atk": 1820,
+       "def": 2500,
+       "speed": 120,
+       "grade": 70,
+       "skills": [
+        "1110104"
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM004_guard",
+     "panel_desc": "龙女侍卫 · 拖住她，别让幻化点超时",
+     "units": [
+      {
+       "name": "龙女侍卫",
+       "shape": 31044,
+       "role": "enemy",
+       "order": 13,
+       "hp": 5000,
+       "atk": 2600,
+       "def": 2500,
+       "speed": 150,
+       "grade": 70,
+       "skills": [
+        "1110104",
+        "1110204"
+       ],
+       "bubble": "避水珠？晚了。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM0041",
+     "drops": [
+      {
+       "item": "RW01044",
+       "name": "避水珠",
+       "amount": 1
+      }
+     ],
+     "panel_desc": "口水怪 {p}% · 黏蛭护皮，死一只它凶一分",
+     "units": [
+      {
+       "name": "口水怪",
+       "shape": 32052,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "hp": 8000,
+       "atk": 3200,
+       "def": 2000,
+       "speed": 100,
+       "grade": 70,
+       "skills": [
+        "1310104",
+        "1310403"
+       ],
+       "bubble": "咕……噜……珠子、黏液，都归我！",
+       "rally_bubble": "一根黏蛭断了……黏液发烫了！",
+       "death_bubble": "黏液……散了……"
+      },
+      {
+       "name": "黏液蛭",
+       "shape": 23003,
+       "role": "enemy",
+       "order": 11,
+       "hp": 5000,
+       "def": 3200,
+       "speed": 90,
+       "grade": 70,
+       "support_only": true,
+       "aura": {
+        "stat": "def",
+        "value": 0.35
+       },
+       "death_enrage": {
+        "stat": "atk",
+        "value": 0.15
+       },
+       "bubble": "黏——黏——"
+      },
+      {
+       "name": "黏液蛭",
+       "shape": 23003,
+       "role": "enemy",
+       "order": 17,
+       "hp": 5000,
+       "def": 3200,
+       "speed": 90,
+       "grade": 70,
+       "support_only": true,
+       "aura": {
+        "stat": "def",
+        "value": 0.35
+       },
+       "death_enrage": {
+        "stat": "atk",
+        "value": 0.15
+       },
+       "bubble": "黏——黏——"
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM006",
+     "win_mode": "boss",
+     "drops": [
+      {
+       "item": "RW01044",
+       "name": "避水珠",
+       "amount": 1
+      }
+     ],
+     "panel_desc": "章鱼头领 {p}% · 墨灵速铺毒，血书半血自疗",
+     "units": [
+      {
+       "name": "章鱼头领",
+       "shape": 32046,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "hp_by_difficulty": {
+        "普通": 20000,
+        "困难": 40000,
+        "神话": 60000
+       },
+       "atk_by_difficulty": {
+        "普通": 3000,
+        "困难": 3600,
+        "神话": 4200
+       },
+       "def_by_difficulty": {
+        "普通": 2500,
+        "困难": 3500,
+        "神话": 4500
+       },
+       "speed_by_difficulty": {
+        "普通": 100,
+        "困难": 110,
+        "神话": 120
+       },
+       "grade": 70,
+       "skills": [
+        "1110104",
+        "1110204"
+       ],
+       "bubble": "这片海，是我的墨池。"
+      },
+      {
+       "name": "墨灵",
+       "shape": 23003,
+       "role": "enemy",
+       "order": 12,
+       "hp_ratio_of_boss": 0.2,
+       "atk_by_difficulty": {
+        "普通": 1900,
+        "困难": 2300,
+        "神话": 2700
+       },
+       "def_by_difficulty": {
+        "普通": 1000,
+        "困难": 1400,
+        "神话": 1800
+       },
+       "speed_by_difficulty": {
+        "普通": 165,
+        "困难": 175,
+        "神话": 185
+       },
+       "grade": 70,
+       "skills": [
+        "1310104",
+        "1310403"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangdi": 400
+        },
+        "困难": {
+         "iQiangdi": 600
+        },
+        "神话": {
+         "iQiangdi": 800
+        }
+       },
+       "bubble": "墨已入水……慢慢烂吧。"
+      },
+      {
+       "name": "血书生",
+       "shape": 24004,
+       "role": "enemy",
+       "order": 14,
+       "hp_ratio_of_boss": 0.2,
+       "atk_by_difficulty": {
+        "普通": 2000,
+        "困难": 2400,
+        "神话": 2800
+       },
+       "def_by_difficulty": {
+        "普通": 1000,
+        "困难": 1400,
+        "神话": 1800
+       },
+       "speed": 105,
+       "grade": 70,
+       "skills": [
+        "1310403",
+        "1330503"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangshui": 400
+        },
+        "困难": {
+         "iQiangshui": 600
+        },
+        "神话": {
+         "iQiangshui": 800
+        }
+       },
+       "bubble": "书中自有……续命之法。"
+      },
+      {
+       "name": "邪魂",
+       "shape": 25001,
+       "role": "enemy",
+       "order": 7,
+       "difficulties": [
+        "困难",
+        "神话"
+       ],
+       "hp_ratio_of_boss": 0.15,
+       "atk_by_difficulty": {
+        "普通": 1700,
+        "困难": 2100,
+        "神话": 2500
+       },
+       "def_by_difficulty": {
+        "普通": 1000,
+        "困难": 1400,
+        "神话": 1800
+       },
+       "speed": 115,
+       "grade": 70,
+       "skills": [
+        "1310403"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangdi": 300
+        },
+        "困难": {
+         "iQiangdi": 450
+        },
+        "神话": {
+         "iQiangdi": 600
+        }
+       },
+       "bubble": "又一个来陪我的。"
+      },
+      {
+       "name": "石傀",
+       "shape": 32044,
+       "role": "enemy",
+       "order": 8,
+       "difficulties": [
+        "神话"
+       ],
+       "hp_ratio_of_boss": 0.15,
+       "def": 11000,
+       "support_only": true,
+       "speed": 60,
+       "grade": 70,
+       "split_boom_ratio": 0.08,
+       "death_bubble": "碎！"
+      },
+      {
+       "name": "石傀",
+       "shape": 32044,
+       "role": "enemy",
+       "order": 17,
+       "difficulties": [
+        "神话"
+       ],
+       "hp_ratio_of_boss": 0.15,
+       "def": 11000,
+       "support_only": true,
+       "speed": 60,
+       "grade": 70,
+       "split_boom_ratio": 0.08,
+       "death_bubble": "碎！"
+      },
+      {
+       "name": "石傀",
+       "shape": 32044,
+       "role": "enemy",
+       "order": 18,
+       "difficulties": [
+        "神话"
+       ],
+       "hp_ratio_of_boss": 0.15,
+       "def": 11000,
+       "support_only": true,
+       "speed": 60,
+       "grade": 70,
+       "split_boom_ratio": 0.08,
+       "death_bubble": "碎！"
+      }
+     ]
+    },
+    {
+     "quest": "sj_dhM007",
+     "win_mode": "boss",
+     "panel_desc": "敖丙 {p}% · 器魂 {k} 具在位，攻防大增",
+     "units": [
+      {
+       "name": "敖丙",
+       "shape": 32064,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "hp_by_difficulty": {
+        "普通": 30000,
+        "困难": 60000,
+        "神话": 90000
+       },
+       "atk_by_difficulty": {
+        "普通": 1862,
+        "困难": 2205,
+        "神话": 2548
+       },
+       "def_by_difficulty": {
+        "普通": 4000,
+        "困难": 5000,
+        "神话": 6000
+       },
+       "speed_by_difficulty": {
+        "普通": 120,
+        "困难": 135,
+        "神话": 150
+       },
+       "grade": 70,
+       "skills": [
+        "1610904",
+        "1110104"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangshui": 600
+        },
+        "困难": {
+         "iQiangshui": 800
+        },
+        "神话": {
+         "iQiangshui": 1000
+        }
+       },
+       "bubble": "龙脊为盾，赤琉为甲，水灵为珠——尔等，破得开么？",
+       "rally_bubble": "……护我之物，竟碎了。"
+      },
+      {
+       "name": "龙脊盾",
+       "shape": 25006,
+       "role": "enemy",
+       "order": 12,
+       "difficulties": [
+        "神话"
+       ],
+       "hp": 20000,
+       "def": 3000,
+       "support_only": true,
+       "aura": {
+        "stat": "atk",
+        "value": 0.28
+       }
+      },
+      {
+       "name": "赤琉金甲",
+       "shape": 32054,
+       "role": "enemy",
+       "order": 14,
+       "difficulties": [
+        "神话"
+       ],
+       "hp": 20000,
+       "def": 3000,
+       "support_only": true,
+       "aura": {
+        "stat": "def",
+        "value": 0.55
+       }
+      },
+      {
+       "name": "水灵珠",
+       "shape": 23004,
+       "role": "enemy",
+       "order": 8,
+       "difficulties": [
+        "神话"
+       ],
+       "hp": 20000,
+       "support_only": true,
+       "aura": {
+        "stat": "heal",
+        "value": 1350
+       }
+      },
+      {
+       "name": "诡镜",
+       "shape": 23005,
+       "role": "enemy",
+       "order": 16,
+       "difficulties": [
+        "神话"
+       ],
+       "hp": 12000,
+       "atk": 735,
+       "def": 3000,
+       "grade": 70,
+       "skills": [
+        "1110204"
+       ],
+       "bubble": "看清楚——你打的是自己。"
+      },
+      {
+       "name": "金锤",
+       "shape": 32050,
+       "role": "enemy",
+       "order": 12,
+       "difficulties": [
+        "困难"
+       ],
+       "hp": 20000,
+       "def": 3000,
+       "support_only": true,
+       "aura": {
+        "stat": "atk",
+        "value": 0.28
+       }
+      },
+      {
+       "name": "金甲",
+       "shape": 32054,
+       "role": "enemy",
+       "order": 14,
+       "difficulties": [
+        "困难"
+       ],
+       "hp": 20000,
+       "def": 3000,
+       "support_only": true,
+       "aura": {
+        "stat": "def",
+        "value": 0.55
+       }
+      },
+      {
+       "name": "水灵",
+       "shape": 23004,
+       "role": "enemy",
+       "order": 8,
+       "difficulties": [
+        "困难"
+       ],
+       "hp": 20000,
+       "support_only": true,
+       "aura": {
+        "stat": "heal",
+        "value": 900
+       }
+      },
+      {
+       "name": "风灵",
+       "shape": 23008,
+       "role": "enemy",
+       "order": 18,
+       "difficulties": [
+        "困难"
+       ],
+       "hp": 20000,
+       "support_only": true,
+       "aura": {
+        "stat": "speed",
+        "value": 0.4
+       }
+      },
+      {
+       "name": "护身器魂",
+       "shape": 23002,
+       "role": "enemy",
+       "order": 12,
+       "difficulties": [
+        "普通"
+       ],
+       "hp": 12000,
+       "def": 2000,
+       "support_only": true,
+       "aura": {
+        "stat": "def",
+        "value": 0.3
+       }
+      },
+      {
+       "name": "聚灵器魂",
+       "shape": 25009,
+       "role": "enemy",
+       "order": 14,
+       "difficulties": [
+        "普通"
+       ],
+       "hp": 12000,
+       "support_only": true,
+       "aura": {
+        "stat": "atk",
+        "value": 0.2
+       }
+      },
+      {
+       "name": "龙尾龟",
+       "shape": 21007,
+       "role": "enemy",
+       "order": 7,
+       "hp_ratio_of_boss": 0.2,
+       "atk_by_difficulty": {
+        "普通": 980,
+        "困难": 1176,
+        "神话": 1372
+       },
+       "def_by_difficulty": {
+        "普通": 2000,
+        "困难": 2500,
+        "神话": 3000
+       },
+       "speed": 70,
+       "grade": 70,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "龙尾龟",
+       "shape": 21007,
+       "role": "enemy",
+       "order": 17,
+       "hp_ratio_of_boss": 0.2,
+       "atk_by_difficulty": {
+        "普通": 980,
+        "困难": 1176,
+        "神话": 1372
+       },
+       "def_by_difficulty": {
+        "普通": 2000,
+        "困难": 2500,
+        "神话": 3000
+       },
+       "speed": 70,
+       "grade": 70,
+       "skills": [
+        "1110104"
+       ]
+      }
+     ],
+     "phases": [
+      {
+       "hp_ratio": 0.7,
+       "bubble": "龙鳞已开！刀来——三将出阵！",
+       "skills": [
+        "1110204",
+        "1610904"
+       ],
+       "spawn": [
+        {
+         "name": "敖丙之刃",
+         "shape": 32050,
+         "role": "enemy",
+         "order": 11,
+         "hp_by_difficulty": {
+          "普通": 6000,
+          "困难": 12000,
+          "神话": 18000
+         },
+         "atk_by_difficulty": {
+          "普通": 1078,
+          "困难": 1274,
+          "神话": 1470
+         },
+         "def": 1500,
+         "speed": 140,
+         "grade": 70,
+         "skills": [
+          "1110104"
+         ],
+         "bubble": "刀来！"
+        },
+        {
+         "name": "青龙",
+         "shape": 32013,
+         "role": "enemy",
+         "order": 22,
+         "difficulties": [
+          "困难",
+          "神话"
+         ],
+         "hp_by_difficulty": {
+          "普通": 4500,
+          "困难": 9000,
+          "神话": 13500
+         },
+         "atk_by_difficulty": {
+          "普通": 980,
+          "困难": 1176,
+          "神话": 1372
+         },
+         "def_by_difficulty": {
+          "普通": 1200,
+          "困难": 1500,
+          "神话": 1800
+         },
+         "speed": 170,
+         "grade": 70,
+         "skills": [
+          "1110104"
+         ],
+         "bubble": "奉三太子令，取尔等首级！"
+        },
+        {
+         "name": "绿龙",
+         "shape": 32013,
+         "role": "enemy",
+         "order": 23,
+         "difficulties": [
+          "困难",
+          "神话"
+         ],
+         "hp_by_difficulty": {
+          "普通": 4500,
+          "困难": 9000,
+          "神话": 13500
+         },
+         "atk_by_difficulty": {
+          "普通": 980,
+          "困难": 1176,
+          "神话": 1372
+         },
+         "def_by_difficulty": {
+          "普通": 1200,
+          "困难": 1500,
+          "神话": 1800
+         },
+         "speed": 140,
+         "grade": 70,
+         "skills": [
+          "1310403"
+         ],
+         "qiang_by_difficulty": {
+          "普通": {
+           "iQiangshui": 400
+          },
+          "困难": {
+           "iQiangshui": 600
+          },
+          "神话": {
+           "iQiangshui": 800
+          }
+         },
+         "bubble": "毒染碧波，碰者皆腐！"
+        },
+        {
+         "name": "白龙",
+         "shape": 32013,
+         "role": "enemy",
+         "order": 24,
+         "difficulties": [
+          "困难",
+          "神话"
+         ],
+         "hp_by_difficulty": {
+          "普通": 4500,
+          "困难": 9000,
+          "神话": 13500
+         },
+         "atk_by_difficulty": {
+          "普通": 980,
+          "困难": 1176,
+          "神话": 1372
+         },
+         "def_by_difficulty": {
+          "普通": 1200,
+          "困难": 1500,
+          "神话": 1800
+         },
+         "speed": 130,
+         "grade": 70,
+         "skills": [
+          "1420104",
+          "1110104"
+         ],
+         "qiang_by_difficulty": {
+          "普通": {
+           "iQiangshui": 400
+          },
+          "困难": {
+           "iQiangshui": 600
+          },
+          "神话": {
+           "iQiangshui": 800
+          }
+         },
+         "bubble": "寒水凝身，你们的治疗，停一停。"
+        }
+       ]
+      },
+      {
+       "hp_ratio": 0.4,
+       "bubble": "三太子本相——现！",
+       "skills": [
+        "1420803",
+        "1610904",
+        "1110204"
+       ],
+       "transform": {
+        "res_id": 32013,
+        "hp_ratio": 0.4
+       },
+       "ally": {
+        "name": "哪吒",
+        "shape": 32032,
+        "damage": 3000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "梦境朝歌",
+   "source": "data/info/mission/sj_mjcg.lua.dec",
+   "strict_order": true,
+   "nodes": [
+    {
+     "quest": "sj_mjcgMa01",
+     "kind": "reach",
+     "area": {
+      "name": "入梦之地",
+      "x": 139,
+      "y": 43,
+      "radius": 3
+     },
+     "enter_say": "你已进入杀劫——梦境朝歌。沿着河道一直往前，消灭路上的狐妖。"
+    },
+    {
+     "quest": "sj_mjcgMa02",
+     "kind": "interact_all",
+     "enter_say": "别上当，小心前面的狐妖。",
+     "entities": [
+      {
+       "key": "fox_pack_1",
+       "name": "狐妖",
+       "icon": 22003,
+       "x": 121,
+       "y": 58,
+       "action": "fight",
+       "enemy": "小狐狸精",
+       "menu": "挑战",
+       "auto_fight_radius": 2,
+       "say": "狐妖尖啸着扑了上来。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_mjcgMa03",
+     "kind": "interact_all",
+     "enter_say": "河道拐弯处妖气更浓了，当心它们结伙。",
+     "entities": [
+      {
+       "key": "fox_pack_2",
+       "name": "狐妖群",
+       "icon": 22003,
+       "x": 96,
+       "y": 97,
+       "action": "fight",
+       "enemy": "小狐狸精",
+       "menu": "挑战",
+       "auto_fight_radius": 2,
+       "say": "狐妖身后浮起两道人影。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_mjcgM001",
+     "kind": "interact_all",
+     "enter_say": "穿过那座石桥，便是病魔的藏身之所。",
+     "entities": [
+      {
+       "key": "bingmo",
+       "name": "病魔",
+       "icon": 32060,
+       "x": 45,
+       "y": 149,
+       "action": "fight",
+       "enemy": "病魔",
+       "menu": "挑战",
+       "auto_fight_radius": 3,
+       "say": "病魔笑着把两个影子搂进怀里。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_mjcgM0025",
+     "kind": "interact_all",
+     "enter_say": "点击红色的飘带，将它打开。",
+     "entities": [
+      {
+       "key": "ribbon_1",
+       "name": "红飘带",
+       "icon": 23002,
+       "x": 42,
+       "y": 164,
+       "action": "fight",
+       "enemy": "心结梦魇一",
+       "menu": "斩断",
+       "auto_fight_radius": 2,
+       "say": "第一层心结散开了。"
+      },
+      {
+       "key": "ribbon_2",
+       "name": "红飘带",
+       "icon": 23002,
+       "x": 42,
+       "y": 170,
+       "action": "fight",
+       "enemy": "心结梦魇二",
+       "menu": "斩断",
+       "auto_fight_radius": 2,
+       "say": "第二层心结散开了。"
+      },
+      {
+       "key": "ribbon_3",
+       "name": "红飘带",
+       "icon": 23002,
+       "x": 41,
+       "y": 175,
+       "action": "fight",
+       "enemy": "心结梦魇三",
+       "menu": "斩断",
+       "auto_fight_radius": 2,
+       "say": "最后一层心结散开了。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_mjcgM003",
+     "kind": "boss",
+     "enter_say": "妲己化身就藏在梦境最深处的枯树下，冲进去一举歼灭它！",
+     "entities": [
+      {
+       "key": "daji",
+       "name": "妲己化身",
+       "icon": 32037,
+       "x": 19,
+       "y": 196,
+       "action": "fight",
+       "enemy": "妲己化身",
+       "menu": "挑战",
+       "auto_fight_radius": 4,
+       "say": "就凭你？还不够给本娘娘塞牙缝！"
+      }
+     ]
+    }
+   ],
+   "fights": [
+    {
+     "quest": "sj_mjcgMa02",
+     "win_mode": "",
+     "units": [
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 1,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 2,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 3,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 4,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      }
+     ]
+    },
+    {
+     "quest": "sj_mjcgMa03",
+     "win_mode": "",
+     "units": [
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 1,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 2,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 3,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 4,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "魅影",
+       "shape": 23009,
+       "role": "enemy",
+       "order": 5,
+       "hp_by_difficulty": {
+        "普通": 4200,
+        "困难": 6100,
+        "神话": 8200
+       },
+       "atk_by_difficulty": {
+        "普通": 320,
+        "困难": 370,
+        "神话": 420
+       },
+       "def_by_difficulty": {
+        "普通": 200,
+        "困难": 240,
+        "神话": 280
+       },
+       "speed": 200,
+       "grade": 15,
+       "skills": [
+        "4801"
+       ],
+       "bubble": "别看我的眼睛。"
+      },
+      {
+       "name": "魅影",
+       "shape": 23009,
+       "role": "enemy",
+       "order": 6,
+       "hp_by_difficulty": {
+        "普通": 4200,
+        "困难": 6100,
+        "神话": 8200
+       },
+       "atk_by_difficulty": {
+        "普通": 320,
+        "困难": 370,
+        "神话": 420
+       },
+       "def_by_difficulty": {
+        "普通": 200,
+        "困难": 240,
+        "神话": 280
+       },
+       "speed": 200,
+       "grade": 15,
+       "skills": [
+        "4801"
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_mjcgM001",
+     "win_mode": "boss",
+     "panel_desc": "病魔 {p}% · 每三回合吞一只双子（吞满两只攻防暴涨）",
+     "units": [
+      {
+       "name": "病魔",
+       "shape": 32060,
+       "role": "enemy",
+       "boss": true,
+       "order": 1,
+       "hp_by_difficulty": {
+        "普通": 12000,
+        "困难": 17400,
+        "神话": 23400
+       },
+       "atk_by_difficulty": {
+        "普通": 500,
+        "困难": 575,
+        "神话": 650
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 600,
+        "神话": 750
+       },
+       "speed": 140,
+       "grade": 18,
+       "skills": [
+        "1310401",
+        "1420401"
+       ],
+       "devour": {
+        "every_turns": 3,
+        "target": "邪恶双子",
+        "heal_pct": 0.25,
+        "atk_pct": 0.15
+       },
+       "bubble": "这副身子……还差两颗心就齐了。",
+       "rally_bubble": "别急，吞了它们，本座就完整了。"
+      },
+      {
+       "name": "邪恶双子",
+       "shape": 25002,
+       "role": "enemy",
+       "order": 2,
+       "hp_by_difficulty": {
+        "普通": 3000,
+        "困难": 4200,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 280,
+        "困难": 320,
+        "神话": 365
+       },
+       "def_by_difficulty": {
+        "普通": 150,
+        "困难": 180,
+        "神话": 220
+       },
+       "speed": 160,
+       "grade": 14,
+       "bubble": "别、别过来——它要吞了我们！"
+      },
+      {
+       "name": "邪恶双子",
+       "shape": 25002,
+       "role": "enemy",
+       "order": 3,
+       "hp_by_difficulty": {
+        "普通": 3000,
+        "困难": 4200,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 280,
+        "困难": 320,
+        "神话": 365
+       },
+       "def_by_difficulty": {
+        "普通": 150,
+        "困难": 180,
+        "神话": 220
+       },
+       "speed": 160,
+       "grade": 14
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 4,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 5,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      }
+     ]
+    },
+    {
+     "quest": "心结梦魇一",
+     "win_mode": "",
+     "units": [
+      {
+       "name": "心结梦魇",
+       "shape": 23002,
+       "role": "enemy",
+       "order": 1,
+       "hp_by_difficulty": {
+        "普通": 3800,
+        "困难": 5500,
+        "神话": 7400
+       },
+       "atk_by_difficulty": {
+        "普通": 380,
+        "困难": 440,
+        "神话": 495
+       },
+       "def_by_difficulty": {
+        "普通": 260,
+        "困难": 310,
+        "神话": 360
+       },
+       "speed": 230,
+       "grade": 16,
+       "skills": [
+        "1230601"
+       ],
+       "bubble": "这结，你解不开。"
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 2,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 3,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      }
+     ]
+    },
+    {
+     "quest": "心结梦魇二",
+     "win_mode": "",
+     "units": [
+      {
+       "name": "心结梦魇",
+       "shape": 23002,
+       "role": "enemy",
+       "order": 1,
+       "hp_by_difficulty": {
+        "普通": 3800,
+        "困难": 5500,
+        "神话": 7400
+       },
+       "atk_by_difficulty": {
+        "普通": 380,
+        "困难": 440,
+        "神话": 495
+       },
+       "def_by_difficulty": {
+        "普通": 260,
+        "困难": 310,
+        "神话": 360
+       },
+       "speed": 230,
+       "grade": 16,
+       "skills": [
+        "1230601"
+       ]
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 2,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 3,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      }
+     ]
+    },
+    {
+     "quest": "心结梦魇三",
+     "win_mode": "",
+     "units": [
+      {
+       "name": "心结梦魇",
+       "shape": 23002,
+       "role": "enemy",
+       "order": 1,
+       "hp_by_difficulty": {
+        "普通": 3800,
+        "困难": 5500,
+        "神话": 7400
+       },
+       "atk_by_difficulty": {
+        "普通": 380,
+        "困难": 440,
+        "神话": 495
+       },
+       "def_by_difficulty": {
+        "普通": 260,
+        "困难": 310,
+        "神话": 360
+       },
+       "speed": 230,
+       "grade": 16,
+       "skills": [
+        "1230601"
+       ]
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 2,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 3,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      }
+     ]
+    },
+    {
+     "quest": "sj_mjcgM003",
+     "win_mode": "boss",
+     "panel_desc": "妲己 {p}% · 伯邑考心防 {k}（被控时停止侵蚀）",
+     "units": [
+      {
+       "name": "妲己化身",
+       "shape": 32037,
+       "role": "enemy",
+       "boss": true,
+       "order": 1,
+       "hp_by_difficulty": {
+        "普通": 16000,
+        "困难": 23000,
+        "神话": 30000
+       },
+       "atk_by_difficulty": {
+        "普通": 700,
+        "困难": 805,
+        "神话": 910
+       },
+       "def_by_difficulty": {
+        "普通": 900,
+        "困难": 1050,
+        "神话": 1200
+       },
+       "speed": 220,
+       "grade": 20,
+       "skills": [
+        "1120201",
+        "1230601"
+       ],
+       "protect_drain": {
+        "base": 300,
+        "by_difficulty": {
+         "普通": 300,
+         "困难": 500,
+         "神话": 700
+        },
+        "unit": "伯邑考"
+       },
+       "bubble": "就凭你？还不够给本娘娘塞牙缝！",
+       "death_bubble": "梦……原来也会醒……"
+      },
+      {
+       "name": "伯邑考",
+       "shape": 31004,
+       "role": "protected",
+       "order": 6,
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 8000,
+        "神话": 10000
+       },
+       "speed": 100,
+       "grade": 10
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 2,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 3,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 4,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      },
+      {
+       "name": "小狐狸精",
+       "shape": 22003,
+       "role": "enemy",
+       "order": 5,
+       "hp_by_difficulty": {
+        "普通": 1800,
+        "困难": 2600,
+        "神话": 3400
+       },
+       "atk_by_difficulty": {
+        "普通": 260,
+        "困难": 300,
+        "神话": 340
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 140,
+        "神话": 160
+       },
+       "speed": 130,
+       "grade": 12
+      }
+     ],
+     "phases": [
+      {
+       "hp_ratio": 0.6,
+       "bubble": "心魔出窍——本娘娘的梦，你醒不了。",
+       "spawn": [
+        {
+         "name": "心魔",
+         "shape": 23001,
+         "role": "enemy",
+         "order": 7,
+         "hp_by_difficulty": {
+          "普通": 4000,
+          "困难": 5600,
+          "神话": 7200
+         },
+         "atk_by_difficulty": {
+          "普通": 420,
+          "困难": 485,
+          "神话": 550
+         },
+         "def_by_difficulty": {
+          "普通": 200,
+          "困难": 240,
+          "神话": 290
+         },
+         "speed": 210,
+         "grade": 17,
+         "aura": {
+          "stat": "heal",
+          "value": 200
+         },
+         "bubble": "我是你不敢想的那个念头。"
+        },
+        {
+         "name": "心魔",
+         "shape": 23001,
+         "role": "enemy",
+         "order": 8,
+         "hp_by_difficulty": {
+          "普通": 4000,
+          "困难": 5600,
+          "神话": 7200
+         },
+         "atk_by_difficulty": {
+          "普通": 420,
+          "困难": 485,
+          "神话": 550
+         },
+         "def_by_difficulty": {
+          "普通": 200,
+          "困难": 240,
+          "神话": 290
+         },
+         "speed": 210,
+         "grade": 17,
+         "aura": {
+          "stat": "heal",
+          "value": 200
+         }
+        }
+       ]
+      },
+      {
+       "hp_ratio": 0.3,
+       "bubble": "梦，该醒了。",
+       "skills": [
+        "1120201",
+        "1230601",
+        "1230701",
+        "1410101"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "玲珑塔",
+   "source": "data/info/mission/sj_llt.lua.dec",
+   "strict_order": true,
+   "nodes": [
+    {
+     "quest": "sj_lltM00001",
+     "kind": "interact_all",
+     "enter_say": "哪吒：塔里的幻影戟兵三三相连，别跟他们讲理——打散为止。",
+     "entities": [
+      {
+       "key": "llt_general",
+       "name": "幻影戟将",
+       "title": "玲珑塔·一层阵心",
+       "icon": 32050,
+       "x": 117,
+       "y": 66,
+       "action": "fight",
+       "enemy": "幻影戟将",
+       "menu": "破阵",
+       "auto_fight_radius": 3,
+       "say": "阵……还是破了……"
+      }
+     ]
+    },
+    {
+     "quest": "sj_lltM00002",
+     "kind": "auto",
+     "enter_say": "哪吒：本来想让你省点力气，结果你还是一路打了上来。"
+    },
+    {
+     "quest": "sj_lltM0015",
+     "kind": "boss"
+    },
+    {
+     "quest": "sj_lltM098",
+     "kind": "reach",
+     "area": {
+      "name": "一层楼梯口",
+      "x": 110,
+      "y": 80,
+      "radius": 4
+     },
+     "panel_desc": "玲珑塔 第二层 · 踏楼梯而上",
+     "enter_say": "楼梯口的石阶上刻着两个字：二层。"
+    },
+    {
+     "quest": "sj_lltM099",
+     "kind": "interact_all",
+     "enter_say": "一层与二楼叠在一起，楼梯是唯一实的地方。",
+     "entities": [
+      {
+       "key": "llt_eye_elder",
+       "name": "邪眼长老",
+       "title": "玲珑塔·二层",
+       "icon": 25001,
+       "x": 126,
+       "y": 100,
+       "action": "talk",
+       "menu": "问路",
+       "say": "七层都是同一座塔，你们走的是哪一层，只能靠自己数。"
+      },
+      {
+       "key": "llt_true_elder",
+       "name": "真眼长老",
+       "title": "玲珑塔·二层",
+       "icon": 25001,
+       "x": 133,
+       "y": 104,
+       "action": "talk",
+       "menu": "求眼",
+       "say": "拿这只真眼去照那些娃娃——先把傀儡壳穿上，别让大的看见你。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_lltM100",
+     "kind": "auto",
+     "panel_desc": "玲珑塔 · 七层幻境同塔",
+     "enter_say": "邪瞳：塔里七层是叠着的。脚下的光圈你们看不见，数楼梯，别看路。"
+    },
+    {
+     "quest": "sj_lltM101",
+     "kind": "item_use",
+     "disguise": {
+      "icon": 25002,
+      "say": "你把自己裹进了一具傀儡娃娃的壳里。",
+      "rebuild": true
+     },
+     "undisguise": true,
+     "panel_desc": "娃娃 {n}/6 · 别惊动大傀儡",
+     "enter_say": "邪瞳：六个娃娃散在各层，照出来带走，别惊动那个大的。",
+     "patrols": [
+      {
+       "key": "puppet_guard",
+       "name": "大傀儡",
+       "title": "玲珑塔·四层",
+       "icon": 25002,
+       "enemy": "娃娃守护",
+       "fight": "sj_lltM101",
+       "say": "（沉重的木壳拖过石板）",
+       "vision": 7,
+       "speed": 3,
+       "path": [
+        {
+         "x": 108,
+         "y": 180
+        },
+        {
+         "x": 146,
+         "y": 180
+        }
+       ]
+      }
+     ],
+     "item_use": {
+      "count": 6,
+      "tools": [
+       {
+        "item": "RW01059",
+        "name": "真眼",
+        "tolerance": 2,
+        "requires": "disguise",
+        "blind_patrols": 20,
+        "targets": [
+         {
+          "key": "doll_1",
+          "name": "傀儡娃娃",
+          "icon": 25002,
+          "x": 60,
+          "y": 50
+         },
+         {
+          "key": "doll_2",
+          "name": "傀儡娃娃",
+          "icon": 25002,
+          "x": 100,
+          "y": 64
+         },
+         {
+          "key": "doll_3",
+          "name": "傀儡娃娃",
+          "icon": 25002,
+          "x": 140,
+          "y": 140
+         },
+         {
+          "key": "doll_4",
+          "name": "傀儡娃娃",
+          "icon": 25002,
+          "x": 70,
+          "y": 150
+         },
+         {
+          "key": "doll_5",
+          "name": "傀儡娃娃",
+          "icon": 25002,
+          "x": 100,
+          "y": 186
+         },
+         {
+          "key": "doll_6",
+          "name": "傀儡娃娃",
+          "icon": 25002,
+          "x": 150,
+          "y": 176
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_lltM1011",
+     "kind": "interact_all",
+     "enter_say": "邪瞳：老大在四层等你们，它饿得只剩一张嘴了。",
+     "entities": [
+      {
+       "key": "llt_hungry_eye",
+       "name": "饥饿邪瞳",
+       "title": "玲珑塔·四层",
+       "icon": 25001,
+       "x": 126,
+       "y": 146,
+       "action": "talk",
+       "menu": "喂娃娃",
+       "say": "……闻着味儿就知道是你们。娃娃放下吧，我不吃人。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_lltM102",
+     "kind": "item_use",
+     "panel_desc": "用邪眼看看断裂的路口",
+     "enter_say": "邪瞳：路断了？用邪眼看看——裂缝也是路。",
+     "item_use": {
+      "count": 1,
+      "tools": [
+       {
+        "item": "RW01058",
+        "name": "邪眼",
+        "tolerance": 3,
+        "targets": [
+         {
+          "key": "gap",
+          "name": "断裂的路口",
+          "icon": 23004,
+          "x": 127,
+          "y": 190
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_lltM103",
+     "kind": "interact_all",
+     "panel_desc": "玲珑塔 第五层 · 救出哪吒",
+     "enter_say": "五层的水晶封印里，哪吒的影像正对着你们招手。",
+     "entities": [
+      {
+       "key": "llt_nezha",
+       "name": "哪吒",
+       "title": "玲珑塔·五层",
+       "icon": 31015,
+       "x": 65,
+       "y": 218,
+       "action": "talk",
+       "menu": "破封",
+       "say": "我就知道你们会来。塔心在下面，李靖也在下面。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_lltM104",
+     "kind": "boss"
+    },
+    {
+     "quest": "sj_lltM003",
+     "kind": "item_use",
+     "panel_desc": "符能 {n}/8 · 萤火会夺回槽位",
+     "enter_say": "哪吒：两座旋盘的符能要按土、水、风、火同序封印——两层对上，塔才会塌。",
+     "item_use": {
+      "count": 8,
+      "tools": [
+       {
+        "item": "RW01062",
+        "name": "裂隙之尘",
+        "tolerance": 2,
+        "targets": [
+         {
+          "key": "disk1_di",
+          "name": "土之封印",
+          "icon": 62097,
+          "x": 112,
+          "y": 264
+         },
+         {
+          "key": "disk1_shui",
+          "name": "水之封印",
+          "icon": 62098,
+          "x": 116,
+          "y": 264
+         },
+         {
+          "key": "disk1_feng",
+          "name": "风之封印",
+          "icon": 62099,
+          "x": 124,
+          "y": 264
+         },
+         {
+          "key": "disk1_huo",
+          "name": "火之封印",
+          "icon": 62100,
+          "x": 128,
+          "y": 268
+         },
+         {
+          "key": "disk2_di",
+          "name": "土之封印",
+          "icon": 62097,
+          "x": 112,
+          "y": 296
+         },
+         {
+          "key": "disk2_shui",
+          "name": "水之封印",
+          "icon": 62098,
+          "x": 116,
+          "y": 296
+         },
+         {
+          "key": "disk2_feng",
+          "name": "风之封印",
+          "icon": 62099,
+          "x": 124,
+          "y": 296
+         },
+         {
+          "key": "disk2_huo",
+          "name": "火之封印",
+          "icon": 62100,
+          "x": 128,
+          "y": 300
+         }
+        ]
+       }
+      ],
+      "repairers": [
+       {
+        "key": "firefly_a",
+        "name": "裂隙萤火",
+        "title": "六层旋盘",
+        "icon": 23008,
+        "x": 112,
+        "y": 258,
+        "interval_sec": 20,
+        "target_tool": "RW01062",
+        "say": "萤火扑进符能槽，一道封印暗了下去。",
+        "kill_say": "萤火散了，这一层的槽位不会再被夺。"
+       },
+       {
+        "key": "firefly_b",
+        "name": "裂隙萤火",
+        "title": "七层旋盘",
+        "icon": 23008,
+        "x": 128,
+        "y": 306,
+        "interval_sec": 20,
+        "target_tool": "RW01062",
+        "say": "萤火扑进符能槽，一道封印暗了下去。",
+        "kill_say": "萤火散了，这一层的槽位不会再被夺。"
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_lltM004",
+     "kind": "boss"
+    }
+   ],
+   "portals": [
+    {
+     "name": "断面裂隙",
+     "from": {
+      "x": 117,
+      "y": 193,
+      "radius": 3
+     },
+     "to": {
+      "x": 141,
+      "y": 198
+     },
+     "unlock_after": "sj_lltM102",
+     "stay_sec": 0
+    },
+    {
+     "name": "塔缝向上",
+     "from": {
+      "x": 132,
+      "y": 297,
+      "radius": 3
+     },
+     "to": {
+      "x": 112,
+      "y": 282
+     },
+     "stay_sec": 2
+    },
+    {
+     "name": "塔缝向下",
+     "from": {
+      "x": 120,
+      "y": 280,
+      "radius": 3
+     },
+     "to": {
+      "x": 139,
+      "y": 301
+     },
+     "stay_sec": 2
+    }
+   ],
+   "fights": [
+    {
+     "quest": "sj_lltM00001",
+     "panel_desc": "戟将 {p}% · 全灭即破阵",
+     "units": [
+      {
+       "name": "幻影戟将",
+       "shape": 32050,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "hp_by_difficulty": {
+        "普通": 20000,
+        "困难": 40000,
+        "神话": 60000
+       },
+       "atk_by_difficulty": {
+        "普通": 3200,
+        "困难": 3700,
+        "神话": 4200
+       },
+       "def_by_difficulty": {
+        "普通": 3500,
+        "困难": 4000,
+        "神话": 4600
+       },
+       "speed_by_difficulty": {
+        "普通": 108,
+        "困难": 118,
+        "神话": 128
+       },
+       "grade": 81,
+       "skills": [
+        "1110204",
+        "1110104"
+       ],
+       "bubble": "三三相连，你们一个也别想过去！",
+       "death_bubble": "阵……还是破了……"
+      },
+      {
+       "name": "幻影戟兵·甲",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 12000,
+        "神话": 18000
+       },
+       "atk_by_difficulty": {
+        "普通": 2200,
+        "困难": 2500,
+        "神话": 2800
+       },
+       "def_by_difficulty": {
+        "普通": 2700,
+        "困难": 3100,
+        "神话": 3500
+       },
+       "speed_by_difficulty": {
+        "普通": 100,
+        "困难": 110,
+        "神话": 120
+       },
+       "grade": 81,
+       "skills": [
+        "1110104",
+        "1410104"
+       ]
+      },
+      {
+       "name": "幻影戟兵·乙",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 11,
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 12000,
+        "神话": 18000
+       },
+       "atk_by_difficulty": {
+        "普通": 2200,
+        "困难": 2500,
+        "神话": 2800
+       },
+       "def_by_difficulty": {
+        "普通": 2700,
+        "困难": 3100,
+        "神话": 3500
+       },
+       "speed_by_difficulty": {
+        "普通": 100,
+        "困难": 110,
+        "神话": 120
+       },
+       "grade": 81,
+       "skills": [
+        "1110104",
+        "1410104"
+       ]
+      },
+      {
+       "name": "幻影戟兵·丙",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 15,
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 12000,
+        "神话": 18000
+       },
+       "atk_by_difficulty": {
+        "普通": 2200,
+        "困难": 2500,
+        "神话": 2800
+       },
+       "def_by_difficulty": {
+        "普通": 2700,
+        "困难": 3100,
+        "神话": 3500
+       },
+       "speed_by_difficulty": {
+        "普通": 100,
+        "困难": 110,
+        "神话": 120
+       },
+       "grade": 81,
+       "skills": [
+        "1110104",
+        "1410104"
+       ]
+      },
+      {
+       "name": "幻影戟兵·丁",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 17,
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 12000,
+        "神话": 18000
+       },
+       "atk_by_difficulty": {
+        "普通": 2200,
+        "困难": 2500,
+        "神话": 2800
+       },
+       "def_by_difficulty": {
+        "普通": 2700,
+        "困难": 3100,
+        "神话": 3500
+       },
+       "speed_by_difficulty": {
+        "普通": 100,
+        "困难": 110,
+        "神话": 120
+       },
+       "grade": 81,
+       "skills": [
+        "1110104",
+        "1410104"
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_lltM0015",
+     "win_mode": "boss",
+     "panel_desc": "鲜于恒 {p}% · 阵眼 {k} 座",
+     "units": [
+      {
+       "name": "鲜于恒",
+       "shape": 32015,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "hp_by_difficulty": {
+        "普通": 38000,
+        "困难": 76000,
+        "神话": 114000
+       },
+       "atk_by_difficulty": {
+        "普通": 3400,
+        "困难": 3900,
+        "神话": 4400
+       },
+       "def_by_difficulty": {
+        "普通": 4000,
+        "困难": 4600,
+        "神话": 5200
+       },
+       "speed_by_difficulty": {
+        "普通": 112,
+        "困难": 122,
+        "神话": 132
+       },
+       "grade": 81,
+       "qiang": {
+        "iQiangfeng": 500
+       },
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangfeng": 500
+        },
+        "困难": {
+         "iQiangfeng": 700
+        },
+        "神话": {
+         "iQiangfeng": 900
+        }
+       },
+       "skills": [
+        "1420104",
+        "1110104",
+        "1230704"
+       ],
+       "bubble": "阵在人在，阵破人亡！",
+       "hp_bubble": [
+        {
+         "pct": 0.35,
+         "text": "阵眼……撑不住了……"
+        }
+       ],
+       "death_bubble": "副总兵……败了……"
+      },
+      {
+       "name": "幻影戟兵·甲",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 10,
+       "hp_by_difficulty": {
+        "普通": 8000,
+        "困难": 16000,
+        "神话": 24000
+       },
+       "atk_by_difficulty": {
+        "普通": 2200,
+        "困难": 2500,
+        "神话": 2800
+       },
+       "def_by_difficulty": {
+        "普通": 2800,
+        "困难": 3200,
+        "神话": 3600
+       },
+       "speed_by_difficulty": {
+        "普通": 96,
+        "困难": 106,
+        "神话": 116
+       },
+       "grade": 81,
+       "skills": [
+        "1110104",
+        "1410104"
+       ],
+       "split_boom_ratio": 0.06,
+       "split": [
+        {
+         "name": "残兵·甲左",
+         "shape": 32009,
+         "hp": 3000,
+         "order": 9,
+         "skill": "1110104"
+        },
+        {
+         "name": "残兵·甲右",
+         "shape": 32009,
+         "hp": 3000,
+         "order": 11,
+         "skill": "1110104"
+        }
+       ]
+      },
+      {
+       "name": "幻影戟兵·乙",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 16,
+       "hp_by_difficulty": {
+        "普通": 8000,
+        "困难": 16000,
+        "神话": 24000
+       },
+       "atk_by_difficulty": {
+        "普通": 2200,
+        "困难": 2500,
+        "神话": 2800
+       },
+       "def_by_difficulty": {
+        "普通": 2800,
+        "困难": 3200,
+        "神话": 3600
+       },
+       "speed_by_difficulty": {
+        "普通": 96,
+        "困难": 106,
+        "神话": 116
+       },
+       "grade": 81,
+       "skills": [
+        "1110104",
+        "1410104"
+       ],
+       "split_boom_ratio": 0.06,
+       "split": [
+        {
+         "name": "残兵·乙左",
+         "shape": 32009,
+         "hp": 3000,
+         "order": 15,
+         "skill": "1110104"
+        },
+        {
+         "name": "残兵·乙右",
+         "shape": 32009,
+         "hp": 3000,
+         "order": 17,
+         "skill": "1110104"
+        }
+       ]
+      },
+      {
+       "name": "阵眼幻影",
+       "shape": 25001,
+       "role": "enemy",
+       "order": 7,
+       "hp_by_difficulty": {
+        "普通": 8000,
+        "困难": 16000,
+        "神话": 24000
+       },
+       "grade": 81,
+       "support_only": true,
+       "aura": {
+        "stat": "atk",
+        "value": 0.22
+       },
+       "bubble": "只要阵眼还在，这阵就散不了。"
+      }
+     ],
+     "phases": [
+      {
+       "hp_ratio": 0.65,
+       "bubble": "幻象阵·重列！",
+       "skills": [
+        "1110104",
+        "1420104",
+        "1230704"
+       ],
+       "spawn": [
+        {
+         "name": "幻影戟兵·丙",
+         "shape": 32009,
+         "role": "enemy",
+         "order": 12,
+         "hp_by_difficulty": {
+          "普通": 8000,
+          "困难": 16000,
+          "神话": 24000
+         },
+         "atk_by_difficulty": {
+          "普通": 2200,
+          "困难": 2500,
+          "神话": 2800
+         },
+         "def_by_difficulty": {
+          "普通": 2800,
+          "困难": 3200,
+          "神话": 3600
+         },
+         "speed_by_difficulty": {
+          "普通": 96,
+          "困难": 106,
+          "神话": 116
+         },
+         "grade": 81,
+         "skills": [
+          "1110104",
+          "1410104"
+         ],
+         "split": [
+          {
+           "name": "残兵·丙左",
+           "shape": 32009,
+           "hp": 3000,
+           "order": 8,
+           "skill": "1110104"
+          },
+          {
+           "name": "残兵·丙右",
+           "shape": 32009,
+           "hp": 3000,
+           "order": 14,
+           "skill": "1110104"
+          }
+         ]
+        },
+        {
+         "name": "幻影戟兵·丁",
+         "shape": 32009,
+         "role": "enemy",
+         "order": 19,
+         "hp_by_difficulty": {
+          "普通": 8000,
+          "困难": 16000,
+          "神话": 24000
+         },
+         "atk_by_difficulty": {
+          "普通": 2200,
+          "困难": 2500,
+          "神话": 2800
+         },
+         "def_by_difficulty": {
+          "普通": 2800,
+          "困难": 3200,
+          "神话": 3600
+         },
+         "speed_by_difficulty": {
+          "普通": 96,
+          "困难": 106,
+          "神话": 116
+         },
+         "grade": 81,
+         "skills": [
+          "1110104",
+          "1410104"
+         ],
+         "split": [
+          {
+           "name": "残兵·丁左",
+           "shape": 32009,
+           "hp": 3000,
+           "order": 18,
+           "skill": "1110104"
+          },
+          {
+           "name": "残兵·丁右",
+           "shape": 32009,
+           "hp": 3000,
+           "order": 20,
+           "skill": "1110104"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_lltM101",
+     "panel_desc": "娃娃守护 · 邪视锁人五回合",
+     "units": [
+      {
+       "name": "娃娃守护·甲",
+       "shape": 25002,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 20000,
+        "困难": 40000,
+        "神话": 60000
+       },
+       "atk_by_difficulty": {
+        "普通": 2800,
+        "困难": 3200,
+        "神话": 3600
+       },
+       "def_by_difficulty": {
+        "普通": 3000,
+        "困难": 3500,
+        "神话": 4000
+       },
+       "speed_by_difficulty": {
+        "普通": 150,
+        "困难": 160,
+        "神话": 170
+       },
+       "grade": 81,
+       "skills": [
+        "4801"
+       ],
+       "bubble": "娃娃的眼睛……在动……"
+      },
+      {
+       "name": "娃娃守护·乙",
+       "shape": 25002,
+       "role": "enemy",
+       "order": 15,
+       "hp_by_difficulty": {
+        "普通": 20000,
+        "困难": 40000,
+        "神话": 60000
+       },
+       "atk_by_difficulty": {
+        "普通": 2800,
+        "困难": 3200,
+        "神话": 3600
+       },
+       "def_by_difficulty": {
+        "普通": 3000,
+        "困难": 3500,
+        "神话": 4000
+       },
+       "speed_by_difficulty": {
+        "普通": 145,
+        "困难": 155,
+        "神话": 165
+       },
+       "grade": 81,
+       "skills": [
+        "1230701",
+        "1110104"
+       ],
+       "death_bubble": "壳碎了……娃娃也散了……"
+      }
+     ]
+    },
+    {
+     "quest": "sj_lltM104",
+     "panel_desc": "木吒 {p}% · 遁龙桩 {k} 根",
+     "units": [
+      {
+       "name": "木吒",
+       "shape": 32006,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "hp_by_difficulty": {
+        "普通": 30000,
+        "困难": 60000,
+        "神话": 90000
+       },
+       "atk_by_difficulty": {
+        "普通": 3000,
+        "困难": 3450,
+        "神话": 3900
+       },
+       "def_by_difficulty": {
+        "普通": 3600,
+        "困难": 4150,
+        "神话": 4700
+       },
+       "speed_by_difficulty": {
+        "普通": 126,
+        "困难": 136,
+        "神话": 146
+       },
+       "grade": 81,
+       "qiang": {
+        "iQianghuo": 350
+       },
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQianghuo": 350
+        },
+        "困难": {
+         "iQianghuo": 500
+        },
+        "神话": {
+         "iQianghuo": 650
+        }
+       },
+       "skills": [
+        "2000032",
+        "1330503"
+       ],
+       "invincible_while": "遁龙桩",
+       "bubble": "遁龙桩未倒，你们伤不到我一根头发。",
+       "hp_bubble": [
+        {
+         "pct": 0.5,
+         "text": "金吒……撑住……"
+        }
+       ],
+       "death_bubble": "塔……塌了……"
+      },
+      {
+       "name": "金吒",
+       "shape": 32006,
+       "role": "enemy",
+       "boss": true,
+       "order": 16,
+       "hp_by_difficulty": {
+        "普通": 35000,
+        "困难": 70000,
+        "神话": 105000
+       },
+       "atk_by_difficulty": {
+        "普通": 3200,
+        "困难": 3700,
+        "神话": 4200
+       },
+       "def_by_difficulty": {
+        "普通": 3600,
+        "困难": 4150,
+        "神话": 4700
+       },
+       "speed_by_difficulty": {
+        "普通": 116,
+        "困难": 126,
+        "神话": 136
+       },
+       "grade": 81,
+       "qiang": {
+        "iQiangdi": 450
+       },
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangdi": 450
+        },
+        "困难": {
+         "iQiangdi": 650
+        },
+        "神话": {
+         "iQiangdi": 850
+        }
+       },
+       "skills": [
+        "2000033",
+        "1110204"
+       ],
+       "bubble": "桩还没倒，你们急什么！",
+       "hp_bubble": [
+        {
+         "pct": 0.3,
+         "text": "哥……桩要断了……"
+        }
+       ],
+       "death_bubble": "先……先走一步……"
+      },
+      {
+       "name": "遁龙桩",
+       "shape": 25006,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 22000,
+        "困难": 44000,
+        "神话": 66000
+       },
+       "def": 4500,
+       "grade": 81,
+       "support_only": true,
+       "bubble": "（桩身上的符文一圈圈压紧）",
+       "death_bubble": "桩断，剑来！",
+       "link_death_spawn": [
+        {
+         "name": "宝剑·甲",
+         "shape": 32050,
+         "role": "enemy",
+         "order": 9,
+         "hp_by_difficulty": {
+          "普通": 6000,
+          "困难": 12000,
+          "神话": 18000
+         },
+         "atk_by_difficulty": {
+          "普通": 2400,
+          "困难": 2700,
+          "神话": 3000
+         },
+         "def_by_difficulty": {
+          "普通": 2900,
+          "困难": 3300,
+          "神话": 3700
+         },
+         "speed_by_difficulty": {
+          "普通": 132,
+          "困难": 142,
+          "神话": 152
+         },
+         "grade": 81,
+         "skills": [
+          "1110104",
+          "1110204"
+         ],
+         "bubble": "桩碎了，剑出鞘！"
+        },
+        {
+         "name": "宝剑·乙",
+         "shape": 32050,
+         "role": "enemy",
+         "order": 21,
+         "hp_by_difficulty": {
+          "普通": 6000,
+          "困难": 12000,
+          "神话": 18000
+         },
+         "atk_by_difficulty": {
+          "普通": 2400,
+          "困难": 2700,
+          "神话": 3000
+         },
+         "def_by_difficulty": {
+          "普通": 2900,
+          "困难": 3300,
+          "神话": 3700
+         },
+         "speed_by_difficulty": {
+          "普通": 132,
+          "困难": 142,
+          "神话": 152
+         },
+         "grade": 81,
+         "skills": [
+          "1110104",
+          "1110204"
+         ]
+        }
+       ]
+      }
+     ],
+     "phases": [
+      {
+       "hp_ratio": 0.7,
+       "bubble": "遁龙桩·三环，起！",
+       "skills": [
+        "2000032",
+        "1330503",
+        "1110204"
+       ]
+      },
+      {
+       "hp_ratio": 0.3,
+       "bubble": "剑来！",
+       "spawn": [
+        {
+         "name": "宝剑·丙",
+         "shape": 32050,
+         "role": "enemy",
+         "order": 12,
+         "hp_by_difficulty": {
+          "普通": 6000,
+          "困难": 12000,
+          "神话": 18000
+         },
+         "atk_by_difficulty": {
+          "普通": 2400,
+          "困难": 2700,
+          "神话": 3000
+         },
+         "def_by_difficulty": {
+          "普通": 2900,
+          "困难": 3300,
+          "神话": 3700
+         },
+         "speed_by_difficulty": {
+          "普通": 132,
+          "困难": 142,
+          "神话": 152
+         },
+         "grade": 81,
+         "skills": [
+          "1110104",
+          "1110204"
+         ]
+        },
+        {
+         "name": "宝剑·丁",
+         "shape": 32050,
+         "role": "enemy",
+         "order": 19,
+         "hp_by_difficulty": {
+          "普通": 6000,
+          "困难": 12000,
+          "神话": 18000
+         },
+         "atk_by_difficulty": {
+          "普通": 2400,
+          "困难": 2700,
+          "神话": 3000
+         },
+         "def_by_difficulty": {
+          "普通": 2900,
+          "困难": 3300,
+          "神话": 3700
+         },
+         "speed_by_difficulty": {
+          "普通": 132,
+          "困难": 142,
+          "神话": 152
+         },
+         "grade": 81,
+         "skills": [
+          "1110104",
+          "1110204"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_lltM004",
+     "win_mode": "boss",
+     "panel_desc": "李靖 {p}% · 塔灵 {k} 具",
+     "units": [
+      {
+       "name": "李靖",
+       "shape": 32014,
+       "role": "enemy",
+       "boss": true,
+       "order": 13,
+       "hp_by_difficulty": {
+        "普通": 56000,
+        "困难": 112000,
+        "神话": 168000
+       },
+       "atk_by_difficulty": {
+        "普通": 3600,
+        "困难": 4150,
+        "神话": 4700
+       },
+       "def_by_difficulty": {
+        "普通": 4200,
+        "困难": 4800,
+        "神话": 5500
+       },
+       "speed_by_difficulty": {
+        "普通": 122,
+        "困难": 132,
+        "神话": 142
+       },
+       "grade": 81,
+       "qiang": {
+        "iQiangdi": 650
+       },
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangdi": 650
+        },
+        "困难": {
+         "iQiangdi": 900
+        },
+        "神话": {
+         "iQiangdi": 1150
+        }
+       },
+       "skills": [
+        "1610904",
+        "1310104",
+        "1110104"
+       ],
+       "bubble": "七层塔内，还轮不到你撒野。",
+       "hp_bubble": [
+        {
+         "pct": 0.3,
+         "text": "哪吒！你竟帮外人！"
+        }
+       ],
+       "death_bubble": "哪吒……为父终究是错了。"
+      },
+      {
+       "name": "道兵·甲",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 7000,
+        "困难": 14000,
+        "神话": 21000
+       },
+       "atk_by_difficulty": {
+        "普通": 2300,
+        "困难": 2650,
+        "神话": 3000
+       },
+       "def_by_difficulty": {
+        "普通": 2700,
+        "困难": 3100,
+        "神话": 3500
+       },
+       "speed_by_difficulty": {
+        "普通": 106,
+        "困难": 116,
+        "神话": 126
+       },
+       "grade": 81,
+       "skills": [
+        "1110104",
+        "1410104"
+       ]
+      },
+      {
+       "name": "道兵·乙",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 11,
+       "hp_by_difficulty": {
+        "普通": 7000,
+        "困难": 14000,
+        "神话": 21000
+       },
+       "atk_by_difficulty": {
+        "普通": 2300,
+        "困难": 2650,
+        "神话": 3000
+       },
+       "def_by_difficulty": {
+        "普通": 2700,
+        "困难": 3100,
+        "神话": 3500
+       },
+       "speed_by_difficulty": {
+        "普通": 106,
+        "困难": 116,
+        "神话": 126
+       },
+       "grade": 81,
+       "skills": [
+        "1110104",
+        "1410104"
+       ]
+      },
+      {
+       "name": "道兵·丙",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 17,
+       "hp_by_difficulty": {
+        "普通": 7000,
+        "困难": 14000,
+        "神话": 21000
+       },
+       "atk_by_difficulty": {
+        "普通": 2300,
+        "困难": 2650,
+        "神话": 3000
+       },
+       "def_by_difficulty": {
+        "普通": 2700,
+        "困难": 3100,
+        "神话": 3500
+       },
+       "speed_by_difficulty": {
+        "普通": 106,
+        "困难": 116,
+        "神话": 126
+       },
+       "grade": 81,
+       "skills": [
+        "1110104",
+        "1410104"
+       ]
+      },
+      {
+       "name": "塔灵·攻",
+       "shape": 25009,
+       "role": "enemy",
+       "order": 7,
+       "hp": 10000,
+       "grade": 81,
+       "support_only": true,
+       "aura": {
+        "stat": "atk",
+        "value": 0.15
+       },
+       "bubble": "（塔灵的光往李靖身上坠）"
+      },
+      {
+       "name": "塔灵·守",
+       "shape": 25009,
+       "role": "enemy",
+       "order": 8,
+       "hp": 10000,
+       "grade": 81,
+       "support_only": true,
+       "aura": {
+        "stat": "def",
+        "value": 0.2
+       }
+      },
+      {
+       "name": "塔灵·愈",
+       "shape": 25009,
+       "role": "enemy",
+       "order": 10,
+       "hp": 10000,
+       "grade": 81,
+       "support_only": true,
+       "aura": {
+        "stat": "heal",
+        "value": 1000
+       },
+       "death_bubble": "塔心……空了一角……"
+      }
+     ],
+     "phases": [
+      {
+       "hp_ratio": 0.8,
+       "bubble": "道兵，补员！",
+       "spawn": [
+        {
+         "name": "道兵·丁",
+         "shape": 32009,
+         "role": "enemy",
+         "order": 14,
+         "hp_by_difficulty": {
+          "普通": 7000,
+          "困难": 14000,
+          "神话": 21000
+         },
+         "atk_by_difficulty": {
+          "普通": 2300,
+          "困难": 2650,
+          "神话": 3000
+         },
+         "def_by_difficulty": {
+          "普通": 2700,
+          "困难": 3100,
+          "神话": 3500
+         },
+         "speed_by_difficulty": {
+          "普通": 106,
+          "困难": 116,
+          "神话": 126
+         },
+         "grade": 81,
+         "skills": [
+          "1110104",
+          "1410104"
+         ]
+        },
+        {
+         "name": "道兵·戊",
+         "shape": 32009,
+         "role": "enemy",
+         "order": 20,
+         "hp_by_difficulty": {
+          "普通": 7000,
+          "困难": 14000,
+          "神话": 21000
+         },
+         "atk_by_difficulty": {
+          "普通": 2300,
+          "困难": 2650,
+          "神话": 3000
+         },
+         "def_by_difficulty": {
+          "普通": 2700,
+          "困难": 3100,
+          "神话": 3500
+         },
+         "speed_by_difficulty": {
+          "普通": 106,
+          "困难": 116,
+          "神话": 126
+         },
+         "grade": 81,
+         "skills": [
+          "1110104",
+          "1410104"
+         ]
+        }
+       ]
+      },
+      {
+       "hp_ratio": 0.55,
+       "bubble": "塔灵，镇住他们！",
+       "skills": [
+        "2000038",
+        "1610904",
+        "1310104"
+       ]
+      },
+      {
+       "hp_ratio": 0.3,
+       "bubble": "哪吒！你竟帮外人！",
+       "ally": {
+        "name": "哪吒",
+        "shape": 31015,
+        "damage": 4000
+       },
+       "spawn": [
+        {
+         "name": "道兵·己",
+         "shape": 32009,
+         "role": "enemy",
+         "order": 21,
+         "hp_by_difficulty": {
+          "普通": 7000,
+          "困难": 14000,
+          "神话": 21000
+         },
+         "atk_by_difficulty": {
+          "普通": 2300,
+          "困难": 2650,
+          "神话": 3000
+         },
+         "def_by_difficulty": {
+          "普通": 2700,
+          "困难": 3100,
+          "神话": 3500
+         },
+         "speed_by_difficulty": {
+          "普通": 106,
+          "困难": 116,
+          "神话": 126
+         },
+         "grade": 81,
+         "skills": [
+          "1110104",
+          "1410104"
+         ]
+        },
+        {
+         "name": "道兵·庚",
+         "shape": 32009,
+         "role": "enemy",
+         "order": 22,
+         "hp_by_difficulty": {
+          "普通": 7000,
+          "困难": 14000,
+          "神话": 21000
+         },
+         "atk_by_difficulty": {
+          "普通": 2300,
+          "困难": 2650,
+          "神话": 3000
+         },
+         "def_by_difficulty": {
+          "普通": 2700,
+          "困难": 3100,
+          "神话": 3500
+         },
+         "speed_by_difficulty": {
+          "普通": 106,
+          "困难": 116,
+          "神话": 126
+         },
+         "grade": 81,
+         "skills": [
+          "1110104",
+          "1410104"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "冰冻岐山",
+   "source": "data/info/mission/sj_bdqs.lua.dec + docs/superpowers/specs/2026-12-14-冰冻岐山玩法重设计-design.md",
+   "strict_order": true,
+   "nodes": [
+    {
+     "quest": "sj_bdqsM0000",
+     "kind": "interact_all",
+     "enter_say": "岐山冻成了冰洋，商军尽在冰里。先取费仲、尤浑！",
+     "entities": [
+      {
+       "key": "jiangziya",
+       "name": "姜子牙",
+       "title": "冰冻岐山",
+       "icon": 32001,
+       "x": 86,
+       "y": 238,
+       "action": "talk",
+       "menu": "交谈",
+       "say": "商军数十万冻在岐山，首将鲁雄在中军大帐。你且上前营，先拿费仲、尤浑开刀。"
+      }
+     ],
+     "grant_on_complete": [
+      {
+       "item": "RW01140",
+       "name": "火符",
+       "amount": 1
+      },
+      {
+       "item": "RW01141",
+       "name": "水符",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "quest": "sj_bdqsM0002",
+     "kind": "interact_all",
+     "entities": [
+      {
+       "key": "xiaojiang_1",
+       "name": "少年士兵",
+       "title": "山道拐角",
+       "icon": 32005,
+       "x": 108,
+       "y": 226,
+       "action": "talk",
+       "menu": "交谈",
+       "say": "山道上那些泼水兵胖乎乎的不起眼，可他会冰封术！被冻住的人动不了，也没法被打到——记住，打火堆能化开那层冰。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_bdqsM001",
+     "kind": "boss",
+     "enter_say": "前营火堆还亮着。冰封住的人，只有火能救。",
+     "entities": [
+      {
+       "key": "fei_you",
+       "name": "费仲尤浑",
+       "title": "商军前营",
+       "icon": 31048,
+       "x": 146,
+       "y": 196,
+       "action": "fight",
+       "enemy": "费仲尤浑",
+       "menu": "挑战"
+      }
+     ]
+    },
+    {
+     "quest": "sj_bdqsM0011",
+     "kind": "item_use",
+     "enter_say": "祭坛三面各有一道冰封符印，用火符一道道化开。",
+     "panel_desc": "解封符印 {n}/3",
+     "item_use": {
+      "count": 1,
+      "tools": [
+       {
+        "item": "RW01140",
+        "name": "火符",
+        "tolerance": 12,
+        "targets": [
+         {
+          "key": "fuyin_n",
+          "name": "北符印",
+          "icon": 23004,
+          "x": 120,
+          "y": 148
+         },
+         {
+          "key": "fuyin_w",
+          "name": "西符印",
+          "icon": 23004,
+          "x": 94,
+          "y": 178
+         },
+         {
+          "key": "fuyin_e",
+          "name": "东符印",
+          "icon": 23004,
+          "x": 146,
+          "y": 178
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_bdqsM0012",
+     "kind": "interact_all",
+     "enter_say": "冰原上还冻着八名商兵。用水符泼过去，他们就再也醒不过来；懒得泼，他们醒了会自己扑上来。",
+     "entities": [
+      {
+       "key": "sb_1",
+       "name": "冰里的商兵",
+       "title": "冰原",
+       "icon": 32009,
+       "x": 88,
+       "y": 140,
+       "action": "kill",
+       "menu": "泼水",
+       "tool": "RW01141",
+       "optional": true,
+       "count_key": "bdqs_soldier_frozen",
+       "say": "水一泼上去，冰壳又厚了一层。"
+      },
+      {
+       "key": "sb_2",
+       "name": "冰里的商兵",
+       "title": "冰原",
+       "icon": 32009,
+       "x": 92,
+       "y": 143,
+       "action": "kill",
+       "menu": "泼水",
+       "tool": "RW01141",
+       "optional": true,
+       "count_key": "bdqs_soldier_frozen",
+       "say": "水一泼上去，冰壳又厚了一层。"
+      },
+      {
+       "key": "sb_3",
+       "name": "冰里的商兵",
+       "title": "冰原",
+       "icon": 32009,
+       "x": 96,
+       "y": 146,
+       "action": "kill",
+       "menu": "泼水",
+       "tool": "RW01141",
+       "optional": true,
+       "count_key": "bdqs_soldier_frozen",
+       "say": "躲在这里都被发现了啊#83"
+      },
+      {
+       "key": "sb_4",
+       "name": "冰里的商兵",
+       "title": "冰原",
+       "icon": 32009,
+       "x": 100,
+       "y": 149,
+       "action": "kill",
+       "menu": "泼水",
+       "tool": "RW01141",
+       "optional": true,
+       "count_key": "bdqs_soldier_frozen",
+       "say": "水一泼上去，冰壳又厚了一层。"
+      },
+      {
+       "key": "sb_5",
+       "name": "冰里的商兵",
+       "title": "冰原",
+       "icon": 32009,
+       "x": 103,
+       "y": 152,
+       "action": "kill",
+       "menu": "泼水",
+       "tool": "RW01141",
+       "optional": true,
+       "count_key": "bdqs_soldier_frozen",
+       "say": "水一泼上去，冰壳又厚了一层。"
+      },
+      {
+       "key": "sb_6",
+       "name": "冰里的商兵",
+       "title": "冰原",
+       "icon": 32009,
+       "x": 104,
+       "y": 155,
+       "action": "kill",
+       "menu": "泼水",
+       "tool": "RW01141",
+       "optional": true,
+       "count_key": "bdqs_soldier_frozen",
+       "say": "水一泼上去，冰壳又厚了一层。"
+      },
+      {
+       "key": "sb_7",
+       "name": "冰里的商兵",
+       "title": "冰原",
+       "icon": 32009,
+       "x": 102,
+       "y": 158,
+       "action": "kill",
+       "menu": "泼水",
+       "tool": "RW01141",
+       "optional": true,
+       "count_key": "bdqs_soldier_frozen",
+       "say": "水一泼上去，冰壳又厚了一层。"
+      },
+      {
+       "key": "sb_8",
+       "name": "冰里的商兵",
+       "title": "冰原",
+       "icon": 32009,
+       "x": 98,
+       "y": 155,
+       "action": "kill",
+       "menu": "泼水",
+       "tool": "RW01141",
+       "optional": true,
+       "count_key": "bdqs_soldier_frozen",
+       "say": "水一泼上去，冰壳又厚了一层。"
+      },
+      {
+       "key": "zhuwang",
+       "name": "蛛网洞口",
+       "title": "冰原西侧",
+       "icon": 32012,
+       "x": 60,
+       "y": 120,
+       "action": "talk",
+       "menu": "探查",
+       "say": "蛛丝密得反常，里头有东西在动。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_bdqsM0013",
+     "kind": "interact_all",
+     "enter_say": "山壁下还冻着四个百姓，他们是自己人误伤的。",
+     "entities": [
+      {
+       "key": "bx_1",
+       "name": "冻僵的百姓",
+       "title": "山壁下",
+       "icon": 32049,
+       "x": 70,
+       "y": 146,
+       "action": "talk",
+       "menu": "救出",
+       "tool": "RW01140",
+       "optional": true,
+       "count_key": "bdqs_civil_saved",
+       "say": "火符一贴，冰壳裂开，人还有气。"
+      },
+      {
+       "key": "bx_2",
+       "name": "冻僵的百姓",
+       "title": "山壁下",
+       "icon": 32049,
+       "x": 73,
+       "y": 150,
+       "action": "talk",
+       "menu": "救出",
+       "tool": "RW01140",
+       "optional": true,
+       "count_key": "bdqs_civil_saved",
+       "say": "火符一贴，冰壳裂开，人还有气。"
+      },
+      {
+       "key": "bx_3",
+       "name": "冻僵的百姓",
+       "title": "山壁下",
+       "icon": 32049,
+       "x": 76,
+       "y": 155,
+       "action": "talk",
+       "menu": "救出",
+       "tool": "RW01140",
+       "optional": true,
+       "count_key": "bdqs_civil_saved",
+       "say": "火符一贴，冰壳裂开，人还有气。"
+      },
+      {
+       "key": "bx_4",
+       "name": "冻僵的百姓",
+       "title": "山壁下",
+       "icon": 32049,
+       "x": 80,
+       "y": 160,
+       "action": "talk",
+       "menu": "救出",
+       "tool": "RW01140",
+       "optional": true,
+       "count_key": "bdqs_civil_saved",
+       "say": "火符一贴，冰壳裂开，人还有气。"
+      },
+      {
+       "key": "xiaojiang_2",
+       "name": "少年士兵",
+       "title": "山壁下",
+       "icon": 32005,
+       "x": 76,
+       "y": 164,
+       "action": "talk",
+       "menu": "交谈",
+       "say": "这几位是被我们自己人误伤的。能救就救，救不了也别耽误工夫。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_bdqsM002",
+     "kind": "boss",
+     "enter_say": "蛛巢深处，卵壳一颗颗在动。",
+     "entities": [
+      {
+       "key": "zhizhujing",
+       "name": "蜘蛛精",
+       "title": "蛛巢",
+       "icon": 32012,
+       "x": 52,
+       "y": 112,
+       "action": "fight",
+       "enemy": "蜘蛛精",
+       "menu": "挑战"
+      }
+     ]
+    },
+    {
+     "quest": "sj_bdqsM0021",
+     "kind": "interact_all",
+     "enter_say": "坡顶堆着三个雪球。推完三个，再听号令。",
+     "entities": [
+      {
+       "key": "xueqiu_1",
+       "name": "雪球",
+       "title": "雪球坡",
+       "icon": 23004,
+       "x": 82,
+       "y": 100,
+       "action": "kill",
+       "menu": "推",
+       "say": "这天气很冷，不利于攻城。"
+      },
+      {
+       "key": "xueqiu_2",
+       "name": "雪球",
+       "title": "雪球坡",
+       "icon": 23004,
+       "x": 88,
+       "y": 94,
+       "action": "kill",
+       "menu": "推",
+       "say": "这天气很冷，不利于攻城。"
+      },
+      {
+       "key": "xueqiu_3",
+       "name": "雪球",
+       "title": "雪球坡",
+       "icon": 23004,
+       "x": 94,
+       "y": 98,
+       "action": "kill",
+       "menu": "推",
+       "say": "这天气很冷，不利于攻城。"
+      },
+      {
+       "key": "haoling",
+       "name": "号令",
+       "title": "雪球坡",
+       "icon": 32005,
+       "x": 88,
+       "y": 90,
+       "action": "talk",
+       "menu": "传令",
+       "say": "我们堆这些雪球，直等到号令一发，就推将下去，砸开那商营大门。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_bdqsM003",
+     "kind": "boss",
+     "enter_say": "中军大帐就在门内。先破阵，再杀人。",
+     "entities": [
+      {
+       "key": "luxiong",
+       "name": "鲁雄",
+       "title": "中军大帐",
+       "icon": 32083,
+       "x": 150,
+       "y": 56,
+       "action": "fight",
+       "enemy": "鲁雄",
+       "menu": "挑战"
+      }
+     ]
+    }
+   ],
+   "fights": [
+    {
+     "quest": "sj_bdqsM001",
+     "panel_desc": "费仲尤浑：一人倒下，另一人会发狂",
+     "units": [
+      {
+       "name": "费仲",
+       "shape": 31048,
+       "role": "enemy",
+       "boss": true,
+       "order": 5,
+       "hp_by_difficulty": {
+        "普通": 10563,
+        "困难": 16107,
+        "神话": 61135
+       },
+       "atk_by_difficulty": {
+        "普通": 1100,
+        "困难": 1430,
+        "神话": 1930
+       },
+       "def_by_difficulty": {
+        "普通": 300,
+        "困难": 390,
+        "神话": 540
+       },
+       "speed": 45,
+       "grade": 60,
+       "skills": [
+        "1420301"
+       ],
+       "death_enrage": {
+        "stat": "atk",
+        "value": 0.5
+       },
+       "hp_bubble": [
+        {
+         "pct": 0.5,
+         "text": "你们敢动我？尤浑救我！"
+        }
+       ],
+       "death_bubble": "尤浑……救我……"
+      },
+      {
+       "name": "尤浑",
+       "shape": 31049,
+       "role": "enemy",
+       "boss": true,
+       "order": 4,
+       "hp_by_difficulty": {
+        "普通": 9645,
+        "困难": 14707,
+        "神话": 55819
+       },
+       "atk_by_difficulty": {
+        "普通": 1050,
+        "困难": 1365,
+        "神话": 1840
+       },
+       "def_by_difficulty": {
+        "普通": 260,
+        "困难": 340,
+        "神话": 470
+       },
+       "speed": 40,
+       "grade": 60,
+       "skills": [
+        "1420101"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangshui": 1200
+        },
+        "困难": {
+         "iQiangshui": 1500
+        },
+        "神话": {
+         "iQiangshui": 1800
+        }
+       },
+       "death_enrage": {
+        "stat": "atk",
+        "value": 0.5
+       },
+       "hp_bubble": [
+        {
+         "pct": 0.5,
+         "text": "你才去死！"
+        }
+       ],
+       "death_bubble": "费仲……你怎么先走了……"
+      },
+      {
+       "name": "泼水兵",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 1,
+       "hp_by_difficulty": {
+        "普通": 1378,
+        "困难": 2101,
+        "神话": 7974
+       },
+       "atk_by_difficulty": {
+        "普通": 880,
+        "困难": 1140,
+        "神话": 1540
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 160,
+        "神话": 220
+       },
+       "speed": 25,
+       "grade": 55,
+       "skills": [
+        "1420101"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangshui": 1500
+        },
+        "困难": {
+         "iQiangshui": 1800
+        },
+        "神话": {
+         "iQiangshui": 2100
+        }
+       },
+       "bubble": "嘿——嘿——",
+       "death_bubble": "水……泼不动了……"
+      },
+      {
+       "name": "泼水兵",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 2,
+       "hp_by_difficulty": {
+        "普通": 1378,
+        "困难": 2101,
+        "神话": 7974
+       },
+       "atk_by_difficulty": {
+        "普通": 880,
+        "困难": 1140,
+        "神话": 1540
+       },
+       "def_by_difficulty": {
+        "普通": 120,
+        "困难": 160,
+        "神话": 220
+       },
+       "speed": 25,
+       "grade": 55,
+       "skills": [
+        "1420101"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangshui": 1500
+        },
+        "困难": {
+         "iQiangshui": 1800
+        },
+        "神话": {
+         "iQiangshui": 2100
+        }
+       },
+       "death_bubble": "水……泼不动了……"
+      },
+      {
+       "name": "火堆",
+       "shape": 23004,
+       "role": "enemy",
+       "order": 30,
+       "hp": 999999,
+       "atk": 0,
+       "def": 0,
+       "speed": 1,
+       "grade": 55,
+       "support_only": true,
+       "surrender": true,
+       "object": true,
+       "purge_on_hit": true,
+       "purge_heal_ratio": 0.06,
+       "purge_bubble": "火堆噼啪一声，冰壳化了。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_bdqsM002",
+     "panel_desc": "卵在动：第 3 回合起，每颗卵孵两只",
+     "units": [
+      {
+       "name": "蜘蛛精",
+       "shape": 32012,
+       "role": "enemy",
+       "boss": true,
+       "order": 6,
+       "hp_by_difficulty": {
+        "普通": 17224,
+        "困难": 26258,
+        "神话": 99741
+       },
+       "atk_by_difficulty": {
+        "普通": 1180,
+        "困难": 1530,
+        "神话": 2060
+       },
+       "def_by_difficulty": {
+        "普通": 320,
+        "困难": 420,
+        "神话": 580
+       },
+       "speed": 60,
+       "grade": 65,
+       "skills": [
+        "1310201",
+        "1110104"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangdi": 1200
+        },
+        "困难": {
+         "iQiangdi": 1500
+        },
+        "神话": {
+         "iQiangdi": 1800
+        }
+       },
+       "bubble": "这是老娘的地盘，你们竟敢来这儿撒野！",
+       "hp_bubble": [
+        {
+         "pct": 0.6,
+         "text": "我的孩儿们，都出来吧。"
+        },
+        {
+         "pct": 0.3,
+         "text": "去死吧！"
+        }
+       ],
+       "death_bubble": "老娘……还没生完……"
+      },
+      {
+       "name": "蛛卵",
+       "shape": 23004,
+       "role": "enemy",
+       "order": 7,
+       "hp_by_difficulty": {
+        "普通": 1230,
+        "困难": 1876,
+        "神话": 7124
+       },
+       "atk": 0,
+       "def_by_difficulty": {
+        "普通": 400,
+        "困难": 520,
+        "神话": 720
+       },
+       "speed": 70,
+       "grade": 60,
+       "hatch_turns": 3,
+       "hatch_limit": 12,
+       "hatch_bubble": "卵壳裂了。",
+       "hatch_units": [
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 8,
+         "skill": "1310201"
+        },
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 9,
+         "skill": "1310201"
+        }
+       ]
+      },
+      {
+       "name": "蛛卵",
+       "shape": 23004,
+       "role": "enemy",
+       "order": 13,
+       "hp_by_difficulty": {
+        "普通": 1230,
+        "困难": 1876,
+        "神话": 7124
+       },
+       "atk": 0,
+       "def_by_difficulty": {
+        "普通": 400,
+        "困难": 520,
+        "神话": 720
+       },
+       "speed": 70,
+       "grade": 60,
+       "hatch_turns": 3,
+       "hatch_limit": 12,
+       "hatch_bubble": "卵壳裂了。",
+       "hatch_units": [
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 18,
+         "skill": "1310201"
+        },
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 19,
+         "skill": "1310201"
+        }
+       ]
+      },
+      {
+       "name": "蛛卵",
+       "shape": 23004,
+       "role": "enemy",
+       "order": 14,
+       "hp_by_difficulty": {
+        "普通": 1230,
+        "困难": 1876,
+        "神话": 7124
+       },
+       "atk": 0,
+       "def_by_difficulty": {
+        "普通": 400,
+        "困难": 520,
+        "神话": 720
+       },
+       "speed": 70,
+       "grade": 60,
+       "hatch_turns": 3,
+       "hatch_limit": 12,
+       "hatch_units": [
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 20,
+         "skill": "1310201"
+        },
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 21,
+         "skill": "1310201"
+        }
+       ]
+      },
+      {
+       "name": "蛛卵",
+       "shape": 23004,
+       "role": "enemy",
+       "order": 15,
+       "hp_by_difficulty": {
+        "普通": 1230,
+        "困难": 1876,
+        "神话": 7124
+       },
+       "atk": 0,
+       "def_by_difficulty": {
+        "普通": 400,
+        "困难": 520,
+        "神话": 720
+       },
+       "speed": 70,
+       "grade": 60,
+       "hatch_turns": 3,
+       "hatch_limit": 12,
+       "hatch_units": [
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 22,
+         "skill": "1310201"
+        },
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 23,
+         "skill": "1310201"
+        }
+       ]
+      },
+      {
+       "name": "蛛卵",
+       "shape": 23004,
+       "role": "enemy",
+       "order": 16,
+       "hp_by_difficulty": {
+        "普通": 1230,
+        "困难": 1876,
+        "神话": 7124
+       },
+       "atk": 0,
+       "def_by_difficulty": {
+        "普通": 400,
+        "困难": 520,
+        "神话": 720
+       },
+       "speed": 70,
+       "grade": 60,
+       "hatch_turns": 3,
+       "hatch_limit": 12,
+       "hatch_units": [
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 24,
+         "skill": "1310201"
+        },
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 25,
+         "skill": "1310201"
+        }
+       ]
+      },
+      {
+       "name": "蛛卵",
+       "shape": 23004,
+       "role": "enemy",
+       "order": 17,
+       "hp_by_difficulty": {
+        "普通": 1230,
+        "困难": 1876,
+        "神话": 7124
+       },
+       "atk": 0,
+       "def_by_difficulty": {
+        "普通": 400,
+        "困难": 520,
+        "神话": 720
+       },
+       "speed": 70,
+       "grade": 60,
+       "hatch_turns": 3,
+       "hatch_limit": 12,
+       "hatch_units": [
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 26,
+         "skill": "1310201"
+        },
+        {
+         "name": "小蜘蛛",
+         "shape": 24008,
+         "hp": 738,
+         "order": 27,
+         "skill": "1310201"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_bdqsM003",
+     "panel_desc": "破阵：杀两只尸巫；尸兵杀一只，鲁雄怒一分",
+     "units": [
+      {
+       "name": "鲁雄",
+       "shape": 32083,
+       "role": "enemy",
+       "boss": true,
+       "order": 6,
+       "hp_by_difficulty": {
+        "普通": 18916,
+        "困难": 28872,
+        "神话": 109487
+       },
+       "atk_by_difficulty": {
+        "普通": 1350,
+        "困难": 1750,
+        "神话": 2360
+       },
+       "def_by_difficulty": {
+        "普通": 380,
+        "困难": 495,
+        "神话": 680
+       },
+       "speed": 50,
+       "grade": 70,
+       "skills": [
+        "1420101",
+        "1420301"
+       ],
+       "qiang_by_difficulty": {
+        "普通": {
+         "iQiangshui": 1400
+        },
+        "困难": {
+         "iQiangshui": 1700
+        },
+        "神话": {
+         "iQiangshui": 2000
+        }
+       },
+       "soul": {
+        "start": 0,
+        "start_by_difficulty": {
+         "普通": 0,
+         "困难": 0,
+         "神话": 0
+        },
+        "per_kill": 1,
+        "per_turns": 0,
+        "max": 3,
+        "atk_per_stack": 0.1667
+       },
+       "bubble": "老夫坐镇岐山，岂惧你这等小儿。",
+       "hp_bubble": [
+        {
+         "pct": 0.4,
+         "text": "老夫年迈，寒气却认人。"
+        }
+       ],
+       "death_bubble": "成汤……基业……"
+      },
+      {
+       "name": "尸巫",
+       "shape": 24004,
+       "role": "enemy",
+       "order": 3,
+       "hp_by_difficulty": {
+        "普通": 2293,
+        "困难": 3500,
+        "神话": 13271
+       },
+       "atk_by_difficulty": {
+        "普通": 700,
+        "困难": 910,
+        "神话": 1230
+       },
+       "def_by_difficulty": {
+        "普通": 220,
+        "困难": 285,
+        "神话": 390
+       },
+       "speed": 35,
+       "grade": 60,
+       "skills": [
+        "1311201"
+       ],
+       "support_only": true,
+       "soul_on_death": 2,
+       "aura": {
+        "stat": "heal",
+        "value": 568,
+        "by_difficulty": {
+         "普通": 568,
+         "困难": 866,
+         "神话": 5474
+        }
+       },
+       "bubble": "阵在人在。",
+       "death_bubble": "阵……破了……"
+      },
+      {
+       "name": "尸巫",
+       "shape": 24004,
+       "role": "enemy",
+       "order": 4,
+       "hp_by_difficulty": {
+        "普通": 2293,
+        "困难": 3500,
+        "神话": 13271
+       },
+       "atk_by_difficulty": {
+        "普通": 700,
+        "困难": 910,
+        "神话": 1230
+       },
+       "def_by_difficulty": {
+        "普通": 220,
+        "困难": 285,
+        "神话": 390
+       },
+       "speed": 35,
+       "grade": 60,
+       "skills": [
+        "1311201"
+       ],
+       "support_only": true,
+       "soul_on_death": 2,
+       "aura": {
+        "stat": "heal",
+        "value": 568,
+        "by_difficulty": {
+         "普通": 568,
+         "困难": 866,
+         "神话": 5474
+        }
+       },
+       "death_bubble": "阵……破了……"
+      },
+      {
+       "name": "尸兵",
+       "shape": 25007,
+       "role": "enemy",
+       "order": 1,
+       "hp_by_difficulty": {
+        "普通": 1247,
+        "困难": 1903,
+        "神话": 7217
+       },
+       "atk_by_difficulty": {
+        "普通": 850,
+        "困难": 1105,
+        "神话": 1490
+       },
+       "def_by_difficulty": {
+        "普通": 150,
+        "困难": 195,
+        "神话": 270
+       },
+       "speed": 30,
+       "grade": 55,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 2,
+       "revive_times": 0,
+       "soul_on_death": 1,
+       "death_bubble": "我还会回来的。"
+      },
+      {
+       "name": "尸兵",
+       "shape": 25007,
+       "role": "enemy",
+       "order": 2,
+       "hp_by_difficulty": {
+        "普通": 1247,
+        "困难": 1903,
+        "神话": 7217
+       },
+       "atk_by_difficulty": {
+        "普通": 850,
+        "困难": 1105,
+        "神话": 1490
+       },
+       "def_by_difficulty": {
+        "普通": 150,
+        "困难": 195,
+        "神话": 270
+       },
+       "speed": 30,
+       "grade": 55,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 2,
+       "revive_times": 0,
+       "soul_on_death": 1
+      },
+      {
+       "name": "尸兵",
+       "shape": 25007,
+       "role": "enemy",
+       "order": 5,
+       "hp_by_difficulty": {
+        "普通": 1247,
+        "困难": 1903,
+        "神话": 7217
+       },
+       "atk_by_difficulty": {
+        "普通": 850,
+        "困难": 1105,
+        "神话": 1490
+       },
+       "def_by_difficulty": {
+        "普通": 150,
+        "困难": 195,
+        "神话": 270
+       },
+       "speed": 30,
+       "grade": 55,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 2,
+       "revive_times": 0,
+       "soul_on_death": 1
+      },
+      {
+       "name": "尸兵",
+       "shape": 25007,
+       "role": "enemy",
+       "order": 7,
+       "hp_by_difficulty": {
+        "普通": 1247,
+        "困难": 1903,
+        "神话": 7217
+       },
+       "atk_by_difficulty": {
+        "普通": 850,
+        "困难": 1105,
+        "神话": 1490
+       },
+       "def_by_difficulty": {
+        "普通": 150,
+        "困难": 195,
+        "神话": 270
+       },
+       "speed": 30,
+       "grade": 55,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 2,
+       "revive_times": 0,
+       "soul_on_death": 1
+      },
+      {
+       "name": "火堆",
+       "shape": 23004,
+       "role": "enemy",
+       "order": 31,
+       "hp": 999999,
+       "atk": 0,
+       "def": 0,
+       "speed": 1,
+       "grade": 55,
+       "support_only": true,
+       "surrender": true,
+       "object": true,
+       "purge_on_hit": true,
+       "purge_heal_ratio": 0.06,
+       "purge_bubble": "火堆噼啪一声，冰壳化了。"
+      }
+     ]
+    },
+    {
+     "quest": "冰原商兵",
+     "units": [
+      {
+       "name": "冰原商兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 1,
+       "hp_by_difficulty": {
+        "普通": 1378,
+        "困难": 2101,
+        "神话": 7974
+       },
+       "atk_by_difficulty": {
+        "普通": 780,
+        "困难": 1010,
+        "神话": 1360
+       },
+       "def_by_difficulty": {
+        "普通": 140,
+        "困难": 185,
+        "神话": 255
+       },
+       "speed": 35,
+       "grade": 55,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "冰原商兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 2,
+       "hp_by_difficulty": {
+        "普通": 1378,
+        "困难": 2101,
+        "神话": 7974
+       },
+       "atk_by_difficulty": {
+        "普通": 780,
+        "困难": 1010,
+        "神话": 1360
+       },
+       "def_by_difficulty": {
+        "普通": 140,
+        "困难": 185,
+        "神话": 255
+       },
+       "speed": 35,
+       "grade": 55,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "冰原商兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 3,
+       "hp_by_difficulty": {
+        "普通": 1378,
+        "困难": 2101,
+        "神话": 7974
+       },
+       "atk_by_difficulty": {
+        "普通": 780,
+        "困难": 1010,
+        "神话": 1360
+       },
+       "def_by_difficulty": {
+        "普通": 140,
+        "困难": 185,
+        "神话": 255
+       },
+       "speed": 35,
+       "grade": 55,
+       "skills": [
+        "1110104"
+       ]
+      }
+     ]
+    }
+   ],
+   "portals": [
+    {
+     "name": "撞开营门",
+     "from": {
+      "x": 112,
+      "y": 78,
+      "radius": 6
+     },
+     "to": {
+      "x": 110,
+      "y": 70
+     },
+     "unlock_after": "sj_bdqsM0021"
+    }
+   ]
+  },
+  {
+   "name": "临潼关",
+   "source": "data/info/mission/sj_ltg.lua.dec + docs/superpowers/specs/2026-12-14-临潼关副本玩法重设计-design.md",
+   "strict_order": true,
+   "nodes": [
+    {
+     "quest": "sj_ltgM001",
+     "kind": "interact_all",
+     "enter_say": "洞外妖气冲天，先拿这伙守兵试试刀。",
+     "entities": [
+      {
+       "key": "shoubing",
+       "name": "洞口守兵",
+       "icon": 32009,
+       "x": 95,
+       "y": 60,
+       "action": "fight",
+       "enemy": "洞口守兵头目",
+       "menu": "动手",
+       "auto_fight_radius": 3,
+       "say": "啊哈哈哈，姬昌！你也有今天！"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM002",
+     "kind": "reach",
+     "area": {
+      "name": "洞口",
+      "x": 42,
+      "y": 20,
+      "radius": 3
+     },
+     "enter_say": "雷震子：父亲的伤势已无大碍，可洞外这些妖魔，杀一个站起来一个。"
+    },
+    {
+     "quest": "sj_ltgM003",
+     "kind": "interact_all",
+     "enter_say": "雷震子：我随你们同去。它们复生一次，我便射它一箭。",
+     "entities": [
+      {
+       "key": "moguai_1",
+       "name": "临潼关魔怪",
+       "icon": 32010,
+       "x": 98,
+       "y": 58,
+       "action": "fight",
+       "enemy": "魔怪头目",
+       "menu": "动手",
+       "auto_fight_radius": 3
+      },
+      {
+       "key": "moguai_2",
+       "name": "临潼关魔怪",
+       "icon": 32010,
+       "x": 108,
+       "y": 70,
+       "action": "fight",
+       "enemy": "魔怪头目",
+       "menu": "动手",
+       "auto_fight_radius": 3
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM004",
+     "kind": "interact_all",
+     "enter_say": "洞口有变，先回去守住西伯侯。",
+     "entities": [
+      {
+       "key": "kuilei",
+       "name": "噬魂傀儡",
+       "icon": 24004,
+       "x": 44,
+       "y": 20,
+       "action": "fight",
+       "enemy": "噬魂傀儡",
+       "menu": "挑战",
+       "auto_fight_radius": 3,
+       "say": "西伯侯的魂，先借我用用。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM005",
+     "kind": "boss",
+     "enter_say": "噬魂魔就在洞深处，杀它的魂魄会让它更强——先想清楚再动手。",
+     "entities": [
+      {
+       "key": "shihunmo",
+       "name": "噬魂魔",
+       "icon": 24004,
+       "x": 107,
+       "y": 107,
+       "action": "fight",
+       "enemy": "噬魂魔",
+       "menu": "挑战",
+       "say": "姬昌的魂，也归我了。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM007",
+     "kind": "item_use",
+     "enter_say": "四处魂魄未散。用引魂灯点亮四盏灯，它们才能安息。",
+     "panel_desc": "引魂灯 {n}/4",
+     "item_use": {
+      "count": 1,
+      "tools": [
+       {
+        "item": "RW01014",
+        "name": "引魂灯",
+        "tolerance": 3,
+        "targets": [
+         {
+          "key": "deng_e",
+          "name": "东灯",
+          "icon": 24004,
+          "x": 128,
+          "y": 80
+         },
+         {
+          "key": "deng_w",
+          "name": "西灯",
+          "icon": 24004,
+          "x": 64,
+          "y": 67
+         },
+         {
+          "key": "deng_s",
+          "name": "南灯",
+          "icon": 24004,
+          "x": 32,
+          "y": 178
+         },
+         {
+          "key": "deng_n",
+          "name": "北灯",
+          "icon": 24004,
+          "x": 119,
+          "y": 111
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "quest": "sj_ltgM008",
+     "kind": "reach",
+     "area": {
+      "name": "关内入口",
+      "x": 100,
+      "y": 140,
+      "radius": 6
+     },
+     "enter_say": "带上西伯侯，入关。"
+    },
+    {
+     "quest": "sj_ltgM009",
+     "kind": "interact_all",
+     "entities": [
+      {
+       "key": "zhamen",
+       "name": "闸门",
+       "icon": 10001,
+       "x": 93,
+       "y": 135,
+       "action": "talk",
+       "menu": "开闸",
+       "say": "怎么？关内追兵将至，你们仍然想把闸门打开吗？"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM0091",
+     "kind": "interact_all",
+     "enter_say": "让战友入土，也让守兵让开路。",
+     "entities": [
+      {
+       "key": "yiti_1",
+       "name": "战友遗体",
+       "icon": 32009,
+       "x": 80,
+       "y": 160,
+       "action": "kill",
+       "menu": "火化"
+      },
+      {
+       "key": "yiti_2",
+       "name": "战友遗体",
+       "icon": 32009,
+       "x": 84,
+       "y": 162,
+       "action": "kill",
+       "menu": "火化"
+      },
+      {
+       "key": "yiti_3",
+       "name": "战友遗体",
+       "icon": 32009,
+       "x": 86,
+       "y": 160,
+       "action": "kill",
+       "menu": "火化"
+      },
+      {
+       "key": "shoubing_2",
+       "name": "关内守兵",
+       "icon": 32009,
+       "x": 88,
+       "y": 162,
+       "action": "talk",
+       "menu": "请让路",
+       "say": "你们……真的要把我们都留在这儿吗？"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM010",
+     "kind": "boss",
+     "enter_say": "巨神兵守着关内。它身边的石灵在给它撑腰——拆不拆，你们自己定。",
+     "entities": [
+      {
+       "key": "jushenbing",
+       "name": "巨神兵",
+       "icon": 32025,
+       "x": 77,
+       "y": 153,
+       "action": "fight",
+       "enemy": "巨神兵",
+       "menu": "挑战",
+       "say": "石头是我的，命也是。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM011",
+     "kind": "reach",
+     "area": {
+      "name": "闸门",
+      "x": 93,
+      "y": 135,
+      "radius": 4
+     },
+     "enter_say": "雷震子：追兵将至，退回关外列阵！出闸后沿路往关外走。"
+    },
+    {
+     "quest": "sj_ltgM012",
+     "kind": "interact_all",
+     "entities": [
+      {
+       "key": "zhamen_out",
+       "name": "闸门",
+       "icon": 10001,
+       "x": 93,
+       "y": 135,
+       "action": "talk",
+       "menu": "开闸"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM013",
+     "kind": "interact_all",
+     "entities": [
+      {
+       "key": "zhamen_close",
+       "name": "闸门",
+       "icon": 10001,
+       "x": 93,
+       "y": 135,
+       "action": "talk",
+       "menu": "关闸",
+       "say": "确定大家都出过来了吗？"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM021",
+     "kind": "interact_all",
+     "enter_say": "追兵到了。他们杀不完——打掉带头的就行。",
+     "entities": [
+      {
+       "key": "zhui_1",
+       "name": "朝歌追兵·什长",
+       "icon": 32009,
+       "x": 112,
+       "y": 80,
+       "action": "fight",
+       "enemy": "追兵什长",
+       "menu": "动手",
+       "auto_fight_radius": 3,
+       "say": "奉大王之命，取你等性命！"
+      },
+      {
+       "key": "zhui_2",
+       "name": "朝歌追兵·百夫长",
+       "icon": 32009,
+       "x": 118,
+       "y": 98,
+       "action": "fight",
+       "enemy": "追兵百夫长",
+       "menu": "动手",
+       "auto_fight_radius": 3
+      },
+      {
+       "key": "zhui_3",
+       "name": "朝歌追兵·双百夫长",
+       "icon": 32009,
+       "x": 128,
+       "y": 80,
+       "action": "fight",
+       "enemy": "追兵双百夫长",
+       "menu": "动手",
+       "auto_fight_radius": 3
+      },
+      {
+       "key": "zhui_4",
+       "name": "朝歌追兵·统领",
+       "icon": 32017,
+       "x": 108,
+       "y": 70,
+       "action": "fight",
+       "enemy": "追兵统领",
+       "menu": "动手",
+       "auto_fight_radius": 3,
+       "say": "一个都别想活着出去。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM023",
+     "kind": "interact_all",
+     "enter_say": "上石梁，先把追兵先锋打散。打完从东边石台跳回关外。",
+     "entities": [
+      {
+       "key": "xianfeng",
+       "name": "追兵先锋",
+       "icon": 32017,
+       "x": 26,
+       "y": 167,
+       "action": "fight",
+       "enemy": "追兵先锋",
+       "menu": "动手",
+       "auto_fight_radius": 3,
+       "say": "石梁那头，就是你们的坟。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM024",
+     "kind": "interact_all",
+     "entities": [
+      {
+       "key": "weishi",
+       "name": "危石",
+       "icon": 32044,
+       "x": 28,
+       "y": 166,
+       "action": "talk",
+       "menu": "引爆",
+       "say": "确保所有人都不在危石东面。"
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM025",
+     "kind": "boss",
+     "enter_say": "最后一关。雷开、殷破败，还有一个要护的人。",
+     "entities": [
+      {
+       "key": "leikai",
+       "name": "雷开",
+       "icon": 32025,
+       "x": 94,
+       "y": 75,
+       "action": "fight",
+       "enemy": "雷开",
+       "menu": "挑战",
+       "say": "殷破败，你先上。"
+      }
+     ]
+    }
+   ],
+   "portals": [
+    {
+     "name": "出洞",
+     "from": {
+      "x": 39,
+      "y": 20,
+      "radius": 2
+     },
+     "to": {
+      "x": 95,
+      "y": 64
+     },
+     "stay_sec": 1
+    },
+    {
+     "name": "回洞",
+     "from": {
+      "x": 95,
+      "y": 54,
+      "radius": 2
+     },
+     "to": {
+      "x": 42,
+      "y": 20
+     },
+     "unlock_after": "sj_ltgM001",
+     "stay_sec": 1
+    },
+    {
+     "name": "上石梁",
+     "from": {
+      "x": 94,
+      "y": 72,
+      "radius": 2
+     },
+     "to": {
+      "x": 20,
+      "y": 170
+     },
+     "unlock_after": "sj_ltgM021",
+     "stay_sec": 1
+    },
+    {
+     "name": "下石梁",
+     "from": {
+      "x": 32,
+      "y": 172,
+      "radius": 2
+     },
+     "to": {
+      "x": 94,
+      "y": 80
+     },
+     "unlock_after": "sj_ltgM023",
+     "stay_sec": 1
+    }
+   ],
+   "fights": [
+    {
+     "quest": "sj_ltgM001",
+     "win_mode": "boss",
+     "units": [
+      {
+       "name": "洞口守兵头目",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 9600,
+        "神话": 13200
+       },
+       "atk_by_difficulty": {
+        "普通": 900,
+        "困难": 1150,
+        "神话": 1400
+       },
+       "def_by_difficulty": {
+        "普通": 800,
+        "困难": 1200,
+        "神话": 1600
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "bubble": "又是送死的。",
+       "boss": true
+      },
+      {
+       "name": "洞口守兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 700,
+        "困难": 900,
+        "神话": 1100
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 85,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 1,
+       "revive_times": 0,
+       "revive_times_by_difficulty": {
+        "普通": 1
+       },
+       "death_bubble": "我还会回来的。"
+      },
+      {
+       "name": "洞口守兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 10,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 700,
+        "困难": 900,
+        "神话": 1100
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 85,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 1,
+       "revive_times": 0,
+       "revive_times_by_difficulty": {
+        "普通": 1
+       }
+      },
+      {
+       "name": "洞口守兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 11,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 700,
+        "困难": 900,
+        "神话": 1100
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 85,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 1,
+       "revive_times": 0,
+       "revive_times_by_difficulty": {
+        "普通": 1
+       }
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM003",
+     "win_mode": "boss",
+     "arrow_damage": 750,
+     "phases": [
+      {
+       "hp_ratio": 0.99,
+       "ally": {
+        "name": "雷震子",
+        "shape": 31023,
+        "damage": 700
+       }
+      }
+     ],
+     "units": [
+      {
+       "name": "魔怪头目",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 9600,
+        "神话": 13200
+       },
+       "atk_by_difficulty": {
+        "普通": 1000,
+        "困难": 1300,
+        "神话": 1600
+       },
+       "def_by_difficulty": {
+        "普通": 1000,
+        "困难": 1500,
+        "神话": 2000
+       },
+       "speed": 95,
+       "grade": 51,
+       "skills": [
+        "1110204"
+       ],
+       "bubble": "复生的不止我一个。",
+       "boss": true
+      },
+      {
+       "name": "临潼关魔怪",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 2000,
+        "困难": 3200,
+        "神话": 4400
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1250
+       },
+       "def_by_difficulty": {
+        "普通": 600,
+        "困难": 900,
+        "神话": 1200
+       },
+       "speed": 100,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 1,
+       "revive_times": 0,
+       "revive_times_by_difficulty": {
+        "普通": 1
+       },
+       "party_extra_from": 3,
+       "party_orders": [
+        21,
+        22
+       ],
+       "death_bubble": "雷箭……又是雷箭！"
+      },
+      {
+       "name": "临潼关魔怪",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 2000,
+        "困难": 3200,
+        "神话": 4400
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1250
+       },
+       "def_by_difficulty": {
+        "普通": 600,
+        "困难": 900,
+        "神话": 1200
+       },
+       "speed": 100,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 1,
+       "revive_times": 0,
+       "revive_times_by_difficulty": {
+        "普通": 1
+       }
+      },
+      {
+       "name": "临潼关魔怪",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 10,
+       "hp_by_difficulty": {
+        "普通": 2000,
+        "困难": 3200,
+        "神话": 4400
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1250
+       },
+       "def_by_difficulty": {
+        "普通": 600,
+        "困难": 900,
+        "神话": 1200
+       },
+       "speed": 100,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 1,
+       "revive_times": 0,
+       "revive_times_by_difficulty": {
+        "普通": 1
+       }
+      },
+      {
+       "name": "临潼关魔怪",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 11,
+       "hp_by_difficulty": {
+        "普通": 2000,
+        "困难": 3200,
+        "神话": 4400
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1250
+       },
+       "def_by_difficulty": {
+        "普通": 600,
+        "困难": 900,
+        "神话": 1200
+       },
+       "speed": 100,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 1,
+       "revive_times": 0,
+       "revive_times_by_difficulty": {
+        "普通": 1
+       }
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM004",
+     "win_mode": "boss",
+     "panel_desc": "守住洞口 · 西伯侯 {p}%",
+     "units": [
+      {
+       "name": "噬魂傀儡",
+       "shape": 24004,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 12000,
+        "困难": 19200,
+        "神话": 26400
+       },
+       "atk_by_difficulty": {
+        "普通": 1100,
+        "困难": 1400,
+        "神话": 1700
+       },
+       "def_by_difficulty": {
+        "普通": 1200,
+        "困难": 1800,
+        "神话": 2400
+       },
+       "speed": 95,
+       "grade": 51,
+       "skills": [
+        "2000008"
+       ],
+       "bubble": "西伯侯的魂，先借我用用。",
+       "boss": true
+      },
+      {
+       "name": "复生魔怪",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 2000,
+        "困难": 3200,
+        "神话": 4400
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1250
+       },
+       "def_by_difficulty": {
+        "普通": 600,
+        "困难": 900,
+        "神话": 1200
+       },
+       "speed": 100,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 1
+      },
+      {
+       "name": "复生魔怪",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 2000,
+        "困难": 3200,
+        "神话": 4400
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1250
+       },
+       "def_by_difficulty": {
+        "普通": 600,
+        "困难": 900,
+        "神话": 1200
+       },
+       "speed": 100,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 1
+      },
+      {
+       "name": "复生魔怪",
+       "shape": 32010,
+       "role": "enemy",
+       "order": 10,
+       "hp_by_difficulty": {
+        "普通": 2000,
+        "困难": 3200,
+        "神话": 4400
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1250
+       },
+       "def_by_difficulty": {
+        "普通": 600,
+        "困难": 900,
+        "神话": 1200
+       },
+       "speed": 100,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "revive_turns": 1
+      },
+      {
+       "name": "西伯侯姬昌",
+       "shape": 31001,
+       "role": "protected",
+       "order": 13,
+       "hp": 10000,
+       "grade": 51
+      }
+     ],
+     "phases": [
+      {
+       "hp_ratio": 0.5,
+       "bubble": "洞口太小，挤不下你们这么多人了。",
+       "spawn": [
+        {
+         "name": "复生魔怪",
+         "shape": 32010,
+         "role": "enemy",
+         "order": 15,
+         "hp_by_difficulty": {
+          "普通": 2000,
+          "困难": 3200,
+          "神话": 4400
+         },
+         "atk_by_difficulty": {
+          "普通": 800,
+          "困难": 1000,
+          "神话": 1250
+         },
+         "def_by_difficulty": {
+          "普通": 600,
+          "困难": 900,
+          "神话": 1200
+         },
+         "speed": 100,
+         "grade": 51,
+         "skills": [
+          "1110104"
+         ],
+         "revive_turns": 1
+        },
+        {
+         "name": "复生魔怪",
+         "shape": 32010,
+         "role": "enemy",
+         "order": 16,
+         "hp_by_difficulty": {
+          "普通": 2000,
+          "困难": 3200,
+          "神话": 4400
+         },
+         "atk_by_difficulty": {
+          "普通": 800,
+          "困难": 1000,
+          "神话": 1250
+         },
+         "def_by_difficulty": {
+          "普通": 600,
+          "困难": 900,
+          "神话": 1200
+         },
+         "speed": 100,
+         "grade": 51,
+         "skills": [
+          "1110104"
+         ],
+         "revive_turns": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM005",
+     "win_mode": "boss",
+     "panel_desc": "噬魂魔 {p}% · 魂能 {k}",
+     "units": [
+      {
+       "name": "噬魂魔",
+       "shape": 24004,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 30000,
+        "困难": 48000,
+        "神话": 66000
+       },
+       "atk_by_difficulty": {
+        "普通": 1500,
+        "困难": 1900,
+        "神话": 2300
+       },
+       "def_by_difficulty": {
+        "普通": 1200,
+        "困难": 1800,
+        "神话": 2400
+       },
+       "speed": 100,
+       "grade": 51,
+       "skills": [
+        "2000008",
+        "2000031",
+        "1110104"
+       ],
+       "bubble": "姬昌的魂，也归我了。",
+       "soul": {
+        "start": 2,
+        "start_by_difficulty": {
+         "普通": 2,
+         "困难": 3,
+         "神话": 3
+        },
+        "per_kill": 1,
+        "per_turns": 3,
+        "max": 9,
+        "atk_per_stack": 0.1,
+        "feast_hp_ratio": 0.5,
+        "feast_heal_per_stack": 0.03
+       },
+       "boss": true
+      },
+      {
+       "name": "魂魄",
+       "shape": 23006,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 3000,
+        "困难": 4800,
+        "神话": 6600
+       },
+       "atk_by_difficulty": {
+        "普通": 900,
+        "困难": 1150,
+        "神话": 1400
+       },
+       "def_by_difficulty": {
+        "普通": 700,
+        "困难": 1000,
+        "神话": 1300
+       },
+       "speed": 105,
+       "grade": 51,
+       "skills": [
+        "4725",
+        "5105"
+       ],
+       "soul_on_death": 1,
+       "death_bubble": "魂能……归你了……"
+      },
+      {
+       "name": "魂魄",
+       "shape": 23006,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 3000,
+        "困难": 4800,
+        "神话": 6600
+       },
+       "atk_by_difficulty": {
+        "普通": 900,
+        "困难": 1150,
+        "神话": 1400
+       },
+       "def_by_difficulty": {
+        "普通": 700,
+        "困难": 1000,
+        "神话": 1300
+       },
+       "speed": 105,
+       "grade": 51,
+       "skills": [
+        "4725",
+        "5105"
+       ],
+       "soul_on_death": 1
+      },
+      {
+       "name": "魂魄",
+       "shape": 23006,
+       "role": "enemy",
+       "order": 10,
+       "hp_by_difficulty": {
+        "普通": 3000,
+        "困难": 4800,
+        "神话": 6600
+       },
+       "atk_by_difficulty": {
+        "普通": 900,
+        "困难": 1150,
+        "神话": 1400
+       },
+       "def_by_difficulty": {
+        "普通": 700,
+        "困难": 1000,
+        "神话": 1300
+       },
+       "speed": 105,
+       "grade": 51,
+       "skills": [
+        "4725",
+        "5105"
+       ],
+       "soul_on_death": 1
+      },
+      {
+       "name": "魂魄",
+       "shape": 23006,
+       "role": "enemy",
+       "order": 11,
+       "hp_by_difficulty": {
+        "普通": 3000,
+        "困难": 4800,
+        "神话": 6600
+       },
+       "atk_by_difficulty": {
+        "普通": 900,
+        "困难": 1150,
+        "神话": 1400
+       },
+       "def_by_difficulty": {
+        "普通": 700,
+        "困难": 1000,
+        "神话": 1300
+       },
+       "speed": 105,
+       "grade": 51,
+       "skills": [
+        "4725",
+        "5105"
+       ],
+       "soul_on_death": 1,
+       "difficulties": [
+        "困难",
+        "神话"
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM010",
+     "win_mode": "boss",
+     "panel_desc": "巨神兵 {p}% · 石灵 {k} 具",
+     "units": [
+      {
+       "name": "巨神兵",
+       "shape": 32025,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 32000,
+        "困难": 51200,
+        "神话": 70400
+       },
+       "atk_by_difficulty": {
+        "普通": 1700,
+        "困难": 2200,
+        "神话": 2700
+       },
+       "def_by_difficulty": {
+        "普通": 2500,
+        "困难": 3500,
+        "神话": 4500
+       },
+       "speed": 70,
+       "grade": 51,
+       "skills": [
+        "2000003",
+        "1110204"
+       ],
+       "bubble": "石头是我的，命也是。",
+       "boss": true
+      },
+      {
+       "name": "守城石灵·左",
+       "shape": 32044,
+       "role": "enemy",
+       "order": 10,
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 9600,
+        "神话": 13200
+       },
+       "atk_by_difficulty": {
+        "普通": 600,
+        "困难": 800,
+        "神话": 1000
+       },
+       "def_by_difficulty": {
+        "普通": 1500,
+        "困难": 2000,
+        "神话": 2500
+       },
+       "speed": 60,
+       "grade": 51,
+       "support_only": true,
+       "aura": {
+        "stat": "def",
+        "value": 0.25
+       }
+      },
+      {
+       "name": "守城石灵·右",
+       "shape": 32044,
+       "role": "enemy",
+       "order": 14,
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 9600,
+        "神话": 13200
+       },
+       "atk_by_difficulty": {
+        "普通": 600,
+        "困难": 800,
+        "神话": 1000
+       },
+       "def_by_difficulty": {
+        "普通": 1500,
+        "困难": 2000,
+        "神话": 2500
+       },
+       "speed": 60,
+       "grade": 51,
+       "support_only": true,
+       "aura": {
+        "stat": "atk",
+        "value": 0.2
+       }
+      },
+      {
+       "name": "关内守兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 7,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "关内守兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      }
+     ],
+     "phases": [
+      {
+       "hp_ratio": 0.4,
+       "bubble": "石头上有的是，再立一根。",
+       "spawn": [
+        {
+         "name": "守城石灵·左",
+         "shape": 32044,
+         "role": "enemy",
+         "order": 20,
+         "hp_by_difficulty": {
+          "普通": 6000,
+          "困难": 9600,
+          "神话": 13200
+         },
+         "atk_by_difficulty": {
+          "普通": 600,
+          "困难": 800,
+          "神话": 1000
+         },
+         "def_by_difficulty": {
+          "普通": 1500,
+          "困难": 2000,
+          "神话": 2500
+         },
+         "speed": 60,
+         "grade": 51,
+         "support_only": true,
+         "aura": {
+          "stat": "def",
+          "value": 0.25
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "追兵什长",
+     "win_mode": "boss",
+     "units": [
+      {
+       "name": "追兵什长",
+       "shape": 32017,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 6000,
+        "困难": 9600,
+        "神话": 13200
+       },
+       "atk_by_difficulty": {
+        "普通": 1000,
+        "困难": 1250,
+        "神话": 1500
+       },
+       "def_by_difficulty": {
+        "普通": 900,
+        "困难": 1300,
+        "神话": 1700
+       },
+       "speed": 95,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "bubble": "奉大王之命，取你等性命！",
+       "boss": true
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "追兵百夫长",
+     "win_mode": "boss",
+     "units": [
+      {
+       "name": "追兵百夫长",
+       "shape": 32017,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 8000,
+        "困难": 12800,
+        "神话": 17600
+       },
+       "atk_by_difficulty": {
+        "普通": 1050,
+        "困难": 1300,
+        "神话": 1550
+       },
+       "def_by_difficulty": {
+        "普通": 1000,
+        "困难": 1400,
+        "神话": 1800
+       },
+       "speed": 95,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "bubble": "奉大王之命，取你等性命！",
+       "boss": true
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "party_extra_from": 4,
+       "party_orders": [
+        21,
+        22
+       ]
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 10,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "追兵双百夫长",
+     "win_mode": "boss",
+     "units": [
+      {
+       "name": "追兵百夫长",
+       "shape": 32017,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 8000,
+        "困难": 12800,
+        "神话": 17600
+       },
+       "atk_by_difficulty": {
+        "普通": 1050,
+        "困难": 1300,
+        "神话": 1550
+       },
+       "def_by_difficulty": {
+        "普通": 1000,
+        "困难": 1400,
+        "神话": 1800
+       },
+       "speed": 95,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "boss": true
+      },
+      {
+       "name": "追兵百夫长",
+       "shape": 32017,
+       "role": "enemy",
+       "order": 14,
+       "hp_by_difficulty": {
+        "普通": 8000,
+        "困难": 12800,
+        "神话": 17600
+       },
+       "atk_by_difficulty": {
+        "普通": 1050,
+        "困难": 1300,
+        "神话": 1550
+       },
+       "def_by_difficulty": {
+        "普通": 1000,
+        "困难": 1400,
+        "神话": 1800
+       },
+       "speed": 95,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "boss": true
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 10,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "追兵统领",
+     "win_mode": "boss",
+     "units": [
+      {
+       "name": "追兵统领",
+       "shape": 32017,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 16000,
+        "困难": 25600,
+        "神话": 35200
+       },
+       "atk_by_difficulty": {
+        "普通": 1300,
+        "困难": 1600,
+        "神话": 2000
+       },
+       "def_by_difficulty": {
+        "普通": 1200,
+        "困难": 1700,
+        "神话": 2200
+       },
+       "speed": 100,
+       "grade": 51,
+       "skills": [
+        "1110104",
+        "1110204"
+       ],
+       "bubble": "一个都别想活着出去。",
+       "boss": true
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "party_extra_from": 4,
+       "party_orders": [
+        21,
+        22
+       ]
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 10,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "朝歌追兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 11,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM023",
+     "win_mode": "boss",
+     "units": [
+      {
+       "name": "追兵先锋",
+       "shape": 32017,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 12000,
+        "困难": 19200,
+        "神话": 26400
+       },
+       "atk_by_difficulty": {
+        "普通": 1200,
+        "困难": 1500,
+        "神话": 1800
+       },
+       "def_by_difficulty": {
+        "普通": 1100,
+        "困难": 1600,
+        "神话": 2100
+       },
+       "speed": 100,
+       "grade": 51,
+       "skills": [
+        "1110204"
+       ],
+       "bubble": "石梁那头，就是你们的坟。",
+       "boss": true
+      },
+      {
+       "name": "追兵先锋兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 8,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "追兵先锋兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 9,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      },
+      {
+       "name": "追兵先锋兵",
+       "shape": 32009,
+       "role": "enemy",
+       "order": 10,
+       "hp_by_difficulty": {
+        "普通": 2500,
+        "困难": 4000,
+        "神话": 5500
+       },
+       "atk_by_difficulty": {
+        "普通": 800,
+        "困难": 1000,
+        "神话": 1200
+       },
+       "def_by_difficulty": {
+        "普通": 500,
+        "困难": 700,
+        "神话": 900
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ]
+      }
+     ]
+    },
+    {
+     "quest": "sj_ltgM025",
+     "win_mode": "boss",
+     "panel_desc": "雷开 {p}% · 殷破败 {k}%",
+     "units": [
+      {
+       "name": "雷开",
+       "shape": 32025,
+       "role": "enemy",
+       "order": 12,
+       "hp_by_difficulty": {
+        "普通": 40000,
+        "困难": 64000,
+        "神话": 88000
+       },
+       "atk_by_difficulty": {
+        "普通": 1600,
+        "困难": 2000,
+        "神话": 2400
+       },
+       "def_by_difficulty": {
+        "普通": 3500,
+        "困难": 4500,
+        "神话": 5500
+       },
+       "speed": 90,
+       "grade": 51,
+       "skills": [
+        "1110104"
+       ],
+       "bubble": "殷破败，你先上。",
+       "flee_at_hp": 0.3,
+       "flee_only_if_peer_alive": true,
+       "flee_buff_atk": 0.3,
+       "flee_buff_speed": 0.15,
+       "death_enrage": {
+        "stat": "atk",
+        "value": 0.4
+       },
+       "death_bubble": "我……先走一步。",
+       "boss": true
+      },
+      {
+       "name": "殷破败",
+       "shape": 32035,
+       "role": "enemy",
+       "order": 14,
+       "hp_by_difficulty": {
+        "普通": 24000,
+        "困难": 38400,
+        "神话": 52800
+       },
+       "atk_by_difficulty": {
+        "普通": 1800,
+        "困难": 2300,
+        "神话": 2800
+       },
+       "def_by_difficulty": {
+        "普通": 2000,
+        "困难": 2800,
+        "神话": 3600
+       },
+       "speed": 120,
+       "grade": 51,
+       "skills": [
+        "2000043",
+        "1110204"
+       ],
+       "bubble": "紫宸真雷，接得住吗？",
+       "flee_at_hp": 0.3,
+       "flee_only_if_peer_alive": true,
+       "flee_buff_atk": 0.3,
+       "flee_buff_speed": 0.15,
+       "death_bubble": "最没有义气的，从来不是我。",
+       "boss": true
+      },
+      {
+       "name": "西伯侯姬昌",
+       "shape": 31001,
+       "role": "protected",
+       "order": 13,
+       "hp": 12000,
+       "grade": 51
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

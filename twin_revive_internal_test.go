@@ -7,6 +7,7 @@ package fs2server
 // 表现为「敌方退场了但战斗没结束」。
 
 import (
+	fightpkg "fs2server/internal/fight"
 	"strings"
 	"testing"
 	"time"
@@ -28,7 +29,7 @@ func buildTwin21(t *testing.T) (*Server, *session, <-chan []byte, *BattleState) 
 		{ID: 900003, Name: "骷髅兵", HP: 5000, MaxHP: 5000, MP: 100, MaxMP: 100, Order: 12, Shape: 25007},
 		{ID: 900004, Name: "玄关弟子", HP: 5000, MaxHP: 5000, MP: 100, MaxMP: 100, Order: 14, Shape: 10002},
 	}
-	srv.StartPartyFight(sess, []int32{int32(st.UID)}, enemies, FightOpts{Mode: FightModeXuanGuan, Step: 21})
+	srv.Fight().StartPartyFight(sess, []int32{int32(st.UID)}, enemies, FightOpts{Mode: FightModeXuanGuan, Step: 21})
 	drainFrames(ch, 80*time.Millisecond)
 	return srv, sess, ch, sess.battle
 }
@@ -48,15 +49,15 @@ func TestTwinReviveUses40AtBoutEnd(t *testing.T) {
 	origOrder := fs.enemyByID(target).Order
 	fs.enemyByID(target).MP = 1 // 死亡前耗蓝，复活必须同步回满（H-5）
 
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
-		t.Fatalf("LoadFightTables: %v", err)
+		t.Fatalf("fightpkg.LoadFightTables: %v", err)
 	}
 	drainFrames(ch, 20*time.Millisecond)
 	// 只杀 target（另一只仍活着 → 满足 deadN==1）
 	kill := &CastPlan{CasterID: int32(sess.actor.State.UID), SkillID: "1410103",
 		Groups: []ActionGroup{{Rows: []EffectRow{{Target: target, Value: -99999, Kind: "hp", Hit: true}}}}}
-	srv.castPlan(sess, kill, tables)
+	srv.Fight().castPlan(sess, kill, tables)
 
 	if hp := fs.enemyByID(target).HP; hp > 0 {
 		t.Fatalf("复活应当延后到回合末，此刻不该恢复：HP=%d", hp)
@@ -67,7 +68,7 @@ func TestTwinReviveUses40AtBoutEnd(t *testing.T) {
 
 	// 回合末冲刷
 	sent := drainFrames(ch, 20*time.Millisecond)
-	srv.flushTwinRevives(sess, tables)
+	srv.XuanGuan().flushTwinRevives(sess, tables)
 	frames := drainFrames(ch, 120*time.Millisecond)
 	all := ""
 	for _, f := range sent {
@@ -113,7 +114,7 @@ func TestTwinDoubleKillNoRevive(t *testing.T) {
 	srv, sess, ch, fs := buildTwin21(t)
 	m := fs.Ctx.Mech
 	a, b := m.twinIDs[0], m.twinIDs[1]
-	tables, _ := LoadFightTables()
+	tables, _ := fightpkg.LoadFightTables()
 	plan := &CastPlan{CasterID: int32(sess.actor.State.UID), SkillID: "1410203",
 		Groups: []ActionGroup{{
 			Rows: []EffectRow{
@@ -122,7 +123,7 @@ func TestTwinDoubleKillNoRevive(t *testing.T) {
 			},
 			Dies: []int32{a, b},
 		}}}
-	srv.castPlan(sess, plan, tables)
+	srv.Fight().castPlan(sess, plan, tables)
 	if len(m.twinPending) != 0 {
 		t.Fatalf("双杀不该登记复活：%v", m.twinPending)
 	}
@@ -174,19 +175,19 @@ func TestTwinReviveFrameOrder(t *testing.T) {
 	srv, sess, ch, fs := buildTwin21(t)
 	m := fs.Ctx.Mech
 	target := m.twinIDs[0]
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
-		t.Fatalf("LoadFightTables: %v", err)
+		t.Fatalf("fightpkg.LoadFightTables: %v", err)
 	}
 	drainFrames(ch, 20*time.Millisecond)
 
 	kill := &CastPlan{CasterID: int32(sess.actor.State.UID), SkillID: "1410103",
 		Groups: []ActionGroup{{Rows: []EffectRow{{Target: target, Value: -99999, Kind: "hp", Hit: true}}}}}
-	srv.castPlan(sess, kill, tables)
+	srv.Fight().castPlan(sess, kill, tables)
 
 	// 走完整结算（内部会 flushTwinRevives 再发 20）
 	fs.beginTurn()
-	srv.settleTurn(fs, sess, []int32{int32(sess.actor.State.UID)}, nil)
+	srv.Fight().settleTurn(fs, sess, []int32{int32(sess.actor.State.UID)}, nil)
 	frames := drainFrames(ch, 200*time.Millisecond)
 
 	all := ""

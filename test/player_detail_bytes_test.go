@@ -6,7 +6,7 @@ import (
 
 	"fs2server"
 	"fs2server/handlers"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // TestPlayerDetail290MatchesLoginBytes 守卫 290 的线格式与客户端口径一致：

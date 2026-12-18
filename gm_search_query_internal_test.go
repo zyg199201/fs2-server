@@ -6,6 +6,7 @@ package fs2server
 // 以及"记不住物品名"时的多词与功能词别名。
 
 import (
+	itembag "fs2server/internal/bag"
 	"strings"
 	"testing"
 )
@@ -14,18 +15,18 @@ import (
 func TestSearchItemsQueryFiltersByCatAndQuality(t *testing.T) {
 	ensureItemMetaForTest(t)
 
-	items, total := SearchItemsQuery(GmItemQuery{Cat: CatDrug, Limit: 100})
+	items, total := SearchItemsQuery(GmItemQuery{Cat: itembag.CatDrug, Limit: 100})
 	if total == 0 || len(items) == 0 {
 		t.Fatal("药品分类应有结果")
 	}
 	for _, it := range items {
-		if it.Cat != CatDrug {
+		if it.Cat != itembag.CatDrug {
 			t.Fatalf("%s cat=%q want drug", it.CType, it.Cat)
 		}
 	}
 
-	_, totalQ1 := SearchItemsQuery(GmItemQuery{Cat: CatGem, Quality: "1", Limit: 1000})
-	_, totalAll := SearchItemsQuery(GmItemQuery{Cat: CatGem, Limit: 1000})
+	_, totalQ1 := SearchItemsQuery(GmItemQuery{Cat: itembag.CatGem, Quality: "1", Limit: 1000})
+	_, totalAll := SearchItemsQuery(GmItemQuery{Cat: itembag.CatGem, Limit: 1000})
 	if totalAll == 0 || totalQ1 >= totalAll {
 		t.Fatalf("品质筛选没生效：grow=1 有 %d 条，全部 %d 条", totalQ1, totalAll)
 	}
@@ -54,7 +55,7 @@ func TestSearchItemsQueryAliasHitsDrugs(t *testing.T) {
 		t.Fatal("别名「回血」应命中药品")
 	}
 	for _, it := range items {
-		if it.Cat != CatDrug {
+		if it.Cat != itembag.CatDrug {
 			t.Fatalf("%s cat=%q want drug", it.CType, it.Cat)
 		}
 	}

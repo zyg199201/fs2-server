@@ -15,13 +15,13 @@ func TestEnemyTurnSkipsSupportOnlyEnemies(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	fs := sess.battle
 
 	// 对照组：不改任何标记时应有敌人出手，保证测试环境本身有攻击性。
-	if plans := srv.enemyTurn(sess, tables); len(plans) == 0 {
+	if plans := srv.Fight().enemyTurn(sess, tables); len(plans) == 0 {
 		t.Fatal("对照组应有敌人出手，实得 0")
 	}
 	drainFrames(ch, 50*time.Millisecond)
@@ -33,7 +33,7 @@ func TestEnemyTurnSkipsSupportOnlyEnemies(t *testing.T) {
 	for _, e := range fs.Enemies {
 		e.SupportOnly = true
 	}
-	plans := srv.enemyTurn(sess, tables)
+	plans := srv.Fight().enemyTurn(sess, tables)
 	if len(plans) != 0 {
 		t.Fatalf("support_only 单位不应出手，实得 %d 条计划", len(plans))
 	}
@@ -58,8 +58,8 @@ func TestEnemyTurnSkipsSupportOnlyEnemies(t *testing.T) {
 func TestEnemyTurnSupportOnlyStillTargetable(t *testing.T) {
 	ctx := NewTurnCtx()
 	ctx.RegisterAt(100001, UnitHero, 1, 8)
-	ctx.RegisterAt(900001, UnitEnemy, 2, 13)   // BOSS
-	ctx.RegisterAt(900004, UnitEnemy, 2, 18)   // 器魂
+	ctx.RegisterAt(900001, UnitEnemy, 2, 13) // BOSS
+	ctx.RegisterAt(900004, UnitEnemy, 2, 18) // 器魂
 	ctx.SetSource(&stubUnitSource{
 		attrs: map[int32]map[string]uint64{
 			900001: {"iSpeed": 10}, 900004: {"iSpeed": 5},

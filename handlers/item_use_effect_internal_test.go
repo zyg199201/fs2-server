@@ -6,6 +6,7 @@ package handlers
 // 一样是"用不了"。这里锁住精良宝盒族在 6 个门派 × 各自境界档下都能抽到货。
 
 import (
+	equipcfg "fs2server/internal/equip"
 	"testing"
 
 	"fs2server"
@@ -70,8 +71,131 @@ func TestEquipBoxPoolLegacyFallback(t *testing.T) {
 	}
 }
 
-// TestEquipBoxEffectEndToEnd 端到端：100008 背上那 2 个 ZH00591 真能开出装备。
-// 用临时 PlayersDir，不碰真实存档。
+// TestEquipBoxPoolPlaceFilter 30级珍稀武器宝箱（place=1）只抽武器，珍稀装备宝箱（place=0）抽全部位。
+func TestEquipBoxPoolPlaceFilter(t *testing.T) {
+	weapon, ok := fs2server.RuleForItem("ZH00539")
+	if !ok {
+		t.Fatal("ZH00539 无规则")
+	}
+	st := &fs2server.PlayerState{School: 1}
+	pool := equipBoxPool(st, weapon)
+	if len(pool) == 0 {
+		t.Fatal("武器宝箱候选池为空")
+	}
+	for _, key := range pool {
+		cfg, ok := equipcfg.NewEquipConfigByKey(key)
+		if !ok || cfg.PlaceIndex != 1 {
+			t.Fatalf("武器宝箱池含非武器 key=%q place=%d", key, cfg.PlaceIndex)
+		}
+	}
+
+	generic, ok := fs2server.RuleForItem("ZH00598")
+	if !ok {
+		t.Fatal("ZH00598 无规则")
+	}
+	places := map[int32]bool{}
+	for _, key := range equipBoxPool(st, generic) {
+		if cfg, ok := equipcfg.NewEquipConfigByKey(key); ok {
+			places[cfg.PlaceIndex] = true
+		}
+	}
+	if len(places) < 2 {
+		t.Fatalf("珍稀装备宝箱应覆盖多个部位，实得 place 集合=%v", places)
+	}
+}
+
+// TestOnItemUseGiftRoutes 383 右键礼包必须走 giftEffect，而不是落到副本节点后静默。
+func TestOnItemUseGiftRoutes(t *testing.T) {
+	cfg := loadSummonCfg(t)
+	st := &fs2server.PlayerState{
+		UID: 2, Name: "t2",
+		BagState: fs2server.BagState{
+			Items:    map[string]uint32{"LH00025": 1},
+			ItemInst: map[string]uint32{"LH00025": 9012},
+		},
+	}
+	st.Normalize()
+	st.Items["LH00025"] = 1
+	st.BagStacks = append(st.BagStacks, fs2server.BagStack{
+		InstID: 9012, CType: "LH00025", Amount: 1, Slot: 1,
+	})
+	a := &fs2server.PlayerActor{
+		UID: st.UID, State: st, PlayersDir: t.TempDir(),
+		In: make(chan fs2server.Msg, 8), Out: make(chan []byte, 64),
+	}
+	f := &ShajieFlow{Cfg: cfg}
+	f.OnItemUse(a, 9012)
+	if got := st.Items["LH00025"]; got != 0 {
+		t.Fatalf("383 后礼包应被扣掉，实得 %d", got)
+	}
+	if got := st.Items["ZH00436"]; got != 1 {
+		t.Fatalf("383 后应获得精良灵兽蛋，实得 %d", got)
+	}
+}
+
+// TestOnItemUseEggRoutes 383 右键灵兽蛋必须生成候选，不能静默。
+func TestOnItemUseEggRoutes(t *testing.T) {
+	cfg := loadSummonCfg(t)
+	st := &fs2server.PlayerState{UID: 3, Name: "t3", BagState: fs2server.BagState{Items: map[string]uint32{"ZH00436": 1}}}
+	st.Normalize()
+	st.Items["ZH00436"] = 1
+	st.BagStacks = append(st.BagStacks, fs2server.BagStack{
+		InstID: 9013, CType: "ZH00436", Amount: 1, Slot: 1,
+	})
+	a := &fs2server.PlayerActor{
+		UID: st.UID, State: st, PlayersDir: t.TempDir(),
+		In: make(chan fs2server.Msg, 8), Out: make(chan []byte, 64),
+	}
+	f := &ShajieFlow{Cfg: cfg}
+	f.OnItemUse(a, 9013)
+	if n := len(st.EggPets[9013]); n != 1 {
+		t.Fatalf("383 后 EggPets[9013] 应有 1 只候选，实得 %d", n)
+	}
+}
+
+// TestGiftEffectEggGiftEndToEnd 精良灵兽蛋礼包右键后扣礼包、发精良灵兽蛋。
+func TestGiftEffectEggGiftEndToEnd(t *testing.T) {
+	cfg := loadSummonCfg(t)
+	st := &fs2server.PlayerState{
+		UID: 1, Name: "t",
+		BagState: fs2server.BagState{
+			Items:    map[string]uint32{"LH00025": 1},
+			ItemInst: map[string]uint32{"LH00025": 9002},
+		},
+	}
+	st.Normalize()
+	st.Items["LH00025"] = 1
+	st.BagStacks = append(st.BagStacks, fs2server.BagStack{
+		InstID: 9002, CType: "LH00025", Amount: 1, Slot: 1,
+	})
+	a := &fs2server.PlayerActor{
+		UID: st.UID, State: st, PlayersDir: t.TempDir(),
+		In: make(chan fs2server.Msg, 8), Out: make(chan []byte, 64),
+	}
+	giftEffect(a, cfg, "LH00025", 9002)
+	if got := st.Items["LH00025"]; got != 0 {
+		t.Fatalf("礼包应被扣掉，实得 %d", got)
+	}
+	if got := st.Items["ZH00436"]; got != 1 {
+		t.Fatalf("应获得精良灵兽蛋 ZH00436×1，实得 %d", got)
+	}
+}
+
+// TestEggOpenEffectPutsCandidate 右键灵兽蛋应把 1 只候选写进 EggPets，供 438 使用。
+func TestEggOpenEffectPutsCandidate(t *testing.T) {
+	cfg := loadSummonCfg(t)
+	st := &fs2server.PlayerState{UID: 1, Name: "t", BagState: fs2server.BagState{Items: map[string]uint32{"ZH00436": 1}}}
+	st.Normalize()
+	a := &fs2server.PlayerActor{
+		UID: st.UID, State: st, PlayersDir: t.TempDir(),
+		In: make(chan fs2server.Msg, 8), Out: make(chan []byte, 64),
+	}
+	eggItemOpenEffect(a, cfg, 9003, "ZH00436", 1)
+	if n := len(st.EggPets[9003]); n != 1 {
+		t.Fatalf("EggPets[9003] 应有 1 只候选，实得 %d", n)
+	}
+}
+
 func TestEquipBoxEffectEndToEnd(t *testing.T) {
 	cfg := loadSummonCfg(t)
 	rule, ok := fs2server.RuleForItem("ZH00591")
@@ -79,8 +203,11 @@ func TestEquipBoxEffectEndToEnd(t *testing.T) {
 		t.Fatal("ZH00591 仍无规则")
 	}
 	st := &fs2server.PlayerState{
-		UID: 1, Name: "t", School: 2, Items: map[string]uint32{"ZH00591": 2},
-		ItemInst: map[string]uint32{"ZH00591": 9001},
+		UID: 1, Name: "t", School: 2,
+		BagState: fs2server.BagState{
+			Items:    map[string]uint32{"ZH00591": 2},
+			ItemInst: map[string]uint32{"ZH00591": 9001},
+		},
 	}
 	st.Normalize()
 	st.Items["ZH00591"] = 2 // Normalize 可能清掉无堆叠项，重新压入

@@ -2,7 +2,8 @@ package handlers
 
 import (
 	"fs2server"
-	"fs2server/proto"
+	fightpkg "fs2server/internal/fight"
+	proto "fs2server/internal/protocol"
 )
 
 // handlers/fight.go 是 P3 战斗回合合并层的 rpc fid → 业务处理分派。
@@ -44,7 +45,7 @@ import (
 //	fsm.mu.Lock(); defer fsm.mu.Unlock();
 //	fsm.Participants[a.UID] = &FightMember{...}
 type FightStart struct {
-	FSM *fs2server.FightState
+	FSM *fightpkg.FightState
 	Cfg *proto.RpcConfig
 }
 
@@ -52,7 +53,11 @@ func (h FightStart) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FSM == nil || a == nil || a.State == nil {
 		return
 	}
-	_ = args // 参数由 rpc_server_enter_copy / 副本层传递，见 vote.go EnterCopy
+	// 死亡占位入口尚未绑定任何 C2S wire 参数；拒绝携带实参的调用，
+	// 避免未定义输入被静默忽略。真实接入时按抓包布局替换为精确解包。
+	if !guardArgCount(a, "fight_start", args, 0, 0) {
+		return
+	}
 	_ = h.Cfg
 	// 骨架占位：见上方注释里的 TODO 段落。
 	// 真实实现应在 fsm.mu 下写入 Participants；这里保持骨架空转，
@@ -66,7 +71,7 @@ func (h FightStart) Handle(a *fs2server.PlayerActor, args []interface{}) {
 // 本任务不臆造绑定关系）。
 //
 // 找不到 fid 的名字静默跳过（rpc.cfg 版本差异时不硬失败）。
-func RegisterFightHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, fsm *fs2server.FightState) {
+func RegisterFightHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, fsm *fightpkg.FightState) {
 	// rpc.cfg 中战斗相关 fid：具体编号 Task 16 启动时从 rpc_cfg.go 载入后按名分派
 	_ = dispatch
 	_ = cfg

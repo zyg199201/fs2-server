@@ -7,6 +7,7 @@ package fs2server
 
 import (
 	"encoding/json"
+	"fs2server/internal/assets"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,7 +18,7 @@ import (
 func TestGmOnlineListsOnlyOnlinePlayers(t *testing.T) {
 	s, mux, _ := gmHTTPFixture(t)
 	s.Players[100004] = &PlayerState{UID: 100004, Name: "离线乙", Level: 5}
-	s.Players[100003] = &PlayerState{UID: 100003, Name: "在线甲", Level: 10, SceneID: 1001, HP: 50, HPMax: 100}
+	s.Players[100003] = &PlayerState{UID: 100003, Name: "在线甲", Level: 10, SceneState: SceneState{SceneID: 1001}, HP: 50, HPMax: 100}
 	s.byUID[100003] = &session{s: s}
 
 	rr := httptest.NewRecorder()
@@ -52,7 +53,7 @@ func TestGmOnlineEmpty(t *testing.T) {
 
 // TestOnlinePageAnchors 在线页锚点。
 func TestOnlinePageAnchors(t *testing.T) {
-	body := string(gmPageHTML())
+	body := string(assets.GmPageHTML())
 	for _, a := range []string{`id="onlineTable"`, `id="onlineRefresh"`} {
 		if !strings.Contains(body, a) {
 			t.Fatalf("在线页缺锚点 %q", a)

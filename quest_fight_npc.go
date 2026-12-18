@@ -51,24 +51,24 @@ func questFightIsEntity(npcID int32) bool {
 }
 
 // questFightClear 删除全部主线战斗实体（没刷过的客户端会忽略 del_char）。
-func (s *Server) questFightClear(sess *session) {
-	if s == nil || sess == nil {
+func (svc *QuestService) questFightClear(sess *session) {
+	if svc.Server == nil || sess == nil {
 		return
 	}
 	for i := int32(0); i < questFightEntityMax; i++ {
-		s.sendPacket(sess, buildSceneDelCharPacket(uint32(questFightEntityBase+i+1)))
+		svc.sendPacket(sess, buildSceneDelCharPacket(uint32(questFightEntityBase+i+1)))
 	}
 }
 
 // questFightSpawn 按当前 fight 步骤刷出剩余的怪物实体。
 // 调用点：进场景/战斗回场/重登（pushSceneNPCs）、场景切换、追踪刷新、
 // 以及上一场胜利后（把剩下的重新铺出来）。
-func (s *Server) questFightSpawn(sess *session, st *PlayerState) {
-	if s == nil || sess == nil || st == nil {
+func (svc *QuestService) questFightSpawn(sess *session, st *PlayerState) {
+	if svc.Server == nil || sess == nil || st == nil {
 		return
 	}
 	// 先清掉上一批，否则步骤推进/数量变化后会残留旧实体。
-	s.questFightClear(sess)
+	svc.questFightClear(sess)
 	q, _, step, ok := questFightCurrentStep(st)
 	if !ok {
 		return
@@ -77,7 +77,7 @@ func (s *Server) questFightSpawn(sess *session, st *PlayerState) {
 	if !questFightHasSpot(step) || step.Scene != st.SceneID {
 		return
 	}
-	if s.IsInBattle(st.UID) {
+	if svc.IsInBattle(st.UID) {
 		return
 	}
 	need := step.EnemyCount
@@ -106,10 +106,10 @@ func (s *Server) questFightSpawn(sess *session, st *PlayerState) {
 		id := questFightEntityBase + i + 1
 		x, y := questFightSpawnSpot(step.Scene, step.X, step.Y, i,
 			st.PosX, st.PosY, occupied)
-		s.sendPacket(sess, BuildPlayerDetail(id, shape, PlayerDetailVersion, 1, name, "", "", 1, 1))
-		s.sendPacket(sess, BuildAddNPC(id, shape, name, x, y, ""))
-		s.sendPacket(sess, BuildPlayerInfoFull(id, 0, "", name, 0))
-		s.sendPacket(sess, BuildNameTitleColor(id, npcNameColorDefault))
+		svc.sendPacket(sess, BuildPlayerDetail(id, shape, PlayerDetailVersion, 1, name, "", "", 1, 1))
+		svc.sendPacket(sess, BuildAddNPC(id, shape, name, x, y, "", NpcDirFor(sess, x, y)))
+		svc.sendPacket(sess, BuildPlayerInfoFull(id, 0, "", name, 0))
+		svc.sendPacket(sess, BuildNameTitleColor(id, npcNameColorDefault))
 		menu := NPCMenu{NPCID: id, Name: name, Icon: shape}
 		menu.Options = []MenuOption{
 			{Type: "text", Text: "动手", State: 0},
@@ -181,4 +181,3 @@ func maxAbs32(a, b int32) int32 {
 	}
 	return b
 }
-

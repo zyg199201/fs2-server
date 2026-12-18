@@ -2,6 +2,8 @@ package fs2server
 
 import (
 	"encoding/json"
+	dungeoncfg "fs2server/internal/dungeon"
+	skillpkg "fs2server/internal/skill"
 	"os"
 	"testing"
 )
@@ -56,7 +58,7 @@ func TestXuanGuanEnemyRulesLoad(t *testing.T) {
 
 // TestBuildXuanGuanEnemiesLayer100 第 100 层：3–5 只、以人形为主、曲线终点属性。
 func TestBuildXuanGuanEnemiesLayer100(t *testing.T) {
-	lvl := GetXuanGuanLevel(100)
+	lvl := dungeoncfg.GetXuanGuanLevel(100)
 	if lvl == nil {
 		t.Fatal("第100层配置为空")
 	}
@@ -99,7 +101,7 @@ func TestBuildXuanGuanEnemiesLayer100(t *testing.T) {
 
 // TestXuanGuanEnemyFixedSeed 同层固定种子：连续两次生成完全一致。
 func TestXuanGuanEnemyFixedSeed(t *testing.T) {
-	lvl := GetXuanGuanLevel(66)
+	lvl := dungeoncfg.GetXuanGuanLevel(66)
 	a := buildXuanGuanEnemies(lvl)
 	b := buildXuanGuanEnemies(lvl)
 	if len(a) != len(b) || len(a) == 0 {
@@ -130,7 +132,7 @@ func TestXuanGuanBossLayer(t *testing.T) {
 		t.Fatal("敌方规则加载失败")
 	}
 	for _, level := range []int32{20, 40, 60, 80, 100} {
-		lvl := GetXuanGuanLevel(level)
+		lvl := dungeoncfg.GetXuanGuanLevel(level)
 		enemies := buildXuanGuanEnemies(lvl)
 		var boss *FightEnemy
 		var base *FightEnemy
@@ -162,7 +164,7 @@ func TestXuanGuanBossLayer(t *testing.T) {
 
 // TestEnemySkillPools 技能池：人形六门派、怪物五种族 × 五境界均能取到技能。
 func TestEnemySkillPools(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil || data == nil {
 		t.Fatalf("技能数据加载失败: %v", err)
 	}
@@ -183,7 +185,7 @@ func TestEnemySkillPools(t *testing.T) {
 // TestEnemySkillRoles 生成结果的定位/技能数量约束。
 func TestEnemySkillRoles(t *testing.T) {
 	for _, level := range []int32{41, 70} {
-		enemies := buildXuanGuanEnemies(GetXuanGuanLevel(level))
+		enemies := buildXuanGuanEnemies(dungeoncfg.GetXuanGuanLevel(level))
 		hasDamage := false
 		for _, e := range enemies {
 			if e.Role == "damage" {
@@ -227,12 +229,12 @@ func TestChooseEnemySkillMPAndCD(t *testing.T) {
 			{ID: "skill_b", Category: "damage", MPNeed: 999, CD: 1},
 		},
 	}
-	sk := srv.chooseEnemySkill(fs, e)
+	sk := srv.XuanGuan().chooseEnemySkill(fs, e)
 	if sk == nil || sk.ID != "skill_a" {
 		t.Fatalf("应选中蓝量足够的 skill_a，实际 %+v", sk)
 	}
 	fs.setEnemySkillCD(e.ID, "skill_a", 1)
-	if sk := srv.chooseEnemySkill(fs, e); sk != nil {
+	if sk := srv.XuanGuan().chooseEnemySkill(fs, e); sk != nil {
 		t.Fatalf("唯一可用技能在 CD 中时应返回 nil，实际 %+v", sk)
 	}
 	fs.tickEnemyCDs()
@@ -240,7 +242,7 @@ func TestChooseEnemySkillMPAndCD(t *testing.T) {
 		t.Fatalf("回合末 CD 应递减到 0，实际 %d", left)
 	}
 	e.MP = 0
-	if sk := srv.chooseEnemySkill(fs, e); sk != nil {
+	if sk := srv.XuanGuan().chooseEnemySkill(fs, e); sk != nil {
 		t.Fatalf("蓝量不足时应返回 nil，实际 %+v", sk)
 	}
 }
@@ -322,7 +324,7 @@ func TestXuanguanDefenceRescaled(t *testing.T) {
 	if err := LoadCombatRules(); err != nil {
 		t.Fatalf("LoadCombatRules: %v", err)
 	}
-	raw, err := os.ReadFile("embed/data/xuanguan_enemy_rules.json")
+	raw, err := os.ReadFile("internal/assets/embed/data/xuanguan_enemy_rules.json")
 	if err != nil {
 		t.Fatalf("读 xuanguan_enemy_rules.json: %v", err)
 	}

@@ -4,13 +4,14 @@ package fs2server
 // 覆盖：开始/停止、经验与亲密度每小时结算、灵气不足自动停止。
 
 import (
+	summonpkg "fs2server/internal/summon"
 	"testing"
 	"time"
 )
 
 func newSummonTrainState(t *testing.T) *PlayerState {
 	t.Helper()
-	MustLoadSummonExpTable()
+	summonpkg.MustLoadSummonExpTable()
 	st := newHomeTestState()
 	st.Home.Lingqi = 100
 	s := NewSummonInstance(201, 101)

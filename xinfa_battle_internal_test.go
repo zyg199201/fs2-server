@@ -6,11 +6,14 @@ package fs2server
 // 叠加），从不写回 st.Attrs（写了会重复累加）。而战斗侧读的是
 // st.Attrs + FightPlayer.BattleCritAttrs 两层；修复后快照含装备+心法全量。
 
-import "testing"
+import (
+	"fs2server/internal/config"
+	"testing"
+)
 
 func TestXinfaBonusEntersBattle(t *testing.T) {
-	if err := LoadPropRule(); err != nil {
-		t.Fatalf("LoadPropRule: %v", err)
+	if err := config.LoadPropRule(); err != nil {
+		t.Fatalf("config.LoadPropRule: %v", err)
 	}
 	st := &PlayerState{Level: 100, Attrs: map[string]uint64{}}
 	st.Xinfa.Levels = map[uint32]uint32{
@@ -43,8 +46,8 @@ func TestXinfaBonusEntersBattle(t *testing.T) {
 
 // 心法与装备叠加（不是覆盖）。
 func TestXinfaStacksWithEquipInBattle(t *testing.T) {
-	if err := LoadPropRule(); err != nil {
-		t.Fatalf("LoadPropRule: %v", err)
+	if err := config.LoadPropRule(); err != nil {
+		t.Fatalf("config.LoadPropRule: %v", err)
 	}
 	st := &PlayerState{Level: 100, Attrs: map[string]uint64{}}
 	// 装备提供暴击等级 30（用 EquipAttrBonus 的真实来源太依赖装备表，
@@ -64,8 +67,8 @@ func TestXinfaStacksWithEquipInBattle(t *testing.T) {
 
 // 面板与战斗同源：iAttack 等基础属性也必须进战斗快照（A-1）。
 func TestBattleSnapshotIncludesBaseAttrs(t *testing.T) {
-	if err := LoadPropRule(); err != nil {
-		t.Fatalf("LoadPropRule: %v", err)
+	if err := config.LoadPropRule(); err != nil {
+		t.Fatalf("config.LoadPropRule: %v", err)
 	}
 	st := &PlayerState{Level: 100, Attrs: map[string]uint64{}}
 	st.Xinfa.Levels = map[uint32]uint32{10001: 5} // 乾坤 → iAttack

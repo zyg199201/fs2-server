@@ -1,10 +1,13 @@
 package handlers
 
 import (
+	shajiepkg "fs2server/internal/shajie"
 	"log"
+	"sort"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 // handlers/shajie_achieve.go —— 杀劫副本成就与 stats（P4）。
@@ -49,12 +52,7 @@ func achieveState(a *fs2server.PlayerActor) (map[int32]int32, map[int32]int64) {
 		return nil, nil
 	}
 	st := a.State
-	if st.AchieveStats == nil {
-		st.AchieveStats = map[int32]int32{}
-	}
-	if st.AchieveDone == nil {
-		st.AchieveDone = map[int32]int64{}
-	}
+	fs2server.EnsureShajieAchieveMaps(st)
 	return st.AchieveStats, st.AchieveDone
 }
 
@@ -63,13 +61,13 @@ func achieveState(a *fs2server.PlayerActor) (map[int32]int32, map[int32]int64) {
 // add 是本次给 stats 加的值：完成类（copy_clear）传 1 累加通关次数；特殊类传 1
 // 作达成标记。已达成过的成就不重复推 516（客户端会重新弹「获得成就」面板），
 // 但完成类的 stats 仍按次数累加。
-func (f *ShajieFlow) grantAchievement(uid uint32, a fs2server.ShajieAchievement, add int32) {
+func (f *ShajieFlow) grantAchievement(uid uint32, a shajiepkg.ShajieAchievement, add int32) {
 	f.grantAchievementStat(uid, a, a.Stats, add)
 }
 
 // grantAchievementStat 按指定 stats id 记一条成就并推 516。
 // 双统计数据（31036 的称赞/嘲讽）用它分别累加。
-func (f *ShajieFlow) grantAchievementStat(uid uint32, a fs2server.ShajieAchievement, statID int32, add int32) {
+func (f *ShajieFlow) grantAchievementStat(uid uint32, a shajiepkg.ShajieAchievement, statID int32, add int32) {
 	actor := f.actorOf(uid)
 	if actor == nil || actor.State == nil || statID <= 0 {
 		return
@@ -89,12 +87,12 @@ func (f *ShajieFlow) grantAchievementStat(uid uint32, a fs2server.ShajieAchievem
 }
 
 // sendAchieveFinish 发 516：achievestats_t（achieve 单条 + stats 数组）。
-func (f *ShajieFlow) sendAchieveFinish(uid uint32, a fs2server.ShajieAchievement, value int32, finishUnix int64) {
+func (f *ShajieFlow) sendAchieveFinish(uid uint32, a shajiepkg.ShajieAchievement, value int32, finishUnix int64) {
 	f.sendAchieveFinishStat(uid, a, a.Stats, value, finishUnix)
 }
 
 // sendAchieveFinishStat 按指定 stats id 发 516。
-func (f *ShajieFlow) sendAchieveFinishStat(uid uint32, a fs2server.ShajieAchievement, statID int32, value int32, finishUnix int64) {
+func (f *ShajieFlow) sendAchieveFinishStat(uid uint32, a shajiepkg.ShajieAchievement, statID int32, value int32, finishUnix int64) {
 	if f == nil || f.Cfg == nil {
 		return
 	}
@@ -139,7 +137,7 @@ func (f *ShajieFlow) judgeCopyAchievements(uid uint32, copyName, difficulty stri
 			continue
 		}
 		switch a.Trigger {
-		case fs2server.ShajieAchievePearlRating:
+		case shajiepkg.ShajieAchievePearlRating:
 			// 挖满 3 颗 → 称赞；1~2 颗 → 嘲讽；0 颗不判定。
 			if st.ShajiePearlCount >= 3 {
 				f.grantAchievementStat(uid, a, a.Stats, 1)
@@ -147,7 +145,7 @@ func (f *ShajieFlow) judgeCopyAchievements(uid uint32, copyName, difficulty stri
 				f.grantAchievementStat(uid, a, a.Stats2, 1)
 			}
 			continue
-		case fs2server.ShajieAchieveFirstKillMythic:
+		case shajiepkg.ShajieAchieveFirstKillMythic:
 			// 组队口径：只要首杀记录属于本队，每个队员都发「服务器首杀」。
 			if f.claimTeamFirstBlood(copyName, difficulty, uid) {
 				f.grantAchievementStat(uid, a, a.Stats, 1)
@@ -179,7 +177,7 @@ func (f *ShajieFlow) judgeLeaveAchievements(uid uint32, copyName, difficulty str
 		return
 	}
 	for _, a := range cp.All() {
-		if a.Trigger != fs2server.ShajieAchievePearlRating || !a.AllowsDifficulty(difficulty) {
+		if a.Trigger != shajiepkg.ShajieAchievePearlRating || !a.AllowsDifficulty(difficulty) {
 			continue
 		}
 		if st.ShajiePearlCount >= 3 {
@@ -209,11 +207,11 @@ func (f *ShajieFlow) judgeNodeAchievements(uid uint32, node fs2server.ShajieFlow
 			continue
 		}
 		switch a.Trigger {
-		case fs2server.ShajieAchievePearlSpeed:
+		case shajiepkg.ShajieAchievePearlSpeed:
 			if node.SpeedCheck != nil && st.ShajiePearlFast {
 				f.grantAchievement(uid, a, 1)
 			}
-		case fs2server.ShajieAchieveBudNoRepair:
+		case shajiepkg.ShajieAchieveBudNoRepair:
 			if node.ItemUse != nil && len(node.ItemUse.Repairers) > 0 && !st.ShajieBudRepaired {
 				f.grantAchievement(uid, a, 1)
 			}
@@ -222,17 +220,17 @@ func (f *ShajieFlow) judgeNodeAchievements(uid uint32, node fs2server.ShajieFlow
 }
 
 // copyAchievementMet 按 trigger 判定一条整链类成就是否达成。
-func (f *ShajieFlow) copyAchievementMet(a fs2server.ShajieAchievement, st *fs2server.PlayerState, copyName string) bool {
+func (f *ShajieFlow) copyAchievementMet(a shajiepkg.ShajieAchievement, st *fs2server.PlayerState, copyName string) bool {
 	switch a.Trigger {
-	case fs2server.ShajieAchieveCopyClear:
+	case shajiepkg.ShajieAchieveCopyClear:
 		return true // 整链完成即达成（难度门槛已由 AllowsDifficulty 过滤）
-	case fs2server.ShajieAchieveDogsAvoided:
+	case shajiepkg.ShajieAchieveDogsAvoided:
 		return !st.ShajieDogSpotted
-	case fs2server.ShajieAchieveCraftKills:
+	case shajiepkg.ShajieAchieveCraftKills:
 		return st.ShajieCraftKills >= a.Count
-	case fs2server.ShajieAchieveDriveSameSecond:
+	case shajiepkg.ShajieAchieveDriveSameSecond:
 		return maxSameSecond(st.ShajieDriveTimes) >= int(a.Count)
-	case fs2server.ShajieAchieveDriveAllWithin:
+	case shajiepkg.ShajieAchieveDriveAllWithin:
 		need := f.driveEntityCount(copyName)
 		if need <= 0 || len(st.ShajieDriveTimes) < need {
 			return false
@@ -247,6 +245,17 @@ func (f *ShajieFlow) copyAchievementMet(a fs2server.ShajieAchievement, st *fs2se
 			}
 		}
 		return hi-lo <= int64(a.WindowSec)
+	case shajiepkg.ShajieAchieveCountersMin:
+		// 「解救所有的百姓，冻住所有的商兵」：本局每个计数都达标（按人）。
+		if len(a.Counters) == 0 {
+			return false
+		}
+		for k, need := range a.Counters {
+			if st.ShajieCounters[k] < need {
+				return false
+			}
+		}
+		return true
 	}
 	return false
 }
@@ -311,9 +320,34 @@ func (f *ShajieFlow) judgeFightAchievements(uid uint32, copyName, difficulty str
 }
 
 // fightAchievementMet 按 trigger 判定一条战斗内成就是否达成。
-func fightAchievementMet(a fs2server.ShajieAchievement, r fs2server.FightResult) bool {
+func fightAchievementMet(a shajiepkg.ShajieAchievement, r fs2server.FightResult) bool {
 	switch a.Trigger {
-	case fs2server.ShajieAchieveUnitsSameTurnDeath:
+	case shajiepkg.ShajieAchieveUnitsSameTurnDeath:
+		// 多名单口径（冰冻岐山 2101「费仲尤浑同回合授首」）：units 里每个名字
+		// 都得死，且死于同一回合。单 unit 的老口径保持不动。
+		if len(a.Units) > 0 {
+			turnCount := map[int32]int{}
+			for _, name := range a.Units {
+				found := false
+				for _, e := range r.Enemies {
+					if e.Name != name || !e.Dead || e.DeathTurn <= 0 {
+						continue
+					}
+					turnCount[e.DeathTurn]++
+					found = true
+					break
+				}
+				if !found {
+					return false
+				}
+			}
+			for _, n := range turnCount {
+				if n >= len(a.Units) {
+					return true
+				}
+			}
+			return false
+		}
 		// 同名单位 count 个在同一回合死亡：按 DeathTurn 分组取最大个数。
 		turns := map[int32]int{}
 		for _, e := range r.Enemies {
@@ -328,14 +362,14 @@ func fightAchievementMet(a fs2server.ShajieAchievement, r fs2server.FightResult)
 			}
 		}
 		return false
-	case fs2server.ShajieAchieveUnitDeathNoTransform:
+	case shajiepkg.ShajieAchieveUnitDeathNoTransform:
 		for _, e := range r.Enemies {
 			if e.Name == a.Unit && e.Dead && !e.Transformed {
 				return true
 			}
 		}
 		return false
-	case fs2server.ShajieAchieveProtectedDeadAfterClear:
+	case shajiepkg.ShajieAchieveProtectedDeadAfterClear:
 		// 敌方（可击杀单位）全灭后保护单位死亡——被玩家误杀。
 		hasProtected, protectedAllDead, enemiesAllDead := false, true, true
 		for _, e := range r.Enemies {
@@ -351,7 +385,7 @@ func fightAchievementMet(a fs2server.ShajieAchievement, r fs2server.FightResult)
 			}
 		}
 		return hasProtected && protectedAllDead && enemiesAllDead
-	case fs2server.ShajieAchieveQihunAllAlive:
+	case shajiepkg.ShajieAchieveQihunAllAlive:
 		// 指定器魂全部存活（只在胜利局判定）。
 		if !r.Win {
 			return false
@@ -369,6 +403,76 @@ func fightAchievementMet(a fs2server.ShajieAchievement, r fs2server.FightResult)
 			}
 		}
 		return true
+	case shajiepkg.ShajieAchieveBossNoDevour:
+		// 胜利，且 BOSS 全场一次都没吞过自己人，且被吞对象（unit）确实死了
+		// ——「在病魔吃掉邪恶双子之前杀掉他」。判负局不算（人没救下来）。
+		if !r.Win || r.DevourCount > 0 {
+			return false
+		}
+		for _, e := range r.Enemies {
+			if e.Name == a.Unit && e.Dead {
+				return true
+			}
+		}
+		return false
+	case shajiepkg.ShajieAchieveBossHighHPOnFlee:
+		// 「雷开 >90% 时击退殷破败」：只看胜利局，且逃跑者名字命中 unit。
+		if !r.Win || r.FleePeerHPPct <= 0 {
+			return false
+		}
+		for _, n := range r.FledNames {
+			if n == a.Unit {
+				// 设计口径是「雷开 >90%（即 91% 及以上）时击退殷破败」，count 存 90。
+				return r.FleePeerHPPct > a.Count
+			}
+		}
+		return false
+	case shajiepkg.ShajieAchieveAllyArrowsWithin:
+		// 「1 分钟内射出三箭」：任意 count 支雷箭的时间跨度 ≤ window_sec 秒。
+		if !r.Win || len(r.ArrowTimes) < int(a.Count) {
+			return false
+		}
+		times := append([]int64(nil), r.ArrowTimes...)
+		sort.Slice(times, func(i, j int) bool { return times[i] < times[j] })
+		for i := 0; i+int(a.Count)-1 < len(times); i++ {
+			if times[i+int(a.Count)-1]-times[i] <= int64(a.WindowSec) {
+				return true
+			}
+		}
+		return false
+	case shajiepkg.ShajieAchieveSoulShockSurvived:
+		// 「魂能 >4 的灵魂冲击下取胜」：本场魂能峰值 ≥ count 且胜利。
+		return r.Win && r.SoulEnergyMax >= a.Count
+	case shajiepkg.ShajieAchieveUnitsAllDeadWithinTurns:
+		// 「8 回合内杀死所有小蜘蛛」：本场同名的每个单位都死了，且最晚死在
+		// turns 回合内；count 给定最少击杀数（防配置写错时 0 只也算达成）。
+		if !r.Win {
+			return false
+		}
+		total, dead, maxTurn := 0, 0, int32(0)
+		for _, e := range r.Enemies {
+			if e.Name != a.Unit {
+				continue
+			}
+			total++
+			if !e.Dead {
+				continue
+			}
+			dead++
+			if e.DeathTurn > maxTurn {
+				maxTurn = e.DeathTurn
+			}
+		}
+		if total == 0 || dead != total {
+			return false
+		}
+		if a.Count > 0 && dead < int(a.Count) {
+			return false
+		}
+		return a.Turns <= 0 || maxTurn <= a.Turns
+	case shajiepkg.ShajieAchieveBossSoulBelow:
+		// 「鲁雄没生气」：整场怒气（魂能）一次都没涨到 count 层。
+		return r.Win && r.SoulEnergyMax < a.Count
 	}
 	return false
 }
@@ -510,7 +614,19 @@ func (h ShajieAchieveGet) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.Flow == nil || a == nil {
 		return
 	}
-	typ, _ := argString(args, 1)
+	if !guardArgCount(a, fnServerAchieveGet, args, 3, 3) {
+		return
+	}
+	if _, ok := guardInt32(a, fnServerAchieveGet, args, 0, validate.MinInt32, validate.MaxInt32); !ok {
+		return
+	}
+	typ, ok := guardString(a, fnServerAchieveGet, args, 1, 64, true)
+	if !ok {
+		return
+	}
+	if _, ok := guardInt32(a, fnServerAchieveGet, args, 2, validate.MinInt32, validate.MaxInt32); !ok {
+		return
+	}
 	h.Flow.SendShajieAchievements(a.UID, typ)
 }
 
@@ -523,7 +639,9 @@ func (h ShajieAchieveProgress) Handle(a *fs2server.PlayerActor, args []interface
 	if h.Flow == nil || a == nil {
 		return
 	}
-	_ = args
+	if !guardArgCount(a, fnServerAchieveProgress, args, 0, 0) {
+		return
+	}
 	h.Flow.SendShajieAchieveProgress(a.UID)
 }
 

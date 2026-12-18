@@ -14,9 +14,9 @@ func TestStorageRoundtrip(t *testing.T) {
 	st := &fs2server.PlayerState{
 		UID: 100001, Name: "zyg2012", School: 111, Level: 50,
 		HP: 1000, MP: 500, HPMax: 1000, MPMax: 500,
-		Attrs: map[string]uint64{"iAttack": 12, "iDefence": 6},
-		Items: map[string]uint32{"ZH00103": 5, "DH00104": 100},
-		Cash:  500, Yuanbao: 0,
+		Attrs:    map[string]uint64{"iAttack": 12, "iDefence": 6},
+		BagState: fs2server.BagState{Items: map[string]uint32{"ZH00103": 5, "DH00104": 100}},
+		Cash:     500, Yuanbao: 0,
 	}
 	if err := fs2server.SavePlayer(dir, st.UID, st); err != nil {
 		t.Fatal(err)

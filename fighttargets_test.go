@@ -4,7 +4,10 @@ package fs2server
 // 偏移表、area 三条铁律（中心必占名额/点空地取曼哈顿最近/(距离,order) 补足）、
 // count_resource 资源展开（回魂咒）、random 随机口径（睥睨天下）。
 
-import "testing"
+import (
+	skillpkg "fs2server/internal/skill"
+	"testing"
+)
 
 // TestFightRowCol 站位坐标：每行 5 列，col=(order-1)%5、row=(order-1)/5。
 func TestFightRowCol(t *testing.T) {
@@ -180,27 +183,27 @@ func containsOffset(offs [][2]int, want [2]int) bool {
 // 范围目标」技 desc 正则抓不到、审核 target 缺失，旧行为回退单体只打 1 个）。
 func TestScopeTargetSpec(t *testing.T) {
 	// 火海无涯 1510103：scope=fanwei1 → enemy/area/count5
-	spec := scopeTargetSpec(&SkillData{Scope: "fanwei1", Desc: "对敌方范围目标造成伤害"})
+	spec := scopeTargetSpec(&skillpkg.SkillData{Scope: "fanwei1", Desc: "对敌方范围目标造成伤害"})
 	if spec == nil || spec.Selector != "area" || spec.Side != "enemy" ||
 		spec.Count != 5 || spec.Fanwei != "fanwei1" {
 		t.Fatalf("1510103 应得 enemy/area/count5/fanwei1，实得 %+v", spec)
 	}
 	// 金仙阵 1531302：desc「为己方范围目标」→ ally
-	spec = scopeTargetSpec(&SkillData{Scope: "fanwei1", Desc: "为己方范围目标增加防御"})
+	spec = scopeTargetSpec(&skillpkg.SkillData{Scope: "fanwei1", Desc: "为己方范围目标增加防御"})
 	if spec == nil || spec.Side != "ally" || spec.Count != 5 {
 		t.Fatalf("1531302 应得 ally/area/count5，实得 %+v", spec)
 	}
 	// 审核 target 优先于 scope 兜底（1110103 有 audited single 声明）
 	audited := map[string]any{"side": "enemy", "selector": "single"}
-	spec = scopeTargetSpec(&SkillData{Scope: "fanwei2", Desc: "对敌方范围目标", Target: audited})
+	spec = scopeTargetSpec(&skillpkg.SkillData{Scope: "fanwei2", Desc: "对敌方范围目标", Target: audited})
 	if spec == nil || spec.Selector != "single" {
 		t.Fatalf("有审核 target 时应优先审核声明，实得 %+v", spec)
 	}
 	// scope 不认识（TARGET_SIDE_ENEMY/0）→ nil，维持点选单体旧口径
-	if spec := scopeTargetSpec(&SkillData{Scope: "TARGET_SIDE_ENEMY", Desc: "x"}); spec != nil {
+	if spec := scopeTargetSpec(&skillpkg.SkillData{Scope: "TARGET_SIDE_ENEMY", Desc: "x"}); spec != nil {
 		t.Fatalf("非 fanwei scope 应返回 nil，实得 %+v", spec)
 	}
-	if spec := scopeTargetSpec(&SkillData{Scope: "0", Desc: "x"}); spec != nil {
+	if spec := scopeTargetSpec(&skillpkg.SkillData{Scope: "0", Desc: "x"}); spec != nil {
 		t.Fatalf("scope=0 应返回 nil，实得 %+v", spec)
 	}
 }

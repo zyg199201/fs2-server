@@ -27,10 +27,10 @@ type GmOnlinePlayer struct {
 }
 
 // GmOnlinePlayers 返回当前在线角色（按 uid 升序，空时返回空切片而非 nil）。
-func (s *Server) GmOnlinePlayers() []GmOnlinePlayer {
+func (m *GMService) GmOnlinePlayers() []GmOnlinePlayer {
 	out := []GmOnlinePlayer{}
-	s.RangePlayers(func(uid uint32, st *PlayerState) {
-		if s.lookupSession(uid) == nil {
+	m.RangePlayers(func(uid uint32, st *PlayerState) {
+		if m.lookupSession(uid) == nil {
 			return
 		}
 		out = append(out, GmOnlinePlayer{
@@ -40,7 +40,7 @@ func (s *Server) GmOnlinePlayers() []GmOnlinePlayer {
 			Scene:    st.SceneID,
 			HP:       st.HP,
 			HPMax:    st.HPMax,
-			InBattle: s.IsInBattle(uid),
+			InBattle: m.IsInBattle(uid),
 		})
 	})
 	sort.Slice(out, func(i, j int) bool { return out[i].UID < out[j].UID })
@@ -48,6 +48,6 @@ func (s *Server) GmOnlinePlayers() []GmOnlinePlayer {
 }
 
 // gmHandleOnline GET /api/online
-func (s *Server) gmHandleOnline(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, http.StatusOK, s.GmOnlinePlayers())
+func (m *GMService) gmHandleOnline(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, http.StatusOK, m.GmOnlinePlayers())
 }

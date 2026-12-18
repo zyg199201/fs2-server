@@ -4,7 +4,7 @@ import (
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // handlers/longyu.go 是龙玉淬炼模块 4 条 C2S（fid 1789-1792）的 handler 与 S2C 回包。
@@ -31,18 +31,9 @@ const (
 	fnClientLongyuCuilianInfo = "rpc_client_longyu_cuilian_info"
 	fnClientOpenCuilianPanel  = "rpc_client_open_cuilian_panel"
 
-	// 待真机调：一轮淬炼总时长（秒）。
-	longyuTotalTimeDefault uint32 = 3600
-	// 待真机调：领取淬炼收益推进的时长（秒 / tick）。
-	longyuGainStep uint32 = 60
-	// 待真机调：加速推进的时长（秒，5 tick）。
-	longyuQuickenStep uint32 = 300
 	// 待真机调：每 tick 需要的精华与金钱，仅用于面板展示。
 	longyuJinghuaNeed int32 = 10
 	longyuMoneyNeed   int32 = 100
-	// 待真机调：领取收益入账的精华物品 key 与数量。
-	longyuJinghuaItemKey        = "longyu_jinghua"
-	longyuJinghuaGain    uint32 = 10
 )
 
 // longyuMutate 在 actor goroutine 内执行：读 st、改 st、经 hh 发 S2C。
@@ -90,35 +81,18 @@ func (h longyuHandler) reply(a *fs2server.PlayerActor, name string, values []int
 // longyuC2S 把 4 条零参数 C2S 统一成 Handler：args 恒为空 slice，无需解析。
 type longyuC2S struct {
 	longyuHandler
+	op    string
 	apply longyuMutate
 }
 
 func (h longyuC2S) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	_ = args // 4 条 C2S 的 arg_count=1（只有 ctx），wire 参数为空 slice
+	if !guardArgCount(a, h.op, args, 0, 0) {
+		return
+	}
 	h.enqueue(a, h.apply)
 }
 
-// ---- 状态辅助（只在 actor goroutine 内调用） ----
-
-// longyuEnsureStarted 保证有一轮淬炼在进行中；老档 total_time=0 时补默认值。
-func longyuEnsureStarted(st *fs2server.PlayerState) {
-	if st == nil || st.LongyuTotalTime != 0 {
-		return
-	}
-	st.LongyuTotalTime = longyuTotalTimeDefault
-}
-
-// longyuAdvance 推进 time_past，封顶在 total_time，避免进度越界回绕。
-func longyuAdvance(st *fs2server.PlayerState, step uint32) {
-	if st == nil || st.LongyuTimePast >= st.LongyuTotalTime {
-		return
-	}
-	next := st.LongyuTimePast + step
-	if next < st.LongyuTimePast || next > st.LongyuTotalTime {
-		next = st.LongyuTotalTime // 溢出或超界都夹到终点
-	}
-	st.LongyuTimePast = next
-}
+// ---- 状态辅助（只在 actor goroutine 内调用，写入统一由根包状态层完成） ----
 
 // ---- S2C 组包 ----
 
@@ -136,12 +110,9 @@ func longyuInfoValues(st *fs2server.PlayerState) []interface{} {
 // 1789 gain：领取淬炼收益，推进进度并把精华记入 Items。
 func longyuGain(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh longyuHandler) {
 	if st != nil {
-		longyuEnsureStarted(st)
-		longyuAdvance(st, longyuGainStep)
-		if st.Items == nil {
-			st.Items = map[string]uint32{}
-		}
-		st.Items[longyuJinghuaItemKey] += longyuJinghuaGain // 待真机调：物品 id 与数量
+		fs2server.LongyuEnsureStarted(st)
+		fs2server.LongyuAdvance(st, fs2server.LongyuGainStep)
+		fs2server.LongyuGrantJinghua(st) // 待真机调：物品 id 与数量
 	}
 	hh.reply(a, fnClientLongyuCuilianInfo, longyuInfoValues(st))
 }
@@ -154,15 +125,15 @@ func longyuInfo(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh longyuHa
 // 1791 quicken：加速推进进度。
 func longyuQuicken(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh longyuHandler) {
 	if st != nil {
-		longyuEnsureStarted(st)
-		longyuAdvance(st, longyuQuickenStep)
+		fs2server.LongyuEnsureStarted(st)
+		fs2server.LongyuAdvance(st, fs2server.LongyuQuickenStep)
 	}
 	hh.reply(a, fnClientLongyuCuilianInfo, longyuInfoValues(st))
 }
 
 // 1792 start：开启一轮淬炼（老档补 total_time），发纯 fid 的 1788 开面板 + 1787 信息。
 func longyuStart(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh longyuHandler) {
-	longyuEnsureStarted(st)
+	fs2server.LongyuEnsureStarted(st)
 	hh.reply(a, fnClientOpenCuilianPanel, nil) // 1788 arg_count=1 → 0 值，纯 fid 帧
 	hh.reply(a, fnClientLongyuCuilianInfo, longyuInfoValues(st))
 }
@@ -175,10 +146,10 @@ func RegisterLongyuHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 	}
 	base := longyuHandler{Cfg: cfg}
 	reg := map[string]Handler{
-		"rpc_server_longyu_cuilian_gain":    longyuC2S{base, longyuGain},
-		"rpc_server_longyu_cuilian_info":    longyuC2S{base, longyuInfo},
-		"rpc_server_longyu_cuilian_quicken": longyuC2S{base, longyuQuicken},
-		"rpc_server_longyu_cuilian_start":   longyuC2S{base, longyuStart},
+		"rpc_server_longyu_cuilian_gain":    longyuC2S{longyuHandler: base, op: "rpc_server_longyu_cuilian_gain", apply: longyuGain},
+		"rpc_server_longyu_cuilian_info":    longyuC2S{longyuHandler: base, op: "rpc_server_longyu_cuilian_info", apply: longyuInfo},
+		"rpc_server_longyu_cuilian_quicken": longyuC2S{longyuHandler: base, op: "rpc_server_longyu_cuilian_quicken", apply: longyuQuicken},
+		"rpc_server_longyu_cuilian_start":   longyuC2S{longyuHandler: base, op: "rpc_server_longyu_cuilian_start", apply: longyuStart},
 	}
 	for name, h := range reg {
 		fi := cfg.ByName(name)

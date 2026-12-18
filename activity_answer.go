@@ -14,6 +14,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"hash/fnv"
 	"log"
 	"sync"
@@ -23,10 +24,10 @@ const (
 	// ActivityDailyAnswer 每日答题（act_acount=5，liliang_point=5）。
 	ActivityDailyAnswer int32 = 42
 
-	answerNPCID        int32 = 202  // 纪灵
-	answerNPCName            = "纪灵"
-	answerLevelMin     int32 = 14   // act_level=14
-	answerPerDay       int32 = 5    // 每天 5 题（与 act_acount 一致）
+	answerNPCID    int32 = 202 // 纪灵
+	answerNPCName        = "纪灵"
+	answerLevelMin int32 = 14 // act_level=14
+	answerPerDay   int32 = 5  // 每天 5 题（与 act_acount 一致）
 )
 
 // AnswerQuestion 一道四选一题。
@@ -45,7 +46,7 @@ var (
 // LoadAnswerQuestions 载入题库（单例）。
 func LoadAnswerQuestions() ([]AnswerQuestion, error) {
 	answerQuestionsOnce.Do(func() {
-		raw, err := embedAll.ReadFile("embed/data/activity_answer_questions.json")
+		raw, err := assets.EmbedAll.ReadFile("embed/data/activity_answer_questions.json")
 		if err != nil {
 			answerQuestionsErr = fmt.Errorf("读 activity_answer_questions.json: %w", err)
 			return
@@ -88,10 +89,10 @@ func answerQuestionFor(qNum int32) (AnswerQuestion, bool) {
 }
 
 // pushAnswerQuestion 下发一题的四选一菜单，并更新 session 快照供 331 回查。
-func (s *Server) pushAnswerQuestion(sess *session, m NPCMenu, qNum int32) {
+func (svc *ActivityService) pushAnswerQuestion(sess *session, m NPCMenu, qNum int32) {
 	q, ok := answerQuestionFor(qNum)
 	if !ok {
-		s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, "题库暂未准备好，请稍后再试。"))
+		svc.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, "题库暂未准备好，请稍后再试。"))
 		return
 	}
 	options := make([]MenuOption, 0, len(q.Options))
@@ -111,25 +112,25 @@ func (s *Server) pushAnswerQuestion(sess *session, m NPCMenu, qNum int32) {
 	}
 	sess.menuSnapshot = menu
 	sess.menuSnapshotNPC = m.NPCID
-	s.sendPacket(sess, BuildMenu(m.NPCID, menu.Name, menu.Title, menu.Options, menu.Icon))
+	svc.sendPacket(sess, BuildMenu(m.NPCID, menu.Name, menu.Title, menu.Options, menu.Icon))
 }
 
 // handleAnswerStart 处理「每日答题」入口。
-func (s *Server) handleAnswerStart(sess *session, m NPCMenu) {
+func (svc *ActivityService) handleAnswerStart(sess *session, m NPCMenu) {
 	st := sess.actor.State
 	if st.Level < uint32(answerLevelMin) {
-		s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, "达到 14 级后才能参与每日答题。"))
+		svc.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, "达到 14 级后才能参与每日答题。"))
 		return
 	}
 	if ActivityRemaining(st, ActivityDailyAnswer) <= 0 {
-		s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, "今日答题已全部完成，明日再来吧。"))
+		svc.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, "今日答题已全部完成，明日再来吧。"))
 		return
 	}
-	s.pushAnswerQuestion(sess, m, ActivityDailyUsed(st, ActivityDailyAnswer))
+	svc.pushAnswerQuestion(sess, m, ActivityDailyUsed(st, ActivityDailyAnswer))
 }
 
 // handleAnswerChoice 处理玩家选择答案（qNum 第几题、chosen 选项下标）。
-func (s *Server) handleAnswerChoice(sess *session, m NPCMenu, qNum, chosen int32) {
+func (svc *ActivityService) handleAnswerChoice(sess *session, m NPCMenu, qNum, chosen int32) {
 	st := sess.actor.State
 	q, ok := answerQuestionFor(qNum)
 	if !ok {
@@ -142,15 +143,15 @@ func (s *Server) handleAnswerChoice(sess *session, m NPCMenu, qNum, chosen int32
 		if chosen == int32(q.Answer) {
 			feedback = "答对了，继续下一题。"
 		}
-		s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, feedback))
-		s.pushAnswerQuestion(sess, m, ActivityDailyUsed(st, ActivityDailyAnswer))
+		svc.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, feedback))
+		svc.pushAnswerQuestion(sess, m, ActivityDailyUsed(st, ActivityDailyAnswer))
 		return
 	}
 
 	// 第 5 题答完：ActivityProgress 在满额那一刻已结算赏金。
 	if settled {
-		s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, "今日 5 题已全部完成，获得 5 赏金！"))
+		svc.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, "今日 5 题已全部完成，获得 5 赏金！"))
 	} else {
-		s.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, "今日 5 题已全部完成。"))
+		svc.sendPacket(sess, BuildNPCTalk(m.Icon, m.Name, m.Title, "今日 5 题已全部完成。"))
 	}
 }

@@ -398,7 +398,7 @@ func QuestAutoAcceptAfterNewbie(s *Server, sess *session, st *PlayerState) {
 		s.sendPacket(sess, BuildAddMission(id, 0))
 		// 471+482 按当前 step 下发：talk_npc 接取已推进到 step1，小窗显示
 		// 当前该做的事（带 LookNpc 链接），不再用 step0 文案。
-		s.refreshQuestTrack(sess, st)
+		s.Quest().refreshQuestTrack(sess, st)
 		// ★ 弹接任务对话框：用真实 NPC 的 icon（从 NPCData 按 step[0] 的 scene+name 查），
 		// 不再硬写 0。NPC 不存在时 icon 兜底 32028。
 		// 前 14 环与序章同源，序章已演过一遍，就不再弹重复对白。
@@ -419,7 +419,7 @@ func QuestAutoAcceptAfterNewbie(s *Server, sess *session, st *PlayerState) {
 
 // restoreMainQuest 登录恢复主线：根据 PlayerState 当前的 ActiveQuestID + QuestStepIndex，
 // 重发 467(入栏) + 482(追踪条)。**不发 471**——客户端本地表已有正确任务类别。
-func (s *Server) restoreMainQuest(sess *session, st *PlayerState) {
+func (svc *QuestService) restoreMainQuest(sess *session, st *PlayerState) {
 	if sess == nil || st == nil || st.ActiveQuestID == "" {
 		return
 	}
@@ -437,9 +437,9 @@ func (s *Server) restoreMainQuest(sess *session, st *PlayerState) {
 	if desc == "" {
 		desc = q.Name
 	}
-	s.sendPacket(sess, BuildAddMission(st.ActiveQuestID, 0))
+	svc.sendPacket(sess, BuildAddMission(st.ActiveQuestID, 0))
 	// 统一走 refreshQuestTrack：471+482（带 LookNpc 链接），并在当前步骤是
 	// 战斗时自动排一场（登录后不必再点 NPC 才开打）。
-	s.refreshQuestTrack(sess, st)
+	svc.refreshQuestTrack(sess, st)
 	log.Printf("quest_engine: uid=%d 登录恢复主线 %q step=%d", st.UID, st.ActiveQuestID, idx)
 }

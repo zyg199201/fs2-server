@@ -7,13 +7,15 @@ package fs2server
 
 import (
 	"encoding/json"
+	"fs2server/internal/config"
+	skillpkg "fs2server/internal/skill"
 	"os"
 	"testing"
 )
 
 func TestPanelAndBattleShareXinfaAttack(t *testing.T) {
-	if err := LoadPropRule(); err != nil {
-		t.Fatalf("LoadPropRule: %v", err)
+	if err := config.LoadPropRule(); err != nil {
+		t.Fatalf("config.LoadPropRule: %v", err)
 	}
 	st := &PlayerState{Level: 100, Attrs: map[string]uint64{"iAttack": 100}}
 	st.Xinfa.Levels = map[uint32]uint32{10001: 10} // 乾坤 → iAttack +10
@@ -57,8 +59,8 @@ func TestPanelAndBattleShareXinfaAttack(t *testing.T) {
 }
 
 func TestUnitMaxHPDoesNotDoubleCountBattleAttrs(t *testing.T) {
-	if err := LoadPropRule(); err != nil {
-		t.Fatalf("LoadPropRule: %v", err)
+	if err := config.LoadPropRule(); err != nil {
+		t.Fatalf("config.LoadPropRule: %v", err)
 	}
 	st := &PlayerState{Level: 100, Attrs: map[string]uint64{}}
 	st.Xinfa.Levels = map[uint32]uint32{10011: 10} // 紫薇 → iHpMax +10
@@ -96,9 +98,9 @@ func TestUnitMaxHPDoesNotDoubleCountBattleAttrs(t *testing.T) {
 // GroupOf → by_group[id[:6]].effect_defs）。旧实现读的是 by_id.effects_detail，
 // 那是零生产读取方的审计镜像 —— 上一轮改了镜像没改运行时源，测试通过但真机无效。
 func TestJijianBuffUsesWuliBaoji(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	// by_id.effects_detail 是 per-level 审计镜像（value 单值）；运行时走组级
 	// value_by_grade，两份都必须写 critLevel 真正读取的 iWuliBaoji。
@@ -145,7 +147,7 @@ func TestJijianBuffUsesWuliBaoji(t *testing.T) {
 // TestJijianMirrorMatchesRuntime 审计镜像（by_id.effects_detail）必须与运行时源
 // （by_group.effect_defs）同 attr，否则会出现「改了镜像没改运行时」的静默失败。
 func TestJijianMirrorMatchesRuntime(t *testing.T) {
-	raw, err := os.ReadFile("embed/data/skills_data.json")
+	raw, err := os.ReadFile("internal/assets/embed/data/skills_data.json")
 	if err != nil {
 		t.Fatalf("读 skills_data.json: %v", err)
 	}

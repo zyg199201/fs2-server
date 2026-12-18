@@ -1,12 +1,13 @@
 package fs2server
 
 import (
+	dungeoncfg "fs2server/internal/dungeon"
 	"testing"
 )
 
 // TestLoadXuanGuanConfig 测试无极玄关配置加载
 func TestLoadXuanGuanConfig(t *testing.T) {
-	cfg := LoadXuanGuanConfig()
+	cfg := dungeoncfg.LoadXuanGuanConfig()
 	if cfg == nil {
 		t.Fatal("配置加载失败")
 	}
@@ -20,7 +21,7 @@ func TestLoadXuanGuanConfig(t *testing.T) {
 	}
 
 	// 测试查询第1层
-	lvl1 := GetXuanGuanLevel(1)
+	lvl1 := dungeoncfg.GetXuanGuanLevel(1)
 	if lvl1 == nil {
 		t.Fatal("第1层配置为空")
 	}
@@ -35,7 +36,7 @@ func TestLoadXuanGuanConfig(t *testing.T) {
 	}
 
 	// 测试里程碑层（第10层）
-	lvl10 := GetXuanGuanLevel(10)
+	lvl10 := dungeoncfg.GetXuanGuanLevel(10)
 	if lvl10 == nil {
 		t.Fatal("第10层配置为空")
 	}
@@ -47,7 +48,7 @@ func TestLoadXuanGuanConfig(t *testing.T) {
 	}
 
 	// 测试第100层
-	lvl100 := GetXuanGuanLevel(100)
+	lvl100 := dungeoncfg.GetXuanGuanLevel(100)
 	if lvl100 == nil {
 		t.Fatal("第100层配置为空")
 	}
@@ -59,11 +60,11 @@ func TestLoadXuanGuanConfig(t *testing.T) {
 	}
 
 	// 测试无效层
-	lvl0 := GetXuanGuanLevel(0)
+	lvl0 := dungeoncfg.GetXuanGuanLevel(0)
 	if lvl0 != nil {
 		t.Error("第0层应返回nil")
 	}
-	lvl101 := GetXuanGuanLevel(101)
+	lvl101 := dungeoncfg.GetXuanGuanLevel(101)
 	if lvl101 != nil {
 		t.Error("第101层应返回nil")
 	}

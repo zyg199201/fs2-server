@@ -1,45 +1,86 @@
 package fs2server
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"strings"
 	"testing"
 	"time"
 )
 
-// TestSkillHitBaselineRecalibrated 数据守卫（2026-12-06 等级成长平衡）：
-// 20/40/60/90/120 五档命中公式的抗性基准改为 300/600/800/1250/1500，
-// desc 中的目标抗性与法术抗性等级同步（100/200/300/450/600）。
-func TestSkillHitBaselineRecalibrated(t *testing.T) {
-	data, err := LoadSkillData()
+// TestSkillHitFormulaTargetResistance 数据守卫（2026-12-14 口径统一）：
+// 控制系命中率一律按客户端 desc 的权威写法——常数基数 100 减去「目标实际抗性 /
+// 施法者强度 ×100」，再加法术穿透成长项；不得再退回「示例目标抗性常数
+// （200/680/…）+ 施法者强度」的旧写法。
+// 历史：2026-12-06 曾按 300/600/800/1250/1500 抗性基准重标定，该口径已废弃。
+func TestSkillHitFormulaTargetResistance(t *testing.T) {
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
+	tail := "+#k(iFashuChuantou)^0.67/(20+#k(iGrade)*1.5)*100"
+	// ① 展示形态：by_id.formula 必须逐字等于客户端权威 desc 的 #f[...] 原文（含示例抗性常数）。
 	cases := []struct {
-		id, baseline, descFrag string
+		id, want, descFrag, sample string
 	}{
-		{"1120301", "300", "抗风300，法术抗性等级100"},
-		{"1120302", "600", "抗风600，法术抗性等级200"},
-		{"1120303", "800", "抗风800，法术抗性等级300"},
-		{"1120304", "1250", "抗风1250，法术抗性等级450"},
-		{"1120305", "1500", "抗风1500，法术抗性等级600"},
+		{"1120301", "70+100-200/#k(iQiangfeng)*100-70" + tail, "抗风200，法术抗性等级210", "200/#k(iQiangfeng)"},
+		{"1120302", "70+100-680/#k(iQiangfeng)*100-70" + tail, "抗风680，法术抗性等级420", "680/#k(iQiangfeng)"},
+		{"1120303", "70+100-2000/#k(iQiangfeng)*100-70" + tail, "抗风2000，法术抗性等级680", "2000/#k(iQiangfeng)"},
+		{"1120304", "70+100-4000/#k(iQiangfeng)*100-70" + tail, "抗风4000，法术抗性等级980", "4000/#k(iQiangfeng)"},
+		{"1120305", "70+100-10000/#k(iQiangfeng)*100-70" + tail, "抗风10000，法术抗性等级1660", "10000/#k(iQiangfeng)"},
 	}
 	for _, tc := range cases {
 		info := data.ByID[tc.id]
 		if info == nil {
 			t.Fatalf("by_id 缺 %s", tc.id)
 		}
-		want := tc.baseline + "/#k(iQiangfeng)"
-		if info.Formula == nil || !strings.Contains(*info.Formula, want) {
-			t.Fatalf("%s formula=%v 应含 %q", tc.id, info.Formula, want)
+		if info.Formula == nil || *info.Formula != tc.want {
+			t.Fatalf("%s formula=%v 应为客户端原文 %q", tc.id, info.Formula, tc.want)
 		}
-		if len(info.Formulas) == 0 || !strings.Contains(info.Formulas[0], want) {
-			t.Fatalf("%s formulas=%v 应含 %q", tc.id, info.Formulas, want)
+		if len(info.Formulas) == 0 || info.Formulas[0] != tc.want {
+			t.Fatalf("%s formulas=%v 应为 %q", tc.id, info.Formulas, tc.want)
 		}
 		if !strings.Contains(info.Desc, tc.descFrag) {
 			t.Fatalf("%s desc 应含 %q，实得: %s", tc.id, tc.descFrag, info.Desc)
 		}
-		if !strings.Contains(info.Desc, want) {
-			t.Fatalf("%s desc 公式应同步为 %q", tc.id, want)
+		if !strings.Contains(info.Desc, tc.sample) {
+			t.Fatalf("%s desc 应保留客户端示例常数 %q，实得: %s", tc.id, tc.sample, info.Desc)
+		}
+	}
+	// ② 结算形态：控制类 defs 的 hit_chance_formula 必须按"目标实际抗性"求值
+	// （裁决 2026-12-14：控制率统一用目标抗性，不再用示例常数）。
+	wantRate := "100-#k(iKangfeng)/#k(iQiangfeng)*100" + tail
+	g := data.ByGroup["112080"]
+	if g == nil || len(g.EffectDefs) == 0 {
+		t.Fatal("缺 by_group.112080（剑指亡魂）")
+	}
+	found := false
+	for _, d := range g.EffectDefs {
+		if st, _ := d.Params["state"].(string); st == "亡魂" {
+			f, _ := d.Params["hit_chance_formula"].(string)
+			found = strings.Contains(f, "#k(iKangfeng)")
+			if found && f != wantRate {
+				t.Fatalf("112080 亡魂命中率应为 %q，实得 %q", wantRate, f)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("112080 亡魂缺按目标抗性求值的 hit_chance_formula")
+	}
+	for _, sid := range []string{"1230101", "1230201"} {
+		info := data.ByID[sid]
+		if info == nil || len(info.EffectDefs) == 0 {
+			t.Fatalf("by_id 缺 %s defs", sid)
+		}
+		ok := false
+		for _, d := range info.EffectDefs {
+			st, _ := d.Params["state"].(string)
+			f, _ := d.Params["hit_chance_formula"].(string)
+			if st == "中邪" && strings.Contains(f, "#k(iKangfeng)") {
+				ok = true
+			}
+		}
+		if !ok {
+			t.Fatalf("%s 中邪缺按目标抗性求值的 hit_chance_formula", sid)
 		}
 	}
 }
@@ -50,7 +91,7 @@ func TestSkillHitBaselineRecalibrated(t *testing.T) {
 // 例外：desc 本无 #f 公式段的近似口径条目（181060 水镜 / 181080 夺魄 /
 // 181110 风驰 / 181120 不可侵犯 / 181090 乾坤清定），其近似公式不走 per-level 表。
 func TestFabaoPerLevelFormulas(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -89,7 +130,7 @@ func TestFabaoPerLevelFormulas(t *testing.T) {
 // TestFabaoShentongDebuff 数据守卫（#66）：1810101 神通降魔 desc「降低其速度300」
 // —— defs 必须含 debuff 段（iSpeed 300），防 catalog 漏段回归。
 func TestFabaoShentongDebuff(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -137,7 +178,7 @@ func TestFabaoSkillIDsTypeRange(t *testing.T) {
 		}
 	}
 	// 110 招妖幡技能在 skills_data.json 有结构化声明（万妖降服 buff）
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -152,7 +193,7 @@ func TestFabaoSkillIDsTypeRange(t *testing.T) {
 // attr=iHpMax 走逐级公式；金仙阵 attr 数组同值（iDefence+iKang*，灵公显圣
 // 口径）。任何一条丢失/变形都会让对应技能静默回退单体口径。
 func TestAuditedBuffFamilies_GumaiYinshenJinxianzhen(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -219,7 +260,7 @@ func TestAuditedBuffFamilies_GumaiYinshenJinxianzhen(t *testing.T) {
 // 审核源 _why 注记写明 sort by speed desc count4，但 target 字段误写成
 // single（注记与字段不一致的手误）。守卫声明结构 + sort 分支真实命中数。
 func TestFenghanTargetTop4Speed(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -370,7 +411,7 @@ func TestFenghanSpeedSelectorRegression(t *testing.T) {
 //	状态键保持「镜天」不并入冰冻的「seal」（AddState 同键合并会 turns 覆盖/到期
 //	清除连坐），无客户端映射按基线口径跳 50 行。
 func TestXueyiJingtianSealConsistency(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -613,7 +654,7 @@ func TestBuffExpiryClearsUntargetableFlag(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	uid := int32(sess.actor.State.UID)
 
@@ -628,8 +669,8 @@ func TestBuffExpiryClearsUntargetableFlag(t *testing.T) {
 	}
 	tables := mustFightTables(t)
 	// 两轮 settle：施加当回合尾 2→1，下回合尾 1→0 到期
-	srv.tickLingers(sess, tables)
-	srv.tickLingers(sess, tables)
+	srv.Fight().tickLingers(sess, tables)
+	srv.Fight().tickLingers(sess, tables)
 	if sess.battle.Ctx.HasState(uid, "镜天") {
 		t.Fatal("镜天 turns=2 两轮结算后应到期移除")
 	}

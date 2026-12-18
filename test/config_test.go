@@ -2,13 +2,12 @@ package test
 
 import (
 	"errors"
+	"fs2server/internal/config"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"fs2server"
 )
 
 // TestLoadConfigNotExistIsFsErrNotExist 锁定首次启动自动生成配置的判定基础：
@@ -21,7 +20,7 @@ import (
 // errors.Is 也应当照常判中。
 func TestLoadConfigNotExistIsFsErrNotExist(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "server.ini")
-	_, err := fs2server.LoadConfig(path)
+	_, err := config.LoadConfig(path)
 	if err == nil {
 		t.Fatal("不存在的文件应当报错")
 	}
@@ -39,7 +38,7 @@ func TestLoadConfigNotExistIsFsErrNotExist(t *testing.T) {
 // 19800 端口冲突风险注释。
 func TestSaveDefaultContent(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "server.ini")
-	if err := fs2server.DefaultConfig().SaveDefault(path); err != nil {
+	if err := config.DefaultConfig().SaveDefault(path); err != nil {
 		t.Fatal(err)
 	}
 	raw, err := os.ReadFile(path)
@@ -60,11 +59,11 @@ func TestSaveDefaultContent(t *testing.T) {
 		}
 	}
 	// 生成的 ini 必须能被 LoadConfig 原样读回（roundtrip）。
-	cfg, err := fs2server.LoadConfig(path)
+	cfg, err := config.LoadConfig(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	def := fs2server.DefaultConfig()
+	def := config.DefaultConfig()
 	if cfg.Addr != def.Addr || cfg.ServerID != def.ServerID ||
 		cfg.PlayersDir != def.PlayersDir || cfg.LogDir != def.LogDir {
 		t.Fatalf("roundtrip 不一致: got %+v, want %+v", cfg, def)

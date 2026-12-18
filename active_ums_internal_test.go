@@ -1,6 +1,8 @@
 package fs2server
 
 import (
+	authpkg "fs2server/internal/auth"
+	"fs2server/internal/config"
 	"testing"
 )
 
@@ -10,27 +12,27 @@ import (
 
 func TestActiveUMSInheritance(t *testing.T) {
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir, AccountsDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir, AccountsDir: dir})
 	srv.World = NewWorld()
 
 	// 连接 A：verify(pid=60) 设 ums
-	SetActiveUMS("")
+	authpkg.SetActiveUMS("")
 	sessA, _ := captureSession(t, srv)
 	p := append(le32t(60), le32t(uint32(len("zyg2012")))...)
 	p = append(p, []byte("zyg2012")...)
 	p = append(p, le32t(uint32(len("pwd")))...)
 	p = append(p, []byte("pwd")...)
 	p = append(p, le32t(1)...)
-	srv.handleLogin(sessA, 60, p)
-	if GetActiveUMS() != "zyg2012" {
-		t.Fatalf("verify 后 ACTIVE_UMS=%q", GetActiveUMS())
+	srv.Login().handleLogin(sessA, 60, p)
+	if authpkg.GetActiveUMS() != "zyg2012" {
+		t.Fatalf("verify 后 ACTIVE_UMS=%q", authpkg.GetActiveUMS())
 	}
 
 	// 连接 B：只有 use_login_key(63) 和 new_uid(66)，没有 verify
 	sessB, _ := captureSession(t, srv)
 	p63 := append(le32t(63), le32t(uint32(len("stubkey01")))...)
 	p63 = append(p63, []byte("stubkey01")...)
-	srv.handleLogin(sessB, 63, p63)
+	srv.Login().handleLogin(sessB, 63, p63)
 	if sessB.ums != "zyg2012" {
 		t.Fatalf("use_login_key 后 sess.ums=%q，期望继承 zyg2012", sessB.ums)
 	}
@@ -40,8 +42,8 @@ func TestActiveUMSInheritance(t *testing.T) {
 	p66 = append(p66, le32t(0)...)
 	p66 = append(p66, le32t(uint32(len("新号")))...)
 	p66 = append(p66, []byte("新号")...)
-	srv.handleLogin(sessB, 66, p66)
-	chars := srv.UIDsForUMS("zyg2012")
+	srv.Login().handleLogin(sessB, 66, p66)
+	chars := srv.Login().UIDsForUMS("zyg2012")
 	if len(chars) != 1 || chars[0].Name != "新号" {
 		t.Fatalf("建号后 zyg2012 的角色列表=%+v，期望含「新号」", chars)
 	}

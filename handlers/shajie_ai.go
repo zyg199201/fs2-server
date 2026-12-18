@@ -228,6 +228,10 @@ func (f *ShajieFlow) checkPatrolVision(uid uint32, node fs2server.ShajieFlowNode
 	scene := f.stageSceneOf(copyName)
 	f.ensurePatrolStates(key, copyName, node)
 	now := f.clock().Unix()
+	// 真眼识破（玲珑塔）：被识破后的一段时间内巡逻看不见玩家。
+	if f.patrolBlindUntil(key, node.Quest) > now {
+		return false
+	}
 	for i, p := range node.Patrols {
 		st, ok := f.patrolSnapshot(key, p.Key)
 		if !ok || !st.alive || st.engaged {
@@ -250,6 +254,37 @@ func (f *ShajieFlow) checkPatrolVision(uid uint32, node fs2server.ShajieFlowNode
 	return false
 }
 
+// blindPatrolsFor 让本队伍局某任务节点的巡逻实体失明 sec 秒（玲珑塔「真眼识破」）：
+// 玩家用真眼戳穿其中一只娃娃后，大傀儡暂时看不见人，给补位/重新易容留出窗口。
+// 失明是按「队伍局 + 任务节点」记的墙钟，不随成员进出战斗重置。
+func (f *ShajieFlow) blindPatrolsFor(uid uint32, quest string, sec int32) {
+	if f == nil || sec <= 0 || quest == "" {
+		return
+	}
+	key := f.stageKeyOf(uid)
+	until := f.clock().Unix() + int64(sec)
+	f.mu.Lock()
+	if f.patrolBlind == nil {
+		f.patrolBlind = map[stageRunKey]map[string]int64{}
+	}
+	m := f.patrolBlind[key]
+	if m == nil {
+		m = map[string]int64{}
+		f.patrolBlind[key] = m
+	}
+	if until > m[quest] {
+		m[quest] = until
+	}
+	f.mu.Unlock()
+}
+
+// patrolBlindUntil 读某任务节点巡逻的失明截止时刻（0 = 不失明）。
+func (f *ShajieFlow) patrolBlindUntil(key stageRunKey, quest string) int64 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.patrolBlind[key][quest]
+}
+
 // markDogSpotted 给队伍局全员记「未避开刍狗」（31026 的判定数据）。
 func (f *ShajieFlow) markDogSpotted(key stageRunKey) {
 	for _, m := range f.stageMembers(key) {
@@ -257,7 +292,7 @@ func (f *ShajieFlow) markDogSpotted(key stageRunKey) {
 		if a == nil || a.State == nil || a.State.ShajieDogSpotted {
 			continue
 		}
-		a.State.ShajieDogSpotted = true
+		fs2server.SetShajieDogSpotted(a.State, true)
 		f.persistState(m)
 	}
 }
@@ -280,7 +315,19 @@ func (f *ShajieFlow) startPatrolFight(uid uint32, copyName string, node fs2serve
 	if p.Say != "" && f.Say != nil {
 		f.Say(uid, fs2server.ShajieStagePatrolEntityID(scene, idx), p.Say, 5)
 	}
-	f.StartFight(uid, parts, fs2server.BuildShajieEnemies(copyName, p.Enemy), fs2server.FightOpts{})
+	// 编成优先级（数据驱动）：巡逻实体自己的 fight 编成 → 通用模板。
+	// 玲珑塔「大傀儡」在 patrols[].fight 指向娃娃守护编成，明雷战才能带邪视锁人。
+	opts := fs2server.FightOpts{}
+	enemies, ok := fs2server.BuildShajieFightEnemiesForParty(f.Flow, copyName, p.Fight, f.currentDifficulty(uid), len(parts))
+	if ok {
+		winMode, phases := fs2server.BuildShajieFightOptions(f.Flow, copyName, p.Fight, f.currentDifficulty(uid))
+		opts.WinMode, opts.Phases = winMode, phases
+		opts.PanelDesc = fightPanelDesc(f.Flow, copyName, p.Fight)
+		opts.ArrowDamage = fs2server.BuildShajieArrowDamage(f.Flow, copyName, p.Fight)
+	} else {
+		enemies = fs2server.BuildShajieEnemies(copyName, p.Enemy)
+	}
+	f.StartFight(uid, parts, enemies, opts)
 	log.Printf("shajie_ai: 撞见巡逻实体开战 uid=%d copy=%q quest=%s patrol=%s", uid, copyName, node.Quest, p.Key)
 }
 
@@ -381,7 +428,7 @@ func (f *ShajieFlow) killRepairer(uid uint32, node fs2server.ShajieFlowNode, cop
 	members := f.stageMembers(key)
 	for _, m := range members {
 		if a := f.actorOf(m); a != nil && a.State != nil {
-			a.State.ShajieCraftKills++
+			fs2server.IncShajieCraftKills(a.State)
 		}
 	}
 	if p.Repairer.Say != "" && f.Say != nil {
@@ -534,7 +581,7 @@ func (f *ShajieFlow) recordDrive(key stageRunKey, node fs2server.ShajieFlowNode,
 	members := f.stageMembers(key)
 	for _, m := range members {
 		if a := f.actorOf(m); a != nil && a.State != nil {
-			a.State.ShajieDriveTimes = append(a.State.ShajieDriveTimes, now)
+			fs2server.AppendShajieDriveTime(a.State, now)
 		}
 	}
 	if node.Zone != nil && f.MoveEntity != nil {

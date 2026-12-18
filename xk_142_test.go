@@ -20,13 +20,15 @@ package fs2server
 // 标注「待实现/待修」（断言按 desc 写，修复后去掉 skip 即转绿）。
 
 import (
+	"fs2server/internal/config"
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 	"testing"
 	"time"
 )
 
 // xk142Def 在组级 defs 里找指定 type（可选匹配 state）的效果声明。
-func xk142Def(t *testing.T, grp *SkillData, typ, state string) *EffectDef {
+func xk142Def(t *testing.T, grp *skillpkg.SkillData, typ, state string) *skillpkg.EffectDef {
 	t.Helper()
 	for i := range grp.EffectDefs {
 		d := &grp.EffectDefs[i]
@@ -63,7 +65,7 @@ func xk142TraitsContain(v any, want string) bool {
 // 142010 封印=4、142040 伤寒=6、142050 减速=4、142070 镜天=2、142090 隐身=2、
 // 142080 凌梦封印=4（=5 级冰封术回合数）。
 func Test142ControlTurns(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -111,7 +113,7 @@ func Test142ControlTurns(t *testing.T) {
 //     （300/600/800/1250/1500，2026-12-06 重标定后对应 desc 的档位示例）；
 //   - 行为：同一目标下 1 级与 5 级的命中率求值不同（iGrade 进公式）。
 func Test142IceSealHitFormula(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -132,13 +134,13 @@ func Test142IceSealHitFormula(t *testing.T) {
 			t.Errorf("142010 命中率公式应引用 #k(%s)，实得 %q", key, formula)
 		}
 	}
-	// per-level 抗水常数（desc 示例：70+100-抗水/iQiangshui*100-70+...）。
+	// per-level 展示公式抗水常数（以客户端权威 desc 原文为准：70+100-抗水/iQiangshui*100-70+...）。
 	for _, tc := range []struct{ sid, base string }{
-		{"1420101", "300"},
-		{"1420102", "600"},
-		{"1420103", "800"},
-		{"1420104", "1250"},
-		{"1420105", "1500"},
+		{"1420101", "200"},
+		{"1420102", "680"},
+		{"1420103", "2000"},
+		{"1420104", "4000"},
+		{"1420105", "10000"},
 	} {
 		info := data.ByID[tc.sid]
 		if info == nil || len(info.Formulas) == 0 {
@@ -169,13 +171,14 @@ func Test142IceSealHitFormula(t *testing.T) {
 // ---------- 3. Test142HujiaBurst ----------
 
 // Test142HujiaBurst 守卫六棱飞霜 142030（desc / 最终方案 B 口径）：
-//   - 点选目标**带封印**时爆裂：伤害走 damage 的 AoE（组级 target：中心 + 周围
-//     area/count=4 内单位），**每个目标恰好 1 条伤害行**（方案 B 移除 explode，
-//     防双份回退）；中心封印被消耗；
+//   - 点选目标**带封印**时爆裂：伤害走 damage 的 AoE（damage 自带 target：
+//     中心 + 周围 3*3 = 9 格，2026-12-14 按客户端权威 desc「被封印目标以及
+//     周围3*3范围单位」修正，不再 count=4 截断），**每个目标恰好 1 条伤害行**
+//     （方案 B 移除 explode，防双份回退）；中心封印被消耗；
 //   - 点选目标**未封印**时 require_center_state 闸阻止效果流（desc：只有
 //     "被封印的目标"才能爆裂）。
 func Test142HujiaBurst(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -241,16 +244,13 @@ func Test142HujiaBurst(t *testing.T) {
 			}
 		}
 	}
-	// 期望：中心（900001）+ area/count=4 内按 (距离, order) 最近的 3 个周围
-	// = 8→900002、12→900004、14→900005（18→900003 被 count 截断）。
-	want := []int32{900001, 900002, 900004, 900005}
+	// 期望：desc「被封印目标以及周围3*3范围单位」——爆裂伤害覆盖整个 3×3（9 格），
+	// 不再按 count=4 截断（2026-12-14 按客户端权威实现修正）。
+	want := []int32{900001, 900002, 900003, 900004, 900005}
 	for _, id := range want {
 		if rowsPerTarget[id] != 1 {
 			t.Errorf("爆裂应覆盖目标 %d 且每目标恰好 1 条伤害行（方案 B 无 explode），实得 %d 条", id, rowsPerTarget[id])
 		}
-	}
-	if rowsPerTarget[900003] != 0 {
-		t.Errorf("count=4 截断后 900003 不应被命中（实得 %d 条）", rowsPerTarget[900003])
 	}
 	// 中心封印被消耗（状态表移除 + 51 行）。
 	if ctx.HasState(900001, "封印") {
@@ -288,7 +288,7 @@ func Test142HujiaBurst(t *testing.T) {
 //   - 行为：runOnDeath 路径——带伤寒状态的单位死亡后，周围单位按 on_death 声明
 //     获得伤寒（测试把 hit_chance 置 100 以稳定验证路径，数据仍断言 50%）。
 func Test142ShanghanOnDeathSpread(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -328,7 +328,7 @@ func Test142ShanghanOnDeathSpread(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, false) // 6 敌（非斩妖战）
+	srv.Fight().StartFight(sess, false) // 6 敌（非斩妖战）
 	drainFrames(ch, 60*time.Millisecond)
 	fs := sess.battle
 	tables := mustFightTables(t)
@@ -349,7 +349,7 @@ func Test142ShanghanOnDeathSpread(t *testing.T) {
 	fs.Ctx.AddState(dead.ID, &activeState{Key: "伤寒", Turns: 6, Negative: true,
 		Params: map[string]any{"on_death": onDeath, "__scope": map[string]uint64{"iQiangshui": 982}}})
 	dead.HP = 0
-	srv.runOnDeath(sess, tables, []int32{dead.ID}, 1)
+	srv.Fight().runOnDeath(sess, tables, []int32{dead.ID}, 1)
 
 	spread := 0
 	for _, e := range fs.Enemies {
@@ -371,7 +371,7 @@ func Test142ShanghanOnDeathSpread(t *testing.T) {
 // 数据用 value_by_grade（按技能等级取负值，负数=降低）；引擎状态属性键是 iSpeed，
 // 减速必须作用到 iSpeed 才能在属性叠加里生效。
 func Test142SlowSpeed(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -427,7 +427,7 @@ func Test142SlowSpeed(t *testing.T) {
 //   - 命中率：应取 5 级冰封术公式（142010 的 hit_chance_formula）——当前数据
 //     control 段缺该字段，按 desc 断言，未落地则 Skip 标注待修。
 func Test142LingmengSeal(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -497,7 +497,7 @@ func Test142LingmengSeal(t *testing.T) {
 //   - heal_from_value + restore_mp_from_value：施放回合不即时回复，改为**每回合末
 //     tick 各回一次**——气血 = per-level formulas[0]（/2 = 1091）、法力 = formulas[1]（/4 = 546）。
 func Test142MirrorHeal(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -538,7 +538,7 @@ func Test142MirrorHeal(t *testing.T) {
 	// 法力 round((0+2182)/4)=546。Normalize 会补 iQiangshui=982，这里显式覆盖
 	// 以锁定验收数字。
 	sess.actor.State.Attrs["iQiangshui"] = 0
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 60*time.Millisecond)
 	fs := sess.battle
 	tables := mustFightTables(t)
@@ -576,7 +576,7 @@ func Test142MirrorHeal(t *testing.T) {
 	soloPlayerForTest(fs).MP = 1000
 	const wantHeal = int64(2182 / 2) // (iQiangshui 0 + 2182)/2 = 1091
 	const wantMP = int64(546)        // round((0+2182)/4) = 546
-	tickPlan := srv.tickLingers(sess, tables)
+	tickPlan := srv.Fight().tickLingers(sess, tables)
 	if tickPlan == nil {
 		t.Fatal("镜天 tickLingers 未产出计划（Linger 未登记？）")
 	}
@@ -613,7 +613,7 @@ func Test142MirrorHeal(t *testing.T) {
 //     PendingCharges、客户端 xuli 不清、无 13/51 帧），延时计数递减到 0；
 //     下一次（延时 0）正常释放（帧流含 13 与 51,self,xuli，计划清空）。
 func Test142ZhaochaiDelay(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -634,7 +634,7 @@ func Test142ZhaochaiDelay(t *testing.T) {
 	if turns, _ := effInt(dc.Params, "turns"); turns != 1 {
 		t.Errorf("142060 delay_charge.turns 应为 1，实得 %d", turns)
 	}
-	if wire, ok := statusWireKey("迟缓"); !ok || wire != "chihuan" {
+	if wire, ok := config.StatusWireKey("迟缓"); !ok || wire != "chihuan" {
 		t.Errorf("「迟缓」状态 wire 应为 chihuan（客户端 fight_status），实得 %q（ok=%v）", wire, ok)
 	}
 
@@ -663,7 +663,7 @@ func Test142ZhaochaiDelay(t *testing.T) {
 	uid := int32(sess.actor.State.UID)
 	// 注入真实蓄力技（凌梦 1420803，数据 xuli=1）供释放阶段 Resolve。
 	sess.actor.State.Skills = append(sess.actor.State.Skills, 1420803)
-	srv.StartFight(sess, true) // 斩妖战单敌
+	srv.Fight().StartFight(sess, true) // 斩妖战单敌
 	drainFrames(ch, 60*time.Millisecond)
 	fs := sess.battle
 	tables := mustFightTables(t)
@@ -674,7 +674,7 @@ func Test142ZhaochaiDelay(t *testing.T) {
 	fs.Ctx.AddChargeDelay(uid, 1)
 	drainFrames(ch, 10*time.Millisecond) // 清掉启动帧
 
-	if srv.releasePendingCharges(sess, tables) {
+	if srv.Fight().releasePendingCharges(sess, tables) {
 		t.Fatal("延时未归零时 releasePendingCharges 不应收场（应返回 false）")
 	}
 	// 指令保留、延时递减到 0、客户端 xuli 不清（本回合无 13/51 帧）。
@@ -692,7 +692,7 @@ func Test142ZhaochaiDelay(t *testing.T) {
 	}
 
 	// 第二次（延时 0）正常释放：13 + 51,self,xuli 出现，指令清空。
-	if srv.releasePendingCharges(sess, tables) {
+	if srv.Fight().releasePendingCharges(sess, tables) {
 		t.Fatal("正常释放不应触发收场（应返回 false）")
 	}
 	if len(fs.Ctx.PendingChargeCmds) != 0 {

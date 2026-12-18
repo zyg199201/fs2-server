@@ -12,6 +12,7 @@ package fs2server
 
 import (
 	"bytes"
+	zhenfacfg "fs2server/internal/zhenfa"
 	"math"
 	"math/rand"
 	"os"
@@ -63,10 +64,8 @@ func newChengtangFixture(t *testing.T, levels ...uint32) *chengtangFixture {
 		uid := uint32(200100 + i)
 		st := &PlayerState{
 			UID: uid, UMS: "侠", Name: "侠" + string(rune('A'+i)), Icon: int32(10001 + i),
-			Level: lv, HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400,
-			SceneID: cfg.Scenes[0].SceneID, PosX: 1, PosY: 2,
-			Skills: []uint32{1110103},
-			Attrs:  map[string]uint64{"iAttack": 300, "iSpeed": 100},
+			Level: lv, HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400, SceneState: SceneState{SceneID: cfg.Scenes[0].SceneID, PosX: 1, PosY: 2}, Skills: []uint32{1110103},
+			Attrs: map[string]uint64{"iAttack": 300, "iSpeed": 100},
 		}
 		st.Normalize()
 		st.FightSummonID = 0
@@ -192,7 +191,7 @@ func TestChengtangReferenceLevelAverage(t *testing.T) {
 	if !f.srv.Teams.HandleJoin(f.uids[1], f.uids[0]) {
 		t.Fatal("HandleJoin 失败")
 	}
-	uids := f.srv.collectChengtangParticipants(f.sts[0])
+	uids := f.srv.Chengtang().collectChengtangParticipants(f.sts[0])
 	if len(uids) != 2 {
 		t.Fatalf("应收拢 2 名参战者，实得 %v", uids)
 	}
@@ -417,7 +416,7 @@ func TestChengtangDefeatNoLoot(t *testing.T) {
 		granted = append(granted, cType)
 		return nil
 	}
-	f.srv.onChengtangFightEnd(f.uids[0], false)
+	f.srv.Chengtang().onChengtangFightEnd(f.uids[0], false)
 	if len(granted) != 0 {
 		t.Fatalf("失败不应掉落，实得 %v", granted)
 	}
@@ -434,7 +433,7 @@ func TestChengtangOverLimitNoLoot(t *testing.T) {
 		granted = append(granted, cType)
 		return nil
 	}
-	f.srv.onChengtangFightEnd(f.uids[0], true)
+	f.srv.Chengtang().onChengtangFightEnd(f.uids[0], true)
 	if len(granted) != 0 {
 		t.Fatalf("超限应零掉落，实得 %v", granted)
 	}
@@ -451,10 +450,10 @@ func TestChengtangVictoryLoot(t *testing.T) {
 		granted = append(granted, cType)
 		return nil
 	}
-	f.srv.onChengtangFightEnd(f.uids[0], true)
+	f.srv.Chengtang().onChengtangFightEnd(f.uids[0], true)
 	// 战利品池掉落 2~5 件；祭炼材料是额外固定掉落，不占战利品件数。
 	mat := map[string]bool{}
-	for _, it := range FazhenActivityLoot(int32(f.sts[0].JIngjie)) {
+	for _, it := range zhenfacfg.FazhenActivityLoot(int32(f.sts[0].JIngjie)) {
 		mat[it.Item] = true
 	}
 	loot := 0
@@ -565,7 +564,7 @@ func TestChengtangConfigValidateRejects(t *testing.T) {
 // 进场景推送：玩家站在刷放点时，必须收到妖仆实体帧。
 func TestChengtangPushForScene(t *testing.T) {
 	f := newChengtangFixture(t, 60)
-	f.srv.chengtangPushForScene(f.sess[0], f.sts[0].SceneID)
+	f.srv.Chengtang().chengtangPushForScene(f.sess[0], f.sts[0].SceneID)
 	frames := drainFrames(f.chs[0], 80*time.Millisecond)
 	if len(frames) == 0 {
 		t.Fatal("进刷放场景应补推妖仆实体帧，实际一条都没有")
@@ -576,7 +575,7 @@ func TestChengtangPushForScene(t *testing.T) {
 	}
 	// 非刷放场景不应推送
 	f2 := newChengtangFixture(t, 60)
-	f2.srv.chengtangPushForScene(f2.sess[0], 1001)
+	f2.srv.Chengtang().chengtangPushForScene(f2.sess[0], 1001)
 	if got := drainFrames(f2.chs[0], 50*time.Millisecond); len(got) != 0 {
 		t.Errorf("非刷放场景不应推送，实得 %d 帧", len(got))
 	}

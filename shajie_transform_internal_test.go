@@ -3,7 +3,7 @@ package fs2server
 import (
 	"testing"
 
-	"fs2server/fightbuilder"
+	"fs2server/internal/fightbuilder"
 )
 
 // shajie_transform_internal_test.go —— P4 战斗内统计守卫：

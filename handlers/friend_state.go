@@ -4,7 +4,8 @@ import (
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 // handlers/friend_state.go 是好友在线状态：561 查询 + 上下线主动广播。
@@ -46,10 +47,16 @@ func (h FriendStateHandler) Handle(a *fs2server.PlayerActor, args []interface{})
 	if h.FS == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	uid, ok := argInt32(args, 0)
-	if !ok || uid <= 0 {
+	if !guardArgCount(a, fnServerFriendState, args, 0, 1) {
+		return
+	}
+	if argLen(args) == 0 {
 		// 没带 uid：把全部好友的状态刷一遍（幂等，客户端只是逐条覆盖 state）。
 		h.pushAll(a)
+		return
+	}
+	uid, ok := guardInt32(a, fnServerFriendState, args, 0, 1, validate.MaxInt32)
+	if !ok {
 		return
 	}
 	h.pushOne(a, uint32(uid))

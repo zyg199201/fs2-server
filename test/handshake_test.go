@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 type hsCase struct {
@@ -29,7 +29,7 @@ type pemBlock struct {
 func TestHandshakeMatchesPython(t *testing.T) {
 	// 注意：RSA PKCS1v1.5 加密含随机 padding，故每次结果 hex 不同。
 	// 这里只比较包结构：前 4 字节（长度）+ 解压后前 8 字节（magic）+ RSA 密文长度。
-	pem, err := os.ReadFile(filepath.Join("..", "embed", "rsa_client_prikey.pem"))
+	pem, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rsa_client_prikey.pem"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestHandshakeMatchesPython(t *testing.T) {
 }
 
 func TestHandshakeUsesPubkey(t *testing.T) {
-	pem, _ := os.ReadFile(filepath.Join("..", "embed", "rsa_client_prikey.pem"))
+	pem, _ := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rsa_client_prikey.pem"))
 	if len(pem) == 0 {
 		t.Fatal("pem empty")
 	}
@@ -80,7 +80,7 @@ func _unused() {
 // TestHandshakeInflateRoundtrip 验证分块 DEFLATE 的 BFINAL 边界：
 // 客户端 raw inflate 必须能一路读到 magic(8) + RSA 密文(128)。
 func TestHandshakeInflateRoundtrip(t *testing.T) {
-	pem, err := os.ReadFile(filepath.Join("..", "embed", "rsa_client_prikey.pem"))
+	pem, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rsa_client_prikey.pem"))
 	if err != nil {
 		t.Fatal(err)
 	}

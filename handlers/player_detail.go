@@ -4,7 +4,7 @@ import (
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // 玩家详细属性查询（315 → 290）。
@@ -37,9 +37,12 @@ func (h PlayerDetailReq) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.World == nil || h.Cfg == nil || a == nil {
 		return
 	}
-	uid, ok := argInt32(args, 0)
+	const op = "rpc_server_player_detail_info_req"
+	if !guardArgCount(a, op, args, 1, 1) {
+		return
+	}
+	uid, ok := guardInt32(a, op, args, 0, 1, 2147483647)
 	if !ok {
-		log.Printf("player_detail: 315 参数缺失 uid=%d args=%d", a.UID, len(args))
 		return
 	}
 	fi := h.Cfg.ByName(playerDetailNotifyName)

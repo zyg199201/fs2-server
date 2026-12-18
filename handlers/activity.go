@@ -17,11 +17,13 @@ package handlers
 // 当日已完成次数，递减类（act_down_count=1）cnt 是当日剩余次数。
 
 import (
+	actcfg "fs2server/internal/activity"
+	proto "fs2server/internal/protocol"
 	"log"
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/validate"
 )
 
 const (
@@ -90,7 +92,13 @@ func handleTaskFinishTimes(st *fs2server.PlayerState, a *fs2server.PlayerActor, 
 	if st == nil || a == nil || cfg == nil {
 		return false
 	}
-	ids := equip2ArgIDs(args, 0)
+	if !guardArgCount(a, fnServerTaskFinishTimes, args, 1, 1) {
+		return false
+	}
+	ids, ok := guardInt32List(a, fnServerTaskFinishTimes, args, 0, 256)
+	if !ok {
+		return false
+	}
 	rows := make([]interface{}, 0, len(ids))
 	seen := make(map[int32]bool, len(ids))
 	for _, id := range ids {
@@ -98,7 +106,7 @@ func handleTaskFinishTimes(st *fs2server.PlayerState, a *fs2server.PlayerActor, 
 			continue
 		}
 		seen[id] = true
-		ac, ok := fs2server.ActivityByID(id)
+		ac, ok := actcfg.ActivityByID(id)
 		if !ok || ac.ACount <= 0 || ac.Type == 3 {
 			continue
 		}
@@ -154,11 +162,14 @@ func handleGetLiliangReward(st *fs2server.PlayerState, a *fs2server.PlayerActor,
 	if st == nil || a == nil || cfg == nil {
 		return false
 	}
-	j, ok := argInt32(args, 0)
-	if !ok || j <= 0 {
+	if !guardArgCount(a, fnServerGetLiliangReward, args, 1, 1) {
 		return false
 	}
-	limit, ok := fs2server.ActivityFootValueLimit(j)
+	j, ok := guardInt32(a, fnServerGetLiliangReward, args, 0, 1, validate.MaxInt32)
+	if !ok {
+		return false
+	}
+	limit, ok := actcfg.ActivityFootValueLimit(j)
 	if !ok {
 		SendSystemTip(a, cfg, "该赏金档位不存在")
 		return false
@@ -174,7 +185,7 @@ func handleGetLiliangReward(st *fs2server.PlayerState, a *fs2server.PlayerActor,
 		sendLiliangInfo(a, cfg, st)
 		return false
 	}
-	for _, it := range fs2server.ActivityFootRewards(j) {
+	for _, it := range actcfg.ActivityFootRewards(j) {
 		if it.Count <= 0 || it.Type == "" {
 			continue
 		}
@@ -182,7 +193,7 @@ func handleGetLiliangReward(st *fs2server.PlayerState, a *fs2server.PlayerActor,
 			log.Printf("activity: 899 发奖失败 uid=%d j=%d item=%s: %v", a.UID, j, it.Type, err)
 		}
 	}
-	st.LiliangClaimed = append(st.LiliangClaimed, j)
+	fs2server.AppendLiliangClaimed(st, j)
 	log.Printf("activity: uid=%d 领取赏金档位 j=%d limit=%d today=%d", a.UID, j, limit, st.LiliangToday)
 	sendLiliangInfo(a, cfg, st)
 	SendSystemTip(a, cfg, "赏金档位奖励已领取")
@@ -192,6 +203,9 @@ func handleGetLiliangReward(st *fs2server.PlayerState, a *fs2server.PlayerActor,
 // handleOpenLiliangShop 901：打开宝物店，回 888 赏金余额。
 func handleOpenLiliangShop(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
 	if st == nil || a == nil || cfg == nil {
+		return false
+	}
+	if !guardArgCount(a, fnServerOpenShop, args, 0, 0) {
 		return false
 	}
 	fs2server.NormalizeLiliang(st)
@@ -206,17 +220,27 @@ func handleBuyLiliangItem(st *fs2server.PlayerState, a *fs2server.PlayerActor, a
 	if st == nil || a == nil || cfg == nil {
 		return false
 	}
-	cType, ok := argString(args, 0)
-	if !ok || cType == "" {
+	if !guardArgCount(a, fnServerBuyItem, args, 2, 2) {
 		return false
 	}
-	count, ok := argInt32(args, 1)
-	if !ok || count <= 0 || count > activityShopBuyMaxPerTime {
+	cType, ok := guardString(a, fnServerBuyItem, args, 0, 64, false)
+	if !ok {
 		return false
 	}
-	goods, ok := fs2server.ActivityGoodsByCType(cType)
+	count, ok := guardInt32(a, fnServerBuyItem, args, 1, 1, activityShopBuyMaxPerTime)
+	if !ok {
+		return false
+	}
+	goods, ok := actcfg.ActivityGoodsByCType(cType)
 	if !ok || goods.Price == 0 {
 		SendSystemTip(a, cfg, "该商品不存在")
+		return false
+	}
+	// 高频重放保护：同一玩家短时间内重复提交赏金兑换只处理第一次，
+	// 避免客户端连点/重放脚本绕过背包与货币守恒。参数校验之后再扣窗口，
+	// 非法请求不会影响随后合法请求。
+	if guard := a.RequestGuard(); guard == nil || !guard.AllowDebounce(a.UID, fnServerBuyItem) {
+		reject(a, fnServerBuyItem, "duplicate request")
 		return false
 	}
 	cost := goods.Price * uint64(count)
@@ -234,7 +258,7 @@ func handleBuyLiliangItem(st *fs2server.PlayerState, a *fs2server.PlayerActor, a
 		sendLiliangBalance(a, cfg, st)
 		return false
 	}
-	st.LiliangTotal -= cost
+	fs2server.DeductLiliangTotal(st, cost)
 	log.Printf("activity: uid=%d 赏金兑换 %s x%d 花 %d 余额 %d", a.UID, cType, amount, cost, st.LiliangTotal)
 	sendLiliangBalance(a, cfg, st)
 	SendSystemTip(a, cfg, "兑换成功：获得"+goods.Name+" "+itoa32(int32(amount)))

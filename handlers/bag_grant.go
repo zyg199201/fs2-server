@@ -8,11 +8,13 @@ package handlers
 
 import (
 	"fmt"
+	itembag "fs2server/internal/bag"
+	equipcfg "fs2server/internal/equip"
+	proto "fs2server/internal/protocol"
 	"log"
 	"sort"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 // GrantItem 发放物品：普通物品优先并入未满同类堆，其次新建堆；
@@ -23,7 +25,7 @@ func GrantItem(a *fs2server.PlayerActor, cfg *proto.RpcConfig, cType string, amo
 	}
 	st := a.State
 	// 新版装备：不进普通堆叠。
-	if _, isEquip := fs2server.NewEquipConfigByKey(cType); isEquip {
+	if _, isEquip := equipcfg.NewEquipConfigByKey(cType); isEquip {
 		inst, ok := fs2server.GrantEquipInstance(st, cType)
 		if !ok {
 			return fmt.Errorf("装备背包已满或配置缺失: %s", cType)
@@ -35,9 +37,29 @@ func GrantItem(a *fs2server.PlayerActor, cfg *proto.RpcConfig, cType string, amo
 	if IsGemType(cType) {
 		return GrantGemItem(a, cfg, cType, amount)
 	}
+	// 旧装备（GE/BE/PE/OE/BT/PT）：按件建独立实例，不进普通堆叠。
+	if _, isLegacy := fs2server.LegacyEquipConfigByKey(cType); isLegacy {
+		ids, ok := st.LegacyGrantEquipInstance(cType, int(amount))
+		if !ok {
+			return fmt.Errorf("装备背包已满或配置缺失: %s", cType)
+		}
+		fi := cfg.ByName("rpc_client_item_add")
+		if fi == nil {
+			return fmt.Errorf("rpc.cfg 缺 rpc_client_item_add")
+		}
+		for _, id := range ids {
+			inst, ok := st.LegacyEquipInstanceByID(id)
+			if !ok || inst.Bag <= 0 || inst.Pos <= 0 {
+				continue
+			}
+			slot := st.BagSlotOfPos(inst.Bag, inst.Pos)
+			sendBagItemAdd(a, cfg, st, fi.ID, id, cType, 1, slot)
+		}
+		return nil
+	}
 
 	st.NormalizeBag()
-	max := fs2server.ItemMaxStack(cType)
+	max := itembag.ItemMaxStack(cType)
 	if max == 0 {
 		max = 1
 	}
@@ -103,7 +125,7 @@ func GrantItem(a *fs2server.PlayerActor, cfg *proto.RpcConfig, cType string, amo
 			n = max
 		}
 		instID := st.NewBagInstanceID()
-		st.BagStacks = append(st.BagStacks, fs2server.BagStack{
+		fs2server.AppendBagStack(st, fs2server.BagStack{
 			InstID: instID,
 			CType:  cType,
 			Amount: n,
@@ -188,7 +210,7 @@ func ConsumeItemPrefer(a *fs2server.PlayerActor, cfg *proto.RpcConfig, cType str
 			remaining -= stack.Amount
 			sendItemDel(a, cfg, stack.InstID)
 			st.FreeSlot(stack.Slot)
-			st.BagStacks = append(st.BagStacks[:idx], st.BagStacks[idx+1:]...)
+			fs2server.RemoveBagStackAt(st, idx)
 			continue
 		}
 		stack.Amount -= remaining
@@ -217,7 +239,7 @@ func ConsumeInst(a *fs2server.PlayerActor, cfg *proto.RpcConfig, instID uint32, 
 			st.FreeSlot(slot)
 			for i := range st.BagStacks {
 				if st.BagStacks[i].InstID == instID {
-					st.BagStacks = append(st.BagStacks[:i], st.BagStacks[i+1:]...)
+					fs2server.RemoveBagStackAt(st, i)
 					break
 				}
 			}
@@ -251,6 +273,10 @@ func ConsumeInst(a *fs2server.PlayerActor, cfg *proto.RpcConfig, instID uint32, 
 		}
 		sendItemDel(a, cfg, instID)
 		return nil
+	}
+	if _, ok := st.LegacyEquipInstances[instID]; ok {
+		// v1 无销毁路径：旧装备实例不允许通过通用消耗删除（丢弃/出售防御性拒绝）。
+		return fmt.Errorf("旧装备实例不可通过通用消耗删除: inst=%d", instID)
 	}
 	return fmt.Errorf("物品不存在: inst=%d", instID)
 }

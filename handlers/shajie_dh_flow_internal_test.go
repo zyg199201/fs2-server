@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	shajiepkg "fs2server/internal/shajie"
 	"testing"
 
 	"fs2server"
@@ -83,7 +84,7 @@ func TestDH_FlowDataGuard(t *testing.T) {
 			}
 		}
 	}
-	ach, err := fs2server.LoadShajieAchievementData()
+	ach, err := shajiepkg.LoadShajieAchievementData()
 	if err != nil {
 		t.Fatalf("加载成就: %v", err)
 	}
@@ -307,13 +308,15 @@ func TestDH_FullChain(t *testing.T) {
 		t.Fatalf("领取冰晶后应推进到 M0041，实得 %v ok=%v", q.ID, ok)
 	}
 
-	// M0041 / M0042 两波口水怪。
-	for _, quest := range []string{"sj_dhM0041", "sj_dhM0042"} {
-		ids = entIDs(quest)
-		if !f.flow.OnStageEntityAction(1, ids[0], fs2server.ShajieEntityFight) {
-			t.Fatalf("%s 口水怪应开战", quest)
-		}
-		f.flow.FinishStageFight(1, true)
+	// M0041 口水怪战斗；M0042 清理堵路黏液潭（interact_all → talk 实体，数据以当前流程表为准）。
+	ids = entIDs("sj_dhM0041")
+	if !f.flow.OnStageEntityAction(1, ids[0], fs2server.ShajieEntityFight) {
+		t.Fatal("sj_dhM0041 口水怪应开战")
+	}
+	f.flow.FinishStageFight(1, true)
+	ids = entIDs("sj_dhM0042")
+	if !f.flow.OnStageEntityAction(1, ids[0], fs2server.ShajieEntityTalk) {
+		t.Fatal("sj_dhM0042 黏液潭应可清理")
 	}
 
 	// M007 敖丙：必须有冰晶才能开战。

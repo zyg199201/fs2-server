@@ -26,6 +26,10 @@ type FightPlayer struct {
 	HeroFID int32
 	// Order 62 站位号（同 force=1 内必须唯一）。
 	Order int32
+	// SummonOrder 出战灵兽的 62 站位号。无阵法时 = 旧槽位表值（3/5/7/9/11）；
+	// 组队阵法下 = 该阵「宠k」阵眼号。62 灵兽条目与 Ctx 登记都读它，
+	// 两者必须同源，否则客户端画的位置和服务端寻址对不上。
+	SummonOrder int32
 
 	HP, MaxHP int32
 	MP, MaxMP int32
@@ -369,8 +373,8 @@ func (fs *BattleState) anySession() *session {
 // sendBattleTo 给指定玩家的下行会话发一帧战斗包。
 // 优先查 BattleState.Sessions（战斗入口登记），兜底 Server.byUID；
 // 两条都查不到就静默丢弃（离线/掉线玩家不该让战斗流程报错）。
-func (s *Server) sendBattleTo(fs *BattleState, uid uint32, payload []byte) {
-	if s == nil || payload == nil {
+func (svc *FightService) sendBattleTo(fs *BattleState, uid uint32, payload []byte) {
+	if svc.Server == nil || payload == nil {
 		return
 	}
 	if fightFrameTrace {
@@ -379,35 +383,35 @@ func (s *Server) sendBattleTo(fs *BattleState, uid uint32, payload []byte) {
 	if fs != nil {
 		// 战斗登记表优先；命中的会话若已关闭（旧连接），继续走 byUID 兜底。
 		if sess := fs.sessionOf(uid); sess != nil && !sess.closed.Load() {
-			s.sendPacket(sess, payload)
+			svc.sendPacket(sess, payload)
 			return
 		}
 	}
-	if sess := s.lookupSession(uid); sess != nil {
-		s.sendPacket(sess, payload)
+	if sess := svc.lookupSession(uid); sess != nil {
+		svc.sendPacket(sess, payload)
 	}
 }
 
 // broadcastBattle 给本场所有参战玩家各发一帧同样的战斗包。
 // 按 fs.playerUIDs（Participants 英雄 fid 反查 owner）去重后逐人下发。
-func (s *Server) broadcastBattle(fs *BattleState, payload []byte) {
-	if s == nil || fs == nil || payload == nil {
+func (svc *FightService) broadcastBattle(fs *BattleState, payload []byte) {
+	if svc.Server == nil || fs == nil || payload == nil {
 		return
 	}
 	for _, uid := range fs.playerUIDs() {
-		s.sendBattleTo(fs, uid, payload)
+		svc.sendBattleTo(fs, uid, payload)
 	}
 }
 
 // broadcastBattleActive 与 broadcastBattle 相同，但只发给当前在线未暂离的
 // 参战者（回合段的 18/19/16 与 66/6 必须同口径，否则掉线者收得到回合帧、
 // 收不到就绪帧，客户端一直卡「等待中」）。
-func (s *Server) broadcastBattleActive(fs *BattleState, payload []byte) {
-	if s == nil || fs == nil || payload == nil {
+func (svc *FightService) broadcastBattleActive(fs *BattleState, payload []byte) {
+	if svc.Server == nil || fs == nil || payload == nil {
 		return
 	}
 	for _, uid := range fs.activeParticipantUIDs() {
-		s.sendBattleTo(fs, uid, payload)
+		svc.sendBattleTo(fs, uid, payload)
 	}
 }
 

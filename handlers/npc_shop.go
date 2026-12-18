@@ -10,7 +10,8 @@ import (
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 const fnServerShopBuy = "rpc_server_buy"
@@ -24,23 +25,29 @@ func (h shopBuyHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 		return
 	}
 	st := a.State
-	if len(args) < 4 {
-		log.Printf("npc_shop: uid=%d 购买参数不足 args=%v", st.UID, args)
+	if !guardArgCount(a, fnServerShopBuy, args, 4, 4) {
 		return
 	}
-	// args[0] 是 npc_id，服务端按 cType + section_id 定位商品，不依赖它。
-	cType, _ := args[1].(string)
-	count, ok := argInt32(args, 2)
-	sectionID, _ := argInt32(args, 3)
-	if cType == "" || !ok || count <= 0 {
-		log.Printf("npc_shop: uid=%d 购买参数非法 cType=%q count=%d args=%v",
-			st.UID, cType, count, args)
+	// args[0] 是 npc_id，服务端按 cType + section_id 定位商品，不依赖它，但仍校验类型。
+	if _, ok := guardInt32(a, fnServerShopBuy, args, 0, validate.MinInt32, validate.MaxInt32); !ok {
 		return
 	}
-	if count > 99 {
-		count = 99
+	cType, ok := guardString(a, fnServerShopBuy, args, 1, 64, false)
+	if !ok {
+		return
+	}
+	count, ok := guardInt32(a, fnServerShopBuy, args, 2, 1, 99)
+	if !ok {
+		return
+	}
+	sectionID, ok := guardInt32(a, fnServerShopBuy, args, 3, 1, validate.MaxInt32)
+	if !ok {
+		return
 	}
 
+	if !allowDebounce(a, "shop.buy") {
+		return
+	}
 	_, good, found := fs2server.FindNPCShopGood(sectionID, cType)
 	if !found {
 		log.Printf("npc_shop: uid=%d 商品不存在 section=%d cType=%s", st.UID, sectionID, cType)
@@ -57,9 +64,9 @@ func (h shopBuyHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 		return
 	}
 
-	st.Cash -= total
+	fs2server.DeductCash(st, total)
 	if err := GrantShajieItem(a, h.cfg, cType, uint32(count)); err != nil {
-		st.Cash += total // 发放失败退款，避免扣钱丢货
+		fs2server.AddCash(st, total) // 发放失败退款，避免扣钱丢货
 		log.Printf("npc_shop: uid=%d 购买发货失败 %s x%d: %v", st.UID, cType, count, err)
 		sendShopTalk(a, "购买失败，请稍后再试。")
 		return

@@ -16,11 +16,11 @@ func newEscortTestState(level uint32) *PlayerState {
 	return &PlayerState{
 		UID: 100001, UMS: "tester", Name: "护送测试", Icon: 10001,
 		Level: level, JIngjie: JingjieByLevel(level), School: 1,
-		ExpNext: ExpNextForLevel(level),
-		SceneID: 1002, PosX: 548, PosY: 182,
-		// 先归一到今天，避免 NormalizeEscort 把测试刚接的任务当跨天清掉。
-		EscortDate:        escortToday(),
-		EscortFreeRefresh: EscortFreeRefreshDefault,
+		ExpNext: ExpNextForLevel(level), SceneState: SceneState{SceneID: 1002, PosX: 548, PosY: 182}, // 先归一到今天，避免 NormalizeEscort 把测试刚接的任务当跨天清掉。
+		EscortState: EscortState{
+			EscortDate:        escortToday(),
+			EscortFreeRefresh: EscortFreeRefreshDefault,
+		},
 	}
 }
 
@@ -113,7 +113,7 @@ func TestEscortAcceptGuards(t *testing.T) {
 	// 等级不足
 	st := newEscortTestState(27)
 	sess, _ := newEscortSession(t, st)
-	sess.s.HandleEscortAccept(sess, escortPayload(1483, 1))
+	sess.s.escort().HandleEscortAccept(sess, escortPayload(1483, 1))
 	if st.EscortTaskID != "" {
 		t.Fatal("等级不足不应接任务")
 	}
@@ -122,7 +122,7 @@ func TestEscortAcceptGuards(t *testing.T) {
 	st = newEscortTestState(28)
 	st.EscortDone = EscortDailyMax
 	sess, _ = newEscortSession(t, st)
-	sess.s.HandleEscortAccept(sess, escortPayload(1483, 1))
+	sess.s.escort().HandleEscortAccept(sess, escortPayload(1483, 1))
 	if st.EscortTaskID != "" {
 		t.Fatal("次数用完不应接任务")
 	}
@@ -133,7 +133,7 @@ func TestEscortAcceptGuards(t *testing.T) {
 	st.EscortKind = 1
 	st.EscortEndScene = 1001
 	sess, _ = newEscortSession(t, st)
-	sess.s.HandleEscortAccept(sess, escortPayload(1483, 1))
+	sess.s.escort().HandleEscortAccept(sess, escortPayload(1483, 1))
 	if st.EscortTaskID != "cg_hslvM001" {
 		t.Fatal("已有任务时不应改任务")
 	}
@@ -142,7 +142,7 @@ func TestEscortAcceptGuards(t *testing.T) {
 func TestEscortAcceptWritesTask(t *testing.T) {
 	st := newEscortTestState(28)
 	sess, ch := newEscortSession(t, st)
-	sess.s.HandleEscortAccept(sess, escortPayload(1483, 3)) // 客户端第 3 项=紫：千年美狐小唯
+	sess.s.escort().HandleEscortAccept(sess, escortPayload(1483, 3)) // 客户端第 3 项=紫：千年美狐小唯
 	if st.EscortTaskID != "cg_hsziM001" || st.EscortKind != 1 || st.EscortEndScene != 1007 {
 		t.Fatalf("接任务状态错: task=%q kind=%d scene=%d", st.EscortTaskID, st.EscortKind, st.EscortEndScene)
 	}
@@ -163,7 +163,7 @@ func TestEscortRefreshFreeAndStone(t *testing.T) {
 	st.EscortFreeRefresh = 1
 	st.EscortIndex = 0
 	sess, _ := newEscortSession(t, st)
-	sess.s.HandleEscortRefresh(sess, escortPayload(1486, 1))
+	sess.s.escort().HandleEscortRefresh(sess, escortPayload(1486, 1))
 	if st.EscortFreeRefresh != 0 {
 		t.Fatalf("免费次数应 -1，实得 %d", st.EscortFreeRefresh)
 	}
@@ -175,7 +175,7 @@ func TestEscortRefreshFreeAndStone(t *testing.T) {
 	st = newEscortTestState(28)
 	st.EscortFreeRefresh = 0
 	sess, _ = newEscortSession(t, st)
-	sess.s.HandleEscortRefresh(sess, escortPayload(1486, 1))
+	sess.s.escort().HandleEscortRefresh(sess, escortPayload(1486, 1))
 	if st.EscortFreeRefresh != 0 || st.EscortIndex != 0 {
 		t.Fatal("免费次数为 0 时不应刷新")
 	}
@@ -186,7 +186,7 @@ func TestEscortRefreshFreeAndStone(t *testing.T) {
 	st.EscortIndex = 0
 	st.BagStacks = []BagStack{{InstID: 1, CType: EscortStoneType, Amount: 1, Slot: 1}}
 	sess, _ = newEscortSession(t, st)
-	sess.s.HandleEscortRefresh(sess, escortPayload(1486, 0))
+	sess.s.escort().HandleEscortRefresh(sess, escortPayload(1486, 0))
 	var left uint32
 	for _, s := range st.BagStacks {
 		if s.CType == EscortStoneType {
@@ -204,7 +204,7 @@ func TestEscortRefreshFreeAndStone(t *testing.T) {
 	st = newEscortTestState(28)
 	st.EscortFreeRefresh = 0
 	sess, _ = newEscortSession(t, st)
-	sess.s.HandleEscortRefresh(sess, escortPayload(1486, 0))
+	sess.s.escort().HandleEscortRefresh(sess, escortPayload(1486, 0))
 	if st.EscortIndex != 0 {
 		t.Fatal("相生石不足不应刷新")
 	}
@@ -215,7 +215,7 @@ func TestEscortCallOrange(t *testing.T) {
 	st.Yuanbao = 5
 	st.EscortIndex = 3
 	sess, _ := newEscortSession(t, st)
-	sess.s.HandleEscortCallOrange(sess, escortPayload(1485, 4))
+	sess.s.escort().HandleEscortCallOrange(sess, escortPayload(1485, 4))
 	if st.Yuanbao != 3 {
 		t.Fatalf("应扣 2 元宝，实得 %d", st.Yuanbao)
 	}
@@ -228,7 +228,7 @@ func TestEscortCallOrange(t *testing.T) {
 	st.Yuanbao = 1
 	st.EscortIndex = 3
 	sess, _ = newEscortSession(t, st)
-	sess.s.HandleEscortCallOrange(sess, escortPayload(1485, 4))
+	sess.s.escort().HandleEscortCallOrange(sess, escortPayload(1485, 4))
 	if st.Yuanbao != 1 || st.EscortIndex != 3 {
 		t.Fatal("元宝不足不应扣费/改档")
 	}
@@ -237,12 +237,12 @@ func TestEscortCallOrange(t *testing.T) {
 func TestEscortFinishBeforeArriveRejected(t *testing.T) {
 	st := newEscortTestState(28)
 	sess, _ := newEscortSession(t, st)
-	sess.s.HandleEscortAccept(sess, escortPayload(1483, 4)) // 橙 → 崇城 1011
+	sess.s.escort().HandleEscortAccept(sess, escortPayload(1483, 4)) // 橙 → 崇城 1011
 	if st.EscortTaskID != "cg_hschengM001" {
 		t.Fatalf("接橙档失败: %+v", st)
 	}
 	// 还在西岐 1002，直接发 489 不应结算。
-	sess.s.HandleFinishMission(sess, escortFinishPayload("cg_hschengM001"))
+	sess.s.Quest().HandleFinishMission(sess, escortFinishPayload("cg_hschengM001"))
 	if st.EscortTaskID == "" || st.Exp != 0 || st.EscortDone != 0 {
 		t.Fatalf("未到达不应结算: task=%q exp=%d done=%d", st.EscortTaskID, st.Exp, st.EscortDone)
 	}
@@ -310,18 +310,18 @@ func TestEscortCompleteAndLiliang(t *testing.T) {
 
 	// 第一次：绿档（安阳 1001）
 	st.EscortIndex = 3
-	sess.s.HandleEscortAccept(sess, escortPayload(1483, 1))
+	sess.s.escort().HandleEscortAccept(sess, escortPayload(1483, 1))
 	if st.EscortTaskID != "cg_hslvM001" || st.EscortEndScene != 1001 {
 		t.Fatalf("接受绿档失败: %+v", st)
 	}
 	st.SceneID = 1001
-	sess.s.EscortOnSceneEntered(st, sess)
+	sess.s.escort().EscortOnSceneEntered(st, sess)
 	// 进入目的地只切追踪；走到坐标附近才弹 474。
 	if st.EscortArrived {
 		t.Fatal("刚进图不应算到达")
 	}
 	st.PosX, st.PosY = 100, 100
-	sess.s.EscortCheckArrive(st, sess)
+	sess.s.escort().EscortCheckArrive(st, sess)
 	if !st.EscortArrived {
 		t.Fatal("走到目的地坐标应标记 EscortArrived")
 	}
@@ -331,7 +331,7 @@ func TestEscortCompleteAndLiliang(t *testing.T) {
 	if seen := collectPIDs(ch, 30); !seen[474] {
 		t.Fatalf("到达应发 474 交任务面板，实得 %v", seen)
 	}
-	sess.s.HandleFinishMission(sess, escortFinishPayload("cg_hslvM001"))
+	sess.s.Quest().HandleFinishMission(sess, escortFinishPayload("cg_hslvM001"))
 	if st.EscortTaskID != "" {
 		t.Fatal("提交后任务未清")
 	}
@@ -351,12 +351,12 @@ func TestEscortCompleteAndLiliang(t *testing.T) {
 
 	// 第二次：再完成一次，第 2 次给 15 赏金
 	st.SceneID = 1002
-	sess.s.HandleEscortAccept(sess, escortPayload(1483, 1))
+	sess.s.escort().HandleEscortAccept(sess, escortPayload(1483, 1))
 	st.SceneID = 1001
-	sess.s.EscortOnSceneEntered(st, sess)
+	sess.s.escort().EscortOnSceneEntered(st, sess)
 	st.PosX, st.PosY = 100, 100
-	sess.s.EscortCheckArrive(st, sess)
-	sess.s.HandleFinishMission(sess, escortFinishPayload("cg_hslvM001"))
+	sess.s.escort().EscortCheckArrive(st, sess)
+	sess.s.Quest().HandleFinishMission(sess, escortFinishPayload("cg_hslvM001"))
 	if st.EscortDone != 2 {
 		t.Fatalf("完成次数应为 2，实得 %d", st.EscortDone)
 	}
@@ -366,7 +366,7 @@ func TestEscortCompleteAndLiliang(t *testing.T) {
 
 	// 第 3 次不接受（次数用完），防止重复发赏金
 	st.SceneID = 1002
-	sess.s.HandleEscortAccept(sess, escortPayload(1483, 1))
+	sess.s.escort().HandleEscortAccept(sess, escortPayload(1483, 1))
 	if st.EscortTaskID != "" {
 		t.Fatal("次数用完仍能接任务")
 	}
@@ -379,15 +379,15 @@ func TestEscortDoesNotTouchQuestID(t *testing.T) {
 	st := newEscortTestState(28)
 	st.QuestID = zhanmoTask
 	sess, _ := newEscortSession(t, st)
-	sess.s.HandleEscortAccept(sess, escortPayload(1483, 4))
+	sess.s.escort().HandleEscortAccept(sess, escortPayload(1483, 4))
 	if st.QuestID != zhanmoTask {
 		t.Fatalf("接护送不应覆盖 QuestID，实得 %q", st.QuestID)
 	}
 	st.SceneID = 1011
-	sess.s.EscortOnSceneEntered(st, sess)
+	sess.s.escort().EscortOnSceneEntered(st, sess)
 	st.PosX, st.PosY = 202, 325
-	sess.s.EscortCheckArrive(st, sess)
-	sess.s.HandleFinishMission(sess, escortFinishPayload("cg_hschengM001"))
+	sess.s.escort().EscortCheckArrive(st, sess)
+	sess.s.Quest().HandleFinishMission(sess, escortFinishPayload("cg_hschengM001"))
 	if st.QuestID != zhanmoTask {
 		t.Fatalf("完成护送不应覆盖 QuestID，实得 %q", st.QuestID)
 	}
@@ -396,18 +396,18 @@ func TestEscortDoesNotTouchQuestID(t *testing.T) {
 func TestEscortXgshAcceptComplete(t *testing.T) {
 	st := newEscortTestState(28)
 	sess, _ := newEscortSession(t, st)
-	sess.s.HandleEscortXgshAccept(sess)
+	sess.s.escort().HandleEscortXgshAccept(sess)
 	if st.EscortTaskID != EscortXgshTask || st.EscortKind != 2 || st.EscortEndScene != EscortXgshScene {
 		t.Fatalf("星灵接取状态错: %+v", st)
 	}
 	st.SceneID = EscortXgshScene
-	sess.s.EscortOnSceneEntered(st, sess)
+	sess.s.escort().EscortOnSceneEntered(st, sess)
 	st.PosX, st.PosY = EscortXgshX, EscortXgshY
-	sess.s.EscortCheckArrive(st, sess)
+	sess.s.escort().EscortCheckArrive(st, sess)
 	if !st.EscortArrived || st.EscortTaskID == "" {
 		t.Fatal("星灵到点应标记 Arrived 并保留任务，等 474 提交")
 	}
-	sess.s.HandleFinishMission(sess, escortFinishPayload(EscortXgshTask))
+	sess.s.Quest().HandleFinishMission(sess, escortFinishPayload(EscortXgshTask))
 	if st.EscortTaskID != "" {
 		t.Fatal("星灵提交后任务未清")
 	}

@@ -10,6 +10,7 @@ package fs2server
 // 复用 xk_111_113_test.go 的 zg* 辅助（同包）。
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 	"strings"
 	"testing"
@@ -41,9 +42,9 @@ func jgTarget(t *testing.T, e *Effect) map[string]any {
 }
 
 func TestJGActiveCDAndNeed(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	// 客户端权威表 bout_cd；need 统一 mp:#f[#k(iGrade)*4*1.5*3.4]。
 	want := map[string]int{
@@ -84,7 +85,7 @@ func TestJGDataGuards(t *testing.T) {
 	if side, _ := jgTarget(t, b)["side"].(string); side != "self" {
 		t.Errorf("3145 隐身应 self，实得 %v", jgTarget(t, b)["side"])
 	}
-	ds := jgDef(t, d, "dispel")
+	ds := jgDef(t, d, "purge")
 	if fm, _ := effString(ds.Params, "hit_chance_formula"); fm == "" {
 		t.Error("3145 脱控缺 hit_chance_formula（desc 有X%几率脱离控制）")
 	}
@@ -297,8 +298,9 @@ func TestJGTriggerCondCombo(t *testing.T) {
 // 2026-12-04 本轮补修守卫（阶段 6 续）
 // ============================================================================
 
-// 恐惧 317/318：命中公式去 MAX2 包装后必须可求值（引擎无 MAX2 函数；负值由
-// hitChanceFor clamp 到 0，语义等价）。
+// 恐惧 317/318：命中公式 = desc 原文 MAX2(0)(…)，必须可求值。
+// 注：2026-12-14 引擎侧已支持柯里化极值函数（isCurriedFunc：MAX2..MAX6 /
+// MIN2..MIN6），desc 里的 MAX2 负值夹紧可以直接保留，不必手工去包装。
 func TestJGKongHeHitFormulaEvaluable(t *testing.T) {
 	for _, sid := range []string{"3175", "3185"} {
 		c := jgDef(t, jgDefs(t, sid), "control")
@@ -306,12 +308,14 @@ func TestJGKongHeHitFormulaEvaluable(t *testing.T) {
 		if fm == "" {
 			t.Fatalf("%s 缺 hit_chance_formula", sid)
 		}
-		if strings.Contains(fm, "MAX2") {
-			t.Errorf("%s 命中公式仍含 MAX2（引擎无该函数，求值必失败）：%s", sid, fm)
-		}
 		scope := map[string]uint64{"iAttack": 10000, "iWuliPofang": 100, "iGrade": 5, "iJingjie": 5}
 		if _, err := evalSkillExpr(fm, scope); err != nil {
 			t.Errorf("%s 命中公式求值失败: %v", sid, err)
+		}
+		// 攻击低于阈值时 MAX2(0)(…) 必须夹到 0，而不是放出负值。
+		low := map[string]uint64{"iAttack": 1000, "iWuliPofang": 100, "iGrade": 5, "iJingjie": 5}
+		if v, err := evalSkillExpr(fm, low); err != nil || v < 0 {
+			t.Errorf("%s 低攻时未夹紧为非负：v=%v err=%v", sid, v, err)
 		}
 	}
 }
@@ -394,9 +398,9 @@ func TestJGZiLiao(t *testing.T) {
 // 宠物 per-level：各级 by_id 条目存在，公式/耗蓝按客户端表分级（用户要求
 // 「按照技能等级结算伤害」）。
 func TestJGPetPerLevelData(t *testing.T) {
-	d, err := LoadSkillData()
+	d, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	f1, f3, f5 := d.ByID["3141"], d.ByID["3143"], d.ByID["3145"]
 	if f1 == nil || f3 == nil || f5 == nil {
@@ -413,21 +417,21 @@ func TestJGPetPerLevelData(t *testing.T) {
 	}
 }
 
-// 宠物 per-level 归一：面板 id（...1）按灵兽等级选 base+level，越界 clamp 5，
-// 未登记等级回退原 id。
+// 宠物技能取档（2026-12-16 保真口径，用户拍板）：**灵兽持有哪一档就用哪一档**，
+// 不再按灵兽等级换档（面板/客户端灰化判定/伤害预览都按持有档算）。
+// 只有持有 id 不在库里（数据缺口）时才走旧兜底链。
 func TestJGPetPerLevelNormalize(t *testing.T) {
 	ctx, _ := zgCtx()
+	for _, lv := range []int32{1, 3, 99, 0} {
+		ctx.SetSummonGrade(zgPlayer, lv)
+		if got := petSkillDataID(ctx, zgPlayer, "3141"); got != "3141" {
+			t.Errorf("灵兽等级 %d：持有 1 级就必须按 1 级算（保真），实得 %s", lv, got)
+		}
+	}
+	// 数据缺口兜底：族内不存在的 id 才退回按等级取档。
 	ctx.SetSummonGrade(zgPlayer, 3)
-	if got := petSkillDataID(ctx, zgPlayer, "3141"); got != "3143" {
-		t.Errorf("等级 3 灵兽施放 3141 应归一 3143，实得 %s", got)
-	}
-	ctx.SetSummonGrade(zgPlayer, 99)
-	if got := petSkillDataID(ctx, zgPlayer, "3141"); got != "3145" {
-		t.Errorf("等级越界应 clamp 5 级 3145，实得 %s", got)
-	}
-	ctx.SetSummonGrade(zgPlayer, 0)
-	if got := petSkillDataID(ctx, zgPlayer, "3141"); got != "3141" {
-		t.Errorf("未登记等级应回退原 id，实得 %s", got)
+	if got := petSkillDataID(ctx, zgPlayer, "3149"); got != "3143" {
+		t.Errorf("不存在的 3149 应按等级 3 兜底到 3143，实得 %s", got)
 	}
 }
 

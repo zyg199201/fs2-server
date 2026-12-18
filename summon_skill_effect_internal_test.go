@@ -12,8 +12,20 @@ package fs2server
 // 早期实现吃 `SkillLib ∪ Skills`，等于「学会了就生效」，玩家激活后看不到任何增量。
 
 import (
+	"fmt"
+	skillpkg "fs2server/internal/skill"
+	"strings"
 	"testing"
 )
+
+// makeLib 造一个长度 n 的占位技能库（收集奖励只看条目数，不看内容）。
+func makeLib(n int) []string {
+	out := make([]string, n)
+	for i := range out {
+		out[i] = fmt.Sprintf("lib_%d", i)
+	}
+	return out
+}
 
 // summonEffectFixture 造一只灵兽实例：typeID 11011（刺灵·仙灵），Grade 50 → 境界 3。
 //
@@ -59,6 +71,8 @@ func TestSummonPanelAttrsAppliesActiveSkill(t *testing.T) {
 }
 
 // 断言 2：只有 SkillLib（学会了但没激活）→ 面板等于裸值（备选池不生效）。
+// 注意天生技是唯一例外：它常驻生效、不占孔位（用户 2026-12-14），但本用例的灵兽
+// 天生技（6111 下凡）只有触发段、没有 stat_mod，所以面板增量仍应为空。
 func TestSummonPanelAttrsIgnoresSkillLib(t *testing.T) {
 	s := summonEffectFixture(nil, []string{"11"}) // base 11 在库，但 Skills 为空
 
@@ -135,23 +149,48 @@ func TestSummonPanelAttrsDoesNotMutateState(t *testing.T) {
 	}
 }
 
-// 断言 6：require_skill_lib_min 门槛仍按技能库条目数判（不跟着收窄）。
-func TestSummonPanelAttrsKeepsSkillLibMinGate(t *testing.T) {
-	// 蛮力 9116：attr=iWuliPofang，require_skill_lib_min=6。
-	if data, err := LoadSkillData(); err != nil || data == nil {
+// 断言 6：收集奖励的「技能库门槛」由选档决定（2026-12-15 口径）。
+//
+// 旧实现把门槛写成 stat_mod 上的固定 require_skill_lib_min=6，与 desc 的
+// NEED(iRace)(n) 不符，已废弃；现在由 SummonCollectRewardSkills 按库条目数
+// 选出一条最高档（不够档位就一条都不发），面板与战斗同源生效。
+func TestSummonPanelAttrsCollectRewardTierGate(t *testing.T) {
+	if data, err := skillpkg.LoadSkillData(); err != nil || data == nil {
 		t.Skip("skills_data.json 不可用")
 	}
-
-	// 库条目不足 6 → 该属性不生效
-	s := summonEffectFixture([]string{"9116"}, []string{"9116"})
-	if mods := SummonPanelAttrs(s); mods["iWuliPofang"] != 0 {
-		t.Errorf("技能库仅 %d 条（<6），iWuliPofang 不应生效，实得 %d", len(s.SkillLib), mods["iWuliPofang"])
+	// 11011 刺灵 = 仙灵/攻 → 族 43，仙灵门槛 10/25/41/51/61/82。
+	has43x := func(s *SummonInstance) string {
+		for _, id := range SummonEffectiveSkills(s) {
+			if strings.HasPrefix(id, "43") && len(id) == 3 {
+				return id
+			}
+		}
+		return ""
 	}
 
-	// 库条目补足 6 → 生效
-	s.SkillLib = []string{"1", "2", "3", "4", "5", "6"}
-	if mods := SummonPanelAttrs(s); mods["iWuliPofang"] <= 0 {
-		t.Errorf("技能库 6 条，iWuliPofang 应生效，实得 %d", mods["iWuliPofang"])
+	// 库 9 条 < 最低档 10：不发。
+	s := summonEffectFixture(nil, makeLib(9))
+	if id := has43x(s); id != "" {
+		t.Errorf("技能库 9 条（<10）不应下发收集奖励，实得 %s", id)
+	}
+
+	// 库 10 条 → 第 1 档 431；41 条 → 433；82 条 → 第 6 档 436。
+	for _, tc := range []struct {
+		n    int
+		want string
+	}{{10, "431"}, {41, "433"}, {82, "436"}} {
+		s := summonEffectFixture(nil, makeLib(tc.n))
+		if id := has43x(s); id != tc.want {
+			t.Errorf("技能库 %d 条应下发 %s，实得 %q", tc.n, tc.want, id)
+		}
+	}
+
+	// 档位越高属性越高（同一实例上比增量，资质随机不影响高低关系）。
+	low := summonEffectFixture(nil, makeLib(10))
+	high := summonEffectFixture(nil, makeLib(82))
+	if SummonPanelAttrs(high)["iAttack"] <= SummonPanelAttrs(low)["iAttack"] {
+		t.Errorf("436 的攻击增量应大于 431（高 %d / 低 %d）",
+			SummonPanelAttrs(high)["iAttack"], SummonPanelAttrs(low)["iAttack"])
 	}
 }
 

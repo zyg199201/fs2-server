@@ -42,7 +42,7 @@ func collectTrackLines(t *testing.T, ch <-chan []byte) (desc []string, lines []s
 			pos += n
 			return s
 		}
-		rdStr() // id
+		rdStr()  // id
 		pos += 4 // state
 		desc = append(desc, rdStr())
 		n := int(binary.LittleEndian.Uint32(frame[pos:]))
@@ -58,9 +58,9 @@ func collectTrackLines(t *testing.T, ch <-chan []byte) (desc []string, lines []s
 // 目标 NPC 的原版 world npc id（钦官=50 / 默风=54），否则近距点击静默失败。
 func TestNewbieTrackLinkUsesWorldNPCID(t *testing.T) {
 	for _, tc := range []struct {
-		stage  int32
-		step   int32
-		npcID  int32
+		stage int32
+		step  int32
+		npcID int32
 	}{
 		{9, 0, 50}, // M009 step0 朝廷钦官
 		{9, 1, 54}, // M009 step1 默风
@@ -74,7 +74,7 @@ func TestNewbieTrackLinkUsesWorldNPCID(t *testing.T) {
 		sess, ch := captureSession(t, srv)
 		sess.actor = &PlayerActor{UID: st.UID, State: st}
 
-		srv.newbieSendTask(sess, st, true)
+		srv.newbie().newbieSendTask(sess, st, true)
 		_, lines := collectTrackLines(t, ch)
 		if len(lines) == 0 {
 			t.Fatalf("stage=%d 未捕获 482 track 行", tc.stage)

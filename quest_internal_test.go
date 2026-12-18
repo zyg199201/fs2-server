@@ -14,7 +14,7 @@ func newQuestSession(t *testing.T, srv *Server) (*session, <-chan []byte) {
 	st := &PlayerState{
 		UID: 100001, UMS: "tester", Name: "测试号", Icon: 10001,
 		Level: 30, JIngjie: 2, School: 1,
-		Exp: 0, ExpNext: ExpNextForLevel(30), SceneID: 1002, PosX: 483, PosY: 330,
+		Exp: 0, ExpNext: ExpNextForLevel(30), SceneState: SceneState{SceneID: 1002, PosX: 483, PosY: 330},
 	}
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
 	// 498 的传送分支走 ReenterSceneFor -> lookupSession(uid)，必须把本会话
@@ -40,13 +40,13 @@ func TestQuestAcceptFinishAndLevelUp(t *testing.T) {
 	st.Level, st.JIngjie, st.ExpNext = 1, 1, ExpNextForLevel(1)
 
 	// 488 接斩妖任务
-	srv.HandleAcceptMission(sess, missionPayload(zhanmoTask))
+	srv.Quest().HandleAcceptMission(sess, missionPayload(zhanmoTask))
 	if st.QuestID != zhanmoTask || st.ZhanmoNeed != 5 || st.ZhanmoKills != 0 {
 		t.Fatalf("接任务状态错: %+v", st)
 	}
 
 	// 杀怪不足时交任务 -> 不完成
-	srv.HandleFinishMission(sess, missionPayload(zhanmoTask))
+	srv.Quest().HandleFinishMission(sess, missionPayload(zhanmoTask))
 	st = sess.actor.State
 	if st.QuestID != zhanmoTask {
 		t.Fatal("未杀够就交任务不应完成")
@@ -54,7 +54,7 @@ func TestQuestAcceptFinishAndLevelUp(t *testing.T) {
 
 	// 杀够 5 只后交任务 -> 470/469 + 经验 20（1 级的 1/10）
 	st.ZhanmoKills = 5
-	srv.HandleFinishMission(sess, missionPayload(zhanmoTask))
+	srv.Quest().HandleFinishMission(sess, missionPayload(zhanmoTask))
 	if st.QuestID != "" || st.ZhanmoKills != 0 {
 		t.Fatalf("交任务后状态未清: %+v", st)
 	}
@@ -173,7 +173,7 @@ func TestLevelAttrsMaxLevel(t *testing.T) {
 // TestGrantExpMaxLevel 149→150 正常成长；150 级后经验清零、不再升级、属性不变。
 func TestGrantExpMaxLevel(t *testing.T) {
 	crit := map[string]uint64{
-		"iWuliBaojiji": 79, "iFashuBaoji": 79,
+		"iWuliBaojiji": BaseCritLevelFor(149), "iFashuBaoji": BaseCritLevelFor(149),
 		"iWuliBaoji": 0, "iWuliBaojidu": 0, "iFashuBaojidu": 0,
 	}
 	st := &PlayerState{
@@ -195,9 +195,15 @@ func TestGrantExpMaxLevel(t *testing.T) {
 	if st.HPMax != 30000 || st.HP != 30000 || st.MPMax != 15000 || st.MP != 15000 {
 		t.Fatalf("150 级血蓝错: hp=%d/%d mp=%d/%d", st.HP, st.HPMax, st.MP, st.MPMax)
 	}
-	for k, want := range crit {
-		if got := st.Attrs[k]; got != want {
-			t.Fatalf("暴击键 %s=%d 不应随等级成长 want=%d", k, got, want)
+	wantCrit := BaseCritLevelFor(150)
+	for _, k := range []string{"iWuliBaojiji", "iFashuBaoji"} {
+		if got := st.Attrs[k]; got != wantCrit {
+			t.Fatalf("暴击键 %s 应按 150 级基础值同步为 %d，实得 %d", k, wantCrit, got)
+		}
+	}
+	for _, k := range []string{"iWuliBaoji", "iWuliBaojidu", "iFashuBaojidu"} {
+		if got := st.Attrs[k]; got != 0 {
+			t.Fatalf("暴击键 %s 不应随等级成长，实得 %d", k, got)
 		}
 	}
 
@@ -221,6 +227,9 @@ func TestGrantExpMaxLevel(t *testing.T) {
 func TestMoveAndGoto(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
+	// 只看积分口径，别让真实阻挡图参与（(100,100) 在 1002 可能是墙）
+	t.Setenv("FS2_BLOCK_DIR", t.TempDir())
+	resetWalkCache()
 	sess, ch := newQuestSession(t, srv)
 	st := sess.actor.State
 
@@ -229,20 +238,23 @@ func TestMoveAndGoto(t *testing.T) {
 	// 方向取包内净方向。C++ 反编译权威方向表（fsrunner.exe 0xC82DE0）：
 	// RIGHT(8)=(+1,0), UP(7)=(0,+1), (4)=(+1,+1)。
 	// 3 步 [8,7,4] 净=(2,2)，首包无时间基准按 1s 计（6 格），但单包最多 n 步 → 3 格。
+	// 净方向单位化后 ×3 → 每轴 2.12 格，截断得 (2,2) —— 斜向的**位移长度**才是 3 格。
+	// 旧口径「主轴吃满 3、副轴等比例」会让 45° 的实际位移变成 4.24 格，比直走快 41%，
+	// 与客户端 6 格/秒的定量速度冲突（客户端斜向是归一化的）。
 	st.PosX, st.PosY = 100, 100
 	p := append(le32t(37), le32t(3)...)
 	p = append(p, 8, 7, 4)
 	p = append(p, le32t(0)...)
-	srv.HandleMove(sess, p, false)
-	if st.PosX != 103 || st.PosY != 103 {
-		t.Fatalf("37 时间积分推算坐标错: 期望 (103,103), 实得 (%d,%d)", st.PosX, st.PosY)
+	srv.Quest().HandleMove(sess, p, false)
+	if st.PosX != 102 || st.PosY != 102 {
+		t.Fatalf("37 时间积分推算坐标错: 期望 (102,102), 实得 (%d,%d)", st.PosX, st.PosY)
 	}
 	// n=1 单方向包（转向瞬间）必须忽略，否则会多算一整格 step
 	st.PosX, st.PosY = 100, 100
 	p = append(le32t(37), le32t(1)...)
 	p = append(p, 7)
 	p = append(p, le32t(0)...)
-	srv.HandleMove(sess, p, false)
+	srv.Quest().HandleMove(sess, p, false)
 	if st.PosX != 100 || st.PosY != 100 {
 		t.Fatalf("n=1 单方向包不应改坐标: (%d,%d)", st.PosX, st.PosY)
 	}
@@ -262,7 +274,7 @@ func TestMoveAndGoto(t *testing.T) {
 	// ① 不可识别的值：回 494 带自己当前坐标，坐标不变。
 	st.PosX, st.PosY = 100, 100
 	p = append(le32t(498), le32t(999999)...)
-	srv.HandleMove(sess, p, true)
+	srv.Quest().HandleMove(sess, p, true)
 	if st.PosX != 100 || st.PosY != 100 {
 		t.Fatalf("498 不应改写坐标: 期望 (100,100), 实得 (%d,%d)", st.PosX, st.PosY)
 	}
@@ -280,7 +292,7 @@ func TestMoveAndGoto(t *testing.T) {
 	srv.SceneTransport = testSceneTransport(t)
 	sess.actor.In = make(chan Msg, 4)
 	p = append(le32t(498), le32t(1)...)
-	srv.HandleMove(sess, p, true)
+	srv.Quest().HandleMove(sess, p, true)
 	if st.PosX != 100 || st.PosY != 100 {
 		t.Fatalf("498 传送索引不应在连接 goroutine 改写坐标: (%d,%d)", st.PosX, st.PosY)
 	}
@@ -307,11 +319,11 @@ func TestMoveAndGoto(t *testing.T) {
 	}
 
 	// ③ 玩家 uid（跟随语义）：回 494 带对方的位置。
-	other := &PlayerState{UID: 424242, SceneID: 1002, PosX: 77, PosY: 88}
+	other := &PlayerState{UID: 424242, SceneState: SceneState{SceneID: 1002, PosX: 77, PosY: 88}}
 	srv.Players[424242] = other
 	st.PosX, st.PosY = 100, 100
 	p = append(le32t(498), le32t(424242)...)
-	srv.HandleMove(sess, p, true)
+	srv.Quest().HandleMove(sess, p, true)
 	if st.PosX != 100 || st.PosY != 100 {
 		t.Fatalf("498 跟随不应改写自身坐标: (%d,%d)", st.PosX, st.PosY)
 	}
@@ -487,11 +499,12 @@ func TestBuildShowQuestPanelWireFormat(t *testing.T) {
 		if isleader != 0 {
 			t.Fatalf("pid=%d isleader=%d 应 0（客户端未使用占位）", p, isleader)
 		}
-		if content != "任务："+taskID {
-			t.Fatalf("pid=%d content=%q 应 %q", p, content, "任务："+taskID)
+		if content != "任务奖励如下。" {
+			t.Fatalf("pid=%d content=%q 应 %q（正文不向玩家暴露 taskID）", p, content, "任务奖励如下。")
 		}
 	}
 }
+
 // TestZhanmoExpScalesWithLevel 斩妖经验随等级缩放（当前级升级需求的 10%），
 // 不再是固定 10000：固定值在 1 级等于 50 倍升级需求，交一次就跳 3 级。
 func TestZhanmoExpScalesWithLevel(t *testing.T) {
@@ -514,14 +527,14 @@ func TestZhanmoDailyCapBlocksAccept(t *testing.T) {
 	st := sess.actor.State
 	st.Level, st.JIngjie, st.ExpNext = 20, 1, ExpNextForLevel(20)
 	AddActivityDaily(st, ActivityZhanYaoFinish, zhanmoDailyCap)
-	srv.HandleAcceptMission(sess, missionPayload(zhanmoTask))
+	srv.Quest().HandleAcceptMission(sess, missionPayload(zhanmoTask))
 	if st.QuestID == zhanmoTask {
 		t.Fatalf("每日 %d 次用完仍接上了斩妖", zhanmoDailyCap)
 	}
 	// 次数没用完时照常可接。
 	st2 := sess.actor.State
 	st2.ActivityDaily[ActivityZhanYaoFinish] = 0
-	srv.HandleAcceptMission(sess, missionPayload(zhanmoTask))
+	srv.Quest().HandleAcceptMission(sess, missionPayload(zhanmoTask))
 	if st2.QuestID != zhanmoTask {
 		t.Fatal("次数未用完时应可接斩妖")
 	}

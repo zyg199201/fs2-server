@@ -125,14 +125,22 @@ func TestSkillResolveFormulaFlow(t *testing.T) {
 	if cost.Target != 100001 || cost.Value != -471 || cost.Kind != "mp" || cost.Crit || cost.Hit {
 		t.Fatalf("5 扣蓝行不符（hit=false 不进 3 受击）: %+v", cost)
 	}
-	if len(g.Percents) != 2 {
-		t.Fatalf("应有 2 条 15 行（血条 + 蓝条），实得 %d 条", len(g.Percents))
+	if len(g.Percents) != 4 {
+		t.Fatalf("应有 4 条 15 行（血量绝对值 + 血条 + 法力绝对值 + 蓝条），实得 %d 条", len(g.Percents))
 	}
-	hpPct := g.Percents[0]
+	hpAbs := g.Percents[0]
+	if hpAbs.Target != 900001 || hpAbs.Prop != "iHp" || hpAbs.Value != 5000-(testIAttack+982) {
+		t.Fatalf("血量绝对值行不符（5000-1289=3711）: %+v", hpAbs)
+	}
+	hpPct := g.Percents[1]
 	if hpPct.Target != 900001 || hpPct.Prop != "iHpPercent" || hpPct.Value != testHpPct(testIAttack+982) {
 		t.Fatalf("血条行不符（(5000-1289)*100/5000=74）: %+v", hpPct)
 	}
-	mpPct := g.Percents[1]
+	mpAbs := g.Percents[2]
+	if mpAbs.Target != 100001 || mpAbs.Prop != "iMp" || mpAbs.Value != 1000-471 {
+		t.Fatalf("法力绝对值行不符（1000-471=529）: %+v", mpAbs)
+	}
+	mpPct := g.Percents[3]
 	if mpPct.Target != 100001 || mpPct.Prop != "iMpPercent" || mpPct.Value != 26 {
 		t.Fatalf("蓝条行不符（(1000-471)*100/2000=26）: %+v", mpPct)
 	}
@@ -350,30 +358,35 @@ func TestSkillOracleLoop(t *testing.T) {
 	}
 }
 
-// TestSkillResolveCostZero cost==0 分支（T3.3 打磨项）：火种 1510201（真实表内
-// need="0"，CostExpr 为空串）——零耗蓝：组内只有 1 条 4 伤害行 + 1 条血条 15 行，
-// 不产 5 扣蓝行与 iMpPercent 行，蓝量不动；cd=0 照常登记（T4.3 发 42 用）。
+// TestSkillResolveCostZero cost==0 分支（T3.3 打磨项）：热血沸腾 1131201（真实表内
+// need="0"，CostExpr 为空串）——零耗蓝：不产 5 扣蓝行与 iMpPercent 行，蓝量不动；
+// cd=0 照常登记（T4.3 发 42 用）。
+// 注：原样本是 1510201 火种；2026-12-14 起 151020 按客户端 skill_type 改为被动（不可
+// 施放），零耗蓝样本改用同为 need="0" 的 1131201。
 func TestSkillResolveCostZero(t *testing.T) {
 	ctx := newSkillCtx()
 	src := ctx.src.(*stubUnitSource)
-	src.skills[100001] = []uint32{1510201}
-	src.attrs[100001]["iQianghuo"] = 689 // (689+111)*0.5=400
+	src.skills[100001] = []uint32{1131201}
 
-	plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: "1510201", Force: 2, Order: 13})
+	plans, err := skillHandler{}.Resolve(ctx, FightCmd{OpID: 100001, Action: "skill", SkillID: "1131201", Force: 2, Order: 13})
 	if err != nil {
 		t.Fatalf("Resolve 失败: %v", err)
 	}
+	if len(plans) == 0 || len(plans[0].Groups) == 0 {
+		t.Fatalf("零耗蓝技能应产出动作组，实得 %+v", plans)
+	}
 	g := plans[0].Groups[0]
-	if len(g.Rows) != 1 {
-		t.Fatalf("零耗蓝应只有 1 条 4 伤害行，实得 %d 条: %+v", len(g.Rows), g.Rows)
+	for _, r := range g.Rows {
+		if r.Kind == "mp" {
+			t.Fatalf("零耗蓝不应有扣蓝行: %+v", r)
+		}
 	}
-	if g.Rows[0].Target != 900001 || g.Rows[0].Value != -400 || g.Rows[0].Kind != "hp" || !g.Rows[0].Hit {
-		t.Fatalf("伤害行不符（(689+111)*0.5=400）: %+v", g.Rows[0])
+	for _, p := range g.Percents {
+		if p.Prop == "iMpPercent" {
+			t.Fatalf("零耗蓝不应下发 iMpPercent: %+v", p)
+		}
 	}
-	if len(g.Percents) != 1 {
-		t.Fatalf("零耗蓝应只有血条 1 条 15 行，实得 %d 条: %+v", len(g.Percents), g.Percents)
-	}
-	if left, ok := ctx.CDLeft(100001, "1510201"); !ok || left != 0 {
+	if left, ok := ctx.CDLeft(100001, "1131201"); !ok || left != 0 {
 		t.Fatalf("施法后应登记 CD 0，实得 (%d,%v)", left, ok)
 	}
 }
@@ -524,10 +537,14 @@ func TestAttackResolvePlan(t *testing.T) {
 	if row.Target != 900001 || row.Value != -testIAttack || row.Kind != "hp" || row.Crit || !row.Hit {
 		t.Fatalf("负 4 行不符（hit=true 应进 3 受击）: %+v", row)
 	}
-	if len(g.Percents) != 1 {
-		t.Fatalf("应恰 1 条 15 行（§4.7① damage 模板），实得 %d 条", len(g.Percents))
+	if len(g.Percents) != 2 {
+		t.Fatalf("应恰 2 条 15 行（iHp+iHpPercent，§4.7① damage 模板），实得 %d 条", len(g.Percents))
 	}
-	pct := g.Percents[0]
+	hpAbs := g.Percents[0]
+	if hpAbs.Target != 900001 || hpAbs.Prop != "iHp" || hpAbs.Value != 5000-testIAttack {
+		t.Fatalf("aHp 绝对血量行不符（5000-307=4693）: %+v", hpAbs)
+	}
+	pct := g.Percents[1]
 	if pct.Target != 900001 || pct.Prop != "iHpPercent" || pct.Value != testHpPct(testIAttack) {
 		t.Fatalf("血条行不符（(5000-307)*100/5000=93）: %+v", pct)
 	}
@@ -704,7 +721,7 @@ func TestFightCtxWiredForAttack(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 
 	ctx := sess.battle.Ctx
@@ -741,8 +758,10 @@ func newSummonBattleCtx() *BattleState {
 	su.Skills = []string{"405", "1110103"}
 	fs := newSoloBattleStateForTest(100001)
 	hero := soloPlayerForTest(fs)
-	hero.St = &PlayerState{Summons: []SummonInstance{su},
-		Attrs: map[string]uint64{"iAttack": testIAttack}}
+	hero.St = &PlayerState{
+		SummonState: SummonState{Summons: []SummonInstance{su}},
+		Attrs:       map[string]uint64{"iAttack": testIAttack},
+	}
 	fs.Enemies = []*FightEnemy{{ID: 900001, HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500}}
 	fs.Ctx = NewTurnCtx()
 	fs.Ctx.RegisterAt(100001, UnitHero, 1, fightSelfOrder)
@@ -772,8 +791,9 @@ func TestSummonAttackPlan(t *testing.T) {
 	if len(g.Rows) != 1 || g.Rows[0].Target != 900001 || g.Rows[0].Value != -300 || !g.Rows[0].Hit {
 		t.Fatalf("灵兽伤害应按实例 Att=300 落 4 行（hit=true）: %+v", g.Rows)
 	}
-	if len(g.Percents) != 1 || g.Percents[0].Value != testHpPct(300) {
-		t.Fatalf("血条应按伤害后百分比计算: %+v", g.Percents)
+	if len(g.Percents) != 2 || g.Percents[0].Prop != "iHp" || g.Percents[0].Value != 4700 ||
+		g.Percents[1].Prop != "iHpPercent" || g.Percents[1].Value != testHpPct(300) {
+		t.Fatalf("血条应按伤害后绝对值与百分比成对计算: %+v", g.Percents)
 	}
 	msg := planToMsg(t, &plan)
 	if !strings.Contains(msg, "7,"+attackSkillID) || !strings.Contains(msg, "1;13,77,") || !strings.Contains(msg, ";8") {
@@ -834,7 +854,7 @@ func TestFabaoSkillNotUnwired(t *testing.T) {
 	fid := fabaoFighterID(100001, 88)
 	fs := newSoloBattleStateForTest(100001)
 	hero := soloPlayerForTest(fs)
-	hero.St = &PlayerState{FabaoList: []FabaoInstance{fa}}
+	hero.St = &PlayerState{FabaoState: FabaoState{FabaoList: []FabaoInstance{fa}}}
 	fs.Enemies = []*FightEnemy{{ID: 900001, HP: 5000, MaxHP: 5000, MP: 2500, MaxMP: 2500}}
 	fs.Ctx = NewTurnCtx()
 	fs.Ctx.RegisterAt(100001, UnitHero, 1, fightSelfOrder)
@@ -991,7 +1011,7 @@ func TestResolveSkill_DianGuangShiHuo_Huozhong(t *testing.T) {
 	if !dmg {
 		t.Fatal("电光石火应产出点选目标伤害行")
 	}
-	// ② 火种状态行：50,900001,huozhong,4（AddonRow.Key 经 statusWireKey 校验）
+	// ② 火种状态行：50,900001,huozhong,4（AddonRow.Key 经 config.StatusWireKey 校验）
 	found := false
 	for _, a := range g.Addons {
 		if a.Target == 900001 && a.Key == "huozhong" && !a.Clear &&

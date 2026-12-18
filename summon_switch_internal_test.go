@@ -35,7 +35,7 @@ func newSwitchSession(t *testing.T) (*Server, *session, <-chan []byte, *BattleSt
 	st.FightSummonID = 901
 	// 324 门控兜底拉长：本测试只关心本回合内的换宠结算。
 	srv.DrawDoneWait = 10 * time.Second
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 80*time.Millisecond)
 	return srv, sess, ch, sess.battle
 }
@@ -46,8 +46,8 @@ func newSwitchSession(t *testing.T) (*Server, *session, <-chan []byte, *BattleSt
 // 因此用 maybeSettleTurn(force=true) 模拟"其余操作者已就绪/超时兜底"。
 func switchTo(t *testing.T, srv *Server, sess *session, ch <-chan []byte, st *PlayerState, targetID int32) string {
 	t.Helper()
-	srv.HandleFightCmd(sess, buildFightPayload(int32(st.UID), "summon", strconvI32(targetID), "0", "0"))
-	srv.maybeSettleTurn(sess.battle, true)
+	srv.Fight().HandleFightCmd(sess, buildFightPayload(int32(st.UID), "summon", strconvI32(targetID), "0", "0"))
+	srv.Fight().maybeSettleTurn(sess.battle, true)
 	frames := drainFrames(ch, 150*time.Millisecond)
 	joined := ""
 	for _, f := range frames {
@@ -196,12 +196,12 @@ func TestSummonSwapDeadRejected(t *testing.T) {
 	}
 }
 
-// 站位兜底：原宠无站位登记时取空闲位；3 被占取 5。
+// 站位兜底：原宠无站位登记时取空闲位；3（1P 宠位）被占，按槽位表宠列取 2。
 func TestFreeSummonOrder(t *testing.T) {
 	ctx := NewTurnCtx()
 	ctx.RegisterAt(1, UnitHero, 1, 8)
 	ctx.RegisterAt(2, UnitSummon, 1, 3)
-	if got := freeSummonOrder(ctx); got != 5 {
-		t.Fatalf("3 已占应取 5，实得 %d", got)
+	if got := freeSummonOrder(ctx); got != 2 {
+		t.Fatalf("3 已占应取 2（2P 宠列），实得 %d", got)
 	}
 }

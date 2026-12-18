@@ -51,9 +51,9 @@ type gmOpResult struct {
 
 // RegisterGmOpsHTTP 把角色操作/重置端点挂到 mux 上（由 RegisterGmHTTP 调用）。
 // 与其余 /api 一样经 gmAuthWrap 校验口令。
-func (s *Server) RegisterGmOpsHTTP(mux *http.ServeMux) {
-	mux.HandleFunc("/api/player/op", s.gmAuthWrap(s.gmHandlePlayerOp))
-	mux.HandleFunc("/api/player/reset", s.gmAuthWrap(s.gmHandlePlayerReset))
+func (m *GMService) RegisterGmOpsHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/api/player/op", m.gmAuthWrap(m.gmHandlePlayerOp))
+	mux.HandleFunc("/api/player/reset", m.gmAuthWrap(m.gmHandlePlayerReset))
 }
 
 // gmOpWriteJSON 统一响应写出。
@@ -173,7 +173,7 @@ func (m gmAddExpMsg) Apply(st *PlayerState, a *PlayerActor) {
 //
 // op ∈ {add_yuanbao, set_yuanbao, add_cash, set_cash, add_exp, set_exp, set_level}。
 // 在线/离线分流、战斗守卫、审计全部由 GmApply 兜住，这里只定义各 op 的改状态函数。
-func (s *Server) gmHandlePlayerOp(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandlePlayerOp(w http.ResponseWriter, r *http.Request) {
 	var req gmOpRequest
 	if !gmOpDecode(w, r, &req) {
 		return
@@ -203,46 +203,46 @@ func (s *Server) gmHandlePlayerOp(w http.ResponseWriter, r *http.Request) {
 
 	val := req.Value
 	// 在线改状态函数里推帧需要 session；入口先查好传进去（lookupSession 是并发安全读）。
-	sessForPush := s.lookupSession(req.UID)
+	sessForPush := m.lookupSession(req.UID)
 	switch req.Op {
 	case "add_yuanbao":
 		// 在线推 495 属性帧让元宝数字实时刷新（escort.go 同款）；离线下次登录自然生效。
-		res, err := s.GmApply(gmApply{
+		res, err := m.GmApply(gmApply{
 			UID: req.UID, Op: "add_yuanbao", AllowOffline: true, Push: []string{"attr"},
 			Fn: func(_ *Server, a *PlayerActor, st *PlayerState) error {
 				before := st.Yuanbao
 				st.Yuanbao += val
 				if a != nil {
-					s.sendPacket(sessForPush, BuildIAttribute([][2]int32{{propIYuanBao, int32(st.Yuanbao)}}))
-					if s.SystemTip != nil {
-						s.SystemTip(a, fmt.Sprintf("GM 加元宝 %d（%d → %d）", val, before, st.Yuanbao))
+					m.sendPacket(sessForPush, BuildIAttribute([][2]int32{{propIYuanBao, int32(st.Yuanbao)}}))
+					if m.SystemTip != nil {
+						m.SystemTip(a, fmt.Sprintf("GM 加元宝 %d（%d → %d）", val, before, st.Yuanbao))
 					}
 				}
 				return nil
 			},
 		})
-		s.gmOpRespond(w, res, err, fmt.Sprintf("已加元宝 %d", val))
+		m.gmOpRespond(w, res, err, fmt.Sprintf("已加元宝 %d", val))
 
 	case "set_yuanbao":
-		res, err := s.GmApply(gmApply{
+		res, err := m.GmApply(gmApply{
 			UID: req.UID, Op: "set_yuanbao", AllowOffline: true, Push: []string{"attr"},
 			Fn: func(_ *Server, a *PlayerActor, st *PlayerState) error {
 				old := st.Yuanbao
 				st.Yuanbao = val
 				if a != nil {
-					s.sendPacket(sessForPush, BuildIAttribute([][2]int32{{propIYuanBao, int32(val)}}))
-					if s.SystemTip != nil {
-						s.SystemTip(a, fmt.Sprintf("GM 设元宝 %d（原 %d）", val, old))
+					m.sendPacket(sessForPush, BuildIAttribute([][2]int32{{propIYuanBao, int32(val)}}))
+					if m.SystemTip != nil {
+						m.SystemTip(a, fmt.Sprintf("GM 设元宝 %d（原 %d）", val, old))
 					}
 				}
 				return nil
 			},
 		})
-		s.gmOpRespond(w, res, err, fmt.Sprintf("已设元宝 %d", val))
+		m.gmOpRespond(w, res, err, fmt.Sprintf("已设元宝 %d", val))
 
 	case "add_cash", "set_cash":
 		setting := req.Op == "set_cash"
-		res, err := s.GmApply(gmApply{
+		res, err := m.GmApply(gmApply{
 			UID: req.UID, Op: req.Op, AllowOffline: true, Push: []string{"attr"},
 			Fn: func(_ *Server, a *PlayerActor, st *PlayerState) error {
 				verb := "加"
@@ -255,36 +255,36 @@ func (s *Server) gmHandlePlayerOp(w http.ResponseWriter, r *http.Request) {
 					st.Cash += val
 				}
 				if a != nil {
-					s.sendPacket(sessForPush, BuildIAttribute(CharAttributes(st)))
-					if s.SystemTip != nil {
-						s.SystemTip(a, fmt.Sprintf("GM %s金币 %d（现 %d）", verb, val, st.Cash))
+					m.sendPacket(sessForPush, BuildIAttribute(CharAttributes(st)))
+					if m.SystemTip != nil {
+						m.SystemTip(a, fmt.Sprintf("GM %s金币 %d（现 %d）", verb, val, st.Cash))
 					}
 				}
 				return nil
 			},
 		})
-		s.gmOpRespond(w, res, err, fmt.Sprintf("已%s金币 %d", "加", val))
+		m.gmOpRespond(w, res, err, fmt.Sprintf("已%s金币 %d", "加", val))
 
 	case "add_exp":
 		// §5.5：经验离线写 ✅（ApplyExpGain 是纯运算，推帧部分在线才做）。
-		res, err := s.GmApply(gmApply{
+		res, err := m.GmApply(gmApply{
 			UID: req.UID, Op: "add_exp", AllowOffline: true, Push: []string{"attr", "profile"},
 			Fn: func(_ *Server, a *PlayerActor, st *PlayerState) error {
 				levels := ApplyExpGain(st, uint32(val))
 				if a != nil {
-					if s.SystemTip != nil {
-						s.SystemTip(a, fmt.Sprintf("GM 加经验 %d（升 %d 级）", val, levels))
+					if m.SystemTip != nil {
+						m.SystemTip(a, fmt.Sprintf("GM 加经验 %d（升 %d 级）", val, levels))
 					}
 					// 在线补推升级面板帧（与 GrantExp 同一口径，离线不需要）。
-					s.sendPacket(sessForPush, BuildIAttribute(CharAttributes(st)))
+					m.sendPacket(sessForPush, BuildIAttribute(CharAttributes(st)))
 				}
 				return nil
 			},
 		})
-		s.gmOpRespond(w, res, err, fmt.Sprintf("已加经验 %d", val))
+		m.gmOpRespond(w, res, err, fmt.Sprintf("已加经验 %d", val))
 
 	case "set_exp":
-		res, err := s.GmApply(gmApply{
+		res, err := m.GmApply(gmApply{
 			UID: req.UID, Op: "set_exp", AllowOffline: true, Push: []string{"attr", "profile"},
 			Fn: func(_ *Server, _ *PlayerActor, st *PlayerState) error {
 				// 直接设定经验值（不动等级）：先按当前等级校正门槛再写入，
@@ -294,22 +294,22 @@ func (s *Server) gmHandlePlayerOp(w http.ResponseWriter, r *http.Request) {
 				return nil
 			},
 		})
-		s.gmOpRespond(w, res, err, fmt.Sprintf("已设经验 %d", val))
+		m.gmOpRespond(w, res, err, fmt.Sprintf("已设经验 %d", val))
 
 	case "set_level":
-		res, err := s.GmApply(gmApply{
+		res, err := m.GmApply(gmApply{
 			UID: req.UID, Op: "set_level", AllowOffline: true, Push: []string{"attr", "profile"},
 			Fn: func(_ *Server, a *PlayerActor, st *PlayerState) error {
 				if err := gmSetLevel(st, uint32(val)); err != nil {
 					return err
 				}
 				if a != nil {
-					s.sendPacket(sessForPush, BuildIAttribute(CharAttributes(st)))
+					m.sendPacket(sessForPush, BuildIAttribute(CharAttributes(st)))
 				}
 				return nil
 			},
 		})
-		s.gmOpRespond(w, res, err, fmt.Sprintf("已设等级 %d", val))
+		m.gmOpRespond(w, res, err, fmt.Sprintf("已设等级 %d", val))
 
 	default:
 		gmOpWriteJSON(w, http.StatusBadRequest, false,
@@ -346,6 +346,7 @@ func gmSetLevel(st *PlayerState, newLevel uint32) error {
 		}
 	}
 	st.Level = newLevel
+	EnsureCombatBaseCrit(st)
 	st.Exp = 0
 	st.ExpNext = ExpNextForLevel(newLevel)
 	st.HPMax = LevelHPMax(newLevel)
@@ -356,7 +357,7 @@ func gmSetLevel(st *PlayerState, newLevel uint32) error {
 }
 
 // gmOpRespond 统一响应：成功带 mode，失败按错误语义给中文说明。
-func (s *Server) gmOpRespond(w http.ResponseWriter, res gmApplyResult, err error, okDetail string) {
+func (m *GMService) gmOpRespond(w http.ResponseWriter, res gmApplyResult, err error, okDetail string) {
 	if err != nil {
 		switch {
 		case errors.Is(err, errGmInBattle):
@@ -373,6 +374,8 @@ func (s *Server) gmOpRespond(w http.ResponseWriter, res gmApplyResult, err error
 			gmOpWriteJSON(w, http.StatusBadRequest, false, errGmNeidanNotFound.Error())
 		case errors.Is(err, errGmFabaoNotFound):
 			gmOpWriteJSON(w, http.StatusBadRequest, false, errGmFabaoNotFound.Error())
+		case errors.Is(err, errGmBagNotFound), errors.Is(err, errGmBagWorn):
+			gmOpWriteJSON(w, http.StatusBadRequest, false, err.Error())
 		case errors.Is(err, errGmSkillNotLearned):
 			gmOpWriteJSON(w, http.StatusBadRequest, false, errGmSkillNotLearned.Error())
 		default:
@@ -390,7 +393,7 @@ func (s *Server) gmOpRespond(w http.ResponseWriter, res gmApplyResult, err error
 // （login.go pidLogin）走 s.PlayerOf 内存表且**不回落磁盘**——启动时
 // ScanPlayers 已把全部存档载入内存；只改磁盘的话，下次登录拿到的仍是
 // 旧内存态，改动会被原样覆盖回盘（gmops 重置"没效果"事故的根因）。
-func (s *Server) gmOfflineMutate(dir string, uid uint32, fn func(st *PlayerState) error) error {
+func (m *GMService) gmOfflineMutate(dir string, uid uint32, fn func(st *PlayerState) error) error {
 	if dir == "" {
 		return errGmNoPlayersDir
 	}
@@ -408,12 +411,12 @@ func (s *Server) gmOfflineMutate(dir string, uid uint32, fn func(st *PlayerState
 	if err := SavePlayerLocked(dir, uid, st); err != nil {
 		return fmt.Errorf("保存存档失败: %w", err)
 	}
-	s.SetPlayer(uid, st)
+	m.SetPlayer(uid, st)
 	return nil
 }
 
 // gmHandlePlayerReset POST /api/player/reset —— 重置序章（仅离线）。
-func (s *Server) gmHandlePlayerReset(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandlePlayerReset(w http.ResponseWriter, r *http.Request) {
 	var req gmOpResetRequest
 	if !gmOpDecode(w, r, &req) {
 		return
@@ -423,16 +426,20 @@ func (s *Server) gmHandlePlayerReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Op != "reset_newbie" {
+		m.gmAuditFail(gmApply{UID: req.UID, Op: "reset_newbie"}, "未知重置类型: "+req.Op)
 		gmOpWriteJSON(w, http.StatusBadRequest, false, "未知重置类型: "+req.Op+"（目前仅支持 reset_newbie）")
 		return
 	}
+	auditX := gmApply{UID: req.UID, Op: "reset_newbie"}
 	// 在线直接拒绝：内存态会在登出时覆盖存档，改盘会被冲掉。
-	if sess := s.lookupSession(req.UID); sess != nil {
+	if sess := m.lookupSession(req.UID); sess != nil {
+		m.gmAuditFail(auditX, errGmNeedOffline.Error())
 		gmOpWriteJSON(w, http.StatusConflict, false, "角色在线，请先下线再重置")
 		return
 	}
-	dir := s.playersDir()
+	dir := m.playersDir()
 	if dir == "" {
+		m.gmAuditFail(auditX, errGmNoPlayersDir.Error())
 		gmOpWriteJSON(w, http.StatusInternalServerError, false, "未配置角色存档目录")
 		return
 	}
@@ -444,6 +451,7 @@ func (s *Server) gmHandlePlayerReset(w http.ResponseWriter, r *http.Request) {
 
 	st, err := LoadPlayer(dir, req.UID)
 	if err != nil {
+		m.gmAuditFail(auditX, errGmNoTarget.Error())
 		gmOpWriteJSON(w, http.StatusNotFound, false, "目标角色不存在（uid="+fmt.Sprint(req.UID)+"）")
 		return
 	}
@@ -470,6 +478,7 @@ func (s *Server) gmHandlePlayerReset(w http.ResponseWriter, r *http.Request) {
 	st.PosX = 148
 	st.PosY = 210
 	if err := SavePlayerLocked(dir, req.UID, st); err != nil {
+		m.gmAuditFail(auditX, "保存存档失败: "+err.Error())
 		gmOpWriteJSON(w, http.StatusInternalServerError, false, "保存存档失败: "+err.Error())
 		return
 	}
@@ -477,25 +486,27 @@ func (s *Server) gmHandlePlayerReset(w http.ResponseWriter, r *http.Request) {
 	// 写后重读校验：确认重置已落盘（同时缩小"判定离线→写盘完成"竞态窗口的
 	// 排障成本——校验失败说明有并发写入，报错让操作者检查）。
 	if st2, err := LoadPlayer(dir, req.UID); err != nil || st2.NewbieStage != 0 || st2.SceneID != 1001 {
+		m.gmAuditFail(auditX, "重置写入后校验未通过")
 		gmOpWriteJSON(w, http.StatusInternalServerError, false, "重置写入后校验未通过，请检查存档（可能存在并发写入）")
 		return
 	}
-	// 同步内存档案表（关键！）：登录走 s.PlayerOf 内存表且不回落磁盘，只改
+	// 同步内存档案表（关键！）：登录走 m.PlayerOf 内存表且不回落磁盘，只改
 	// 磁盘的话下次登录仍是旧内存态（NewbieStage 原值），改动随即被登录后的
 	// SaveMsg 覆盖回盘——gmops 重置"没效果"事故的根因。SetPlayer 覆盖为
 	// 重置后的新指针，之后登录拿到的一定是重置态。
-	s.SetPlayer(req.UID, st)
+	m.SetPlayer(req.UID, st)
 
 	log.Printf("gmops: uid=%d 重置序章 NewbieStage %d→0", req.UID, oldStage)
+	m.gmAuditOK(auditX, "offline")
 	gmOpWriteJSON(w, http.StatusOK, true,
 		fmt.Sprintf("序章已重置（原环号 %d），角色将回到 1001 场景 (148,210)。重置期间请勿登录该角色。", oldStage))
 }
 
 // gmops 错误（中文可读，直接透出给前端展示）。
 var (
-	errGmNoTarget      = fmtError("目标角色不存在")
-	errGmNoPlayersDir  = fmtError("未配置角色存档目录")
-	errGmActorClosed   = fmtError("目标玩家处理队列不可用（可能刚下线），请重试")
+	errGmNoTarget       = fmtError("目标角色不存在")
+	errGmNoPlayersDir   = fmtError("未配置角色存档目录")
+	errGmActorClosed    = fmtError("目标玩家处理队列不可用（可能刚下线），请重试")
 	errGmActorQueueFull = fmtError("目标玩家处理队列已满，请稍后重试")
 )
 

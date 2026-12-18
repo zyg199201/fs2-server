@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // team_broadcast_internal_test.go —— S1-6（339 team_info）/ S1-7（341 member_pos）
@@ -50,7 +50,7 @@ func newTeamFixture(t *testing.T) *teamFixture {
 	for _, uid := range []uint32{1, 2, 3} {
 		a := &fs2server.PlayerActor{
 			UID:   uid,
-			State: &fs2server.PlayerState{UID: uid, Name: "p", SceneID: 1001, Level: 10},
+			State: &fs2server.PlayerState{UID: uid, Name: "p", SceneState: fs2server.SceneState{SceneID: 1001}, Level: 10},
 			In:    make(chan fs2server.Msg, 8),
 			Out:   make(chan []byte, 8),
 		}

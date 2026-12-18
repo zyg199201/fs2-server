@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/assets"
 	"io/fs"
 	"os"
 	"regexp"
@@ -128,13 +129,13 @@ func TestSceneTransportNilSafe(t *testing.T) {
 
 // TestSceneTransportFromFS 断言从任意 FS 加载的路径可用（可测试性）。
 func TestSceneTransportFromFS(t *testing.T) {
-	d, err := LoadSceneTransportDataFromFS(embedAll)
+	d, err := LoadSceneTransportDataFromFS(assets.EmbedAll)
 	if err != nil {
 		t.Fatalf("从 embed 加载: %v", err)
 	}
 	if d.Count() == 0 {
 		t.Fatal("传送表不应为空")
 	}
-	var _ fs.FS = embedAll
+	var _ fs.FS = assets.EmbedAll
 	_ = strings.TrimSpace("")
 }

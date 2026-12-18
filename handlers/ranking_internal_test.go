@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 func loadRankCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
+	b, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rpc.cfg"))
 	if err != nil {
 		t.Fatalf("读 embed/rpc.cfg: %v", err)
 	}
@@ -188,9 +188,9 @@ func TestSummonAllProtocol(t *testing.T) {
 	st := &fs2server.PlayerState{
 		UID:  1,
 		Name: "A",
-		Summons: []fs2server.SummonInstance{
+		SummonState: fs2server.SummonState{Summons: []fs2server.SummonInstance{
 			{SummonID: 11, TypeID: 11012, Grade: 10, Grow: 2, Att: 100},
-		},
+		}},
 	}
 	if err := fs2server.SavePlayer(dir, 1, st); err != nil {
 		t.Fatal(err)

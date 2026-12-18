@@ -10,7 +10,10 @@ package fs2server
 //
 // 37 寻路包的方向字节则是另一套 1..8（1=右上…8=右），两者不能混用。
 
-import "testing"
+import (
+	"fs2server/internal/config"
+	"testing"
+)
 
 func TestDirTo8ClientSetDirEncoding(t *testing.T) {
 	const ox, oy = int32(100), int32(100)
@@ -59,9 +62,9 @@ func TestDirTo8NeverOutOfClientRange(t *testing.T) {
 }
 
 func TestNpcDirForDefaultFrontLikeZhouGongDan(t *testing.T) {
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	_ = srv
-	st := &PlayerState{UID: 63102, PosX: 100, PosY: 120}
+	st := &PlayerState{UID: 63102, SceneState: SceneState{PosX: 100, PosY: 120}}
 	sess := &session{actor: &PlayerActor{UID: 63102, State: st}}
 	// 与 PY 基准服务端一致：add_npc 的 dir 一律不发别的值，恒等于 0。
 	if NpcDefaultDir != 0 {

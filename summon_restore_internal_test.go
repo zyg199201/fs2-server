@@ -29,7 +29,7 @@ func TestFinishFightRestoresAllSummons(t *testing.T) {
 	st.Summons = []SummonInstance{onField, swappedOut, idle}
 	st.FightSummonID = onField.SummonID
 
-	fs := srv.StartPartyFight(sess, []int32{int32(st.UID)}, buildFightEnemies(false), FightOpts{})
+	fs := srv.Fight().StartPartyFight(sess, []int32{int32(st.UID)}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("开战失败")
 	}
@@ -45,7 +45,7 @@ func TestFinishFightRestoresAllSummons(t *testing.T) {
 		t.Fatal("换宠后原宠应已摘出 Ctx")
 	}
 
-	srv.FinishFight(sess.battle, sess, true)
+	srv.Fight().FinishFight(sess.battle, sess, true)
 
 	for i := range st.Summons {
 		su := &st.Summons[i]

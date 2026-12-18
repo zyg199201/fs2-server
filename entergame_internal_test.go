@@ -5,7 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"fs2server/proto"
+	"fs2server/internal/assets"
+	proto "fs2server/internal/protocol"
 )
 
 // entergame_internal_test.go —— 进图全量下发的帧序守卫（M2）。
@@ -17,12 +18,10 @@ func TestEnterGameFrameOrder(t *testing.T) {
 	st := &PlayerState{
 		UID: 100001, UMS: "tester", Name: "测试号", Icon: 10001,
 		Level: 60, JIngjie: 3, School: 1,
-		HPMax: 12800, MPMax: 6400, ExpNext: 3700, Cash: 9999,
-		SceneID: 1002, PosX: 483, PosY: 330,
-		Skills: []uint32{1110103, 1110203},
-		Attrs:  map[string]uint64{"iAttack": 307},
+		HPMax: 12800, MPMax: 6400, ExpNext: 3700, Cash: 9999, SceneState: SceneState{SceneID: 1002, PosX: 483, PosY: 330}, Skills: []uint32{1110103, 1110203},
+		Attrs: map[string]uint64{"iAttack": 307},
 	}
-	srv.sendEnterGame(sess, st, false)
+	srv.Login().sendEnterGame(sess, st, false)
 
 	// 收齐所有帧（无超时则读通道直到空）
 	got := []uint32{}
@@ -35,9 +34,10 @@ func TestEnterGameFrameOrder(t *testing.T) {
 		}
 	}
 done:
-	// 期望序列（新号有技能，无宠物）：
-	// 28/284/290/17/284/497/293/620/620/471/467/482/82/495/491/300/472
-	want := []uint32{28, 284, 290, 17, 284, 497, 293, 620, 620, 471, 467, 482, 82, 495, 491, 300, 472}
+	// 期望序列（新号有技能，无宠物；普通页为空不发 620）：
+	// 28/284/290/17/284/497/620/471/467/482/82/495/491/300/472
+	// 620 之前不再发 293：293 只填空格，会破坏玩家拖拽后留的空位。
+	want := []uint32{28, 284, 290, 17, 284, 497, 620, 471, 467, 482, 82, 495, 491, 300, 472}
 	if len(got) != len(want) {
 		t.Fatalf("进图帧数 %d，期望 %d；实得 %v", len(got), len(want), got)
 	}
@@ -50,7 +50,7 @@ done:
 
 // 真机修复 #1：登录 rebind 后必须有每个灵兽一条 406（宠物栏空根因）。
 func TestEnterGameSendsSummonInfo406(t *testing.T) {
-	raw, err := embedAll.ReadFile("embed/rpc.cfg")
+	raw, err := assets.EmbedAll.ReadFile("embed/rpc.cfg")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,9 +63,7 @@ func TestEnterGameSendsSummonInfo406(t *testing.T) {
 	srv.DisableNPCPush = true
 	sess, ch := captureSession(t, srv)
 	st := &PlayerState{
-		UID: 100001, Name: "测试号", Icon: 10001, Level: 60,
-		SceneID: 1001, PosX: 100, PosY: 100,
-		Skills: []uint32{1110103}, Attrs: map[string]uint64{},
+		UID: 100001, Name: "测试号", Icon: 10001, Level: 60, SceneState: SceneState{SceneID: 1001, PosX: 100, PosY: 100}, Skills: []uint32{1110103}, Attrs: map[string]uint64{},
 	}
 	for i := 0; i < 4; i++ {
 		su := NewSummonInstance(uint32(2001+i), 11011)
@@ -74,7 +72,7 @@ func TestEnterGameSendsSummonInfo406(t *testing.T) {
 		su.Skills = []string{"4625", "4645"}
 		st.Summons = append(st.Summons, su)
 	}
-	srv.sendEnterGame(sess, st, false)
+	srv.Login().sendEnterGame(sess, st, false)
 	frames := drainFrames(ch, 80*time.Millisecond)
 
 	seq := []uint32{}
@@ -144,8 +142,8 @@ func TestEnterGameNoGoto(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := captureSession(t, srv)
-	st := &PlayerState{UID: 1, Name: "n", Icon: 10001, SceneID: 1001, PosX: 100, PosY: 100}
-	srv.sendEnterGame(sess, st, false)
+	st := &PlayerState{UID: 1, Name: "n", Icon: 10001, SceneState: SceneState{SceneID: 1001, PosX: 100, PosY: 100}}
+	srv.Login().sendEnterGame(sess, st, false)
 	for i := 0; i < 15; i++ {
 		select {
 		case p := <-ch:

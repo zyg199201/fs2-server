@@ -64,6 +64,9 @@ type VoteSession struct {
 	// 661 时由调用方按权威数据回填默认值，998 进本用它查 Process/经验。
 	Step       int32
 	Difficulty string
+	// MinMembers 本次投票的最少成员数（起票时由副本权威数据决定）：
+	// 0 表示未指定，按旧口径 2 人；单人杀劫（shajie_data 的 solo）为 1。
+	MinMembers int
 }
 
 // VoteManager 是投票注册表。
@@ -94,14 +97,29 @@ func NewVoteManager(w *World, cfg interface{}) *VoteManager {
 // teamID 用来索引 vm.Sessions；brief Step 3 里那个 cfgID int32 参数是占位、
 // 从未被读取，已删掉，副本参数改由 VoteSession.CopyID 承载。
 func (vm *VoteManager) StartVote(teamID uint32, team *Team) bool {
+	return vm.StartVoteWithMin(teamID, team, 2)
+}
+
+// StartVoteWithMin 与 StartVote 相同，但可指定最少成员数（min）。
+//
+// 用途：官方口径里「梦境朝歌」是单人杀劫（单人即可完成），而午门法场/东海龙宫
+// 仍是多人副本。副本是否单人由 shajie_data.json 的 solo 标记决定，调用方按权威
+// 数据传 1 或 2，服务端不写死副本名。
+//
+// min <= 0 或 nil 队伍一律拒绝；min 会被夹到「不超过实际成员数」之外不做夹取
+// （由调用方的数据决定下限，服务端只做 >= 判定）。
+func (vm *VoteManager) StartVoteWithMin(teamID uint32, team *Team, min int) bool {
 	if team == nil {
 		return false
 	}
-	// 2 人下限的判定必须放在 team.mu 下：Members 由 team.mu 保护
+	if min <= 0 {
+		min = 1
+	}
+	// 人数下限的判定必须放在 team.mu 下：Members 由 team.mu 保护
 	// （team.go 头部并发约定 + HandleJoin/HandleLeave 都在 team.mu 下写 Members），
 	// 锁外读 len(team.Members) 与那些写路径是 data race。
 	team.mu.Lock()
-	if len(team.Members) < 2 {
+	if len(team.Members) < min {
 		team.mu.Unlock()
 		return false
 	}
@@ -114,11 +132,12 @@ func (vm *VoteManager) StartVote(teamID uint32, team *Team) bool {
 
 	vm.mu.Lock()
 	vm.Sessions[teamID] = &VoteSession{
-		TeamID:    teamID,
-		LeaderUID: leader,
-		Members:   members,
-		Confirmed: map[uint32]bool{},
-		State:     VoteInProgress,
+		TeamID:     teamID,
+		LeaderUID:  leader,
+		Members:    members,
+		Confirmed:  map[uint32]bool{},
+		State:      VoteInProgress,
+		MinMembers: min,
 	}
 	vm.mu.Unlock()
 	return true
@@ -180,7 +199,11 @@ func (vm *VoteManager) allConfirmedLocked(s *VoteSession) bool {
 	if s == nil {
 		return false
 	}
-	if len(s.Members) < 2 {
+	need := s.MinMembers
+	if need <= 0 {
+		need = 2 // 零值兼容：未标注人数下限的旧会话仍是 2 人
+	}
+	if len(s.Members) < need {
 		return false
 	}
 	for uid := range s.Members {

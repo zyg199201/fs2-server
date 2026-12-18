@@ -6,6 +6,7 @@ package fs2server
 // 玩家用挽歌 1410802 一次打死全部敌人，但战斗既不胜利也不失败，最后掉线。
 
 import (
+	fightpkg "fs2server/internal/fight"
 	"testing"
 	"time"
 )
@@ -27,7 +28,7 @@ func buildTwinBattle(t *testing.T) (*Server, *session, *BattleState) {
 		{ID: 103, Name: "骷髅兵", HP: 100, MaxHP: 100, MP: 50, MaxMP: 50, Order: 13},
 		{ID: 104, Name: "骷髅兵", HP: 100, MaxHP: 100, MP: 50, MaxMP: 50, Order: 14},
 	}
-	srv.StartPartyFight(sess, []int32{int32(st.UID)}, enemies, FightOpts{})
+	srv.Fight().StartPartyFight(sess, []int32{int32(st.UID)}, enemies, FightOpts{})
 	fs := sess.battle
 	fs.Ctx.Mech = newXuanGuanMechRuntime(21, fs.Enemies)
 	return srv, sess, fs
@@ -65,11 +66,11 @@ func TestTwin21AoeAllDead(t *testing.T) {
 		SkillID:  "1410802",
 		Groups:   []ActionGroup{{Rows: rows, Dies: dies}},
 	}
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
-		t.Fatalf("LoadFightTables: %v", err)
+		t.Fatalf("fightpkg.LoadFightTables: %v", err)
 	}
-	ok := srv.castPlan(sess, plan, tables)
+	ok := srv.Fight().castPlan(sess, plan, tables)
 	t.Logf("castPlan 返回=%v", ok)
 
 	for _, e := range fs.Enemies {
@@ -82,7 +83,7 @@ func TestTwin21AoeAllDead(t *testing.T) {
 	t.Logf("castPlan 后 Finishing=%v", finished)
 	if !finished {
 		// 再跑一次胜利判定，看是否只是时机问题
-		if srv.checkVictory(sess, fs, tables) {
+		if srv.Fight().checkVictory(sess, fs, tables) {
 			t.Fatalf("Victory 判定能过但 castPlan 内没有触发收场（收场时机缺陷）")
 		}
 		alive := 0
@@ -114,9 +115,9 @@ func TestTwin21SingleKillSchedulesRevive(t *testing.T) {
 	srv, sess, fs := buildTwinBattle(t)
 	m := fs.Ctx.Mech
 	id := m.twinIDs[0]
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
-		t.Fatalf("LoadFightTables: %v", err)
+		t.Fatalf("fightpkg.LoadFightTables: %v", err)
 	}
 	plan := &CastPlan{
 		CasterID: 100002,
@@ -126,7 +127,7 @@ func TestTwin21SingleKillSchedulesRevive(t *testing.T) {
 			Dies: []int32{id},
 		}},
 	}
-	srv.castPlan(sess, plan, tables)
+	srv.Fight().castPlan(sess, plan, tables)
 	// 死亡当刻不立即回血（复活延后到回合末）
 	if hp := fs.enemyByID(id).HP; hp > 0 {
 		t.Fatalf("复活应延后到回合末，此刻不该恢复：HP=%d", hp)

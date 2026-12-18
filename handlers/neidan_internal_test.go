@@ -2,12 +2,14 @@ package handlers
 
 import (
 	"encoding/json"
+	neidancfg "fs2server/internal/neidan"
+	proto "fs2server/internal/protocol"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 // 每条 C2S 走完整链路：PackCall 造 wire → ParseFPacket → UnpackCall → dispatch →
@@ -16,7 +18,7 @@ import (
 
 func loadNeidanCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
+	b, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rpc.cfg"))
 	if err != nil {
 		t.Fatalf("读 embed/rpc.cfg: %v", err)
 	}
@@ -40,18 +42,20 @@ func newNeidanFixture(t *testing.T) *neidanFixture {
 	t.Helper()
 	cfg := loadNeidanCfg(t)
 	st := &fs2server.PlayerState{
-		UID:       92001,
-		Name:      "neidan-test",
-		Cash:      100000,
-		Yuanbao:   10000,
-		NeidanCap: 8,
-		Summons: []fs2server.SummonInstance{
+		UID:     92001,
+		Name:    "neidan-test",
+		Cash:    100000,
+		Yuanbao: 10000,
+		SummonState: fs2server.SummonState{Summons: []fs2server.SummonInstance{
 			{SummonID: 7, TypeID: 11011, Grade: 21, Jingjie: 2, TalentInit: true},
 			{SummonID: 8, TypeID: 11012, Grade: 61, Jingjie: 4, TalentInit: true},
-		},
-		NeidanPack: []fs2server.NeidanSlot{
-			{ID: 1001, TypeID: 1001, OwnerID: -1, Pos: 1, Exp: 0, Level: 1, SType: "ND01001"},
-			{ID: 1002, TypeID: 1005, OwnerID: 7, Pos: 1, Exp: 0, Level: 1, SType: "ND01005"},
+		}},
+		NeidanState: fs2server.NeidanState{
+			NeidanCap: 15,
+			NeidanPack: []fs2server.NeidanSlot{
+				{ID: 1001, TypeID: 1001, OwnerID: -1, Pos: 1, Exp: 0, Level: 1, SType: "ND01001"},
+				{ID: 1002, TypeID: 1005, OwnerID: 7, Pos: 1, Exp: 0, Level: 1, SType: "ND01005"},
+			},
 		},
 	}
 	a := &fs2server.PlayerActor{
@@ -251,7 +255,7 @@ func (f *neidanFixture) wantSummonInfo(t *testing.T, wantSummonID int32) {
 func TestNeidanPackInfoHero(t *testing.T) {
 	f := newNeidanFixture(t)
 	f.call(t, 1541, []interface{}{int32(-1)})
-	f.wantSync(t, -1, 8, 1001)
+	f.wantSync(t, -1, 15, 1001)
 	f.wantUp(t, 1001)
 	f.noMoreFrames(t)
 }
@@ -266,7 +270,7 @@ func TestNeidanPackInfoSummonAndEmpty(t *testing.T) {
 	f = newNeidanFixture(t)
 	f.st.NeidanPack = nil
 	f.call(t, 1541, []interface{}{int32(-1)})
-	f.wantSync(t, -1, 8)
+	f.wantSync(t, -1, 15)
 	f.wantUp(t, -1)
 	f.noMoreFrames(t)
 }
@@ -284,12 +288,13 @@ func TestNeidanLianhuaInfo(t *testing.T) {
 	f.frameArgs(t, 1526, f.nextFrame(t, 1526))
 	canAuto := f.frameArgs(t, 1520, f.nextFrame(t, 1520))
 	neidanWantI32(t, canAuto[0], 1, "can_auto_lianhua")
-	f.wantSync(t, -1, 8, 1001)
+	f.wantSync(t, -1, 15, 1001)
 	f.noMoreFrames(t)
 }
 
 func TestNeidanOpenPack(t *testing.T) {
 	f := newNeidanFixture(t)
+	f.st.NeidanCap = 8 // 从 8 格开到 10 格
 	f.call(t, 1540, []interface{}{int32(10)})
 	if f.st.NeidanCap != 10 {
 		t.Fatalf("开格后 NeidanCap=%d，期望 10", f.st.NeidanCap)
@@ -301,6 +306,7 @@ func TestNeidanOpenPack(t *testing.T) {
 	f.noMoreFrames(t)
 
 	f = newNeidanFixture(t)
+	f.st.NeidanCap = 8 // 越界开格封顶 NeidanMaxCap
 	f.call(t, 1540, []interface{}{int32(30)})
 	if f.st.NeidanCap != fs2server.NeidanMaxCap {
 		t.Fatalf("越界开格 NeidanCap=%d，期望 %d", f.st.NeidanCap, fs2server.NeidanMaxCap)
@@ -315,7 +321,7 @@ func TestNeidanDragHeroToSummon(t *testing.T) {
 		t.Fatalf("drag 后 owner=%d pos=%d，期望 7/2", s.OwnerID, s.Pos)
 	}
 	f.wantSync(t, 7, 2, 1002, 1001)
-	f.wantSync(t, -1, 8)
+	f.wantSync(t, -1, 15)
 	f.wantSummonInfo(t, 7)
 	f.noMoreFrames(t)
 }
@@ -327,7 +333,7 @@ func TestNeidanDragInvalidResets(t *testing.T) {
 	if f.st.NeidanPack[0].OwnerID != -1 || f.st.NeidanPack[0].Pos != 1 {
 		t.Fatalf("非法 drag 改了归属：%+v", f.st.NeidanPack[0])
 	}
-	f.wantSync(t, -1, 8, 1001)
+	f.wantSync(t, -1, 15, 1001)
 	f.noMoreFrames(t)
 }
 
@@ -338,7 +344,7 @@ func TestNeidanRightClick(t *testing.T) {
 	if s := f.st.NeidanPack[1]; s.OwnerID != -1 || s.Pos != 2 {
 		t.Fatalf("取回后 owner=%d pos=%d，期望 -1/2", s.OwnerID, s.Pos)
 	}
-	f.wantSync(t, -1, 8, 1001, 1002)
+	f.wantSync(t, -1, 15, 1001, 1002)
 	f.wantSync(t, 7, 2)
 	f.wantUp(t, 1002)
 	f.wantSummonInfo(t, 7)
@@ -363,7 +369,7 @@ func TestNeidanEquipSuccess(t *testing.T) {
 		t.Fatalf("装备后 owner=%d pos=%d，期望 7/2", s.OwnerID, s.Pos)
 	}
 	f.wantSync(t, 7, 2, 1002, 1001)
-	f.wantSync(t, -1, 8)
+	f.wantSync(t, -1, 15)
 	args := f.frameArgs(t, 1528, f.nextFrame(t, 1528))
 	neidanWantI32(t, args[0], 1001, "put_on_summ.neidan_id")
 	f.wantSummonInfo(t, 7)
@@ -392,7 +398,7 @@ func TestNeidanLianhua(t *testing.T) {
 	f.frameArgs(t, 1524, f.nextFrame(t, 1524))
 	args = f.frameArgs(t, 1525, f.nextFrame(t, 1525))
 	neidanWantI32(t, args[0], 999, "lianhua_cnt")
-	f.wantSync(t, -1, 8, int32(got.ID))
+	f.wantSync(t, -1, 15, int32(got.ID))
 	f.wantUp(t, int32(got.ID))
 	f.noMoreFrames(t)
 }
@@ -464,9 +470,9 @@ func TestNeidanAutoLianhua(t *testing.T) {
 	f.st.NeidanPack = nil
 	f.call(t, 1533, []interface{}{})
 	got := len(f.st.NeidanPack)
-	// 凡火起炼，每次有概率升档，断火即止：产出 1..neidanMaxStep 枚。
-	if got < 1 || got > int(neidanMaxStep) {
-		t.Fatalf("一键炼化产出=%d 枚，期望 1..%d", got, neidanMaxStep)
+	// 重复「凡火起炼到断火」，生成数量按包裹已开孔位，最多补齐空位。
+	if got < 1 || got > int(fs2server.NeidanCapOf(f.st)) {
+		t.Fatalf("一键炼化产出=%d 枚，期望 1..%d（包裹孔位）", got, fs2server.NeidanCapOf(f.st))
 	}
 	for i, s := range f.st.NeidanPack {
 		if s.OwnerID != -1 || s.Pos != int32(i+1) || s.Level != 1 || s.Exp != 0 {
@@ -481,7 +487,7 @@ func TestNeidanAutoLianhua(t *testing.T) {
 	for _, s := range f.st.NeidanPack {
 		ids = append(ids, int32(s.ID))
 	}
-	f.wantSync(t, -1, 8, ids...)
+	f.wantSync(t, -1, 15, ids...)
 	f.wantUp(t, ids[len(ids)-1])
 	f.noMoreFrames(t)
 }
@@ -503,7 +509,7 @@ func TestNeidanZhaohuan(t *testing.T) {
 	m := neidanAsMap(t, got[0], "neidan_t")
 	neidanWantI32(t, m["id"], int32(s.ID), "neidan_t.id")
 	neidanWantI32(t, m["iPos"], 2, "neidan_t.iPos")
-	if _, ok := fs2server.NeidanTypeIDBySType(m["sType"].(string)); !ok {
+	if _, ok := neidancfg.NeidanTypeIDBySType(m["sType"].(string)); !ok {
 		t.Fatalf("产出的 sType=%v 不在配置表", m["sType"])
 	}
 	args := f.frameArgs(t, 1531, f.nextFrame(t, 1531))
@@ -574,7 +580,7 @@ func TestNeidanMergeAll(t *testing.T) {
 		t.Fatalf("合并后内丹数=%d，期望 2（主丹 + 灵兽）", len(f.st.NeidanPack))
 	}
 	f.wantDel(t, -1, 1001, 1003)
-	f.wantSync(t, -1, 8, 1004)
+	f.wantSync(t, -1, 15, 1004)
 	f.wantUp(t, 1004)
 	f.noMoreFrames(t)
 }
@@ -624,7 +630,7 @@ func TestNeidanMergeNothing(t *testing.T) {
 		t.Fatalf("无可合项却改了包：%+v", f.st.NeidanPack)
 	}
 	f.wantDel(t, -1)
-	f.wantSync(t, -1, 8, 1001)
+	f.wantSync(t, -1, 15, 1001)
 	f.wantUp(t, -1)
 	f.noMoreFrames(t)
 }
@@ -649,7 +655,7 @@ func TestNeidanEquipRejectDuplicateType(t *testing.T) {
 	// 先把 1001 装到灵兽 8，再装同 typeid 的另一枚。
 	f.call(t, 1543, []interface{}{int32(1001), int32(8)})
 	f.wantSync(t, 8, 4, 1001)
-	f.wantSync(t, -1, 8)
+	f.wantSync(t, -1, 15)
 	f.frameArgs(t, 1528, f.nextFrame(t, 1528))
 	f.wantSummonInfo(t, 8)
 
@@ -665,13 +671,13 @@ func TestNeidanEquipRejectDuplicateType(t *testing.T) {
 
 func TestNeidanEquipRejectConflict(t *testing.T) {
 	f := newNeidanFixture(t)
-	conflictID, ok := fs2server.NeidanTypeIDByName("一气三清")
+	conflictID, ok := neidancfg.NeidanTypeIDByName("一气三清")
 	if !ok {
 		t.Fatalf("配置表缺「一气三清」")
 	}
 	f.call(t, 1543, []interface{}{int32(1001), int32(8)})
 	f.wantSync(t, 8, 4, 1001)
-	f.wantSync(t, -1, 8)
+	f.wantSync(t, -1, 15)
 	f.frameArgs(t, 1528, f.nextFrame(t, 1528))
 	f.wantSummonInfo(t, 8)
 
@@ -694,7 +700,7 @@ func TestNeidanEquipRejectFull(t *testing.T) {
 		fs2server.NeidanSlot{ID: 4005, TypeID: 1003, OwnerID: -1, Pos: 3, Level: 1, SType: "ND01003"})
 	f.call(t, 1543, []interface{}{int32(4004), int32(7)})
 	f.wantSync(t, 7, 2, 1002, 4004)
-	f.wantSync(t, -1, 8, 1001, 4005)
+	f.wantSync(t, -1, 15, 1001, 4005)
 	f.frameArgs(t, 1528, f.nextFrame(t, 1528))
 	f.wantSummonInfo(t, 7)
 
@@ -791,7 +797,7 @@ func TestNeidanDragForceMergeDifferentType(t *testing.T) {
 		t.Fatalf("主丹异常：%+v", s)
 	}
 	f.wantDel(t, -1, 1003)
-	f.wantSync(t, -1, 8, 1001)
+	f.wantSync(t, -1, 15, 1001)
 	f.wantUp(t, 1001)
 	f.noMoreFrames(t)
 }
@@ -809,7 +815,7 @@ func TestNeidanDragMerge(t *testing.T) {
 		t.Fatalf("主丹等级/经验=%d/%d，期望 2/0（副丹 50 经验按保底 100 折算）", s.Level, s.Exp)
 	}
 	f.wantDel(t, -1, 6001)
-	f.wantSync(t, -1, 8, 1001)
+	f.wantSync(t, -1, 15, 1001)
 	f.wantUp(t, 1001)
 	f.noMoreFrames(t)
 }
@@ -848,14 +854,14 @@ func TestNeidanDragMergeCrossOwner(t *testing.T) {
 	}
 	f.wantDel(t, -1, 1001)
 	f.wantSync(t, 7, 2, 1002)
-	f.wantSync(t, -1, 8)
+	f.wantSync(t, -1, 15)
 	f.wantUp(t, 1002)
 	f.wantSummonInfo(t, 7)
 	f.noMoreFrames(t)
 }
 
 // TestNeidanMergeSameNameDifferentGrade 同名不同品质档（一气三清 2010/3012/4010）
-// 必须视为同一类型合并，只留经验最多的主丹。
+// 必须视为同一类型合并，优先保留品质最高（grow4）的主丹（用户口径 2026-12-13）。
 func TestNeidanMergeSameNameDifferentGrade(t *testing.T) {
 	f := newNeidanFixture(t)
 	f.st.NeidanPack = []fs2server.NeidanSlot{
@@ -868,16 +874,12 @@ func TestNeidanMergeSameNameDifferentGrade(t *testing.T) {
 		t.Fatalf("同名不同品质未合并：%+v", f.st.NeidanPack)
 	}
 	s := f.st.NeidanPack[0]
-	if s.ID != 5002 {
-		t.Fatalf("主丹 id=%d，期望经验最多的 5002", s.ID)
+	if s.ID != 5003 {
+		t.Fatalf("主丹 id=%d，期望品质最高的 5003（grow4）", s.ID)
 	}
-	// 主丹 5002（ND02010，需求 200/400）50 + 100 + 100 = 250 → 2 级余 50。
-	if s.Level != 2 || s.Exp != 50 {
-		t.Fatalf("主丹 level=%d exp=%d，期望 2/50（两枚低经验副丹各按保底 100 折算）", s.Level, s.Exp)
-	}
-	f.wantDel(t, -1, 5001, 5003)
-	f.wantSync(t, -1, 8, 5002)
-	f.wantUp(t, 5002)
+	f.wantDel(t, -1, 5001, 5002)
+	f.wantSync(t, -1, 15, 5003)
+	f.wantUp(t, 5003)
 	f.noMoreFrames(t)
 }
 
@@ -890,7 +892,7 @@ func TestNeidanEquipByTypeID(t *testing.T) {
 		t.Fatalf("按 typeid 装备后 owner=%d，期望 7", s.OwnerID)
 	}
 	f.wantSync(t, 7, 2, 1002, 1001)
-	f.wantSync(t, -1, 8)
+	f.wantSync(t, -1, 15)
 	f.frameArgs(t, 1528, f.nextFrame(t, 1528))
 	f.wantSummonInfo(t, 7)
 	f.noMoreFrames(t)
@@ -909,7 +911,7 @@ func TestNeidanDragIdxZero(t *testing.T) {
 	}
 	f.wantDel(t, -1, 1001)
 	f.wantSync(t, 7, 2, 1002)
-	f.wantSync(t, -1, 8)
+	f.wantSync(t, -1, 15)
 	f.wantUp(t, 1002)
 	f.wantSummonInfo(t, 7)
 	f.noMoreFrames(t)
@@ -941,7 +943,7 @@ func TestNeidanDragFeedOrb(t *testing.T) {
 		t.Fatalf("主丹 id=%d level=%d exp=%d，期望 1001/4/500", s.ID, s.Level, s.Exp)
 	}
 	f.wantDel(t, -1, 7001)
-	f.wantSync(t, -1, 8, 1001)
+	f.wantSync(t, -1, 15, 1001)
 	f.wantUp(t, 1001)
 	f.noMoreFrames(t)
 }
@@ -976,7 +978,7 @@ func TestNeidanDragTwoOrbsSwap(t *testing.T) {
 	if s := f.st.NeidanPack[1]; s.ID != 7005 || s.Pos != 3 {
 		t.Fatalf("7005 未换到 pos=3：%+v", s)
 	}
-	f.wantSync(t, -1, 8, 1001, 7006, 7005)
+	f.wantSync(t, -1, 15, 1001, 7006, 7005)
 	f.noMoreFrames(t)
 }
 
@@ -1007,8 +1009,84 @@ func TestNeidanMergeAllSkipsOrbs(t *testing.T) {
 		t.Fatalf("一键合并误吞经验球：%+v", f.st.NeidanPack)
 	}
 	f.wantDel(t, -1)
-	f.wantSync(t, -1, 8, 1001, 7004, 7005)
+	f.wantSync(t, -1, 15, 1001, 7004, 7005)
 	args := f.frameArgs(t, 1530, f.nextFrame(t, 1530))
 	neidanWantI32(t, args[0], -1, "up_info.neidan_id")
 	f.noMoreFrames(t)
+}
+
+// TestNeidanDragMergePrefersHigherGrow 同类型合并时品质高的当主丹（与拖拽方向无关）。
+func TestNeidanDragMergePrefersHigherGrow(t *testing.T) {
+	f := newNeidanFixture(t)
+	// 1001 = grow1（气吞山河）；把第二枚改成 2001 = grow2 同名，放回英雄收纳第 2 格。
+	f.st.NeidanPack[1].TypeID = 2001
+	f.st.NeidanPack[1].SType = "ND02001"
+	f.st.NeidanPack[1].OwnerID = -1
+	f.st.NeidanPack[1].Pos = 2
+
+	// 把高品质（2001，第 2 格）拖到低品质（1001，第 1 格）。
+	f.call(t, 1536, []interface{}{int32(1002), int32(-1), int32(1)})
+
+	if len(f.st.NeidanPack) != 1 {
+		t.Fatalf("合并后应只剩高品质丹：%+v", f.st.NeidanPack)
+	}
+	kept := f.st.NeidanPack[0]
+	if kept.ID != 1002 || kept.TypeID != 2001 {
+		t.Fatalf("应保留高品质丹（ID=1002/type=2001），实得 %+v", kept)
+	}
+	if kept.Exp == 0 {
+		t.Fatalf("高品质丹应吸收到经验：%+v", kept)
+	}
+}
+
+// TestNeidanMergeAllKeepsHigherGrow 一键合并同组内优先保留品质高的（即使等级更低）。
+func TestNeidanMergeAllKeepsHigherGrow(t *testing.T) {
+	f := newNeidanFixture(t)
+	// 1001 grow1 等级 10；追加 2001 grow2 等级 1，同名「气吞山河」。
+	f.st.NeidanPack[0].Level = 10
+	f.st.NeidanPack = append(f.st.NeidanPack, fs2server.NeidanSlot{
+		ID: 2001, TypeID: 2001, OwnerID: -1, Pos: 2, Level: 1, SType: "ND02001",
+	})
+	f.call(t, 1539, []interface{}{})
+	for _, s := range f.st.NeidanPack {
+		if s.ID == 1001 {
+			t.Fatalf("低品质 1001 应被吸收：%+v", f.st.NeidanPack)
+		}
+	}
+	var kept bool
+	for _, s := range f.st.NeidanPack {
+		if s.ID == 2001 {
+			kept = true
+		}
+	}
+	if !kept {
+		t.Fatalf("应保留 grow2 的高品质丹：%+v", f.st.NeidanPack)
+	}
+}
+
+// TestNeidanAutoOrangeRatio 一键炼化每枚出橙色（grow4）的综合几率约 2%。
+func TestNeidanAutoOrangeRatio(t *testing.T) {
+	rng := rand.New(rand.NewSource(3))
+	total, orange := 0, 0
+	for round := 0; round < 20000; round++ {
+		step := int32(1)
+		for {
+			id, ok := neidancfg.NeidanRollTypeAtStep(step, rng)
+			if !ok {
+				break
+			}
+			total++
+			if c, ok := neidancfg.NeidanItem(id); ok && c.FeedExp == 0 && c.Grow == 4 {
+				orange++
+			}
+			step = neidanStepAfter(step, rng.Intn(100))
+			if step == 1 {
+				break
+			}
+		}
+	}
+	ratio := float64(orange) / float64(total)
+	if ratio < 0.018 || ratio > 0.022 {
+		t.Fatalf("一键橙色综合=%.3f%%，期望约 2%%", ratio*100)
+	}
 }

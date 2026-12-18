@@ -3,12 +3,13 @@ package fs2server
 // xuanguan_mechanics_batch1_internal_test.go —— 第一批 13 个机制行为测试（设计 §8.1）。
 
 import (
+	fightpkg "fs2server/internal/fight"
 	"testing"
 	"time"
 )
 
 // mechBattleFixture 构造最小玄关战斗：1 名玩家 + 2 名敌人，Ctx 实时源接 fs。
-func mechBattleFixture(t *testing.T) (*Server, *session, *BattleState, *FightTables) {
+func mechBattleFixture(t *testing.T) (*Server, *session, *BattleState, *fightpkg.FightTables) {
 	t.Helper()
 	srv := loadBattleSayServer(t)
 	sess, ch := captureSession(t, srv)
@@ -55,7 +56,7 @@ func TestMechRevenge(t *testing.T) {
 	srv, sess, fs, tables := mechBattleFixture(t)
 	fs.Ctx.Mech = mechRuntime("revenge")
 	fs.Enemies[0].HP = 0
-	srv.xuanGuanAfterPlan(sess, tables, &CastPlan{
+	srv.XuanGuan().xuanGuanAfterPlan(sess, tables, &CastPlan{
 		CasterID: 100001, SkillID: "1110103",
 		Groups: []ActionGroup{{Dies: []int32{900001}}},
 	})
@@ -74,7 +75,7 @@ func TestMechBomb(t *testing.T) {
 	m := mechRuntime("bomb")
 	m.bombID, m.bombFuse = 900001, 1
 	fs.Ctx.Mech = m
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if hp := fs.Players[100001].HP; hp != 7000 {
 		t.Fatalf("自爆应扣 30%% 最大气血，玩家剩余 %d", hp)
 	}
@@ -135,7 +136,7 @@ func TestMechEnrage(t *testing.T) {
 	fs.Turn = 8
 	m := mechRuntime("enrage")
 	fs.Ctx.Mech = m
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if !m.enraged {
 		t.Fatal("第 8 回合应触发狂暴")
 	}
@@ -151,7 +152,7 @@ func TestMechManaBurn(t *testing.T) {
 	fs.Enemies[0].HP = 500
 	fs.Enemies[1].HP = 500
 	fs.Ctx.Mech = mechRuntime("mana_burn")
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if mp := fs.Players[100001].MP; mp != 0 {
 		t.Fatalf("法力应被烧到 0，实得 %d", mp)
 	}
@@ -166,7 +167,7 @@ func TestMechCDCurse(t *testing.T) {
 	fs.Turn = 3
 	fs.Ctx.SetCD(100001, "1110103", 2)
 	fs.Ctx.Mech = mechRuntime("cd_curse")
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	sum := int32(0)
 	for _, sid := range fs.Players[100001].St.Skills {
 		if left, _ := fs.Ctx.CDLeft(100001, itoaSkill(sid)); left > 0 {
@@ -198,7 +199,7 @@ func TestMechCorpseBlast(t *testing.T) {
 	srv, sess, fs, tables := mechBattleFixture(t)
 	fs.Ctx.Mech = mechRuntime("corpse_blast")
 	fs.Enemies[0].HP = 0
-	srv.xuanGuanAfterPlan(sess, tables, &CastPlan{
+	srv.XuanGuan().xuanGuanAfterPlan(sess, tables, &CastPlan{
 		CasterID: 100001, SkillID: "1110103",
 		Groups: []ActionGroup{{Dies: []int32{900001}}},
 	})
@@ -250,7 +251,7 @@ func TestMechDeathLink(t *testing.T) {
 	fs.Ctx.Mech = mechRuntime("death_link")
 	fs.Enemies[0].HP = 0
 	fs.Enemies[1].HP = 500
-	srv.xuanGuanAfterPlan(sess, tables, &CastPlan{
+	srv.XuanGuan().xuanGuanAfterPlan(sess, tables, &CastPlan{
 		CasterID: 100001, SkillID: "1110103",
 		Groups: []ActionGroup{{Dies: []int32{900001}}},
 	})
@@ -269,17 +270,17 @@ func TestMechExecute(t *testing.T) {
 	m := mechRuntime("execute")
 	fs.Ctx.Mech = m
 	fs.Turn = 3
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if n := m.executeMarks[100001]; n != 2 {
 		t.Fatalf("第 3 回合应给玩家挂 2 回合处决，实得 %d", n)
 	}
 	fs.Turn = 4
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if n := m.executeMarks[100001]; n != 1 {
 		t.Fatalf("处决应递减为 1，实得 %d", n)
 	}
 	fs.Turn = 5
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if hp := fs.Players[100001].HP; hp != 0 {
 		t.Fatalf("处决到期且低于 40%% 应扣 50%% 最大气血（3000→0），实得 %d", hp)
 	}
@@ -292,17 +293,17 @@ func TestMechTauntGuard(t *testing.T) {
 	m.guardID = 900001
 	fs.Ctx.Mech = m
 	fs.Turn = 1
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if by, ok := fs.Ctx.TauntBy(100001); !ok || by != 900001 {
 		t.Fatalf("第 1 回合应被护卫嘲讽，实得 by=%d ok=%v", by, ok)
 	}
 	fs.Turn = 2
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if _, ok := fs.Ctx.TauntBy(100001); !ok {
 		t.Fatal("嘲讽应持续到第 2 回合末")
 	}
 	fs.Turn = 3
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if _, ok := fs.Ctx.TauntBy(100001); ok {
 		t.Fatal("嘲讽到期应解除")
 	}

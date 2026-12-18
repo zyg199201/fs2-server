@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"testing"
 )
 
@@ -10,18 +11,20 @@ import (
 //
 // 为什么必须服务端挡：
 // 客户端 context2.lua 的 on_hero_goto/get_dest 判定是
-//   if dx*dx + dy*dy < 36 then   -- 6 格触发半径
-//       return dest_pos
-//   end
+//
+//	if dx*dx + dy*dy < 36 then   -- 6 格触发半径
+//	    return dest_pos
+//	end
+//
 // **完全不判断 is_flying**。飞过传送点 6 格内就会自动发起 498，
 // 于是"飞行路过传送阵"= "被动传送"，飞行轨迹被打断后卡死
-//（真机 2026-12-07 12:14 卡在传送点 (474,162) 就是这条链路）。
+// （真机 2026-12-07 12:14 卡在传送点 (474,162) 就是这条链路）。
 func TestTransportRejectedWhileFlying(t *testing.T) {
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	s.World = NewWorld()
 	s.Teams = NewTeamManager(s.World, nil)
 
-	st := &PlayerState{UID: 11, Name: "飞行者", SceneID: 1002, PosX: 506, PosY: 194}
+	st := &PlayerState{UID: 11, Name: "飞行者", SceneState: SceneState{SceneID: 1002, PosX: 506, PosY: 194}}
 	a := NewPlayerActor(st, nil)
 	s.World.Register(a)
 	s.World.JoinScene(1002, a, 506, 194)
@@ -36,7 +39,7 @@ func TestTransportRejectedWhileFlying(t *testing.T) {
 	payload := make([]byte, 8)
 	putI32LE(payload, 0, 498)
 	putI32LE(payload, 4, 1) // 传送表 index=1
-	s.HandleMove(sess, payload, true)
+	s.Quest().HandleMove(sess, payload, true)
 
 	// 不应切场景
 	if st.SceneID != 1002 {
@@ -54,11 +57,11 @@ func TestTransportRejectedWhileFlying(t *testing.T) {
 
 // TestTransportWorksOnGround 落地后传送必须恢复正常。
 func TestTransportWorksOnGround(t *testing.T) {
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	s.World = NewWorld()
 	s.Teams = NewTeamManager(s.World, nil)
 
-	st := &PlayerState{UID: 12, Name: "步行者", SceneID: 1002, PosX: 506, PosY: 194}
+	st := &PlayerState{UID: 12, Name: "步行者", SceneState: SceneState{SceneID: 1002, PosX: 506, PosY: 194}}
 	a := NewPlayerActor(st, nil)
 	s.World.Register(a)
 	s.World.JoinScene(1002, a, 506, 194)
@@ -72,7 +75,7 @@ func TestTransportWorksOnGround(t *testing.T) {
 	payload := make([]byte, 8)
 	putI32LE(payload, 0, 498)
 	putI32LE(payload, 4, 1)
-	s.HandleMove(sess, payload, true)
+	s.Quest().HandleMove(sess, payload, true)
 
 	if len(a.In) == 0 {
 		t.Fatal("落地后传送应正常投递 reenterSceneMsg")

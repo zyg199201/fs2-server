@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"sort"
 	"strconv"
 )
@@ -40,7 +41,7 @@ func IsMale(icon int32) bool { return icon%2 == 1 }
 //   - 从 skills_data.json 的 by_id 里筛 school 匹配、id 7 位的条目
 //   - 按 id 前 5 位分组，组内按 req（需求等级）排序，取 req <= level 的最高级
 //   - 返回 7 位技能 id 字符串切片（升序）
-func SkillsForSchool(data *SkillDataFile, school int32, level uint32) []string {
+func SkillsForSchool(data *skillpkg.SkillDataFile, school int32, level uint32) []string {
 	if data == nil || data.ByID == nil {
 		return nil
 	}

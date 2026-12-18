@@ -11,10 +11,13 @@ package handlers
 
 import (
 	"fmt"
+	equipcfg "fs2server/internal/equip"
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 const (
@@ -74,17 +77,28 @@ func equipGrowthTip(a *fs2server.PlayerActor, cfg *proto.RpcConfig, key string) 
 }
 
 // equipGrowthInstance 取当前玩家的装备实例与配置。
+//
+// 旧装备（GE/BE/PE/OE/BT/PT）不走新版强化/升阶/熔炼体系：
+//   - 强化走旧协议 630（handleLegacyEquipStrengthen，按 equip key）；
+//   - 宝石走 gemTargetByID（新版/旧版统一，见该函数）。
+//
+// 因此旧实例在这里只静默返回 false，不再下发 equipNotOwned：
+// 客户端选装备时会并发探测 1634/1639，若回「没有这件装备」就会在界面上
+// 弹红字，而装备其实是存在的（只是属于旧体系）。
 func equipGrowthInstance(st *fs2server.PlayerState, a *fs2server.PlayerActor,
-	cfg *proto.RpcConfig, id int32) (fs2server.EquipInst, *fs2server.NewEquipConfig, bool) {
+	cfg *proto.RpcConfig, id int32) (fs2server.EquipInst, *equipcfg.NewEquipConfig, bool) {
 	if id <= 0 {
 		return fs2server.EquipInst{}, nil, false
 	}
 	inst, ok := st.EquipInstanceByID(uint32(id))
 	if !ok {
+		if _, isLegacy := st.LegacyEquipInstanceByID(uint32(id)); isLegacy {
+			return fs2server.EquipInst{}, nil, false
+		}
 		equipGrowthTip(a, cfg, "equipNotOwned")
 		return fs2server.EquipInst{}, nil, false
 	}
-	ecfg, ok := fs2server.NewEquipConfigByKey(inst.Type)
+	ecfg, ok := equipcfg.NewEquipConfigByKey(inst.Type)
 	if !ok {
 		equipGrowthTip(a, cfg, "equipNotOwned")
 		return fs2server.EquipInst{}, nil, false
@@ -92,7 +106,7 @@ func equipGrowthInstance(st *fs2server.PlayerState, a *fs2server.PlayerActor,
 	return inst, ecfg, true
 }
 
-func growthCash(rules *fs2server.EquipGrowthRules, pick func(*fs2server.EquipGrowthRules) int64) int64 {
+func growthCash(rules *equipcfg.EquipGrowthRules, pick func(*equipcfg.EquipGrowthRules) int64) int64 {
 	if rules == nil {
 		return 0
 	}
@@ -106,7 +120,7 @@ func sendStrengthenNeed(a *fs2server.PlayerActor, cfg *proto.RpcConfig, id int32
 }
 
 func sendStrengthenResult(a *fs2server.PlayerActor, cfg *proto.RpcConfig,
-	inst fs2server.EquipInst, ecfg *fs2server.NewEquipConfig) {
+	inst fs2server.EquipInst, ecfg *equipcfg.NewEquipConfig) {
 	sendEquip2(a, cfg, fnClientEquip2Strengthen, []interface{}{
 		map[string]interface{}{
 			"id":         int32(inst.ID),
@@ -118,7 +132,10 @@ func sendStrengthenResult(a *fs2server.PlayerActor, cfg *proto.RpcConfig,
 }
 
 func handleEquipStrengthenNeed(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	id, ok := equip2ArgInt32(args, 0)
+	if !guardArgCount(a, fnServerEquip2Strengthen, args, 1, 1) {
+		return false
+	}
+	id, ok := guardInt32(a, fnServerEquip2Strengthen, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return false
 	}
@@ -140,7 +157,7 @@ func handleEquipStrengthenNeed(st *fs2server.PlayerState, a *fs2server.PlayerAct
 		equipGrowthTip(a, cfg, "strengthenNoConfig")
 		return false
 	}
-	cash := growthCash(fs2server.EquipGrowthRulesTable(), func(g *fs2server.EquipGrowthRules) int64 {
+	cash := growthCash(fs2server.EquipGrowthRulesTable(), func(g *equipcfg.EquipGrowthRules) int64 {
 		return g.Strengthen.CashPerLevel
 	})
 	sendStrengthenNeed(a, cfg, id, cash, need)
@@ -148,7 +165,10 @@ func handleEquipStrengthenNeed(st *fs2server.PlayerState, a *fs2server.PlayerAct
 }
 
 func handleEquipDoStrengthen(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	id, ok := equip2ArgInt32(args, 0)
+	if !guardArgCount(a, fnServerEquip2DoStrengthen, args, 1, 1) {
+		return false
+	}
+	id, ok := guardInt32(a, fnServerEquip2DoStrengthen, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return false
 	}
@@ -175,7 +195,7 @@ func handleEquipDoStrengthen(st *fs2server.PlayerState, a *fs2server.PlayerActor
 		if count > 0 && int64(st.Items[cType]) < count {
 			equipGrowthTip(a, cfg, "materialNotEnough")
 			sendStrengthenNeed(a, cfg, id,
-				growthCash(fs2server.EquipGrowthRulesTable(), func(g *fs2server.EquipGrowthRules) int64 {
+				growthCash(fs2server.EquipGrowthRulesTable(), func(g *equipcfg.EquipGrowthRules) int64 {
 					return g.Strengthen.CashPerLevel
 				}), need)
 			return false
@@ -190,7 +210,7 @@ func handleEquipDoStrengthen(st *fs2server.PlayerState, a *fs2server.PlayerActor
 	inst.Strengthen = next
 	st.EquipInstances[inst.ID] = inst
 	// 活动面板「装备强化」每成功强化一次计 1 次（handler 返回 true 后统一落盘）。
-	fs2server.AddActivityDaily(st, fs2server.ActivityEquipStrengthen, 1)
+	fs2server.ActivityProgress(st, fs2server.ActivityEquipStrengthen, 1)
 	sendStrengthenResult(a, cfg, inst, ecfg)
 	sendEquipAttrs(a, st)
 	log.Printf("equip2: uid=%d 强化 %d(%s) -> %d/%d", st.UID, inst.ID, inst.Type, inst.Strengthen, maxCount)
@@ -204,27 +224,157 @@ func sendOrangeNeed(a *fs2server.PlayerActor, cfg *proto.RpcConfig, id int32, ca
 }
 
 func sendOrangeResult(a *fs2server.PlayerActor, cfg *proto.RpcConfig,
-	inst fs2server.EquipInst, ecfg *fs2server.NewEquipConfig) {
+	inst fs2server.EquipInst, ecfg *equipcfg.NewEquipConfig) {
 	sendEquip2(a, cfg, fnClientEquip2Orange, []interface{}{
 		map[string]interface{}{
 			"id":         int32(inst.ID),
 			"count":      inst.Orange,
 			"attrs":      equip2AttrMaps(fs2server.EquipOrangeAttrs(ecfg, inst.Orange)),
-			"next_attrs": equip2AttrMaps(fs2server.EquipOrangeAttrs(ecfg, inst.Orange+1)),
+			"next_attrs": equip2AttrMaps(fs2server.EquipOrangeAttrs(ecfg, inst.Orange+fs2server.EquipOrangeStep(inst.Type))),
 		},
 	})
 }
 
+// ---- 旧装备镶金（原作没有，按新版规则补） ----
+//
+// 旧装备只存在于 st.LegacyEquipInstances，走不到 equipGrowthInstance（那是新版表）。
+// 这里在两条 631/630 系协议入口先探一次：命中旧实例就按旧表处理，
+// 没命中返回 done=false 交回新版逻辑。
+
+func legacyOrangePairs(ecfg *fs2server.LegacyEquipConfig, count int32) []fs2server.EquipAttrPair {
+	label, val, ok := fs2server.LegacyOrangeAttr(ecfg, count)
+	if !ok {
+		return nil
+	}
+	g := fs2server.EquipGrowthRulesTable()
+	if g == nil {
+		return nil
+	}
+	prop, ok := g.PropExKeys[label]
+	if !ok || prop == "" {
+		return nil
+	}
+	pid, ok := config.PropNameToID(prop)
+	if !ok {
+		return nil
+	}
+	return []fs2server.EquipAttrPair{{Key: pid, Val: val}}
+}
+
+func legacyOrangeNeed(st *fs2server.PlayerState, a *fs2server.PlayerActor, id int32, cfg *proto.RpcConfig) (bool, bool) {
+	inst, ok := st.LegacyEquipInstanceByID(uint32(id))
+	if !ok {
+		return false, false
+	}
+	ecfg, ok := fs2server.LegacyEquipConfigByKey(inst.Type)
+	if !ok {
+		equipGrowthTip(a, cfg, "orangeNoConfig")
+		return true, false
+	}
+	capCnt := fs2server.LegacyOrangeCap(ecfg)
+	if capCnt <= 0 {
+		equipGrowthTip(a, cfg, "orangeNoConfig")
+		return true, false
+	}
+	if inst.Orange >= capCnt {
+		equipGrowthTip(a, cfg, "orangeMax")
+		return true, false
+	}
+	if _, _, ok := fs2server.LegacyOrangeAttr(ecfg, inst.Orange+fs2server.LegacyOrangeStep(capCnt)); !ok {
+		if _, _, ok0 := fs2server.LegacyOrangeAttr(ecfg, inst.Orange+1); !ok0 {
+			equipGrowthTip(a, cfg, "orangeNoAttr")
+			return true, false
+		}
+	}
+	rules := fs2server.EquipGrowthRulesTable()
+	step := fs2server.LegacyOrangeStep(capCnt)
+	need := map[string]int64{rules.Orange.FragmentType: int64(step)}
+	cash := growthCash(rules, func(g *equipcfg.EquipGrowthRules) int64 { return g.Orange.CashPerLevel })
+	sendOrangeNeed(a, cfg, id, cash, need)
+	// 1635 只带 id/cash/need，客户端镶金面板的「已镶 N/M」「当前/下次效果」是从 gold 里读的，
+	// 所以这里再补一条 1634 形状的回包，把 count/attrs/next_attrs 一次性灌进 _equip_gold_info。
+	sendEquip2(a, cfg, fnClientEquip2Orange, []interface{}{
+		map[string]interface{}{
+			"id":         int32(inst.ID),
+			"count":      inst.Orange,
+			"attrs":      equip2AttrMaps(legacyOrangePairs(ecfg, inst.Orange)),
+			"next_attrs": equip2AttrMaps(legacyOrangePairs(ecfg, inst.Orange+step)),
+		},
+	})
+	return true, false
+}
+
+func legacyOrangeDo(st *fs2server.PlayerState, a *fs2server.PlayerActor, id int32, cfg *proto.RpcConfig) (bool, bool) {
+	inst, ok := st.LegacyEquipInstanceByID(uint32(id))
+	if !ok {
+		return false, false
+	}
+	ecfg, ok := fs2server.LegacyEquipConfigByKey(inst.Type)
+	if !ok {
+		equipGrowthTip(a, cfg, "orangeNoConfig")
+		return true, false
+	}
+	capCnt := fs2server.LegacyOrangeCap(ecfg)
+	if capCnt <= 0 {
+		equipGrowthTip(a, cfg, "orangeNoConfig")
+		return true, false
+	}
+	if inst.Orange >= capCnt {
+		equipGrowthTip(a, cfg, "orangeMax")
+		return true, false
+	}
+	if _, _, ok := fs2server.LegacyOrangeAttr(ecfg, inst.Orange+1); !ok {
+		equipGrowthTip(a, cfg, "orangeNoAttr")
+		return true, false
+	}
+	step := fs2server.LegacyOrangeStep(capCnt)
+	rules := fs2server.EquipGrowthRulesTable()
+	fragment := rules.Orange.FragmentType
+	if int64(st.Items[fragment]) < int64(step) {
+		equipGrowthTip(a, cfg, "orangeNoFragment")
+		sendOrangeNeed(a, cfg, id,
+			growthCash(rules, func(g *equipcfg.EquipGrowthRules) int64 { return g.Orange.CashPerLevel }),
+			map[string]int64{fragment: int64(step)})
+		return true, false
+	}
+	if !consumeItemCount(a, cfg, fragment, uint32(step)) {
+		equipGrowthTip(a, cfg, "orangeNoFragment")
+		return true, false
+	}
+	inst.Orange += step
+	if inst.Orange > capCnt {
+		inst.Orange = capCnt
+	}
+	st.LegacyEquipInstances[inst.ID] = inst
+	sendEquip2(a, cfg, fnClientEquip2Orange, []interface{}{
+		map[string]interface{}{
+			"id":         int32(inst.ID),
+			"count":      inst.Orange,
+			"attrs":      equip2AttrMaps(legacyOrangePairs(ecfg, inst.Orange)),
+			"next_attrs": equip2AttrMaps(legacyOrangePairs(ecfg, inst.Orange+step)),
+		},
+	})
+	sendEquipAttrs(a, st)
+	log.Printf("equip2: uid=%d 旧装备镶金 %d(%s) -> %d/%d", st.UID, inst.ID, inst.Type, inst.Orange, capCnt)
+	return true, true
+}
+
 func handleEquipOrangeNeed(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	id, ok := equip2ArgInt32(args, 0)
+	if !guardArgCount(a, fnServerEquip2Orange, args, 1, 1) {
+		return false
+	}
+	id, ok := guardInt32(a, fnServerEquip2Orange, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return false
+	}
+	if done, ret := legacyOrangeNeed(st, a, id, cfg); done {
+		return ret
 	}
 	inst, ecfg, ok := equipGrowthInstance(st, a, cfg, id)
 	if !ok {
 		return false
 	}
-	maxCount := fs2server.EquipOrangeMax()
+	maxCount := fs2server.EquipOrangeCap(inst.Type)
 	if maxCount <= 0 {
 		equipGrowthTip(a, cfg, "orangeNoConfig")
 		return false
@@ -244,21 +394,27 @@ func handleEquipOrangeNeed(st *fs2server.PlayerState, a *fs2server.PlayerActor, 
 	}
 	rules := fs2server.EquipGrowthRulesTable()
 	need := map[string]int64{rules.Orange.FragmentType: int64(needCount)}
-	cash := growthCash(rules, func(g *fs2server.EquipGrowthRules) int64 { return g.Orange.CashPerLevel })
+	cash := growthCash(rules, func(g *equipcfg.EquipGrowthRules) int64 { return g.Orange.CashPerLevel })
 	sendOrangeNeed(a, cfg, id, cash, need)
 	return false
 }
 
 func handleEquipDoOrange(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	id, ok := equip2ArgInt32(args, 0)
+	if !guardArgCount(a, fnServerEquip2DoOrange, args, 1, 1) {
+		return false
+	}
+	id, ok := guardInt32(a, fnServerEquip2DoOrange, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return false
+	}
+	if done, ret := legacyOrangeDo(st, a, id, cfg); done {
+		return ret
 	}
 	inst, ecfg, ok := equipGrowthInstance(st, a, cfg, id)
 	if !ok {
 		return false
 	}
-	maxCount := fs2server.EquipOrangeMax()
+	maxCount := fs2server.EquipOrangeCap(inst.Type)
 	if maxCount <= 0 {
 		equipGrowthTip(a, cfg, "orangeNoConfig")
 		return false
@@ -281,7 +437,7 @@ func handleEquipDoOrange(st *fs2server.PlayerState, a *fs2server.PlayerActor, ar
 	if int64(st.Items[fragment]) < int64(needCount) {
 		equipGrowthTip(a, cfg, "orangeNoFragment")
 		sendOrangeNeed(a, cfg, id,
-			growthCash(rules, func(g *fs2server.EquipGrowthRules) int64 { return g.Orange.CashPerLevel }),
+			growthCash(rules, func(g *equipcfg.EquipGrowthRules) int64 { return g.Orange.CashPerLevel }),
 			map[string]int64{fragment: int64(needCount)})
 		return false
 	}
@@ -289,7 +445,7 @@ func handleEquipDoOrange(st *fs2server.PlayerState, a *fs2server.PlayerActor, ar
 		equipGrowthTip(a, cfg, "orangeNoFragment")
 		return false
 	}
-	inst.Orange++
+	inst.Orange += needCount
 	st.EquipInstances[inst.ID] = inst
 	sendOrangeResult(a, cfg, inst, ecfg)
 	sendEquipAttrs(a, st)
@@ -309,7 +465,10 @@ func sendUpgradeNeed(a *fs2server.PlayerActor, cfg *proto.RpcConfig,
 }
 
 func handleEquipUpgradeNeed(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	id, ok := equip2ArgInt32(args, 0)
+	if !guardArgCount(a, fnServerEquip2Upgrade, args, 1, 1) {
+		return false
+	}
+	id, ok := guardInt32(a, fnServerEquip2Upgrade, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return false
 	}
@@ -322,7 +481,7 @@ func handleEquipUpgradeNeed(st *fs2server.PlayerState, a *fs2server.PlayerActor,
 		equipGrowthTip(a, cfg, reason)
 		return false
 	}
-	cash := growthCash(fs2server.EquipGrowthRulesTable(), func(g *fs2server.EquipGrowthRules) int64 {
+	cash := growthCash(fs2server.EquipGrowthRulesTable(), func(g *equipcfg.EquipGrowthRules) int64 {
 		return g.Upgrade.Cash
 	})
 	sendUpgradeNeed(a, cfg, id, cash, plan)
@@ -330,7 +489,10 @@ func handleEquipUpgradeNeed(st *fs2server.PlayerState, a *fs2server.PlayerActor,
 }
 
 func handleEquipDoUpgrade(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	id, ok := equip2ArgInt32(args, 0)
+	if !guardArgCount(a, fnServerEquip2DoUpgrade, args, 1, 1) {
+		return false
+	}
+	id, ok := guardInt32(a, fnServerEquip2DoUpgrade, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return false
 	}
@@ -368,47 +530,130 @@ func handleEquipDoUpgrade(st *fs2server.PlayerState, a *fs2server.PlayerActor, a
 
 // ---- 宝石 ----
 
-func equipGemInfoList(st *fs2server.PlayerState, inst fs2server.EquipInst) []interface{} {
-	ecfg, ok := fs2server.NewEquipConfigByKey(inst.Type)
-	if !ok {
+// ---- 宝石目标（新版 / 旧版统一视图） ----
+
+// gemTarget 把「新版 EquipInst」和「旧版 LegacyEquipInst」抽象成同一个视图，
+// 让宝石镶嵌/摘除/查询三条链路不再区分装备版本。
+//
+// 两套实例的孔位、属性存储口径完全一致：
+//   - 孔数都来自 EquipGemSlotCount(key)（key 首字母品质档 + 套装额外孔）；
+//   - 每孔属性都存 st.EquipGemAttrs[实例id][孔号]。
+//
+// 差异只在写回哪张实例表，由 commit 闭包封装。
+type gemTarget struct {
+	id         uint32
+	key        string
+	holes      []string // 长度已对齐到 slotCount
+	slotCount  int32
+	levelLimit int32
+	placeIndex int32
+	commit     func(holes []string)
+}
+
+// gemTargetByID 按实例 id 解析宝石目标：先新版，再旧版。
+func gemTargetByID(st *fs2server.PlayerState, id int32) (gemTarget, bool) {
+	if st == nil || id <= 0 {
+		return gemTarget{}, false
+	}
+	if inst, ok := st.EquipInstanceByID(uint32(id)); ok {
+		ecfg, ok := equipcfg.NewEquipConfigByKey(inst.Type)
+		if !ok {
+			return gemTarget{}, false
+		}
+		slot := fs2server.EquipGemSlotCount(inst.Type)
+		holes := inst.Holes
+		if int(slot) > len(holes) {
+			next := make([]string, slot)
+			copy(next, holes)
+			holes = next
+		}
+		return gemTarget{
+			id: inst.ID, key: inst.Type, holes: holes, slotCount: slot,
+			levelLimit: ecfg.LevelLimit, placeIndex: ecfg.PlaceIndex,
+			commit: func(h []string) {
+				inst.Holes = h
+				st.EquipInstances[inst.ID] = inst
+			},
+		}, true
+	}
+	if inst, ok := st.LegacyEquipInstanceByID(uint32(id)); ok {
+		cfg, ok := fs2server.LegacyEquipConfigByKey(inst.Type)
+		if !ok {
+			return gemTarget{}, false
+		}
+		slot := fs2server.LegacyEquipHoleCount(inst.Type)
+		holes := inst.Holes
+		if int(slot) > len(holes) {
+			next := make([]string, slot)
+			copy(next, holes)
+			holes = next
+		}
+		return gemTarget{
+			id: inst.ID, key: inst.Type, holes: holes, slotCount: slot,
+			levelLimit: cfg.LevelLimit, placeIndex: cfg.PlaceIndex,
+			commit: func(h []string) {
+				inst.Holes = h
+				st.LegacyEquipInstances[inst.ID] = inst
+			},
+		}, true
+	}
+	return gemTarget{}, false
+}
+
+func equipGemInfoList(st *fs2server.PlayerState, id uint32, key string, holes []string) []interface{} {
+	slot := fs2server.EquipGemSlotCount(key)
+	if slot <= 0 {
 		return nil
 	}
-	holes := fs2server.EquipGemHoles(ecfg)
-	out := make([]interface{}, 0, holes)
-	for i, gemType := range inst.Holes {
-		if int32(i) >= holes {
+	out := make([]interface{}, 0, slot)
+	for i, gemType := range holes {
+		if int32(i) >= slot {
 			break
 		}
 		if gemType == "" {
 			continue
 		}
-		prop, val, ok := fs2server.EquipGemAttr(gemType)
-		if !ok {
-			continue
+		tips := ""
+		if attr, ok := st.EquipGemAttrs[id][int32(i+1)]; ok {
+			tips = fs2server.GemAttrTips(gemType, attr)
+		}
+		if tips == "" {
+			if attr, ok := fs2server.GemAttrFallback(gemType, id, int32(i+1)); ok {
+				tips = fs2server.GemAttrTips(gemType, attr)
+			}
+		}
+		if tips == "" {
+			if prop, val, ok := fs2server.EquipGemAttr(gemType); ok {
+				tips = fmt.Sprintf("%s +%d", fs2server.EquipGemAttrLabel(prop), val)
+			}
 		}
 		out = append(out, map[string]interface{}{
 			"gem":       gemType,
 			"hole":      int32(i + 1),
-			"attr_tips": fmt.Sprintf("%s +%d", fs2server.EquipGemAttrLabel(prop), val),
+			"attr_tips": tips,
 		})
 	}
 	return out
 }
 
-func sendGemInfo(a *fs2server.PlayerActor, cfg *proto.RpcConfig, inst fs2server.EquipInst) {
-	sendEquip2(a, cfg, fnClientGem2Info, []interface{}{int32(inst.ID), equipGemInfoList(a.State, inst)})
+func sendGemInfo(a *fs2server.PlayerActor, cfg *proto.RpcConfig, t gemTarget) {
+	sendEquip2(a, cfg, fnClientGem2Info, []interface{}{int32(t.id), equipGemInfoList(a.State, t.id, t.key, t.holes)})
 }
 
 func handleEquipGemInfo(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	id, ok := equip2ArgInt32(args, 0)
+	if !guardArgCount(a, fnServerGem2Info, args, 1, 1) {
+		return false
+	}
+	id, ok := guardInt32(a, fnServerGem2Info, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return false
 	}
-	inst, _, ok := equipGrowthInstance(st, a, cfg, id)
+	t, ok := gemTargetByID(st, id)
 	if !ok {
+		equipGrowthTip(a, cfg, "equipNotOwned")
 		return false
 	}
-	sendGemInfo(a, cfg, inst)
+	sendGemInfo(a, cfg, t)
 	return false
 }
 
@@ -423,15 +668,18 @@ func gemTypeByItemID(st *fs2server.PlayerState, itemID uint32) (string, bool) {
 }
 
 func handleEquipGemEmbody(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	id, ok := equip2ArgInt32(args, 0)
+	if !guardArgCount(a, fnServerGem2Embody, args, 3, 3) {
+		return false
+	}
+	id, ok := guardInt32(a, fnServerGem2Embody, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return false
 	}
-	itemID, ok := equip2ArgInt32(args, 1)
+	itemID, ok := guardInt32(a, fnServerGem2Embody, args, 1, 1, validate.MaxInt32)
 	if !ok {
 		return false
 	}
-	place, ok := equip2ArgInt32(args, 2)
+	place, ok := guardInt32(a, fnServerGem2Embody, args, 2, 1, validate.MaxInt32)
 	if !ok {
 		return false
 	}
@@ -441,19 +689,17 @@ func handleEquipGemEmbody(st *fs2server.PlayerState, a *fs2server.PlayerActor, a
 // gemEmbody 新版/旧版镶嵌共用核心：校验孔位、消耗宝石、写孔位并回包。
 func gemEmbody(st *fs2server.PlayerState, a *fs2server.PlayerActor, cfg *proto.RpcConfig,
 	id uint32, itemID int32, place int32) bool {
-	inst, ecfg, ok := equipGrowthInstance(st, a, cfg, int32(id))
+	t, ok := gemTargetByID(st, int32(id))
 	if !ok {
+		equipGrowthTip(a, cfg, "equipNotOwned")
 		return false
 	}
-	holes := fs2server.EquipGemHoles(ecfg)
+	holes := t.slotCount
 	if place <= 0 || place > holes {
 		equipGrowthTip(a, cfg, "gemHoleInvalid")
 		return false
 	}
-	for int32(len(inst.Holes)) < holes {
-		inst.Holes = append(inst.Holes, "")
-	}
-	if inst.Holes[place-1] != "" {
+	if t.holes[place-1] != "" {
 		equipGrowthTip(a, cfg, "gemHoleOccupied")
 		return false
 	}
@@ -476,6 +722,31 @@ func gemEmbody(st *fs2server.PlayerState, a *fs2server.PlayerActor, cfg *proto.R
 		equipGrowthTip(a, cfg, "gemInvalid")
 		return false
 	}
+	// 客户端权威规则：镶嵌等级门槛、孔位颜色、镶嵌铜钱（等级²×系数）。
+	if need := fs2server.GemEmbedLevel(gemType); t.levelLimit < need {
+		equipGrowthTip(a, cfg, "gemEquipLevel")
+		return false
+	}
+	if !fs2server.GemColorAllowed(gemType, t.placeIndex, place) {
+		equipGrowthTip(a, cfg, "gemHoleColor")
+		return false
+	}
+	cash := fs2server.GemEmbedCash(gemType)
+	if st.Cash < uint64(cash) {
+		equipGrowthTip(a, cfg, "cashNotEnough")
+		return false
+	}
+	attr, hasAttr := fs2server.GemAttr{}, false
+	if isGemInst {
+		if v, ok := st.GemAttrs[uint32(itemID)]; ok && v.AttrID != "" {
+			attr, hasAttr = v, true
+		}
+	}
+	if !hasAttr {
+		if rolled, ok := fs2server.GemAttrFallback(gemType, t.id, place); ok {
+			attr, hasAttr = rolled, true
+		}
+	}
 	if isGemInst {
 		if _, ok := ConsumeGemItem(a, cfg, uint32(itemID)); !ok {
 			equipGrowthTip(a, cfg, "gemNoItem")
@@ -485,122 +756,36 @@ func gemEmbody(st *fs2server.PlayerState, a *fs2server.PlayerActor, cfg *proto.R
 		equipGrowthTip(a, cfg, "gemNoItem")
 		return false
 	}
-	inst.Holes[place-1] = gemType
-	st.EquipInstances[inst.ID] = inst
-	sendEquip2(a, cfg, fnClientGem2HoleStat, []interface{}{int32(inst.ID), place, int32(1)})
-	sendGemInfo(a, cfg, inst)
+	if cash > 0 {
+		fs2server.DeductCash(st, uint64(cash))
+	}
+	if hasAttr {
+		fs2server.EnsureEquipGemAttrs(st)
+		if st.EquipGemAttrs[t.id] == nil {
+			st.EquipGemAttrs[t.id] = map[int32]fs2server.GemAttr{}
+		}
+		st.EquipGemAttrs[t.id][place] = attr
+	}
+	t.holes[place-1] = gemType
+	t.commit(t.holes)
+	sendEquip2(a, cfg, fnClientGem2HoleStat, []interface{}{int32(t.id), place, int32(1)})
+	sendGemInfo(a, cfg, t)
 	sendEquipAttrs(a, st)
-	log.Printf("equip2: uid=%d 镶嵌 %d(%s) 孔%d %s", st.UID, inst.ID, inst.Type, place, gemType)
+	log.Printf("equip2: uid=%d 镶嵌 %d(%s) 孔%d %s", st.UID, t.id, t.key, place, gemType)
 	return true
 }
 
 func handleEquipGemTakedown(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	id, ok := equip2ArgInt32(args, 0)
+	if !guardArgCount(a, fnServerGem2Takedown, args, 2, 2) {
+		return false
+	}
+	id, ok := guardInt32(a, fnServerGem2Takedown, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return false
 	}
-	place, ok := equip2ArgInt32(args, 1)
+	place, ok := guardInt32(a, fnServerGem2Takedown, args, 1, 1, validate.MaxInt32)
 	if !ok {
 		return false
 	}
 	return gemTakedown(st, a, cfg, uint32(id), place)
-}
-
-// gemTakedown 新版/旧版摘除共用核心：清孔位、退回宝石并回包。
-func gemTakedown(st *fs2server.PlayerState, a *fs2server.PlayerActor, cfg *proto.RpcConfig,
-	id uint32, place int32) bool {
-	inst, ecfg, ok := equipGrowthInstance(st, a, cfg, int32(id))
-	if !ok {
-		return false
-	}
-	holes := fs2server.EquipGemHoles(ecfg)
-	if place <= 0 || place > holes || int32(len(inst.Holes)) < place {
-		equipGrowthTip(a, cfg, "gemHoleInvalid")
-		return false
-	}
-	gemType := inst.Holes[place-1]
-	if gemType == "" {
-		equipGrowthTip(a, cfg, "gemHoleEmpty")
-		return false
-	}
-	inst.Holes[place-1] = ""
-	st.EquipInstances[inst.ID] = inst
-	if err := GrantShajieItem(a, cfg, gemType, 1); err != nil {
-		log.Printf("equip2: uid=%d 退回宝石 %s 失败: %v", st.UID, gemType, err)
-	}
-	sendEquip2(a, cfg, fnClientGem2HoleStat, []interface{}{int32(inst.ID), place, int32(0)})
-	sendGemInfo(a, cfg, inst)
-	sendEquipAttrs(a, st)
-	log.Printf("equip2: uid=%d 摘除 %d(%s) 孔%d %s", st.UID, inst.ID, inst.Type, place, gemType)
-	return true
-}
-
-// handleLegacyGemEmbody 1138：旧面板只带 equip key，解析实例后复用镶嵌核心。
-func handleLegacyGemEmbody(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	key, ok := equip2ArgString(args, 0)
-	if !ok || key == "" {
-		return false
-	}
-	itemID, ok := equip2ArgInt32(args, 1)
-	if !ok {
-		return false
-	}
-	place, ok := equip2ArgInt32(args, 2)
-	if !ok {
-		return false
-	}
-	id, ok := resolveGemEquipInstanceID(st, key)
-	if !ok {
-		equipGrowthTip(a, cfg, "equipNotOwned")
-		return false
-	}
-	return gemEmbody(st, a, cfg, id, itemID, place)
-}
-
-// handleLegacyGemTakedown 1149：旧面板按 equip key 摘除宝石。
-func handleLegacyGemTakedown(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	key, ok := equip2ArgString(args, 0)
-	if !ok || key == "" {
-		return false
-	}
-	place, ok := equip2ArgInt32(args, 1)
-	if !ok {
-		return false
-	}
-	id, ok := resolveGemEquipInstanceID(st, key)
-	if !ok {
-		equipGrowthTip(a, cfg, "equipNotOwned")
-		return false
-	}
-	return gemTakedown(st, a, cfg, id, place)
-}
-
-// ---- 注册 ----
-
-// RegisterEquipGrowthHandlers 注册 P3-P6 的 C2S 协议。
-func RegisterEquipGrowthHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
-	if dispatch == nil || cfg == nil {
-		return
-	}
-	reg := func(name string, fn func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool) {
-		fi := cfg.ByName(name)
-		if fi == nil {
-			log.Printf("equip_growth: rpc.cfg 缺 %s", name)
-			return
-		}
-		dispatch[fi.ID] = equip2Handler{cfg: cfg, fn: fn}
-	}
-
-	reg(fnServerEquip2Strengthen, handleEquipStrengthenNeed)
-	reg(fnServerEquip2DoStrengthen, handleEquipDoStrengthen)
-	reg(fnServerEquip2Orange, handleEquipOrangeNeed)
-	reg(fnServerEquip2DoOrange, handleEquipDoOrange)
-	reg(fnServerEquip2Upgrade, handleEquipUpgradeNeed)
-	reg(fnServerEquip2DoUpgrade, handleEquipDoUpgrade)
-	reg(fnServerGem2Info, handleEquipGemInfo)
-	reg(fnServerGem2Embody, handleEquipGemEmbody)
-	reg(fnServerGem2Takedown, handleEquipGemTakedown)
-	// 1138/1149 旧宝石协议：equip key → 实例 id 后复用同一核心。
-	reg(fnServerGemEmbody, handleLegacyGemEmbody)
-	reg(fnServerGemTakedown, handleLegacyGemTakedown)
 }

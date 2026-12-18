@@ -1,4 +1,4 @@
-﻿package fs2server
+package fs2server
 
 // fightgating_internal_test.go —— S2-C 回合门控：多玩家（双人）门控测试。
 //
@@ -75,7 +75,7 @@ func TestPartyOpOwnership(t *testing.T) {
 	f.fs.TurnCmds = map[int32]FightCmd{}
 
 	// A 冒充 B 的英雄 op（op=B 的 fid，但会话是 A）。
-	f.srv.HandleFightCmd(f.sessA, buildFightPayload(f.b.HeroFID, "attack", "attack", "2", "13"))
+	f.srv.Fight().HandleFightCmd(f.sessA, buildFightPayload(f.b.HeroFID, "attack", "attack", "2", "13"))
 	if _, got := f.fs.TurnCmds[f.b.HeroFID]; got {
 		t.Fatal("A 替 B 交的 325 应被归属校验忽略")
 	}
@@ -84,7 +84,7 @@ func TestPartyOpOwnership(t *testing.T) {
 	}
 
 	// B 自己交同一 op → 正常缓存。
-	f.srv.HandleFightCmd(f.sessB, buildFightPayload(f.b.HeroFID, "attack", "attack", "2", "13"))
+	f.srv.Fight().HandleFightCmd(f.sessB, buildFightPayload(f.b.HeroFID, "attack", "attack", "2", "13"))
 	if _, got := f.fs.TurnCmds[f.b.HeroFID]; !got {
 		t.Fatal("B 自己交的 325 应被接受")
 	}
@@ -103,7 +103,7 @@ func TestParty324AllCollect(t *testing.T) {
 	f.fs.TurnMu.Unlock()
 
 	// A 单独交 324：仍差 B，不得推进。
-	f.srv.HandleDrawDone(f.sessA, nil)
+	f.srv.Fight().HandleDrawDone(f.sessA, nil)
 	f.fs.TurnMu.Lock()
 	if !f.fs.NextTurnPending || f.fs.Turn.Load() != 1 {
 		f.fs.TurnMu.Unlock()
@@ -116,7 +116,7 @@ func TestParty324AllCollect(t *testing.T) {
 	f.fs.TurnMu.Unlock()
 
 	// B 补上 324：全员到齐 → 推进。
-	f.srv.HandleDrawDone(f.sessB, nil)
+	f.srv.Fight().HandleDrawDone(f.sessB, nil)
 	if f.fs.Turn.Load() != 2 {
 		t.Fatalf("两人都交 324 后应推进到 Turn=2，实得 %d", f.fs.Turn.Load())
 	}
@@ -145,7 +145,7 @@ func TestPartyLate324Dropped(t *testing.T) {
 	f.fs.TurnMu.Unlock()
 
 	// 模拟超时兜底：只标记未交的 B，并推进到 2。
-	f.srv.beginNextTurnIfPending(f.sessA, f.fs, 1)
+	f.srv.Fight().beginNextTurnIfPending(f.sessA, f.fs, 1)
 	if f.fs.Turn.Load() != 2 {
 		t.Fatalf("超时兜底应推进到 Turn=2，实得 %d", f.fs.Turn.Load())
 	}
@@ -161,7 +161,7 @@ func TestPartyLate324Dropped(t *testing.T) {
 	f.fs.TurnMu.Unlock()
 
 	// B 的迟到 324 被丢弃：不推进、不记为早到。
-	f.srv.HandleDrawDone(f.sessB, nil)
+	f.srv.Fight().HandleDrawDone(f.sessB, nil)
 	if f.fs.Turn.Load() != 2 {
 		t.Fatalf("迟到 324 不应再次推进，Turn=%d", f.fs.Turn.Load())
 	}
@@ -177,7 +177,7 @@ func TestPartyLate324Dropped(t *testing.T) {
 	f.fs.TurnMu.Unlock()
 
 	// A 的 324 不被误伤：正常记为早到（非 pending 分支）。
-	f.srv.HandleDrawDone(f.sessA, nil)
+	f.srv.Fight().HandleDrawDone(f.sessA, nil)
 	f.fs.TurnMu.Lock()
 	if !f.fs.DrawDoneEarlyBy[f.a.UID] {
 		f.fs.TurnMu.Unlock()
@@ -199,7 +199,7 @@ func TestPartyTimeoutDefends(t *testing.T) {
 	f.fs.TurnCmds = map[int32]FightCmd{} // 全员未提交
 	f.fs.Enemies[0].HP = 0               // 敌方全灭：在清旗标前收场
 
-	f.srv.maybeSettleTurn(f.fs, true)
+	f.srv.Fight().maybeSettleTurn(f.fs, true)
 
 	for name, fid := range map[string]int32{"A 英雄": f.a.HeroFID, "B 英雄": f.b.HeroFID} {
 		if !f.fs.Ctx.HasFlag(fid, FlagDefending) {
@@ -221,7 +221,7 @@ func TestEnemyTargetsAnyHero(t *testing.T) {
 
 	seen := map[int32]bool{}
 	for i := 0; i < 300; i++ {
-		seen[f.srv.enemyPickTarget(f.fs, enemy)] = true
+		seen[f.srv.Fight().enemyPickTarget(f.fs, enemy)] = true
 	}
 	if !seen[f.a.HeroFID] || !seen[f.b.HeroFID] {
 		t.Fatalf("存活英雄应都进入候选池：命中集合=%v（期望含 %d、%d）",
@@ -231,7 +231,7 @@ func TestEnemyTargetsAnyHero(t *testing.T) {
 	// B 阵亡 → 候选池只剩 A（存活英雄过滤）。
 	f.b.HP = 0
 	for i := 0; i < 300; i++ {
-		if got := f.srv.enemyPickTarget(f.fs, enemy); got != f.a.HeroFID {
+		if got := f.srv.Fight().enemyPickTarget(f.fs, enemy); got != f.a.HeroFID {
 			t.Fatalf("B 阵亡后目标应恒为存活英雄 A=%d，实得 %d", f.a.HeroFID, got)
 		}
 	}
@@ -252,7 +252,7 @@ func TestEnemyDefendPerTarget(t *testing.T) {
 	f.fs.Ctx.SetTaunt(f.a.HeroFID, enemy)
 	f.fs.Ctx.SetFlag(f.a.HeroFID, FlagDefending)
 	hpA0, hpB0 := f.a.HP, f.b.HP
-	if plans := f.srv.enemyTurn(f.sessA, tables); len(plans) != 1 {
+	if plans := f.srv.Fight().enemyTurn(f.sessA, tables); len(plans) != 1 {
 		t.Fatalf("单怪应 1 条计划，实得 %d", len(plans))
 	}
 	lostA := hpA0 - f.a.HP
@@ -268,7 +268,7 @@ func TestEnemyDefendPerTarget(t *testing.T) {
 	f.fs.Ctx.SetTaunt(f.b.HeroFID, enemy)
 	f.fs.Ctx.ClearFlag(f.a.HeroFID, FlagDefending)
 	hpA1, hpB1 := f.a.HP, f.b.HP
-	if plans := f.srv.enemyTurn(f.sessA, tables); len(plans) != 1 {
+	if plans := f.srv.Fight().enemyTurn(f.sessA, tables); len(plans) != 1 {
 		t.Fatalf("单怪应 1 条计划，实得 %d", len(plans))
 	}
 	lostB := hpB1 - f.b.HP

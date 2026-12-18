@@ -2,6 +2,8 @@ package fs2server
 
 import (
 	"encoding/binary"
+	equipcfg "fs2server/internal/equip"
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 )
 
@@ -31,7 +33,7 @@ var departGroupIndexOfName = map[string]int32{
 // 装备组 501/502/503 与客户端 DEPART_LIST[school] 一一对应；系号再经
 // DEPART_TO_GROUP_INDEX 换算（部分门派与列表顺序不同，如门派 4）。
 func DepartForEquipGroup(school int32, idx int) (int32, bool) {
-	rules := EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	if rules == nil {
 		return 0, false
 	}
@@ -60,10 +62,12 @@ func BuildGroupCurrentPacket(depart int32) []byte {
 	return buf
 }
 
-// BuildSkillListPackets 生成切系后要补发的 497 技能列表 + 293 快捷技能原始字节。
-// 与 Server.sendSkillList497 的组装口径一致（前 6 格进快捷栏）。
+// BuildSkillListPackets 生成切系后要补发的 497 技能列表。
+//
+// 不再附带 293：293 只往快捷栏空格追加，会破坏玩家拖拽后刻意留的空位，
+// 战斗页统一由 620(index=1) 整页回放（见 FightShortcutEntries）。
 func BuildSkillListPackets(sids []uint32) [][]byte {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		return nil
 	}
@@ -84,12 +88,29 @@ func BuildSkillListPackets(sids []uint32) [][]byte {
 	if len(entries) == 0 {
 		return nil
 	}
-	ids := make([]string, 0, 6)
-	for i, e := range entries {
-		if i >= 6 {
-			break
-		}
-		ids = append(ids, e.ID)
+	return [][]byte{BuildSkillList(entries)}
+}
+
+// BuildDepartSkillPackets 生成切职业后要补发的全部技能帧：
+// 497 技能列表 → 620 战斗页整页回放（按当前 st 计算，玩家摆过就以玩家为准）。
+//
+// 497 必须发**全部已学**（st.Skills），不能只发当前系可放的那批：
+// 客户端用 497 来标记每个技能"学到几级"，按三个系标签分页显示。只发可放系会让
+// 另外两系的已学技能在面板上退回"尚未学习"、"学习"按钮重新出现，点下去还会按
+// 同一个 1 级 id 再次扣钱（服务端同 base 替换，钱扣了技能不变）。
+func BuildDepartSkillPackets(st *PlayerState) [][]byte {
+	if st == nil {
+		return nil
 	}
-	return [][]byte{BuildSkillList(entries), BuildShortcutAddSkill(ids)}
+	pkts := BuildSkillListPackets(st.Skills)
+	pkts = append(pkts, BuildFightShortcutPacket(FightShortcutEntries(st)))
+	return pkts
+}
+
+// SetDepart 写入玩家当前阵营/职业系。
+func SetDepart(st *PlayerState, dep int32) {
+	if st == nil {
+		return
+	}
+	st.Depart = dep
 }

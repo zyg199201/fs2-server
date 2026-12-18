@@ -8,6 +8,7 @@ package fs2server
 
 import (
 	"encoding/binary"
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -57,7 +58,7 @@ func parseAddNPCDir(p []byte) (id, icon, dir int32, ok bool) {
 }
 
 func TestPushSceneNPCsSingleDirIconGetsDirZero(t *testing.T) {
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.DisableNPCPush = true
 	st := &PlayerState{UID: 63101, Name: "单朝向测试", Icon: 10001, Level: 10}
 	NormalizeQuest(st)
@@ -65,7 +66,7 @@ func TestPushSceneNPCsSingleDirIconGetsDirZero(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: 63101, State: st}
 
-	srv.pushSceneNPCsImpl(sess, 1002)
+	srv.NPC().pushSceneNPCsImpl(sess, 1002)
 
 	var (
 		boardDir   = int32(-1)

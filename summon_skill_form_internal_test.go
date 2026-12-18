@@ -9,6 +9,7 @@ package fs2server
 
 import (
 	"fmt"
+	skillpkg "fs2server/internal/skill"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -90,54 +91,54 @@ func TestSummonSkillLibNoShortBase(t *testing.T) {
 			t.Fatalf("Skills 项 %q 砍位得 %q 在配置里查不到", id, clientSkillToBase(id))
 		}
 	}
+	// TalentSkills 两项：出生技（4 位 id）+ 技能收集奖励（族 base 是 **2 位**：
+	// 攻 43 / 法 44 / 血 45 / 敏 46，神兽 910-913）。收集奖励的 base 不在
+	// summon_skill_config 的技能库索引里（class=99 被 policy 排除），所以这里
+	// 直接查 skills_data，而不是查 base 索引。
+	data, _ := skillpkg.LoadSkillData()
 	for _, id := range talents {
-		if _, ok := SummonSkillFullID(clientSkillToBase(id)); !ok {
-			t.Fatalf("TalentSkills 项 %q 砍位得 %q 在配置里查不到", id, clientSkillToBase(id))
+		if data == nil || data.ByID[id] == nil {
+			t.Fatalf("TalentSkills 项 %q 在 skills_data 里查不到", id)
 		}
 	}
 }
 
-// 断言 3：迁移把 base 形态转正，且幂等（第二次调用不动任何数据）。
-func TestMigrateSummonSkillVerIdempotent(t *testing.T) {
+// 断言 3：v3 重发按标准口径写三张表，且幂等（第二次调用不动任何数据）。
+func TestReissueSummonSkillsIdempotent(t *testing.T) {
 	s := &SummonInstance{
 		SummonID: 1, TypeID: 11011, Jingjie: 3, TalentInit: true, SkillVer: 0,
 		SkillLib:     append([]string{}, legacySkillLib...),
 		Skills:       []string{"39"},
 		TalentSkills: []string{"618"},
 	}
-	if !migrateSummonSkillVer(s) {
-		t.Fatal("首次迁移应返回 true")
+	if !ReissueSummonSkills(s) {
+		t.Fatal("首次重发应返回 true")
 	}
 	if s.SkillVer != summonSkillVerCurrent {
-		t.Fatalf("迁移后 SkillVer 应为 %d，实得 %d", summonSkillVerCurrent, s.SkillVer)
+		t.Fatalf("重发后 SkillVer 应为 %d，实得 %d", summonSkillVerCurrent, s.SkillVer)
+	}
+	wantActives, wantLib, wantTalents := SummonSkillSet(11011, 3)
+	if join(s.Skills) != join(wantActives) || join(s.SkillLib) != join(wantLib) ||
+		join(s.TalentSkills) != join(wantTalents) {
+		t.Fatalf("重发结果不等于标准下发：\n got lib=%v skills=%v tal=%v\nwant lib=%v skills=%v tal=%v",
+			s.SkillLib, s.Skills, s.TalentSkills, wantLib, wantActives, wantTalents)
 	}
 	for _, id := range s.SkillLib {
 		if clientLibToBase(id) != id {
-			t.Errorf("迁移后 SkillLib 项 %q 不是 base 形态（客户端拼 1 再砍 1 应还原为自身）", id)
+			t.Errorf("重发后 SkillLib 项 %q 不是 base 形态", id)
 		}
-		if _, ok := SummonSkillFullID(id); !ok {
-			t.Errorf("迁移后 SkillLib 项 %q 不是配置里合法的 base → 孔位仍会未开启", id)
-		}
-	}
-	for _, id := range s.Skills {
-		if _, ok := SummonSkillFullID(clientSkillToBase(id)); !ok {
-			t.Errorf("迁移后 Skills 项 %q 不是完整 id（客户端不拼 1，砍位后应命中配置）", id)
-		}
-	}
-	if len(s.SkillLib) == 0 {
-		t.Fatal("迁移后技能库不应为空")
 	}
 	// 幂等：再跑一次，三表零变化。
 	libSnap, skillSnap, talSnap := join(s.SkillLib), join(s.Skills), join(s.TalentSkills)
-	if migrateSummonSkillVer(s) {
+	if ReissueSummonSkills(s) {
 		t.Error("已是当前版本仍报告发生改动（不幂等）")
 	}
 	if join(s.SkillLib) != libSnap || join(s.Skills) != skillSnap || join(s.TalentSkills) != talSnap {
-		t.Error("二次调用改动了技能数据，违背「只迁移一次」约束")
+		t.Error("二次调用改动了技能数据，违背「只重发一次」约束")
 	}
 }
 
-// 断言 3b：迁移必须走得到 Normalize 的门（锁死「只挂在 ApplySummonGrowth 里」的错写法）。
+// 断言 3b：重发必须走得到 Normalize 的门（锁死「只挂在 ApplySummonGrowth 里」的错写法）。
 //
 // 这只灵兽刻意做成老存档的样子：Att/Resid/Name 齐全、SkillLib 非空（旧 base 形态）、
 // SkillVer=0 —— 恰好**进不了** ApplySummonGrowth 那道 `Att==0||Resid==0||Name==""||
@@ -154,20 +155,13 @@ func TestNormalizeMigratesLegacySkillForm(t *testing.T) {
 
 	got := st.Summons[0]
 	if got.SkillVer != summonSkillVerCurrent {
-		t.Fatal("Normalize 没跑技能迁移：迁移被挂在 ApplySummonGrowth 的门里，老存档进不了门")
+		t.Fatal("Normalize 没跑技能重发：迁移被挂在 ApplySummonGrowth 的门里，老存档进不了门")
 	}
-	for _, id := range got.SkillLib {
-		if clientLibToBase(id) != id {
-			t.Errorf("Normalize 后 SkillLib 项 %q 不是 base 形态（孔位会继续显示未开启）", id)
-		}
-		if _, ok := SummonSkillFullID(id); !ok {
-			t.Errorf("Normalize 后 SkillLib 项 %q 不是合法 base", id)
-		}
-	}
-	for _, id := range got.Skills {
-		if _, ok := SummonSkillFullID(clientSkillToBase(id)); !ok {
-			t.Errorf("Normalize 后 Skills 项 %q 不是完整 id", id)
-		}
+	wantActives, wantLib, wantTalents := SummonSkillSet(11011, 3)
+	if join(got.SkillLib) != join(wantLib) || join(got.Skills) != join(wantActives) ||
+		join(got.TalentSkills) != join(wantTalents) {
+		t.Fatalf("Normalize 重发结果不等于标准：\n got lib=%v skills=%v\nwant lib=%v skills=%v",
+			got.SkillLib, got.Skills, wantLib, wantActives)
 	}
 }
 
@@ -177,7 +171,10 @@ func TestMigratedFusedSkillSurvivesGrowth(t *testing.T) {
 		SummonID: 1, TypeID: 11011, Grade: 60, Jingjie: 3, TalentInit: true, SkillVer: 0,
 		SkillLib: append([]string{}, legacySkillLib...),
 	}
-	migrateSummonSkillVer(s)
+	migrated := ReissueSummonSkills(s)
+	if !migrated {
+		t.Fatal("v0 存档应触发重发")
+	}
 	// 模拟融合领悟新增一项（summonFuseLearnable 取的就是 SkillLib 元素）。
 	fused := "8888"
 	s.SkillLib = append(s.SkillLib, fused)
@@ -195,55 +192,34 @@ func TestMigratedFusedSkillSurvivesGrowth(t *testing.T) {
 	}
 }
 
-// 断言 5：旧 Skills 里的 base 能按境界映射到套装内 → 转正保留；映射不到的丢弃。
-func TestMigrateKeepsMappedAndDropsForeign(t *testing.T) {
-	// 迁移按该宠境界取档（与 SummonSkillSet 同口径），不是固定最小档。
-	full39, ok := SummonSkillFullIDAt("39", 3)
-	if !ok {
-		t.Skip("配置里没有 base 39，换样例")
-	}
-	s := &SummonInstance{
-		SummonID: 1, TypeID: 11011, Jingjie: 3, TalentInit: true, SkillVer: 0,
-		SkillLib: append([]string{}, legacySkillLib...),
-		Skills:   []string{"39", "9999999"}, // 前者可映射，后者纯属脏值
-	}
-	migrateSummonSkillVer(s)
-
-	if len(s.Skills) != 1 || s.Skills[0] != full39 {
-		t.Fatalf("应把 base \"39\" 转成完整 id %q 并保留、丢弃脏值，实得 %v", full39, s.Skills)
-	}
-}
-
-// 断言 5b：已经是完整 id 的已激活技能（465 修复后写入的正确数据）不得被误丢。
+// 断言 4b：v3 是「按标准重发」，不在标准套装里的旧条目（含脏值）一律清掉。
 //
-// 这条锁的是归一顺序：省略「先认完整 id」时，SummonSkillFullID("391") 在
-// full 映射（key 是 base）里查不到，正确数据会被判成脏值丢弃 —— 玩家花过的元宝蒸发。
-func TestMigrateKeepsAlreadyFullIDSkills(t *testing.T) {
-	_, lib, _ := SummonSkillSet(11011, 3)
-	if len(lib) == 0 {
-		t.Fatal("无技能库样例")
-	}
-	// good：当前境界下的完整 id（Skills 的正确形态），不应被迁移误丢/改写。
-	good, okGood := SummonSkillFullIDAt("618", 3)
-	if !okGood {
-		t.Skip("配置里没有 base 618，换样例")
-	}
+// 与 4 分工：4 保证重发**之后**融合领悟的技能不会被升级路径抹掉；4b 明确重发**当下**
+// 会覆盖旧数组（用户 2026-12-14 口径：现有账号所有宠物按标准重新下发）。
+func TestReissueOverwritesNonStandardSkills(t *testing.T) {
 	s := &SummonInstance{
-		SummonID: 1, TypeID: 11011, Jingjie: 3, TalentInit: true, SkillVer: 0,
-		SkillLib: []string{"618"}, // 旧 base 形态，触发迁移
-		Skills:   []string{good},
+		SummonID: 1, TypeID: 11011, Jingjie: 3, TalentInit: true, SkillVer: 2,
+		SkillLib: append([]string{}, legacySkillLib...),
+		Skills:   []string{"39", "9999999"}, // base 形态 + 纯脏值
 	}
-	migrateSummonSkillVer(s)
-
-	if len(s.Skills) != 1 || s.Skills[0] != good {
-		t.Fatalf("完整 id 的已激活技能被误丢/改写：期望 [%q]，实得 %v", good, s.Skills)
+	if !ReissueSummonSkills(s) {
+		t.Fatal("v2 存档应触发重发")
+	}
+	wantActives, _, _ := SummonSkillSet(11011, 3)
+	if join(s.Skills) != join(wantActives) {
+		t.Fatalf("重发后 Skills 应等于标准 active 列表：期望 %v，实得 %v", wantActives, s.Skills)
+	}
+	for _, id := range s.Skills {
+		if id == "9999999" {
+			t.Error("脏值 9999999 应被清掉")
+		}
 	}
 }
 
 // 断言 8a：战斗解析以**完整 id**（Skills/TalentSkills）为准；SkillLib 的 base
 // 只要求能映射到完整 id（旧存档未迁移时也不能静默丢被动）。
 func TestPassiveLookupResolvesForBothForms(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil || data == nil {
 		t.Skip("skills_data.json 不可用")
 	}
@@ -274,7 +250,7 @@ func TestPassiveLookupResolvesForBothForms(t *testing.T) {
 // effect_defs（设计文档 §10 登记的 92 条存量错位），本断言会变红——
 // 那是预期信号：必须重跑战斗回归并重新评估低境界被动的偏高问题。
 func TestBattleEffectDefsIndependentOfLevelDigit(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil || data == nil {
 		t.Skip("skills_data.json 不可用")
 	}
@@ -306,26 +282,49 @@ func TestBattleEffectDefsIndependentOfLevelDigit(t *testing.T) {
 	}
 }
 
-// 断言 10：数据驱动等价性——收录范围与重构前一致（jingjie=0 / class=99 仍排除）。
+// 断言 10：数据驱动收录范围——出生技按客户端口径拆两档：
+//   - 基础版（611/312/461/164/761）由 policy.include_bases 点名放开，该族全部灵兽都有；
+//   - 神兽版（950/920/930/940/960）只经 policy.supper_bases 按 typeid 定向下发，不进通用点亮池。
+//
+// 其余 jingjie=0 族（技能书/收集类）仍排除；class=99 整体排除。
 func TestSummonSkillConfigScopeEquivalence(t *testing.T) {
 	cfg := LoadSummonSkillConfig()
 	if cfg == nil {
 		t.Fatalf("配置未加载: %v", summonSkillErr)
 	}
-	if cfg.Policy.IncludeZeroJingjie || cfg.Policy.IncludeClass99 {
-		t.Error("默认策略不应打开新收录范围（重构必须行为等价）")
+	if cfg.Policy.IncludeZeroJingjie {
+		t.Error("全放开关不应打开：只点名放开 5 个基础出生技族 + 5 个神兽版")
+	}
+	if cfg.Policy.IncludeClass99 {
+		t.Error("默认策略不应收录 class=99（收集进度系统）")
 	}
 	if cfg.Policy.LevelMode != summonLevelModeByJingjie {
 		t.Errorf("默认 level_mode 应为 by_jingjie，实得 %q", cfg.Policy.LevelMode)
 	}
 	bases := SummonSkillBasesForTest()
+	pool := SummonSkillBucketBasesForTest()
 	if len(bases) == 0 {
 		t.Fatal("技能库为空")
 	}
-	// 被排除的类别不得出现在索引里
-	for _, b := range []string{"611", "312", "461", "164", "761"} { // jingjie=0 族
-		if has := contains(bases, b); has {
-			t.Errorf("jingjie=0 的族 %q 不应被收录（重构前取不到）", b)
+	// 点名的 5 个「天生技能（基础版）」族必须收录（该种族所有灵兽都有）
+	for _, b := range []string{"611", "312", "461", "164", "761"} {
+		if !contains(bases, b) {
+			t.Errorf("policy.include_bases 点名的族 %q 未被收录", b)
+		}
+	}
+	// 神兽版出生技不进通用点亮池：只通过 supper_bases 按 typeid 下发
+	if cfg.Policy.SupperBases["11101"] != "950" || cfg.Policy.SupperBases["51101"] != "960" {
+		t.Errorf("supper_bases 神兽映射缺失: %v", cfg.Policy.SupperBases)
+	}
+	for _, b := range []string{"950", "920", "930", "940", "960"} {
+		if contains(pool, b) {
+			t.Errorf("神兽天生技族 %q 进索引可以，但不该出现在通用点亮池", b)
+		}
+	}
+	// 未点名的 jingjie=0 族（技能书 1000/1010/…）仍不得收录
+	for _, b := range []string{"1000", "1010", "1100", "1200", "1400"} {
+		if contains(pool, b) {
+			t.Errorf("未点名的 jingjie=0 族 %q 不应被收录", b)
 		}
 	}
 	for _, b := range []string{"43", "44", "45", "46", "910", "911", "912", "913"} { // class=99
@@ -353,10 +352,26 @@ func TestSummonSkillLevelFollowsJingjie(t *testing.T) {
 		}
 	}
 	// 已激活/专精栏发完整 id，每一项都必须是境界那一档（不是固定 1 级）。
+	// 例外：policy.include_bases 点名的种族天生技族只有 1 档（境界 0）——它们
+	// 天生携带，档号与灵兽境界无关。
 	// SkillLib 发 base（客户端会拼 "1"），不参与档号断言。
+	cfg := LoadSummonSkillConfig()
+	includeBases := map[string]bool{}
+	if cfg != nil {
+		for _, b := range cfg.Policy.IncludeBases {
+			includeBases[b] = true
+		}
+	}
 	skills, _, talents := SummonSkillSet(11011, 3)
 	for _, id := range append(append([]string{}, skills...), talents...) {
-		if id == "" || id[len(id)-1] != '3' {
+		if id == "" {
+			t.Error("Skills/TalentSkills 出现空 id")
+			continue
+		}
+		if includeBases[id[:len(id)-1]] {
+			continue
+		}
+		if id[len(id)-1] != '3' {
 			t.Errorf("境界 3 的 Skills/TalentSkills 出现非 3 档 %q", id)
 		}
 	}

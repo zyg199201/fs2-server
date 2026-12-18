@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // 心法系统测试：9 条 C2S 走「PackCall 造 wire → ParseFPacket → UnpackCall →
@@ -14,7 +14,7 @@ import (
 
 func loadXinfaCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
+	b, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rpc.cfg"))
 	if err != nil {
 		t.Fatalf("读 embed/rpc.cfg: %v", err)
 	}
@@ -36,10 +36,10 @@ func newXinfaFixture(t *testing.T) *xinfaFixture {
 	t.Helper()
 	cfg := loadXinfaCfg(t)
 	st := &fs2server.PlayerState{
-		UID:   93001,
-		Name:  "xinfa-test",
-		Level: 100, // 境界 5 → 心法等级上限 45
-		Items: map[string]uint32{},
+		UID:      93001,
+		Name:     "xinfa-test",
+		Level:    100, // 境界 5 → 心法等级上限 45
+		BagState: fs2server.BagState{Items: map[string]uint32{}},
 	}
 	st.Xinfa.Levels = map[uint32]uint32{}
 	a := &fs2server.PlayerActor{

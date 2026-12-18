@@ -3,7 +3,10 @@ package fs2server
 // newbie_fight_summon_internal_test.go —— M005 收服灵宠改版回归测试
 //（2026-12-11 用户口径：战前升 6 级、随机刺灵/小狐狸精、NPC/战斗/发放三处一致）。
 
-import "testing"
+import (
+	summonpkg "fs2server/internal/summon"
+	"testing"
+)
 
 // TestNewbieFightSummonRoll stage5 spawn 后应掷定 typeid 且在候选池内，
 // 形象 resid 合法（刺灵 22001 / 小狐狸精 22003），并且掷定后不再变化。
@@ -17,13 +20,13 @@ func TestNewbieFightSummonRoll(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
 
-	srv.newbieSpawnScene(sess, st)
+	srv.newbie().newbieSpawnScene(sess, st)
 
 	tid := st.NewbieFightSummon
 	if tid != 11011 && tid != 22011 {
 		t.Fatalf("spawn 后 typeid 应掷定为 11011/22011，实得 %d", tid)
 	}
-	resid := SummonResid(tid)
+	resid := summonpkg.SummonResid(tid)
 	if resid != 22001 && resid != 22003 {
 		t.Fatalf("typeid=%d 的形象 resid=%d 不合法", tid, resid)
 	}
@@ -47,7 +50,7 @@ func TestNewbieForceLevelAtStage5(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
 
-	srv.newbieAdvance(sess, st)
+	srv.newbie().newbieAdvance(sess, st)
 
 	if st.NewbieStage != 5 {
 		t.Fatalf("应推进到 M005，实得 stage=%d", st.NewbieStage)
@@ -66,7 +69,7 @@ func TestNewbieForceLevelAtStage5(t *testing.T) {
 	st2.SceneID = 1001
 	sess2, _ := captureSession(t, srv)
 	sess2.actor = &PlayerActor{UID: st2.UID, State: st2}
-	srv.newbieAdvance(sess2, st2)
+	srv.newbie().newbieAdvance(sess2, st2)
 	if st2.NewbieStage == 5 && st2.Level != 9 {
 		t.Fatalf("9 级玩家进入 M005 不应被改级，实得 %d", st2.Level)
 	}
@@ -84,7 +87,7 @@ func TestNewbieGrantFightSummon(t *testing.T) {
 	sess, _ := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
 
-	srv.grantNewbieFightSummon(sess, st)
+	srv.newbie().grantNewbieFightSummon(sess, st)
 
 	if len(st.Summons) != before+1 {
 		t.Fatalf("应新增 1 只灵兽，%d → %d", before, len(st.Summons))
@@ -101,7 +104,7 @@ func TestNewbieGrantFightSummon(t *testing.T) {
 			t.Fatalf("实例 id %d 与既有灵兽冲突", got.SummonID)
 		}
 	}
-	if SummonProp(22011).Name != "小狐狸精" {
-		t.Fatalf("图鉴名不符: %q", SummonProp(22011).Name)
+	if summonpkg.SummonProp(22011).Name != "小狐狸精" {
+		t.Fatalf("图鉴名不符: %q", summonpkg.SummonProp(22011).Name)
 	}
 }

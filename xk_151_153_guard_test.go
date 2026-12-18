@@ -8,6 +8,12 @@ package fs2server
 // 断言全部以 info_skill_config.lua.dec 的 desc 为基准（不迎合旧实现）。
 
 import (
+	"fmt"
+	"fs2server/internal/config"
+	skillpkg "fs2server/internal/skill"
+	"regexp"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -23,15 +29,15 @@ func vxLevels(group string) []string {
 }
 
 // LoadSkillDataForTest 读真实技能表（失败即 Fatal，测试文件内自用）。
-func LoadSkillDataForTest() *SkillDataFile {
-	d, err := LoadSkillData()
+func LoadSkillDataForTest() *skillpkg.SkillDataFile {
+	d, err := skillpkg.LoadSkillData()
 	if err != nil {
 		panic(err)
 	}
 	return d
 }
 
-func vxDefs(t *testing.T, sid string) []EffectDef {
+func vxDefs(t *testing.T, sid string) []skillpkg.EffectDef {
 	t.Helper()
 	e := LoadSkillDataForTest().ByID[sid]
 	if e == nil {
@@ -43,7 +49,7 @@ func vxDefs(t *testing.T, sid string) []EffectDef {
 	return e.EffectDefs
 }
 
-func vxFindDef(defs []EffectDef, typ, state string) *EffectDef {
+func vxFindDef(defs []skillpkg.EffectDef, typ, state string) *skillpkg.EffectDef {
 	for i := range defs {
 		if defs[i].Type != typ {
 			continue
@@ -73,7 +79,7 @@ func vxBool(p map[string]any, k string) bool {
 	return b
 }
 
-// 151030 万里长焚：伤害 + 留下火种（151020 desc「持续4回合」）。
+// 151030 万里长焚：伤害 + 留下火种（151020 desc「持续5回合」）。
 func TestVX151_WanliChangfen_LeavesHuozhong(t *testing.T) {
 	ids := vxLevels("151030")
 	if len(ids) != 5 {
@@ -90,7 +96,7 @@ func TestVX151_WanliChangfen_LeavesHuozhong(t *testing.T) {
 			continue
 		}
 		if n, _ := vxInt(d.Params, "turns"); n != 4 {
-			t.Errorf("%s 火种 turns 应 4，实得 %d", sid, n)
+			t.Errorf("%s 火种 turns 应 4（客户端 desc「持续 4 回合」），实得 %d", sid, n)
 		}
 	}
 }
@@ -116,7 +122,7 @@ func TestVX151_Dianguang_HuozhongKey(t *testing.T) {
 			t.Errorf("%s crit_bonus 应 %d，实得 %d", sid, want, got)
 		}
 	}
-	if wire, ok := statusWireKey("火种"); !ok || wire != "huozhong" {
+	if wire, ok := config.StatusWireKey("火种"); !ok || wire != "huozhong" {
 		t.Fatalf("火种 wire 映射应 huozhong，实得 %q ok=%v", wire, ok)
 	}
 }
@@ -575,7 +581,7 @@ func TestVX151_Fenghuo_BonusBehavior(t *testing.T) {
 
 // ---------- 第二轮：151080 / 152070 / 153040-153110 ----------
 
-// 151080 火葬：seed_burst（0.8× 全体火种 / <66% 追加 1.3× / 只消耗点选目标火种）。
+// 151080 火葬：seed_burst（0.6× 全体火种 / <66% 追加 1.0× / 只消耗点选目标火种）。
 func TestVX151_Huozang_SeedBurstData(t *testing.T) {
 	for _, sid := range vxLevels("151080") {
 		d := vxFindDef(vxDefs(t, sid), "seed_burst", "")
@@ -594,7 +600,7 @@ func TestVX151_Huozang_SeedBurstData(t *testing.T) {
 			t.Errorf("%s hp_below 应 66，实得 %d", sid, n)
 		}
 		if n, _ := vxInt(d.Params, "turns"); n != 4 {
-			t.Errorf("%s 火种 turns 应 4，实得 %d", sid, n)
+			t.Errorf("%s 火种 turns 应 4（客户端 desc「持续 4 回合」），实得 %d", sid, n)
 		}
 	}
 }
@@ -616,6 +622,23 @@ func TestVX152_Tianlei_Passive(t *testing.T) {
 }
 
 // 153040 听天由命：随机 2~10 目标、每目标随机一种状态 3 回合。
+// vxSettleHitFormula 由客户端展示公式（desc 原文，含示例抗性常数）推导结算口径：
+// 裁决 2026-12-14「控制率按目标实际抗性统一」——把示例常数换成目标实抗
+// #k(iKangX)/#k(iQiangX)、并把 70/+100/-70 三段折成单一基准（+30）。
+func vxSettleHitFormula(display string) (string, bool) {
+	norm := strings.ReplaceAll(display, " ", "")
+	re := regexp.MustCompile(`^([0-9]+)\+100-[0-9]+/#k\(iQiang(\w+)\)\*100-70(.*)$`)
+	m := re.FindStringSubmatch(norm)
+	if m == nil {
+		return "", false
+	}
+	base, err := strconv.Atoi(m[1])
+	if err != nil {
+		return "", false
+	}
+	return fmt.Sprintf("%d-#k(iKang%s)/#k(iQiang%s)*100%s", base+30, m[2], m[2], m[3]), true
+}
+
 func TestVX153_TingTian_RandomTargets(t *testing.T) {
 	for _, sid := range vxLevels("153040") {
 		ent := LoadSkillDataForTest().ByID[sid]
@@ -636,8 +659,13 @@ func TestVX153_TingTian_RandomTargets(t *testing.T) {
 		if n, _ := vxInt(d.Params, "turns"); n != 3 {
 			t.Errorf("%s random_state.turns 应 3，实得 %d", sid, n)
 		}
-		if hf, _ := d.Params["hit_chance_formula"].(string); ent.Formula == nil || hf != *ent.Formula {
-			t.Errorf("%s hit_chance_formula 应 desc 公式，实得 %q", sid, hf)
+		hf, _ := d.Params["hit_chance_formula"].(string)
+		if ent.Formula == nil {
+			t.Errorf("%s 缺 desc 公式", sid)
+		} else if want, ok := vxSettleHitFormula(*ent.Formula); !ok {
+			t.Errorf("%s desc 公式不符合客户端模板: %q", sid, *ent.Formula)
+		} else if strings.ReplaceAll(hf, " ", "") != want {
+			t.Errorf("%s hit_chance_formula 应按目标实际抗性结算（期望 %q），实得 %q", sid, want, hf)
 		}
 		arr, _ := d.Params["states"].([]any)
 		if len(arr) != 3 {
@@ -764,13 +792,18 @@ func TestVX153_Wangyou_Forget(t *testing.T) {
 			t.Errorf("%s forget_pct 应 70，实得 %d", sid, n)
 		}
 		ent := LoadSkillDataForTest().ByID[sid]
-		if hf, _ := d.Params["hit_chance_formula"].(string); ent.Formula == nil || hf != *ent.Formula {
-			t.Errorf("%s hit_chance_formula 应 desc 公式，实得 %q", sid, hf)
+		hf, _ := d.Params["hit_chance_formula"].(string)
+		if ent.Formula == nil {
+			t.Errorf("%s 缺 desc 公式", sid)
+		} else if want, ok := vxSettleHitFormula(*ent.Formula); !ok {
+			t.Errorf("%s desc 公式不符合客户端模板: %q", sid, *ent.Formula)
+		} else if strings.ReplaceAll(hf, " ", "") != want {
+			t.Errorf("%s hit_chance_formula 应按目标实际抗性结算（期望 %q），实得 %q", sid, want, hf)
 		}
 	}
 }
 
-// 行为守卫：151080 火葬只消耗点选目标火种，低血追加 1.3×。
+// 行为守卫：151080 火葬只消耗点选目标火种，低血追加 1.0×。
 func TestVX151_Huozang_SeedBurstBehavior(t *testing.T) {
 	ctx := NewTurnCtx()
 	ctx.RegisterAt(100001, UnitHero, 1, 8)
@@ -834,11 +867,11 @@ func TestVX152_TianleiShieldTick(t *testing.T) {
 	sess.actor.State.Attrs = map[string]uint64{
 		"iAttack": 307, "iQiangdi": 1000, "iHpMax": 12800,
 	}
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 60*time.Millisecond)
 	fs := sess.battle
 	fs.Turn = 4
-	srv.tickVxTianleiShield(sess, mustFightTables(t))
+	srv.Fight().tickVxTianleiShield(sess, mustFightTables(t))
 	drainFrames(ch, 40*time.Millisecond)
 
 	uid := int32(sess.actor.State.UID)
@@ -869,7 +902,7 @@ func TestVX152_TianleiShieldTick(t *testing.T) {
 	// 非 4 的倍数回合不再给新盾（池保持原值，不重置）。
 	pool.Amount = 100
 	fs.Turn = 5
-	srv.tickVxTianleiShield(sess, mustFightTables(t))
+	srv.Fight().tickVxTianleiShield(sess, mustFightTables(t))
 	if got := fs.Ctx.ShieldPool("金光神盾").Amount; got != 100 {
 		t.Errorf("非 4 倍数回合不应重置盾，实得 %d", got)
 	}
@@ -1080,7 +1113,7 @@ func TestVXPassives_DepartScoped(t *testing.T) {
 		sess.actor.State.School = school
 		sess.actor.State.Depart = depart
 		sess.actor.State.Skills = skills
-		srv.StartFight(sess, true)
+		srv.Fight().StartFight(sess, true)
 		drainFrames(ch, 60*time.Millisecond)
 		return sess.battle.Ctx
 	}
@@ -1123,7 +1156,7 @@ func TestVX151_FireSeedTickAndLine(t *testing.T) {
 	sess.actor.State.School = 5
 	sess.actor.State.Depart = 11
 	sess.actor.State.Skills = []uint32{1510201, 1510101, 1510401}
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 60*time.Millisecond)
 	ctx := sess.battle.Ctx
 	var en int32
@@ -1155,7 +1188,7 @@ func TestVX151_FireSeedTickAndLine(t *testing.T) {
 	if !hasFormula {
 		t.Fatal("151040 火种 debuff 必须带自燃公式（否则只有图标没有持续伤害）")
 	}
-	plan := srv.tickLingers(sess, mustFightTables(t))
+	plan := srv.Fight().tickLingers(sess, mustFightTables(t))
 	drainFrames(ch, 60*time.Millisecond)
 	dmg := int32(0)
 	if plan != nil {
@@ -1195,7 +1228,7 @@ func TestVX151_FireSeedTickAndLine(t *testing.T) {
 			Scope: map[string]uint64{"iQianghuo": 1000}})
 	}
 	g := &ActionGroup{}
-	srv.appendFireLineBurns(&BattleState{Ctx: c}, g)
+	srv.Fight().appendFireLineBurns(&BattleState{Ctx: c}, g)
 	hit := map[int32]int32{}
 	for _, r := range g.Rows {
 		if r.Kind == "hp" && r.Value < 0 {
@@ -1213,7 +1246,7 @@ func TestVX151_FireSeedTickAndLine(t *testing.T) {
 }
 
 // 行为守卫：151080 火葬（2026-12-03 用户口径）——对目标施放火种：
-// 高血量（≥66%）刷新持续回合并保留火种；低血量（<66%）追加 1.3 伤害并
+// 高血量（≥66%）刷新持续回合并保留火种；低血量（<66%）追加 1.0 伤害并
 // 消耗掉点选目标的火种（其它中火种目标只吃 AOE，保持原状）。
 func TestVX151_Huozang_RefreshKeepOrConsume(t *testing.T) {
 	mkCtx := func(hp int32) (*TurnCtx, *engine) {

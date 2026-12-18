@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"fmt"
+	"fs2server/internal/config"
 	"log"
 	"os"
 	"path/filepath"
@@ -22,7 +23,7 @@ func PlayerPath(dir string, uid uint32) string {
 // 原子改名的目标已存在，留下 .tmp 使 TempDir 清理失败。
 func AccountsPath(dir string) string {
 	if dir == "" {
-		dir = defaultAccountsDir
+		dir = config.DefaultAccountsDir
 	}
 	return filepath.Join(dir, "accounts.msgpack")
 }

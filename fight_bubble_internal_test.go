@@ -36,7 +36,7 @@ func TestFireBattleOpenBubblesOnce(t *testing.T) {
 		&FightEnemy{ID: 900002, HP: 6000, MaxHP: 6000, Bubble: "海魂缠身……"},
 		&FightEnemy{ID: 900003, HP: 4000, MaxHP: 4000}, // 无台词
 	)
-	srv.fireBattleOpenBubbles(fs)
+	srv.Fight().fireBattleOpenBubbles(fs)
 	frames := drainFrames(ch, 900*time.Millisecond)
 	if len(frames) != 2 {
 		t.Fatalf("应收到 2 条开场喊话，实得 %d", len(frames))
@@ -51,7 +51,7 @@ func TestFireBattleOpenBubblesOnce(t *testing.T) {
 	}
 
 	// 再跑一次（同一场战斗内不应重复）。
-	srv.fireBattleOpenBubbles(fs)
+	srv.Fight().fireBattleOpenBubbles(fs)
 	if got := drainFrames(ch, 200*time.Millisecond); len(got) != 0 {
 		t.Fatalf("开场喊话不应重复，实得 %d 条", len(got))
 	}
@@ -70,27 +70,27 @@ func TestTickBubblesBandOnce(t *testing.T) {
 	fs := newBubbleState(sess, boss)
 
 	// 满血：一档都没到，不喊。
-	srv.tickBubbles(fs)
+	srv.Fight().tickBubbles(fs)
 	if got := drainFrames(ch, 100*time.Millisecond); len(got) != 0 {
 		t.Fatalf("满血不应喊话，实得 %d 条", len(got))
 	}
 
 	// 62%：跨过 70% 档，只喊那一句。
 	boss.HP = 55800
-	srv.tickBubbles(fs)
+	srv.Fight().tickBubbles(fs)
 	frames := drainFrames(ch, 150*time.Millisecond)
 	if len(frames) != 1 || !bytes.Contains(frames[0], []byte("龙鳞已开")) {
 		t.Fatalf("70%% 档应喊一次「龙鳞已开」，实得 %d 条", len(frames))
 	}
 	// 同档再跑：不重喊。
-	srv.tickBubbles(fs)
+	srv.Fight().tickBubbles(fs)
 	if got := drainFrames(ch, 150*time.Millisecond); len(got) != 0 {
 		t.Fatalf("同一档不应重复，实得 %d 条", len(got))
 	}
 
 	// 30%：跨过 40% 档，只补这一句。
 	boss.HP = 27000
-	srv.tickBubbles(fs)
+	srv.Fight().tickBubbles(fs)
 	frames = drainFrames(ch, 150*time.Millisecond)
 	if len(frames) != 1 || !bytes.Contains(frames[0], []byte("三太子本相")) {
 		t.Fatalf("40%% 档应喊一次「三太子本相」，实得 %d 条", len(frames))
@@ -108,7 +108,7 @@ func TestTickBubblesCrossTwoBands(t *testing.T) {
 		},
 	}
 	fs := newBubbleState(sess, boss)
-	srv.tickBubbles(fs)
+	srv.Fight().tickBubbles(fs)
 	frames := drainFrames(ch, 1100*time.Millisecond) // 第二条按 0.8s 错开
 	if len(frames) != 2 {
 		t.Fatalf("跨两档应补喊 2 条，实得 %d", len(frames))
@@ -126,7 +126,7 @@ func TestFireDeathBubbles(t *testing.T) {
 		&FightEnemy{ID: 900004, HP: 0, MaxHP: 20000, DeathBubble: "……护我之物，竟碎了。"},
 		&FightEnemy{ID: 900005, HP: 0, MaxHP: 4000},
 	)
-	srv.fireDeathBubbles(fs, []int32{900001, 900004, 900005})
+	srv.Fight().fireDeathBubbles(fs, []int32{900001, 900004, 900005})
 	frames := drainFrames(ch, 1000*time.Millisecond)
 	if len(frames) != 2 {
 		t.Fatalf("应收到 2 条死亡喊话，实得 %d", len(frames))
@@ -134,7 +134,7 @@ func TestFireDeathBubbles(t *testing.T) {
 	if !bytes.Contains(frames[0], []byte("哪吒小儿")) {
 		t.Fatalf("首条应为 BOSS 遗言: %x", frames[0])
 	}
-	srv.fireDeathBubbles(fs, []int32{900001, 900004})
+	srv.Fight().fireDeathBubbles(fs, []int32{900001, 900004})
 	if got := drainFrames(ch, 200*time.Millisecond); len(got) != 0 {
 		t.Fatalf("死亡喊话不应重复，实得 %d 条", len(got))
 	}
@@ -149,7 +149,7 @@ func TestFirePhaseBubbleUsesBoss(t *testing.T) {
 		Bubble: "龙鳞已开！刀来——三将出阵！",
 		Units:  []*FightEnemy{{ID: 900007, HP: 9000, MaxHP: 9000}},
 	}
-	srv.firePhaseBubble(fs, 0, spec)
+	srv.Fight().firePhaseBubble(fs, 0, spec)
 	frames := drainFrames(ch, 150*time.Millisecond)
 	if len(frames) != 1 {
 		t.Fatalf("阶段喊话应 1 条，实得 %d", len(frames))
@@ -168,7 +168,7 @@ func TestFirePhaseBubbleUsesBoss(t *testing.T) {
 		Units:  []*FightEnemy{{ID: 900008, HP: 9000, MaxHP: 9000}},
 	}
 	fs.Enemies = append(fs.Enemies, spec2.Units[0])
-	srv.firePhaseBubble(fs, 1, spec2)
+	srv.Fight().firePhaseBubble(fs, 1, spec2)
 	frames = drainFrames(ch, 150*time.Millisecond)
 	if len(frames) != 1 || !bytes.Contains(frames[0], []byte("三太子本相")) {
 		t.Fatalf("BOSS 不在场应由增援喊出阶段台词，实得 %d 条", len(frames))

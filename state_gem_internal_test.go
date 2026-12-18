@@ -7,15 +7,17 @@ import "testing"
 func TestNormalizeSplitsGemStacks(t *testing.T) {
 	st := &PlayerState{
 		UID: 1,
-		Items: map[string]uint32{
-			"BS11010": 2,
-			"BS01010": 5,
+		BagState: BagState{
+			Items: map[string]uint32{
+				"BS11010": 2,
+				"BS01010": 5,
+			},
+			ItemInst: map[string]uint32{
+				"BS11010": 7,
+				"BS01010": 8,
+			},
+			NextItemID: 7,
 		},
-		ItemInst: map[string]uint32{
-			"BS11010": 7,
-			"BS01010": 8,
-		},
-		NextItemID: 7,
 	}
 	st.Normalize()
 

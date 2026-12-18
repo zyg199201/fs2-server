@@ -1,11 +1,12 @@
 package fs2server
 
 import (
+	fightpkg "fs2server/internal/fight"
 	"strings"
 	"testing"
 	"time"
 
-	"fs2server/fightbuilder"
+	"fs2server/internal/fightbuilder"
 )
 
 // shajie_official_internal_test.go —— 官方 2011-05 玩法口径（新浪软文披露）的
@@ -66,12 +67,12 @@ func TestSpawnSplits(t *testing.T) {
 	sess.actor = &PlayerActor{UID: 1, State: fs.Players[1].St}
 	sess.battle = fs
 	fs.Sessions[1] = sess
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
-		t.Fatalf("LoadFightTables: %v", err)
+		t.Fatalf("fightpkg.LoadFightTables: %v", err)
 	}
 	s := &Server{}
-	s.spawnSplits(sess, tables, []int32{900002})
+	s.Fight().spawnSplits(sess, tables, []int32{900002})
 	frames := drainFrames(ch, 300*time.Millisecond)
 	all := joinedPayload(frames)
 
@@ -118,12 +119,12 @@ func TestSpawnSplitsChain(t *testing.T) {
 	sess.actor = &PlayerActor{UID: 1, State: fs.Players[1].St}
 	sess.battle = fs
 	fs.Sessions[1] = sess
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
-		t.Fatalf("LoadFightTables: %v", err)
+		t.Fatalf("fightpkg.LoadFightTables: %v", err)
 	}
 	s := &Server{}
-	s.spawnSplits(sess, tables, []int32{900002}) // 大宝死：HP 9000，2 小宝
+	s.Fight().spawnSplits(sess, tables, []int32{900002}) // 大宝死：HP 9000，2 小宝
 	var xb *FightEnemy
 	for _, e := range fs.Enemies {
 		if e.Name == "小宝" {
@@ -135,7 +136,7 @@ func TestSpawnSplitsChain(t *testing.T) {
 		t.Fatal("未找到小宝")
 	}
 	xb.HP = 0
-	s.spawnSplits(sess, tables, []int32{xb.ID}) // 小宝死：HP 8000，2 小小宝
+	s.Fight().spawnSplits(sess, tables, []int32{xb.ID}) // 小宝死：HP 8000，2 小小宝
 	xxs := 0
 	for _, e := range fs.Enemies {
 		if e.Name == "小小宝" {
@@ -160,7 +161,7 @@ func TestSpawnSplitsChain(t *testing.T) {
 		}
 	}
 	xx.HP = 0
-	s.spawnSplits(sess, tables, []int32{xx.ID})
+	s.Fight().spawnSplits(sess, tables, []int32{xx.ID})
 	if len(fs.Enemies) != before {
 		t.Fatalf("小小宝不应分裂：敌方数 %d → %d", before, len(fs.Enemies))
 	}
@@ -196,9 +197,9 @@ func TestCheckVictorySurrender(t *testing.T) {
 	sess := &session{actor: &PlayerActor{UID: 1, State: fs.Players[1].St}}
 	sess.battle = fs
 	fs.Sessions[1] = sess
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
-		t.Fatalf("LoadFightTables: %v", err)
+		t.Fatalf("fightpkg.LoadFightTables: %v", err)
 	}
 	// 大宝被击杀：服输型白眼娘仍存活。
 	fs.Enemies[1].HP = 0
@@ -209,7 +210,7 @@ func TestCheckVictorySurrender(t *testing.T) {
 		t.Fatal("白眼娘应仍在场（服输型不要求击杀）")
 	}
 	s := &Server{}
-	if !s.checkVictory(sess, fs, tables) {
+	if !s.Fight().checkVictory(sess, fs, tables) {
 		t.Fatal("必须击杀的敌方全灭后应判胜（白眼娘服输）")
 	}
 	if !fs.Finishing {
@@ -224,7 +225,7 @@ func TestCheckVictoryNotYet(t *testing.T) {
 	sess := &session{actor: &PlayerActor{UID: 1, State: fs.Players[1].St}}
 	sess.battle = fs
 	s := &Server{}
-	if s.checkVictory(sess, fs, nil) {
+	if s.Fight().checkVictory(sess, fs, nil) {
 		t.Fatal("大宝仍存活时不应判胜（白眼娘服输不等于战斗结束）")
 	}
 }
@@ -263,9 +264,9 @@ func TestAddFighterWire(t *testing.T) {
 			Rows: []EffectRow{{Target: 100001, Kind: "hp", Value: -1000}},
 		}},
 	}
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
-		t.Fatalf("LoadFightTables: %v", err)
+		t.Fatalf("fightpkg.LoadFightTables: %v", err)
 	}
 	cmds, err := ComposeTick(plan, tables)
 	if err != nil {

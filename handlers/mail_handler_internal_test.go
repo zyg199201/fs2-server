@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // newMailFixture 造一只带一封未领取附件邮件的 actor + rpc.cfg。
@@ -12,10 +12,12 @@ func newMailFixture(t *testing.T) (*fs2server.PlayerActor, *proto.RpcConfig) {
 	t.Helper()
 	cfg := loadSummonCfg(t)
 	st := &fs2server.PlayerState{
-		UID:      96001,
-		Name:     "邮件测试",
-		Items:    map[string]uint32{},
-		ItemInst: map[string]uint32{},
+		UID:  96001,
+		Name: "邮件测试",
+		BagState: fs2server.BagState{
+			Items:    map[string]uint32{},
+			ItemInst: map[string]uint32{},
+		},
 	}
 	st.NormalizeBag()
 	st.EnsureMailbox()

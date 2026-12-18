@@ -1,6 +1,9 @@
 package fs2server
 
-import "testing"
+import (
+	summonpkg "fs2server/internal/summon"
+	"testing"
+)
 
 // summon_migrate_internal_test.go —— 灵兽 P1 数据模型守卫。
 //
@@ -26,12 +29,12 @@ func TestSummonJingjieByGrade(t *testing.T) {
 func TestSummonMigrateLegacyGrade(t *testing.T) {
 	st := &PlayerState{
 		UID: 100001,
-		Summons: []SummonInstance{{
+		SummonState: SummonState{Summons: []SummonInstance{{
 			SummonID: 10000101,
 			TypeID:   11011,
 			Grade:    3, // 旧口径：品质档
 			Grow:     1, // 旧 ApplySummonGrowth 强制值
-		}},
+		}}},
 	}
 	st.Normalize()
 
@@ -51,7 +54,7 @@ func TestSummonMigrateLegacyGrade(t *testing.T) {
 	if s.Rarity != 1 {
 		t.Fatalf("11011 常见品级应映射为 1，实得 %d", s.Rarity)
 	}
-	cfg := SummonProp(11011)
+	cfg := summonpkg.SummonProp(11011)
 	if s.ZzHP < 1 || s.ZzHP > cfg.Grow.HP {
 		t.Fatalf("ZzHP=%d 越界 [1,%d]", s.ZzHP, cfg.Grow.HP)
 	}
@@ -73,14 +76,14 @@ func TestSummonMigrateLegacyGrade(t *testing.T) {
 func TestSummonMigrateClampsMaxGrade(t *testing.T) {
 	st := &PlayerState{
 		UID: 100002,
-		Summons: []SummonInstance{{
+		SummonState: SummonState{Summons: []SummonInstance{{
 			SummonID:   10000201,
 			TypeID:     11011,
 			Grade:      121,
 			Exp:        999,
 			Grow:       2,
 			TalentInit: true,
-		}},
+		}}},
 	}
 	st.Normalize()
 	s := &st.Summons[0]

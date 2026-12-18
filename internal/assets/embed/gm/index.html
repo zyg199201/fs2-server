@@ -1,0 +1,3137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GM 控制台</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #181b21;
+    --panel2: #1d2128;
+    --panel3: #161a20;
+    --line: #2a2f37;
+    --line2: #22262d;
+    --tx: #e6e8eb;
+    --tx2: #8b94a3;
+    --tx3: #5b6472;
+    --pri: #22d3ee;
+    --pri-bg: #10323a;
+    --ok: #34d399;
+    --ok-bg: #0f2f26;
+    --bad: #f87171;
+    --bad-bg: #33191a;
+    --warn: #fbbf24;
+    --warn-bg: #33270f;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: var(--bg); color: var(--tx);
+    font-family: "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  input, textarea, select {
+    font-family: inherit; font-size: 12.5px; color: var(--tx);
+    background: var(--bg); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 9px; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--pri); }
+  input[type="checkbox"] {
+    width: 14px; height: 14px; padding: 0; margin: 0; flex: none;
+    accent-color: var(--pri); border: none; background: transparent;
+  }
+  input::placeholder { color: var(--tx3); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #2f353f; border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  .hidden { display: none !important; }
+  .grow { flex: 1; }
+  .muted { color: var(--tx2); font-weight: 400; }
+  .mono { font-family: Consolas, "Courier New", monospace; }
+
+  /* ── 口令遮罩 ─────────────────────────────── */
+  #tokenGate {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(8, 10, 13, .97);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #tokenGate.hidden { display: none; }
+  .gate-card {
+    width: 340px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 24px;
+  }
+  .gate-card h2 { margin: 0 0 6px; font-size: 18px; }
+  .gate-card p { margin: 0 0 16px; color: var(--tx2); font-size: 12px; line-height: 1.6; }
+  .gate-card input { width: 100%; margin-bottom: 12px; padding: 9px 10px; }
+  .gate-card button {
+    width: 100%; padding: 9px; border: none; border-radius: 6px;
+    background: var(--pri); color: #05262b; font-weight: 700;
+  }
+  #tokenErr { color: var(--bad); font-size: 12px; margin-top: 10px; min-height: 16px; }
+
+  /* ── 骨架：左导航 + 主区 ───────────────────── */
+  .app { display: grid; grid-template-columns: 196px minmax(0, 1fr); height: 100vh; }
+  #nav {
+    background: var(--panel); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; padding: 14px 10px; min-height: 0;
+  }
+  #nav .brand { display: flex; align-items: center; gap: 9px; padding: 0 6px 16px; }
+  #nav .brand .logo {
+    width: 26px; height: 26px; border-radius: 7px; flex: none;
+    background: linear-gradient(135deg, var(--pri), #3b82f6);
+    color: #04252a; font-weight: 800; font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #nav .brand .t { font-size: 15px; font-weight: 700; line-height: 1.2; }
+  #nav .brand .s { font-size: 11px; color: var(--tx2); }
+  #nav .group { font-size: 10.5px; color: #4d5563; padding: 10px 10px 4px; letter-spacing: .08em; }
+  #nav a {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; margin-bottom: 2px; border-radius: 6px;
+    color: var(--tx2); text-decoration: none; font-size: 13px;
+    cursor: pointer; user-select: none;
+  }
+  #nav a:hover { background: var(--panel2); color: var(--tx); }
+  #nav a.on { background: var(--pri-bg); color: var(--pri); font-weight: 600; }
+  #nav a .k { margin-left: auto; font-size: 10px; color: var(--tx3); }
+  #nav .spacer { flex: 1; }
+  #nav .foot { font-size: 10.5px; color: var(--tx3); padding: 8px 6px 0; line-height: 1.7; border-top: 1px solid var(--line); }
+
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  #statusbar {
+    height: 44px; flex: none; display: flex; align-items: center; gap: 12px;
+    padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel);
+    font-size: 12px; color: var(--tx2); white-space: nowrap;
+  }
+  #statusbar b { color: var(--tx); font-weight: 600; }
+  #statusbar .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tx2); display: inline-block; }
+  #statusbar .dot.ok { background: var(--ok); box-shadow: 0 0 6px rgba(52, 211, 153, .6); }
+  #statusbar .dot.bad { background: var(--bad); }
+  #statusbar .sep { color: #3a404a; }
+  #statusbar .addr.warn { color: var(--warn); }
+  #statusbar .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  #view { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+  #view.grant-mode { overflow: hidden; padding: 12px; }
+  section[data-page] { display: none; }
+  section[data-page].on { display: block; }
+  #view.grant-mode section[data-page="grant"].on {
+    display: grid; grid-template-columns: 300px minmax(340px, 1fr) 380px;
+    gap: 12px; height: 100%; min-height: 0;
+  }
+  .page-title { font-size: 17px; font-weight: 700; margin: 0 0 4px; }
+  .page-desc { color: var(--tx2); font-size: 12px; margin: 0 0 14px; }
+
+  /* ── 通用组件 ─────────────────────────────── */
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px;
+  }
+  .card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; }
+  .card h3 .hint { font-weight: 400; color: var(--tx2); font-size: 12px; margin-left: 6px; }
+  .placeholder { color: var(--tx3); font-size: 12px; padding: 24px 0; text-align: center; }
+  .empty { padding: 26px 12px; text-align: center; color: var(--tx3); font-size: 12px; line-height: 1.7; }
+
+  .btn {
+    background: var(--pri); color: #05262b; border: none; border-radius: 7px;
+    padding: 8px 16px; font-weight: 700; font-size: 12.5px; line-height: 1.2;
+  }
+  .btn:hover { background: #5ee8f7; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--tx2); font-weight: 500; }
+  .btn.ghost:hover:not(:disabled) { color: var(--tx); border-color: #3a404a; }
+  .btn.danger { background: var(--bad-bg); border: 1px solid #5e2a2a; color: var(--bad); font-weight: 600; }
+  .btn.danger:hover:not(:disabled) { background: #421f20; }
+  .btn.sm { padding: 3px 9px; font-size: 11.5px; border-radius: 5px; }
+  .btn.link { background: none; border: none; color: var(--pri); padding: 0 2px; font-weight: 500; }
+  .btn.link:hover { text-decoration: underline; }
+
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .row input { flex: 1; min-width: 0; }
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 2px; gap: 2px; }
+  .seg button { border: none; background: transparent; color: var(--tx2); padding: 4px 12px; border-radius: 5px; font-size: 12px; }
+  .seg button.on { background: var(--pri-bg); color: var(--pri); font-weight: 600; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    background: var(--pri-bg); color: var(--pri); border: 1px solid #1c5560;
+    border-radius: 999px; padding: 3px 9px; font-size: 12px;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .chip b { cursor: pointer; font-weight: 400; opacity: .8; }
+  .chip b:hover { opacity: 1; color: var(--bad); }
+  .chip.off { background: #242830; border-color: #333945; color: var(--tx2); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: var(--tx3); }
+  .dot.on { background: var(--ok); }
+  .tag { font-size: 11px; border-radius: 999px; padding: 2px 9px; background: #242830; color: var(--tx2); white-space: nowrap; }
+  .tag.on { background: var(--ok-bg); color: var(--ok); }
+  .tag.bad { background: var(--bad-bg); color: var(--bad); }
+
+  table.gm { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.gm th {
+    position: sticky; top: 0; z-index: 1; background: var(--panel);
+    text-align: left; color: var(--tx2); font-weight: 500;
+    padding: 7px 9px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  table.gm td { padding: 6px 9px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
+  table.gm tbody tr { cursor: pointer; }
+  table.gm tbody tr:hover { background: var(--panel2); }
+  table.gm tbody tr.in { background: rgba(34, 211, 238, .06); }
+  table.gm.fixed { table-layout: fixed; }
+  table.gm td.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.gm td .sub { color: var(--tx3); font-size: 10.5px; }
+
+  /* 背包表：工具栏固定在上方，表格内部滚动，78 格也不会把全选/删除按钮顶出视口。 */
+  .bag-table-wrap {
+    max-height: calc(100vh - 410px); min-height: 180px; overflow: auto;
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  .bag-table-wrap table.gm { margin: 0; }
+  .bag-table-wrap table.gm thead th {
+    position: sticky; top: 0; z-index: 1; background: var(--panel2);
+  }
+  #playerBagAdd table.gm tbody tr { cursor: default; }
+  /* 1280 宽屏放不下「上限」列时先藏它，保住物品名不折行。 */
+  @media (max-width: 1399px) {
+    #grantTable th:nth-child(5), #grantTable td:nth-child(5) { display: none; }
+  }
+
+  .pager { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--tx2); }
+  .pager button {
+    background: transparent; border: 1px solid var(--line); color: var(--tx2);
+    border-radius: 6px; padding: 4px 11px; font-size: 12px;
+  }
+  .pager button:hover:not(:disabled) { color: var(--tx); border-color: #3a404a; }
+  .pager button:disabled { opacity: .4; cursor: not-allowed; }
+
+  .msg { display: none; border-radius: 6px; padding: 9px 12px; font-size: 12px; margin-top: 10px; line-height: 1.65; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--ok-bg); border: 1px solid #1c5748; color: var(--ok); }
+  .msg.bad { background: var(--bad-bg); border: 1px solid #5e2a2a; color: var(--bad); }
+  .msg.warn { background: var(--warn-bg); border: 1px solid #5e4a1c; color: var(--warn); }
+
+  /* ── 面板（发放台三栏） ───────────────────── */
+  .panel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .panel-h {
+    flex: none; display: flex; align-items: center; gap: 8px;
+    padding: 9px 12px; border-bottom: 1px solid var(--line);
+    font-size: 12px; color: var(--tx2); font-weight: 600;
+  }
+  .panel-b { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
+  .panel-b.flush { padding: 0; }
+  .panel-f { flex: none; border-top: 1px solid var(--line); padding: 10px 12px; background: var(--panel3); }
+  .toolbar {
+    flex: none; display: flex; gap: 8px; align-items: center;
+    padding: 9px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap;
+  }
+  .toolbar input { flex: 1; min-width: 120px; }
+  .toolbar input[type="checkbox"], .chk input[type="checkbox"] {
+    flex: 0 0 auto; min-width: 0; width: 14px; height: 14px;
+  }
+  .toolbar select { flex: none; }
+
+  /* ── 发放台：目标栏 ───────────────────────── */
+  .search-wrap { position: relative; margin-bottom: 8px; }
+  .search-wrap input { width: 100%; }
+  #grantTargets { margin-bottom: 4px; min-height: 4px; }
+  .quick { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .quick details { margin-bottom: 6px; }
+  .quick summary {
+    cursor: pointer; color: var(--tx2); font-size: 12px; padding: 4px 2px;
+    list-style: none; user-select: none;
+  }
+  .quick summary::-webkit-details-marker { display: none; }
+  .quick summary::before { content: "▸ "; color: var(--tx3); }
+  .quick details[open] summary::before { content: "▾ "; }
+  .quick summary:hover { color: var(--tx); }
+  .mini-list { max-height: 168px; overflow: auto; margin: 6px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+  .mini-list label {
+    display: flex; align-items: center; gap: 8px; padding: 5px 9px;
+    font-size: 12px; color: var(--tx2); cursor: pointer; border-bottom: 1px solid var(--line2);
+  }
+  .mini-list label:last-child { border-bottom: none; }
+  .mini-list label:hover { background: var(--panel2); color: var(--tx); }
+  .mini-list label input { flex: none; padding: 0; }
+  .mini-list .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ── 发放台：物品栏 ───────────────────────── */
+  .cat-chips {
+    flex: none; display: flex; gap: 6px; overflow-x: auto;
+    padding: 8px 12px; border-bottom: 1px solid var(--line);
+  }
+  .cat-chips a {
+    flex: none; padding: 3px 10px; border-radius: 999px; font-size: 11.5px;
+    border: 1px solid var(--line); color: var(--tx2); cursor: pointer; white-space: nowrap;
+  }
+  .cat-chips a:hover { color: var(--tx); border-color: #3a404a; }
+  .cat-chips a.on { background: var(--pri-bg); border-color: #1c5560; color: var(--pri); font-weight: 600; }
+  .cat-chips a .n { color: var(--tx3); margin-left: 3px; }
+  #browseTree a {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 9px; margin-bottom: 2px; border-radius: 6px;
+    color: var(--tx2); font-size: 12px; cursor: pointer;
+  }
+  #browseTree a:hover { background: var(--panel2); color: var(--tx); }
+  #browseTree a.on { background: var(--pri-bg); color: var(--pri); font-weight: 600; }
+  #browseTree a.child { padding-left: 22px; font-size: 11.5px; }
+  #browseTree a .n { color: var(--tx3); font-size: 10.5px; }
+  .btn.ghost.on { color: var(--warn); border-color: #5e4a1c; }
+  .usable-warn { color: var(--warn); cursor: help; margin-right: 4px; }
+  .fav { color: var(--tx3); font-size: 13px; line-height: 1; }
+  .fav.on { color: var(--warn); }
+  #grantFavBox { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+
+  /* ── 发放台：发放篮 ───────────────────────── */
+  .basket-targets { font-size: 12px; line-height: 1.7; }
+  .basket-targets .names { color: var(--tx2); word-break: break-all; }
+  .basket-tip {
+    margin-top: 14px; padding: 9px 11px; border: 1px dashed var(--line);
+    border-radius: 8px; font-size: 11.5px; line-height: 1.75; color: var(--tx3);
+  }
+  .basket-tip b { color: var(--tx2); font-weight: 600; }
+  .basket-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 0; border-bottom: 1px dashed var(--line2);
+  }
+  .basket-row .nm { flex: 1; min-width: 0; }
+  .basket-row .nm b { display: block; font-weight: 500; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .basket-row .nm span { color: var(--tx3); font-size: 10.5px; }
+  .step { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; height: 24px; }
+  .step button { width: 22px; height: 100%; background: var(--panel2); border: none; color: var(--tx2); font-size: 13px; line-height: 1; }
+  .step button:hover { color: var(--tx); }
+  .step input { width: 42px; height: 100%; border: none; border-radius: 0; text-align: center; padding: 0; font-size: 12px; background: transparent; }
+  .mail-fields { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .mail-fields input { width: 100%; }
+  .sum-line { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--tx2); }
+  .sum-line b { color: var(--tx); }
+  .send-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .send-row .btn:first-child { flex: 1; padding: 10px; font-size: 13px; }
+  .result { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 12px; line-height: 1.7; }
+  .result.ok { border-color: #1c5748; background: var(--ok-bg); color: var(--ok); }
+  .result.warn { border-color: #5e4a1c; background: var(--warn-bg); color: var(--warn); }
+  .result .fails { color: var(--bad); margin-top: 4px; }
+  .result .acts { display: flex; gap: 8px; margin-top: 8px; }
+
+  /* ── 下拉候选 ─────────────────────────────── */
+  .dropdown {
+    position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px);
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.5); max-height: 260px; overflow: auto;
+    display: none;
+  }
+  .dropdown.open { display: block; }
+  .dropdown .cand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; cursor: pointer; font-size: 12px;
+  }
+  .dropdown .cand:hover, .dropdown .cand.active { background: var(--pri-bg); }
+  .dropdown .cand .uid { color: var(--tx2); font-size: 11px; }
+  .dropdown .cand .badge { margin-left: auto; font-size: 11px; border-radius: 999px; padding: 1px 8px; }
+  .dropdown .cand .badge.on { background: var(--ok-bg); color: var(--ok); }
+  .dropdown .cand .badge.off { background: #242830; color: var(--tx2); }
+  .dropdown .empty { padding: 10px 12px; font-size: 12px; color: var(--tx3); }
+
+  /* ── 角色页 ───────────────────────────────── */
+  .subtabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  .subtabs a { padding: 6px 12px; border-radius: 6px; color: var(--tx2); cursor: pointer; font-size: 12px; }
+  .subtabs a:hover { background: var(--panel2); color: var(--tx); }
+  .subtabs a.on { background: var(--pri-bg); color: var(--pri); font-weight: 600; }
+  .kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; font-size: 12px; }
+  .kv-grid div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line2); padding: 5px 0; align-items: center; }
+  .kv-grid span:first-child { color: var(--tx2); }
+  .kv-grid span:last-child { color: var(--tx); font-weight: 600; }
+  .summary-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .summary-card .avatar {
+    width: 40px; height: 40px; border-radius: 10px; flex: none;
+    background: linear-gradient(135deg, #2f6fed, #22d3ee);
+    color: #04252a; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  }
+  .summary-card .big { font-size: 16px; font-weight: 700; }
+  .summary-card .meta { color: var(--tx2); font-size: 12px; margin-top: 3px; }
+
+  /* ── 总览 ─────────────────────────────────── */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .kpi .l { color: var(--tx2); font-size: 12px; }
+  .kpi .n { font-size: 26px; font-weight: 700; margin-top: 4px; letter-spacing: .02em; }
+  .kpi .s { color: var(--tx3); font-size: 11px; margin-top: 2px; }
+  .notice { border-radius: 8px; padding: 9px 12px; font-size: 12px; margin-bottom: 12px; border: 1px solid; line-height: 1.7; }
+  .notice.warn { background: var(--warn-bg); border-color: #5e4a1c; color: var(--warn); }
+  .notice.bad { background: var(--bad-bg); border-color: #5e2a2a; color: var(--bad); }
+
+  /* ── 审计 ─────────────────────────────────── */
+  .chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--tx2); white-space: nowrap; }
+  .chk input { padding: 0; }
+
+  /* ── 危险操作 ─────────────────────────────── */
+  .danger-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .danger-card {
+    border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+    background: var(--bg); display: flex; flex-direction: column; gap: 6px;
+  }
+  .danger-card h4 { margin: 0; font-size: 13px; }
+  .danger-card p { margin: 0; color: var(--tx2); font-size: 11.5px; line-height: 1.6; flex: 1; }
+  .danger-card .btn { align-self: flex-start; }
+
+  /* ── 模态 / 抽屉 / Toast ──────────────────── */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 200; background: rgba(5, 7, 10, .74);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal {
+    width: 430px; max-width: 92vw; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 14px; }
+  .modal p { margin: 0 0 12px; color: var(--tx2); font-size: 12px; line-height: 1.75; }
+  .modal input { width: 100%; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .modal-err { color: var(--bad); font-size: 12px; min-height: 16px; margin-top: 6px; }
+
+  /* 角色页「搜索物品发放」大模态 */
+  .modal.item-picker {
+    width: 980px; max-width: 96vw; max-height: 88vh;
+    display: flex; flex-direction: column; padding: 16px;
+  }
+  .modal.item-picker > * { flex: 0 0 auto; }
+  .modal.item-picker .ip-table-wrap { flex: 1 1 auto; }
+  .ip-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .ip-toolbar input[type="text"] { flex: 1; min-width: 220px; width: auto; }
+  .ip-toolbar select { width: auto; min-width: 108px; }
+  .ip-selected {
+    flex: 0 0 auto; min-height: 26px;
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    max-height: 76px; overflow: auto; margin: 4px 0 8px;
+  }
+  .ip-table-wrap {
+    flex: 1; min-height: 220px; overflow: auto;
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  .ip-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .ip-table th {
+    position: sticky; top: 0; z-index: 1; background: var(--panel2);
+    text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line);
+    color: var(--tx2); font-weight: 500; white-space: nowrap;
+  }
+  .ip-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .ip-table tbody tr:hover { background: var(--panel2); }
+  .ip-table tbody tr.on { background: rgba(34, 211, 238, .08); }
+  .ip-table input[type="number"] { padding: 3px 5px; }
+  .ip-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .ip-foot select { width: auto; min-width: 150px; }
+  .ip-err { color: var(--bad); font-size: 12px; min-height: 16px; margin-top: 4px; }
+  .drawer-mask { position: fixed; inset: 0; z-index: 210; background: rgba(5,7,10,.5); }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 520px; max-width: 94vw;
+    background: var(--panel); border-left: 1px solid var(--line); padding: 18px; overflow: auto;
+  }
+  .drawer h3 { margin: 0 0 12px; font-size: 14px; }
+  .drawer pre {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px; font-size: 11.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-all;
+    color: var(--tx2); font-family: Consolas, monospace;
+  }
+  #toastWrap { position: fixed; right: 18px; bottom: 18px; z-index: 300; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--pri);
+    border-radius: 8px; padding: 9px 14px; font-size: 12px; line-height: 1.6;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45); max-width: 380px; animation: tin .16s ease-out;
+  }
+  .toast.ok { border-left-color: var(--ok); }
+  .toast.bad { border-left-color: var(--bad); }
+  .toast.warn { border-left-color: var(--warn); }
+  @keyframes tin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+
+<!-- 口令遮罩：没口令或 401 时显示 -->
+<div id="tokenGate">
+  <div class="gate-card">
+    <h2>GM 控制台</h2>
+    <p>请输入口令。启动日志里的「GM 口令未配置，已生成 xxxx」，或 server.ini 的 gm_token。</p>
+    <input id="tokenInput" type="password" placeholder="口令" autocomplete="off">
+    <button id="tokenBtn">进入</button>
+    <div id="tokenErr"></div>
+  </div>
+</div>
+
+<div class="app">
+  <aside id="nav">
+    <div class="brand">
+      <div class="logo">GM</div>
+      <div>
+        <div class="t">GM 控制台</div>
+        <div class="s">封神2 测试服</div>
+      </div>
+    </div>
+    <div class="group">常用</div>
+    <a data-nav="overview">总览</a>
+    <a data-nav="grant" class="on">发放台</a>
+    <a data-nav="browse">物品库</a>
+    <div class="group">角色</div>
+    <a data-nav="player">角色</a>
+    <a data-nav="online">在线玩家</a>
+    <div class="group">系统</div>
+    <a data-nav="account">账号</a>
+    <a data-nav="audit">审计日志</a>
+    <a data-nav="danger">危险操作</a>
+    <div class="spacer"></div>
+    <div class="foot">仅本机/受信网段使用<br>写操作全部留痕</div>
+  </aside>
+
+  <main>
+    <header id="statusbar">
+      <span><span class="dot" id="svcDot"></span> <span id="svcText">检测中…</span></span>
+      <span class="sep">·</span>
+      <span>在线 <b id="statOnline">-</b></span>
+      <span class="sep">·</span>
+      <span>存档 <b id="statPlayers">-</b></span>
+      <span class="sep">·</span>
+      <span>物品 <b id="statItems">-</b></span>
+      <span class="sep">·</span>
+      <span id="statAddr" class="addr">-</span>
+      <span class="right">
+        <span id="statVersion"></span>
+        <button class="btn ghost sm" id="btnChangeToken">换口令</button>
+      </span>
+    </header>
+
+    <div id="view">
+      <section data-page="overview">
+        <h2 class="page-title">总览</h2>
+        <p class="page-desc">服务状态、数据规模与最近操作。写操作全部留痕，可在审计页追溯。</p>
+        <div class="kpis">
+          <div class="kpi"><div class="l">在线角色</div><div class="n" id="ovOnline">-</div><div class="s">3 秒刷新</div></div>
+          <div class="kpi"><div class="l">存档角色</div><div class="n" id="ovPlayers">-</div><div class="s">内存档案表</div></div>
+          <div class="kpi"><div class="l">物品条目</div><div class="n" id="ovItems">-</div><div class="s">与客户端同源</div></div>
+          <div class="kpi"><div class="l">服务版本</div><div class="n" id="ovVersion" style="font-size:20px">-</div><div class="s" id="ovAddr">—</div></div>
+        </div>
+        <div id="ovNotice"></div>
+        <div class="card">
+          <h3>快捷入口</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" data-goto="grant">去发放</button>
+            <button class="btn ghost" data-goto="online">看在线</button>
+            <button class="btn ghost" data-goto="player">查角色</button>
+            <button class="btn ghost" data-goto="account">账号</button>
+            <button class="btn danger" data-goto="danger">危险操作</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h">最近操作 <span class="grow"></span><button class="btn link" data-goto="audit">全部 →</button></div>
+          <div class="panel-b flush">
+            <table class="gm">
+              <thead><tr><th style="width:150px">时间</th><th style="width:130px">动作</th><th>目标</th><th>明细</th><th style="width:70px">结果</th></tr></thead>
+              <tbody id="ovAudit"><tr><td colspan="5" class="placeholder">加载中…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section data-page="grant" class="on">
+        <div class="panel">
+          <div class="panel-h">发放对象 <span class="grow"></span><span class="muted" id="grantTargetCount">0 人</span></div>
+          <div class="panel-b">
+            <div class="search-wrap">
+              <input id="grantPlayerSearch" placeholder="搜角色名 / uid，回车加入" autocomplete="off">
+              <div id="grantPlayerDrop" class="dropdown"></div>
+            </div>
+            <div id="grantTargets" class="chips"></div>
+            <div class="quick">
+              <details id="grantOnlineQuick">
+                <summary>在线快选</summary>
+                <div id="grantOnlineList" class="mini-list"><div class="empty">展开后加载</div></div>
+                <div class="row" style="margin:0">
+                  <button class="btn ghost sm" id="grantOnlineAll">全选在线</button>
+                  <span class="muted" id="grantOnlineHint"></span>
+                </div>
+              </details>
+              <details>
+                <summary>按等级段选人</summary>
+                <div class="row">
+                  <input id="grantLvMin" type="number" placeholder="最低" style="flex:1">
+                  <span class="muted">–</span>
+                  <input id="grantLvMax" type="number" placeholder="最高" style="flex:1">
+                  <button class="btn ghost sm" id="grantLvApply">筛选</button>
+                </div>
+                <div id="grantLvList" class="mini-list"><div class="empty">填等级段后点筛选</div></div>
+              </details>
+              <details>
+                <summary>常用组</summary>
+                <div class="row">
+                  <input id="grantGroupName" placeholder="组名，如 内测10人" style="flex:1">
+                  <button class="btn ghost sm" id="grantGroupSave">存为组</button>
+                </div>
+                <div id="grantGroupList" class="mini-list"><div class="empty">还没有保存的组</div></div>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h">物品 <span class="grow"></span><span class="muted" id="grantTotal"></span></div>
+          <div class="toolbar">
+            <input id="grantSearch" placeholder="搜物品 / 功能词（回血、礼包）/ cType" autocomplete="off">
+            <select id="grantQuality">
+              <option value="">全部品质</option>
+              <option value="1">精良</option>
+              <option value="2">稀有</option>
+              <option value="3">紫色</option>
+              <option value="4">橙色</option>
+            </select>
+            <button class="btn ghost sm" id="grantFavToggle" title="只看收藏">★</button>
+          </div>
+          <div id="grantTree" class="cat-chips"></div>
+          <div id="grantFavBox" class="chips hidden"></div>
+          <div class="panel-b flush">
+            <table class="gm fixed" id="grantTable">
+              <thead><tr><th style="width:34px"></th><th>名称</th><th style="width:88px">cType</th><th style="width:56px">品质</th><th style="width:56px">上限</th><th style="width:64px"></th></tr></thead>
+              <tbody id="grantList"><tr><td colspan="6" class="placeholder">加载中…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="panel-f pager" id="grantPager"></div>
+        </div>
+
+        <div class="panel" id="grantBasket">
+          <div class="panel-h">发放篮 <span class="grow"></span><span class="muted" id="grantBasketCount">0 件</span></div>
+          <div class="panel-b">
+            <div id="grantBasketTargets" class="basket-targets muted">未选发放对象</div>
+            <div id="grantSelected" style="margin-top:6px"></div>
+            <div class="basket-tip">
+              邮件：每个目标收到 <b>1 封</b>邮件，篮内物品都是附件。<br>
+              直发背包：只对<b>在线</b>角色生效，离线目标会被跳过。
+            </div>
+            <div id="grantResult" class="result hidden"></div>
+          </div>
+          <div class="panel-f">
+            <div class="seg" id="grantMode">
+              <button data-mode="mail" class="on">邮件</button>
+              <button data-mode="bag">直发背包</button>
+            </div>
+            <div id="grantMailFields" class="mail-fields">
+              <input id="grantSubject" placeholder="邮件标题" value="物品发放">
+              <input id="grantFrom" placeholder="发件人" value="系统">
+              <input id="grantBody" placeholder="正文（可空）">
+            </div>
+            <div class="sum-line"><span id="grantSum"><b>0</b> 人 × <b>0</b> 件</span><span id="grantModeHint" class="muted"></span></div>
+            <div class="send-row">
+              <button class="btn" id="grantSend" disabled>发放</button>
+              <button class="btn ghost sm" id="grantClearBasket">清空</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section data-page="browse">
+        <h2 class="page-title">物品库</h2>
+        <p class="page-desc">全部物品只读浏览，按分类/品质筛选，每页 100 条。点行或「＋」加入发放篮，★ 收藏。</p>
+        <div style="display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;align-items:start">
+          <div class="panel">
+            <div class="panel-h">分类</div>
+            <div class="panel-b" id="browseTree"></div>
+          </div>
+          <div class="panel">
+            <div class="toolbar">
+              <input id="browseSearch" placeholder="搜物品名 / cType / 描述">
+              <select id="browseQuality">
+                <option value="">全部品质</option>
+                <option value="1">精良</option>
+                <option value="2">稀有</option>
+                <option value="3">紫色</option>
+                <option value="4">橙色</option>
+              </select>
+            </div>
+            <div class="panel-h"><span id="browseTotal" class="muted">加载中…</span></div>
+            <div class="panel-b flush" style="max-height:calc(100vh - 260px)">
+              <table class="gm fixed">
+                <thead><tr><th style="width:34px"></th><th>名称</th><th style="width:90px">cType</th><th style="width:56px">品质</th><th style="width:56px">上限</th><th>来源</th><th style="width:64px"></th></tr></thead>
+                <tbody id="browseTable"></tbody>
+              </table>
+            </div>
+            <div class="panel-f pager" id="browsePager"></div>
+          </div>
+        </div>
+      </section>
+
+      <section data-page="player">
+        <h2 class="page-title">角色</h2>
+        <p class="page-desc">搜索角色查看全部数据。属性/背包/坐标/邮件可写：在线改完即时生效，离线写存档（上线生效）。战斗中整页只读。</p>
+        <div class="card">
+          <h3>目标角色</h3>
+          <div class="search-wrap">
+            <input id="playerSearch" placeholder="搜索角色：名字或 uid" style="width:100%">
+            <div id="playerDrop" class="dropdown"></div>
+          </div>
+          <div id="playerSummary" style="margin-top:12px;color:var(--tx2);font-size:12px">未选择角色</div>
+          <div id="playerMsg" class="msg"></div>
+        </div>
+        <div class="card">
+          <div id="playerTabs" class="subtabs"></div>
+          <div id="playerBody" style="margin-top:12px"><div class="placeholder">先搜索并选择一个角色</div></div>
+        </div>
+      </section>
+
+      <section data-page="online">
+        <h2 class="page-title">在线玩家</h2>
+        <p class="page-desc">当前在线角色，3 秒自动刷新。行内可直接发给此人或查看详情。</p>
+        <div class="panel">
+          <div class="panel-h">
+            <span id="onlineRefresh" class="muted">—</span>
+            <span class="grow"></span>
+            <button class="btn ghost sm" id="onlineGrantAll">全选 → 发放台</button>
+            <button class="btn ghost sm" id="onlineRefreshBtn">立即刷新</button>
+          </div>
+          <div class="panel-b flush">
+            <table class="gm">
+              <thead><tr><th>uid</th><th>名字</th><th>等级</th><th>场景</th><th>HP</th><th>状态</th><th style="width:150px">操作</th></tr></thead>
+              <tbody id="onlineTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section data-page="account">
+        <h2 class="page-title">账号</h2>
+        <p class="page-desc">账号列表与改密。改密只影响下一次登录，已在线会话不受影响；所有改密写审计。</p>
+        <div class="panel">
+          <div class="toolbar">
+            <input id="accountSearch" placeholder="搜账号 UMS / 角色名">
+            <button class="btn ghost sm" id="accountRefresh">刷新</button>
+          </div>
+          <div class="panel-b flush">
+            <table class="gm">
+              <thead><tr><th>账号</th><th style="width:70px">类型</th><th style="width:80px">状态</th><th>角色</th><th style="width:100px">操作</th></tr></thead>
+              <tbody id="accountTable"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="accountMsg" class="msg"></div>
+      </section>
+
+      <section data-page="audit">
+        <h2 class="page-title">审计日志</h2>
+        <p class="page-desc">最近 500 条 GM 操作（内存），落盘在 logs/gm_audit.log。点行查看原始字段，可导出 CSV。</p>
+        <div class="panel">
+          <div class="toolbar">
+            <input id="auditQ" placeholder="关键字：动作 / 目标 / 明细">
+            <select id="auditAction"><option value="">全部动作</option></select>
+            <select id="auditOk">
+              <option value="">全部结果</option>
+              <option value="1">成功</option>
+              <option value="0">失败</option>
+            </select>
+            <select id="auditLimit">
+              <option value="100">100 条</option>
+              <option value="200" selected>200 条</option>
+              <option value="500">500 条</option>
+            </select>
+            <label class="chk"><input type="checkbox" id="auditAuto"> 自动刷新</label>
+            <button class="btn ghost sm" id="auditExport">导出 CSV</button>
+            <button class="btn ghost sm" id="auditRefresh">刷新</button>
+          </div>
+          <div class="panel-b flush" style="max-height:calc(100vh - 230px)">
+            <table class="gm">
+              <thead><tr><th style="width:150px">时间</th><th style="width:140px">动作</th><th>目标</th><th>明细</th><th style="width:70px">结果</th></tr></thead>
+              <tbody id="auditTable"></tbody>
+            </table>
+          </div>
+          <div class="panel-f muted" id="auditTotal">—</div>
+        </div>
+      </section>
+
+      <section data-page="danger">
+        <h2 class="page-title">危险操作</h2>
+        <p class="page-desc">重置/清空类操作只对离线角色开放（在线一律 409），执行前自动备份存档，结果回显备份路径。</p>
+        <div class="card">
+          <h3>目标角色 <span class="hint">必须离线；在线角色会被服务端拒绝</span></h3>
+          <div class="search-wrap">
+            <input id="dangerSearch" placeholder="搜角色名 / uid" style="width:100%">
+            <div id="dangerDrop" class="dropdown"></div>
+          </div>
+          <div id="dangerTarget" style="margin-top:10px;color:var(--tx2);font-size:12px">未选择角色</div>
+        </div>
+        <div class="panel" style="margin-bottom:12px">
+          <div class="panel-h">操作 <span class="grow"></span><span class="muted">确认框需输入角色名</span></div>
+          <div class="panel-b"><div id="dangerOps" class="danger-grid"></div></div>
+        </div>
+        <div id="dangerMsg" class="msg"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+<div id="drawerRoot"></div>
+<div id="toastWrap"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// GM 控制台前端 V2。单文件、无框架、无构建，随二进制 //go:embed 分发。
+// 组织：工具 → 本地存储 → API → UI 组件 → 骨架/路由 → 各页模块。
+// ════════════════════════════════════════════════════════════
+
+const TOKEN_KEY = 'gmToken';
+let gmToken = localStorage.getItem(TOKEN_KEY) || '';
+
+// ── 通用工具 ─────────────────────────────────────────────
+function esc(s) {
+  return (s == null ? '' : String(s)).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+function debounce(fn, ms) {
+  let t;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+function showMsg(el, type, text) {
+  if (!el) return;
+  el.className = 'msg show ' + type;
+  el.innerHTML = text;
+}
+function hideMsg(el) { if (el) el.className = 'msg'; }
+
+// ── 本地存储（发放篮/目标/收藏/模板；脏数据静默回退） ──────
+const store = {
+  get(k, fb) {
+    try {
+      const v = localStorage.getItem(k);
+      if (v == null) return fb;
+      return JSON.parse(v);
+    } catch (e) { return fb; }
+  },
+  set(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 隐私模式等：忽略 */ }
+  },
+};
+
+// ── 口令 ────────────────────────────────────────────────
+function showGate(err) {
+  document.getElementById('tokenGate').classList.remove('hidden');
+  document.getElementById('tokenErr').textContent = err || '';
+}
+function hideGate() {
+  document.getElementById('tokenGate').classList.add('hidden');
+}
+document.getElementById('tokenBtn').onclick = () => {
+  const v = document.getElementById('tokenInput').value.trim();
+  if (!v) { document.getElementById('tokenErr').textContent = '口令不能为空'; return; }
+  gmToken = v;
+  localStorage.setItem(TOKEN_KEY, v);
+  hideGate();
+  loadAll();
+  showPage(curPage);
+};
+document.getElementById('tokenInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('tokenBtn').click();
+});
+document.getElementById('btnChangeToken').onclick = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  gmToken = '';
+  document.getElementById('tokenInput').value = '';
+  showGate('');
+};
+
+// ── API 封装：自动带口令，401 回遮罩，其它非 2xx 抛出后端中文错误 ──
+async function api(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  headers['X-GM-Token'] = gmToken;
+  if (opts.body) headers['Content-Type'] = 'application/json';
+  const resp = await fetch(path, Object.assign({}, opts, { headers }));
+  if (resp.status === 401) {
+    showGate('口令无效或已变更，请重新输入');
+    throw new Error('未授权');
+  }
+  let body = null;
+  try { body = await resp.json(); } catch (e) { body = null; }
+  if (!resp.ok) {
+    throw new Error((body && body.error) || ('HTTP ' + resp.status));
+  }
+  return body;
+}
+
+// gmWrite 是角色页所有写操作的统一入口：POST JSON，成功后把后端的 mode
+//（online=已在线生效 / offline=已写存档上线生效）和 backup 回显给操作者。
+async function gmWrite(path, body) {
+  const res = await api(path, { method: 'POST', body: JSON.stringify(body) });
+  if (res && res.ok === false) throw new Error(res.detail || '操作失败');
+  return res || {};
+}
+
+// gmWriteMsg 把 gmWrite 的结果格式化成一行提示（含 mode / backup）。
+function gmWriteMsg(res) {
+  const modeTxt = res.mode === 'online' ? '已在线生效'
+    : res.mode === 'offline' ? '已写存档，上线生效' : '';
+  let t = esc(res.detail || '已完成');
+  if (modeTxt) t += ' <span style="color:var(--tx2)">（' + modeTxt + '）</span>';
+  if (res.backup) t += '<br><span style="color:var(--tx2);font-size:11px">备份：' + esc(res.backup) + '</span>';
+  return t;
+}
+
+// playerMsgEl 角色页统一提示条（摘要卡下方那条）。
+function playerMsgEl() { return document.getElementById('playerMsg'); }
+
+// ── UI：Toast ───────────────────────────────────────────
+function toast(text, type, ms) {
+  type = type || 'ok';
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = text;
+  wrap.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity .18s, transform .18s';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(6px)';
+    setTimeout(() => el.remove(), 200);
+  }, ms || 3200);
+}
+
+// ── UI：模态（confirm / 数值输入） ──────────────────────
+// 返回 Promise：confirm → boolean；prompt → string | null。
+function gmConfirm(text, opts) {
+  opts = opts || {};
+  return new Promise(resolve => {
+    const mask = document.createElement('div');
+    mask.className = 'modal-mask';
+    const need = opts.requireText || '';
+    mask.innerHTML = `<div class="modal">
+      <h3>${esc(opts.title || '请确认')}</h3>
+      <p>${text}</p>
+      ${need ? `<input id="gmCfmText" autocomplete="off" placeholder="输入「${esc(need)}」确认">` : ''}
+      <div class="modal-err" id="gmCfmErr"></div>
+      <div class="modal-foot">
+        <button class="btn ghost" data-cancel>取消</button>
+        <button class="btn ${opts.danger ? 'danger' : ''}" data-ok ${need ? 'disabled' : ''}>确认</button>
+      </div>
+    </div>`;
+    document.getElementById('modalRoot').appendChild(mask);
+    const okBtn = mask.querySelector('[data-ok]');
+    const err = mask.querySelector('#gmCfmErr');
+    const close = v => { mask.remove(); resolve(v); };
+    if (need) {
+      const inp = mask.querySelector('#gmCfmText');
+      inp.addEventListener('input', () => {
+        const hit = inp.value.trim() === need;
+        okBtn.disabled = !hit;
+        err.textContent = inp.value && !hit ? '名称不一致' : '';
+      });
+      setTimeout(() => inp.focus(), 30);
+    }
+    mask.querySelector('[data-cancel]').onclick = () => close(false);
+    okBtn.onclick = () => close(true);
+    mask.addEventListener('click', e => { if (e.target === mask) close(false); });
+  });
+}
+
+// gmPromptValue 弹数值/文本输入框，返回字符串或 null（取消）。
+// 语义对齐原来的 window.prompt（调用方自己 Number() 转换），但支持上下限与单位。
+function gmPromptValue(label, cur, opts) {
+  opts = opts || {};
+  return new Promise(resolve => {
+    const mask = document.createElement('div');
+    mask.className = 'modal-mask';
+    mask.innerHTML = `<div class="modal">
+      <h3>${esc(label)}</h3>
+      ${opts.hint ? `<p>${opts.hint}</p>` : ''}
+      <input id="gmPromptInput" type="${opts.type === 'text' ? 'text' : 'number'}"
+        value="${esc(cur == null ? '' : cur)}" ${opts.min != null ? `min="${opts.min}"` : ''} ${opts.max != null ? `max="${opts.max}"` : ''}>
+      <div class="modal-err" id="gmPromptErr"></div>
+      <div class="modal-foot">
+        <button class="btn ghost" data-cancel>取消</button>
+        <button class="btn" data-ok>确定</button>
+      </div>
+    </div>`;
+    document.getElementById('modalRoot').appendChild(mask);
+    const input = mask.querySelector('#gmPromptInput');
+    const err = mask.querySelector('#gmPromptErr');
+    const close = v => { mask.remove(); resolve(v); };
+    const submit = () => {
+      const v = input.value.trim();
+      if (opts.type !== 'text') {
+        if (v === '') { err.textContent = '请输入数字'; return; }
+        const n = Number(v);
+        if (!Number.isFinite(n)) { err.textContent = '请输入数字'; return; }
+        if (opts.min != null && n < opts.min) { err.textContent = '不能小于 ' + opts.min; return; }
+        if (opts.max != null && n > opts.max) { err.textContent = '不能大于 ' + opts.max; return; }
+      }
+      close(v);
+    };
+    mask.querySelector('[data-cancel]').onclick = () => close(null);
+    mask.querySelector('[data-ok]').onclick = submit;
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    mask.addEventListener('click', e => { if (e.target === mask) close(null); });
+    setTimeout(() => { input.focus(); input.select(); }, 30);
+  });
+}
+
+// ── UI：右侧抽屉（审计明细） ───────────────────────────
+function openDrawer(title, html) {
+  const root = document.getElementById('drawerRoot');
+  root.innerHTML = `<div class="drawer-mask"></div><div class="drawer">
+    <h3>${esc(title)} <button class="btn ghost sm" style="float:right" data-close>关闭</button></h3>
+    ${html}</div>`;
+  const close = () => { root.innerHTML = ''; };
+  root.querySelector('.drawer-mask').onclick = close;
+  root.querySelector('[data-close]').onclick = close;
+}
+
+// Esc 关最上层浮层（模态优先，其次抽屉）。
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const masks = document.querySelectorAll('#modalRoot .modal-mask');
+  if (masks.length) { masks[masks.length - 1].remove(); return; }
+  const drawer = document.querySelector('#drawerRoot .drawer-mask');
+  if (drawer) document.getElementById('drawerRoot').innerHTML = '';
+});
+
+// ── 骨架：状态条 / 导航 / 路由 ─────────────────────────
+let curPage = 'grant';
+
+async function loadStatus() {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  try {
+    const st = await api('/api/status');
+    document.getElementById('svcDot').className = 'dot ok';
+    set('svcText', '服务正常');
+    set('statOnline', st.online);
+    set('statPlayers', st.players);
+    set('statItems', st.items == null ? '—' : st.items);
+    set('statAddr', st.addr || '—');
+    const addr = document.getElementById('statAddr');
+    if (addr) addr.classList.toggle('warn', !!st.addr && !/^(127\.0\.0\.1|localhost|\[::1\])/.test(st.addr.split(':')[0]));
+    set('statVersion', 'v' + (st.version || 'dev'));
+    set('ovOnline', st.online);
+    set('ovPlayers', st.players);
+    set('ovItems', st.items == null ? '—' : st.items);
+    set('ovVersion', 'v' + (st.version || 'dev'));
+    set('ovAddr', st.addr || '—');
+    const notice = document.getElementById('ovNotice');
+    if (notice) {
+      notice.innerHTML = (st.addr && !/^(127\.0\.0\.1|localhost|\[::1\])/.test(st.addr.split(':')[0]))
+        ? `<div class="notice warn">后台监听在 <b>${esc(st.addr)}</b>，同网段机器都能访问。测试服建议改回 <b>127.0.0.1:19810</b>（server.ini 的 gm_addr）。</div>`
+        : '';
+    }
+  } catch (e) {
+    document.getElementById('svcDot').className = 'dot bad';
+    set('svcText', '服务异常');
+  }
+}
+
+const PAGE_HOOKS = {
+  overview: () => loadOverview(),
+  grant: () => ensureGrant(),
+  browse: () => ensureBrowse(),
+  player: () => {},
+  online: () => loadOnline(),
+  account: () => loadAccounts(),
+  audit: () => loadAudit(),
+  danger: () => renderDangerOps(),
+};
+
+function activatePage(name) {
+  if (!document.querySelector(`#view section[data-page="${name}"]`)) name = 'grant';
+  curPage = name;
+  document.querySelectorAll('#nav a[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
+  document.querySelectorAll('#view section[data-page]').forEach(s => s.classList.toggle('on', s.dataset.page === name));
+  const view = document.getElementById('view');
+  view.classList.toggle('grant-mode', name === 'grant');
+  store.set('gm.v2.lastPage', name);
+  if (name === 'online') startOnlineTimer(); else stopOnlineTimer();
+  if (name === 'audit') startAuditTimer(); else stopAuditTimer();
+}
+
+function showPage(name) {
+  activatePage(name);
+  const hook = PAGE_HOOKS[curPage];
+  if (hook) hook();
+}
+
+document.getElementById('nav').addEventListener('click', e => {
+  const a = e.target.closest('a[data-nav]');
+  if (a) showPage(a.dataset.nav);
+});
+document.querySelectorAll('[data-goto]').forEach(b => {
+  b.addEventListener('click', () => showPage(b.dataset.goto));
+});
+
+// 首次进入或换口令后拉基础数据。
+function loadAll() {
+  loadStatus();
+  loadGrantCategories();
+  searchGrantItems();
+  renderGrantAll();
+}
+
+// ════════════════════════════════════════════════════════════
+// 发放台
+// ════════════════════════════════════════════════════════════
+const QUALITY_NAME = { '1': '精良', '2': '稀有', '3': '紫色', '4': '橙色', '精良': '精良', '稀有': '稀有', '紫色': '紫色', '橙色': '橙色' };
+const QUALITY_COLOR = {
+  '1': '#8b94a3', '2': '#34d399', '3': '#a78bfa', '4': '#fbbf24',
+  '精良': '#8b94a3', '稀有': '#34d399', '紫色': '#a78bfa', '橙色': '#fbbf24',
+};
+
+function loadGrantState() {
+  const rawT = store.get('gm.v2.targets', []);
+  const rawI = store.get('gm.v2.basket', []);
+  return {
+    targets: Array.isArray(rawT) ? rawT.filter(t => t && t.uid).map(t => ({
+      uid: Number(t.uid), name: String(t.name || t.uid), level: Number(t.level || 0), online: !!t.online,
+    })) : [],
+    items: Array.isArray(rawI) ? rawI.filter(i => i && i.cType).map(i => ({
+      cType: String(i.cType), name: String(i.name || i.cType), amount: Math.max(1, Math.min(9999, Number(i.amount) || 1)),
+      maxAmount: Number(i.maxAmount || 0), quality: String(i.quality || ''),
+    })) : [],
+  };
+}
+
+const gs = loadGrantState();
+const grant = {
+  targets: gs.targets,
+  items: gs.items,
+  fav: Array.isArray(store.get('gm.v2.favItems', [])) ? store.get('gm.v2.favItems', []) : [],
+  recent: Array.isArray(store.get('gm.v2.recentItems', [])) ? store.get('gm.v2.recentItems', []) : [],
+  groups: store.get('gm.v2.groups', {}) || {},
+  cat: '', q: '', quality: '', page: 0, limit: 100, total: 0,
+  mode: 'mail', favOnly: false, sending: false, catsLoaded: false, lastItems: [],
+  mail: store.get('gm.v2.mailTpl', { subject: '物品发放', from: '系统', body: '' }) || {},
+};
+
+function saveGrant() {
+  store.set('gm.v2.targets', grant.targets.map(t => ({ uid: t.uid, name: t.name, level: t.level, online: t.online })));
+  store.set('gm.v2.basket', grant.items.map(i => ({ cType: i.cType, name: i.name, amount: i.amount, maxAmount: i.maxAmount, quality: i.quality })));
+}
+
+function ensureGrant() {
+  renderGrantAll();
+  if (!grant.catsLoaded) loadGrantCategories();
+  if (!grant.lastItems.length) searchGrantItems();
+  if (document.getElementById('grantOnlineQuick').open) loadGrantOnline();
+}
+
+function renderGrantAll() {
+  renderTargets();
+  renderBasket();
+  renderFavorites();
+  updateGrantSum();
+}
+
+// ── 目标 ─────────────────────────────────────────────────
+function addTarget(p) {
+  const uid = Number(p.uid);
+  if (!uid) return;
+  const ex = grant.targets.find(t => t.uid === uid);
+  if (ex) {
+    ex.name = p.name || ex.name;
+    ex.level = p.level != null ? Number(p.level) : ex.level;
+    if (p.online != null) ex.online = !!p.online;
+  } else {
+    grant.targets.push({ uid, name: p.name || String(uid), level: Number(p.level || 0), online: !!p.online });
+  }
+  saveGrant();
+  renderTargets();
+  updateGrantSum();
+}
+
+function removeTarget(uid) {
+  grant.targets = grant.targets.filter(t => t.uid !== Number(uid));
+  saveGrant();
+  renderTargets();
+  updateGrantSum();
+}
+
+function renderTargets() {
+  const box = document.getElementById('grantTargets');
+  if (!box) return;
+  if (!grant.targets.length) {
+    box.innerHTML = '<span class="muted" style="font-size:12px">还没有选人：搜名字/uid，或用下面的在线快选</span>';
+  } else {
+    box.innerHTML = grant.targets.map(t => `
+      <span class="chip ${t.online ? '' : 'off'}">
+        <span class="dot ${t.online ? 'on' : ''}"></span>${esc(t.name)} · ${t.uid}
+        <b data-uid="${t.uid}" title="移除">×</b>
+      </span>`).join('');
+    box.querySelectorAll('b[data-uid]').forEach(b => b.onclick = () => removeTarget(b.dataset.uid));
+  }
+  const on = grant.targets.filter(t => t.online).length;
+  document.getElementById('grantTargetCount').textContent =
+    grant.targets.length ? `${grant.targets.length} 人（${on} 在线 / ${grant.targets.length - on} 离线）` : '0 人';
+  const bt = document.getElementById('grantBasketTargets');
+  if (bt) {
+    bt.className = 'basket-targets' + (grant.targets.length ? '' : ' muted');
+    bt.innerHTML = grant.targets.length
+      ? `目标 <b>${grant.targets.length}</b> 人 <span class="muted">（${on} 在线 / ${grant.targets.length - on} 离线）</span>
+         <div class="names">${grant.targets.slice(0, 12).map(t => esc(t.name)).join('、')}${grant.targets.length > 12 ? ' …' : ''}</div>`
+      : '未选发放对象';
+  }
+}
+
+// 角色搜索下拉（发放台 / 角色页 / 危险操作页共用）。
+let gmActiveDrop = null;
+document.addEventListener('click', e => {
+  if (!gmActiveDrop) return;
+  const input = document.getElementById(gmActiveDrop.dataset.input || '');
+  if (gmActiveDrop.contains(e.target) || (input && input.contains(e.target))) return;
+  gmActiveDrop.classList.remove('open');
+  gmActiveDrop = null;
+});
+
+function bindPlayerPicker(inputId, dropId, onPick, opts) {
+  opts = opts || {};
+  const input = document.getElementById(inputId);
+  const drop = document.getElementById(dropId);
+  if (!input || !drop) return;
+  drop.dataset.input = inputId;
+  const run = debounce(async () => {
+    const q = input.value.trim();
+    if (!q) { drop.classList.remove('open'); return; }
+    let list = [];
+    try { list = await api('/api/players?q=' + encodeURIComponent(q) + '&limit=12'); } catch (e) { return; }
+    drop.innerHTML = list.length ? list.map(p => `
+      <div class="cand" data-uid="${p.uid}">
+        <span>${esc(p.name)}</span>
+        <span class="uid">uid ${p.uid} · Lv.${p.level}</span>
+        <span class="badge ${p.online ? 'on' : 'off'}">${p.online ? '在线' : '离线'}</span>
+      </div>`).join('') : '<div class="empty">无匹配角色</div>';
+    drop.classList.add('open');
+    gmActiveDrop = drop;
+    drop.querySelectorAll('.cand').forEach(c => c.onclick = () => {
+      const p = list.find(x => String(x.uid) === c.dataset.uid);
+      if (p) onPick(p);
+      if (!opts.keepInput) input.value = '';
+      drop.classList.remove('open');
+      gmActiveDrop = null;
+    });
+  }, 240);
+  input.addEventListener('input', run);
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const first = drop.querySelector('.cand');
+    if (first) { e.preventDefault(); first.click(); }
+  });
+}
+
+bindPlayerPicker('grantPlayerSearch', 'grantPlayerDrop', p => addTarget(p));
+
+// ── 在线快选 / 等级段 / 常用组 ───────────────────────────
+async function loadGrantOnline() {
+  const box = document.getElementById('grantOnlineList');
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  let list = [];
+  try { list = await api('/api/online') || []; } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (!list.length) { box.innerHTML = '<div class="empty">当前无人在线</div>'; return; }
+  box.innerHTML = list.map(p => {
+    const on = grant.targets.some(t => t.uid === p.uid);
+    return `<label><input type="checkbox" data-uid="${p.uid}" ${on ? 'checked' : ''}>
+      <span class="who">${esc(p.name)} <span class="muted">Lv.${p.level} · 场景 ${p.scene}</span></span></label>`;
+  }).join('');
+  box.querySelectorAll('input[data-uid]').forEach(cb => cb.onchange = () => {
+    const p = list.find(x => String(x.uid) === cb.dataset.uid);
+    if (cb.checked) addTarget({ ...p, online: true }); else removeTarget(cb.dataset.uid);
+  });
+  document.getElementById('grantOnlineHint').textContent = `在线 ${list.length} 人`;
+}
+
+document.getElementById('grantOnlineQuick').addEventListener('toggle', () => {
+  if (document.getElementById('grantOnlineQuick').open) loadGrantOnline();
+});
+document.getElementById('grantOnlineAll').onclick = async () => {
+  let list = [];
+  try { list = await api('/api/online') || []; } catch (e) { toast(e.message, 'bad'); return; }
+  if (!list.length) { toast('当前无人在线', 'warn'); return; }
+  list.forEach(p => addTarget({ ...p, online: true }));
+  toast(`已加入 ${list.length} 个在线角色`, 'ok');
+  loadGrantOnline();
+};
+
+document.getElementById('grantLvApply').onclick = async () => {
+  const min = document.getElementById('grantLvMin').value.trim();
+  const max = document.getElementById('grantLvMax').value.trim();
+  const box = document.getElementById('grantLvList');
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  const p = new URLSearchParams({ limit: '200' });
+  if (min) p.set('levelMin', min);
+  if (max) p.set('levelMax', max);
+  let list = [];
+  try { list = await api('/api/players?' + p.toString()) || []; } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (!list.length) { box.innerHTML = '<div class="empty">该等级段没有角色</div>'; return; }
+  box.innerHTML = list.map(x => {
+    const on = grant.targets.some(t => t.uid === x.uid);
+    return `<label><input type="checkbox" data-uid="${x.uid}" ${on ? 'checked' : ''}>
+      <span class="who">${esc(x.name)} <span class="muted">Lv.${x.level}</span></span>
+      <span class="dot ${x.online ? 'on' : ''}"></span></label>`;
+  }).join('');
+  box.querySelectorAll('input[data-uid]').forEach(cb => cb.onchange = () => {
+    const x = list.find(y => String(y.uid) === cb.dataset.uid);
+    if (cb.checked) addTarget(x); else removeTarget(cb.dataset.uid);
+  });
+};
+
+function renderGroups() {
+  const box = document.getElementById('grantGroupList');
+  const names = Object.keys(grant.groups || {});
+  if (!names.length) { box.innerHTML = '<div class="empty">还没有保存的组</div>'; return; }
+  box.innerHTML = names.map(n => `<label>
+    <span class="who">${esc(n)} <span class="muted">${(grant.groups[n] || []).length} 人</span></span>
+    <button class="btn ghost sm" data-load="${esc(n)}">载入</button>
+    <button class="btn ghost sm" data-del="${esc(n)}">删</button>
+  </label>`).join('');
+  box.querySelectorAll('[data-load]').forEach(b => b.onclick = e => {
+    e.preventDefault();
+    (grant.groups[b.dataset.load] || []).forEach(addTarget);
+    toast('已载入组：' + b.dataset.load, 'ok');
+    loadGrantOnline();
+  });
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = async e => {
+    e.preventDefault();
+    if (!await gmConfirm('删除常用组「' + esc(b.dataset.del) + '」？')) return;
+    delete grant.groups[b.dataset.del];
+    store.set('gm.v2.groups', grant.groups);
+    renderGroups();
+  });
+}
+
+document.getElementById('grantGroupSave').onclick = () => {
+  const inp = document.getElementById('grantGroupName');
+  const name = inp.value.trim();
+  if (!name) { toast('先填组名', 'warn'); return; }
+  if (!grant.targets.length) { toast('当前没有目标可存', 'warn'); return; }
+  grant.groups[name] = grant.targets.map(t => ({ uid: t.uid, name: t.name, level: t.level, online: t.online }));
+  store.set('gm.v2.groups', grant.groups);
+  inp.value = '';
+  renderGroups();
+  toast('已保存组：' + name, 'ok');
+};
+
+// ── 分类 ─────────────────────────────────────────────────
+async function loadGrantCategories() {
+  let cats = [];
+  try { cats = await api('/api/categories') || []; } catch (e) { return; }
+  grant.catsLoaded = true;
+  const total = cats.reduce((s, c) => s + c.count, 0);
+  const box = document.getElementById('grantTree');
+  const items = [`<a data-cat="" class="on">全部 <span class="n">${total}</span></a>`];
+  for (const c of cats) {
+    items.push(`<a data-cat="${esc(c.key)}">${esc(c.name)} <span class="n">${c.count}</span></a>`);
+    for (const ch of (c.children || [])) {
+      items.push(`<a data-cat="${esc(ch.key)}">${esc(ch.name)} <span class="n">${ch.count}</span></a>`);
+    }
+  }
+  box.innerHTML = items.join('');
+  box.querySelectorAll('a').forEach(a => a.onclick = () => {
+    box.querySelectorAll('a').forEach(x => x.classList.remove('on'));
+    a.classList.add('on');
+    grant.cat = a.dataset.cat;
+    grant.page = 0;
+    searchGrantItems();
+  });
+  // 浏览页的分类树也在同一份数据上渲染。
+  renderBrowseTree(cats, total);
+}
+
+// ── 物品列表 ─────────────────────────────────────────────
+function qName(q) { return QUALITY_NAME[String(q)] || String(q || '—'); }
+function qColor(q) { return QUALITY_COLOR[String(q)] || '#5b6472'; }
+
+function itemRow(it, showSource) {
+  const inBasket = grant.items.find(x => x.cType === it.cType);
+  const warn = it.usable ? '' : `<span class="usable-warn" title="${esc(it.usableNote || '非战斗使用无规则，右键可能无反应')}">⚠</span>`;
+  const fav = grant.fav.some(f => f.cType === it.cType);
+  const src = (it.source || '').replace('embed/info/info_', '').replace('.lua.dec', '');
+  return `<tr data-ct="${esc(it.cType)}" class="${inBasket ? 'in' : ''}">
+    <td><span class="fav ${fav ? 'on' : ''}" data-fav="${esc(it.cType)}" title="收藏">★</span></td>
+    <td class="nm" title="${esc(it.name)}">${warn}${esc(it.name)}</td>
+    <td class="mono" style="color:var(--tx2)">${esc(it.cType)}</td>
+    <td><span style="color:${qColor(it.quality)}">${esc(qName(it.quality))}</span></td>
+    <td>${it.maxAmount || '—'}</td>
+    ${showSource ? `<td class="sub">${esc(src)}</td>` : ''}
+    <td>${inBasket ? `<span class="tag on">×${inBasket.amount}</span>` : '<button class="btn ghost sm" data-add>＋</button>'}</td>
+  </tr>`;
+}
+
+function bindItemRows(body, list, showSource) {
+  body.querySelectorAll('tr[data-ct]').forEach(tr => {
+    tr.onclick = () => {
+      const it = list.find(x => x.cType === tr.dataset.ct);
+      if (it) addItem(it);
+    };
+  });
+  body.querySelectorAll('[data-add]').forEach(b => {
+    b.onclick = e => {
+      e.stopPropagation();
+      const tr = b.closest('tr');
+      const it = list.find(x => x.cType === tr.dataset.ct);
+      if (it) addItem(it);
+    };
+  });
+  body.querySelectorAll('[data-fav]').forEach(s => {
+    s.onclick = e => {
+      e.stopPropagation();
+      toggleFav(list.find(x => x.cType === s.dataset.fav));
+    };
+  });
+}
+
+function renderGrantRows(list) {
+  grant.lastItems = list;
+  const body = document.getElementById('grantList');
+  if (!list.length) { body.innerHTML = '<tr><td colspan="6" class="empty">没有匹配物品：换个关键词或点「全部」</td></tr>'; return; }
+  body.innerHTML = list.map(it => itemRow(it, false)).join('');
+  bindItemRows(body, list, false);
+}
+
+function renderGrantPager() {
+  const box = document.getElementById('grantPager');
+  const totalPages = Math.max(1, Math.ceil(grant.total / grant.limit));
+  const p = grant.page;
+  box.innerHTML = `
+    <button data-p="-1" ${p <= 0 ? 'disabled' : ''}>‹</button>
+    <span>第 ${p + 1} / ${totalPages} 页</span>
+    <button data-p="1" ${p >= totalPages - 1 ? 'disabled' : ''}>›</button>
+    <span class="grow"></span>
+    <span>共 ${grant.total} 条 · 每页 ${grant.limit}</span>`;
+  box.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => {
+    const np = grant.page + Number(b.dataset.p);
+    if (np < 0 || np >= totalPages) return;
+    grant.page = np;
+    searchGrantItems();
+  });
+}
+
+async function searchGrantItems() {
+  const p = new URLSearchParams({ limit: String(grant.limit), offset: String(grant.page * grant.limit) });
+  if (grant.q) p.set('q', grant.q);
+  if (grant.cat) p.set('cat', grant.cat);
+  if (grant.quality) p.set('quality', grant.quality);
+  let r;
+  try { r = await api('/api/items?' + p.toString()); } catch (e) {
+    document.getElementById('grantList').innerHTML = `<tr><td colspan="6" class="empty">${esc(e.message)}</td></tr>`;
+    return;
+  }
+  grant.total = r.total || 0;
+  document.getElementById('grantTotal').textContent = '共 ' + grant.total + ' 条';
+  renderGrantRows(r.items || []);
+  renderGrantPager();
+}
+
+document.getElementById('grantSearch').addEventListener('input', debounce(e => {
+  grant.q = e.target.value.trim();
+  grant.page = 0;
+  searchGrantItems();
+}, 260));
+document.getElementById('grantQuality').addEventListener('change', e => {
+  grant.quality = e.target.value;
+  grant.page = 0;
+  searchGrantItems();
+});
+document.getElementById('grantFavToggle').onclick = () => {
+  grant.favOnly = !grant.favOnly;
+  document.getElementById('grantFavToggle').classList.toggle('on', grant.favOnly);
+  document.getElementById('grantFavBox').classList.toggle('hidden', !grant.favOnly);
+  renderFavorites();
+};
+
+// ── 收藏 / 最近 ──────────────────────────────────────────
+function toggleFav(it) {
+  if (!it) return;
+  const i = grant.fav.findIndex(f => f.cType === it.cType);
+  if (i >= 0) grant.fav.splice(i, 1);
+  else grant.fav.push({ cType: it.cType, name: it.name, maxAmount: it.maxAmount, quality: it.quality });
+  store.set('gm.v2.favItems', grant.fav);
+  renderFavorites();
+  // 收藏是全局状态：当前可见的表格（发放台 / 物品库）一起点亮或熄灭。
+  document.querySelectorAll(`.fav[data-fav="${it.cType}"]`).forEach(el => {
+    el.classList.toggle('on', i < 0 ? true : false);
+  });
+  renderGrantRows(grant.lastItems);
+}
+
+function renderFavorites() {
+  const box = document.getElementById('grantFavBox');
+  if (!box) return;
+  if (!grant.favOnly) return;
+  const fav = grant.fav.map(f => `<span class="chip"><span data-dfav="${esc(f.cType)}" style="cursor:pointer">★ ${esc(f.name)}</span><b data-ffav="${esc(f.cType)}">×</b></span>`).join('');
+  const recent = grant.recent.slice(0, 8).map(f => `<span class="chip off"><span data-dfav="${esc(f.cType)}" style="cursor:pointer">${esc(f.name)}</span></span>`).join('');
+  box.innerHTML = `<div class="muted" style="font-size:11.5px;margin-bottom:6px">收藏（点名称直接入篮）</div>
+    <div class="chips">${fav || '<span class="muted" style="font-size:12px">还没有收藏，点表格左侧 ★ 收藏物品</span>'}</div>
+    ${recent ? `<div class="muted" style="font-size:11.5px;margin:10px 0 6px">最近发过</div><div class="chips">${recent}</div>` : ''}`;
+  box.querySelectorAll('[data-dfav]').forEach(s => s.onclick = () => {
+    const c = s.dataset.dfav;
+    const it = grant.fav.find(f => f.cType === c) || grant.recent.find(f => f.cType === c) || grant.lastItems.find(f => f.cType === c);
+    if (it) addItem(it);
+  });
+  box.querySelectorAll('[data-ffav]').forEach(b => b.onclick = () => {
+    grant.fav = grant.fav.filter(f => f.cType !== b.dataset.ffav);
+    store.set('gm.v2.favItems', grant.fav);
+    renderFavorites();
+    renderGrantRows(grant.lastItems);
+  });
+}
+
+function addRecent(list) {
+  const now = Date.now();
+  for (const it of list) {
+    grant.recent = grant.recent.filter(x => x.cType !== it.cType);
+    grant.recent.unshift({ cType: it.cType, name: it.name, maxAmount: it.maxAmount, quality: it.quality, at: now });
+  }
+  grant.recent = grant.recent.slice(0, 12);
+  store.set('gm.v2.recentItems', grant.recent);
+  renderFavorites();
+}
+
+// ── 发放篮 ───────────────────────────────────────────────
+function addItem(it) {
+  if (!it || !it.cType) return;
+  const ex = grant.items.find(x => x.cType === it.cType);
+  if (!ex && grant.items.length >= 30) { toast('一次最多 30 种物品，先发一批或清空篮子', 'warn'); return; }
+  if (ex) {
+    ex.amount = Math.min(9999, ex.amount + 1);
+  } else {
+    grant.items.push({
+      cType: it.cType, name: it.name || it.cType, amount: 1,
+      maxAmount: Number(it.maxAmount || 0), quality: String(it.quality || ''),
+    });
+  }
+  saveGrant();
+  renderBasket();
+  updateGrantSum();
+  renderGrantRows(grant.lastItems);
+}
+
+function setItemAmount(cType, n) {
+  const it = grant.items.find(x => x.cType === cType);
+  if (!it) return;
+  it.amount = Math.max(1, Math.min(9999, Math.round(n) || 1));
+  saveGrant();
+  renderBasket();
+  updateGrantSum();
+  // 表格右列的「已选 ×n」跟着数量走，避免篮子里改了数、列表还显示旧值。
+  document.querySelectorAll(`tr[data-ct="${cType}"] .tag`).forEach(el => {
+    if (el.textContent.trim().startsWith('×')) el.textContent = '×' + it.amount;
+  });
+}
+
+function removeItem(cType) {
+  grant.items = grant.items.filter(x => x.cType !== cType);
+  saveGrant();
+  renderBasket();
+  updateGrantSum();
+  renderGrantRows(grant.lastItems);
+}
+
+function renderBasket() {
+  const box = document.getElementById('grantSelected');
+  if (!grant.items.length) {
+    box.innerHTML = '<div class="empty">篮子还是空的<br><span class="muted">点中间列表的行或「＋」加入</span></div>';
+  } else {
+    box.innerHTML = grant.items.map(it => `
+      <div class="basket-row" data-ct="${esc(it.cType)}">
+        <div class="nm"><b title="${esc(it.name)}">${esc(it.name)}</b><span class="mono">${esc(it.cType)}</span></div>
+        <div class="step">
+          <button data-dec title="减 1">−</button>
+          <input data-amt type="number" min="1" max="9999" value="${it.amount}">
+          <button data-inc title="加 1">+</button>
+        </div>
+        <button class="btn ghost sm" data-set="10">10</button>
+        <button class="btn ghost sm" data-del title="移除">×</button>
+      </div>`).join('');
+    box.querySelectorAll('.basket-row').forEach(row => {
+      const ct = row.dataset.ct;
+      const it = grant.items.find(x => x.cType === ct);
+      row.querySelector('[data-dec]').onclick = () => setItemAmount(ct, it.amount - 1);
+      row.querySelector('[data-inc]').onclick = () => setItemAmount(ct, it.amount + 1);
+      row.querySelector('[data-set]').onclick = () => setItemAmount(ct, 10);
+      row.querySelector('[data-del]').onclick = () => removeItem(ct);
+      row.querySelector('[data-amt]').onchange = e => setItemAmount(ct, Number(e.target.value));
+    });
+  }
+  const c = document.getElementById('grantBasketCount');
+  if (c) c.textContent = grant.items.length + ' 种';
+  // 发放中禁用交互
+  box.querySelectorAll('button,input').forEach(x => { x.disabled = grant.sending; });
+}
+
+function updateGrantSum() {
+  const sum = document.getElementById('grantSum');
+  const btn = document.getElementById('grantSend');
+  const hint = document.getElementById('grantModeHint');
+  if (!sum || !btn) return;
+  const offline = grant.targets.filter(t => !t.online).length;
+  const qty = grant.items.reduce((s, i) => s + (i.amount || 0), 0);
+  sum.innerHTML = `<b>${grant.targets.length}</b> 人 × <b>${grant.items.length}</b> 种` +
+    (qty ? ` <span class="muted">共 ${qty} 个</span>` : '');
+  btn.disabled = grant.sending || !grant.targets.length || !grant.items.length;
+  btn.textContent = grant.sending ? '发放中…' : '发放';
+  let h = '';
+  if (!grant.targets.length) h = '先选发放对象';
+  else if (!grant.items.length) h = '先加入物品';
+  else if (grant.mode === 'bag') h = offline ? `${offline} 个离线目标会被跳过` : '仅在线角色可直发';
+  hint.textContent = h;
+  hint.style.color = (grant.mode === 'bag' && offline) ? 'var(--warn)' : 'var(--tx2)';
+}
+
+document.getElementById('grantMode').addEventListener('click', e => {
+  const b = e.target.closest('button[data-mode]');
+  if (!b) return;
+  grant.mode = b.dataset.mode;
+  document.querySelectorAll('#grantMode button').forEach(x => x.classList.toggle('on', x === b));
+  document.getElementById('grantMailFields').classList.toggle('hidden', grant.mode === 'bag');
+  updateGrantSum();
+});
+
+['grantSubject', 'grantFrom', 'grantBody'].forEach(id => {
+  const el = document.getElementById(id);
+  if (grant.mail[id.replace('grant', '').toLowerCase()] != null) {
+    el.value = grant.mail[id.replace('grant', '').toLowerCase()];
+  }
+  el.addEventListener('input', () => {
+    grant.mail = {
+      subject: document.getElementById('grantSubject').value,
+      from: document.getElementById('grantFrom').value,
+      body: document.getElementById('grantBody').value,
+    };
+    store.set('gm.v2.mailTpl', grant.mail);
+  });
+});
+
+document.getElementById('grantClearBasket').onclick = async () => {
+  if (!grant.items.length) return;
+  if (!await gmConfirm(`清空发放篮里的 <b>${grant.items.length}</b> 件物品？（目标保留）`)) return;
+  grant.items = [];
+  saveGrant();
+  renderBasket();
+  updateGrantSum();
+  renderGrantRows(grant.lastItems);
+  document.getElementById('grantResult').classList.add('hidden');
+};
+
+async function doGrantSend() {
+  if (grant.sending) return;
+  if (!grant.targets.length) { toast('先选发放对象', 'warn'); return; }
+  if (!grant.items.length) { toast('先加入物品', 'warn'); return; }
+  const offline = grant.targets.filter(t => !t.online).length;
+  if (grant.mode === 'bag' && offline > 0) {
+    const go = await gmConfirm(`直发背包只对在线角色生效，当前 <b>${offline}</b> 个离线目标会被跳过，继续？`, { title: '确认直发背包' });
+    if (!go) return;
+  }
+  const payload = {
+    uids: grant.targets.map(t => t.uid),
+    items: grant.items.map(i => ({ cType: i.cType, amount: i.amount })),
+    mode: grant.mode,
+    from: document.getElementById('grantFrom').value.trim() || '系统',
+    subject: document.getElementById('grantSubject').value.trim() || '物品发放',
+    body: document.getElementById('grantBody').value,
+  };
+  grant.sending = true;
+  const resultEl = document.getElementById('grantResult');
+  resultEl.classList.add('hidden');
+  renderBasket();
+  updateGrantSum();
+  try {
+    const res = await api('/api/send', { method: 'POST', body: JSON.stringify(payload) });
+    showGrantResult(res, payload);
+    addRecent(grant.items);
+    const ok = (res.ok || []).length, fail = (res.fail || []).length;
+    toast(`发放完成：成功 ${ok} 人${fail ? `，失败 ${fail} 条` : ''}`, fail ? 'warn' : 'ok');
+    loadStatus();
+  } catch (e) {
+    resultEl.className = 'result warn';
+    resultEl.innerHTML = `<b>发放请求失败</b><div class="fails">${esc(e.message || e)}</div>
+      <div class="acts"><button class="btn ghost sm" data-again>重试</button></div>`;
+    resultEl.classList.remove('hidden');
+    resultEl.querySelector('[data-again]').onclick = doGrantSend;
+    toast('发放失败：' + esc(e.message || e), 'bad');
+  } finally {
+    grant.sending = false;
+    renderBasket();
+    updateGrantSum();
+  }
+}
+
+function showGrantResult(res, payload) {
+  const el = document.getElementById('grantResult');
+  const ok = (res.ok || []).length;
+  const fail = res.fail || [];
+  const items = res.items || [];
+  let html = `<b>成功 ${ok} 人</b>${fail.length ? ` · <span style="color:var(--bad)">失败 ${fail.length} 条</span>` : ''}`
+    + ` <span class="muted">· ${res.mode === 'bag' ? '直发背包' : '邮件'} · ${res.elapsedMs || 0}ms</span>`;
+  if (items.length) {
+    html += `<div class="muted" style="margin-top:4px">` +
+      items.map(i => `${esc(i.name || i.cType)}×${i.amount} → ${i.delivered} 人`).join('　') + `</div>`;
+  }
+  if (fail.length) {
+    html += `<div class="fails">` + fail.slice(0, 8).map(f => `${f.uid}：${esc(f.reason)}`).join('<br>') +
+      (fail.length > 8 ? `<br>…还有 ${fail.length - 8} 条` : '') + `</div>`;
+  }
+  html += `<div class="acts"><button class="btn ghost sm" data-again>再发一次</button>
+    <button class="btn ghost sm" data-audit>看审计</button></div>`;
+  el.className = 'result ' + (fail.length ? 'warn' : 'ok');
+  el.innerHTML = html;
+  el.classList.remove('hidden');
+  el.querySelector('[data-again]').onclick = () => { grant.items = payload.items.map(i => {
+    const old = grant.items.find(x => x.cType === i.cType) || {};
+    return { cType: i.cType, name: old.name || i.cType, amount: i.amount, maxAmount: old.maxAmount || 0, quality: old.quality || '' };
+  }); saveGrant(); renderBasket(); updateGrantSum(); doGrantSend(); };
+  el.querySelector('[data-audit]').onclick = () => {
+    showPage('audit');
+    const uid = (payload.uids && payload.uids[0]) || '';
+    document.getElementById('auditQ').value = String(uid);
+    loadAudit();
+  };
+}
+
+document.getElementById('grantSend').onclick = doGrantSend;
+
+// 快捷键：/ 聚焦物品搜索；Ctrl+Enter 发放。
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+  if (e.key === '/' && !typing) {
+    e.preventDefault();
+    showPage('grant');
+    const inp = document.getElementById('grantSearch');
+    if (inp) inp.focus();
+  }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    if (document.querySelector('#modalRoot .modal-mask')) return;
+    e.preventDefault();
+    if (curPage !== 'grant') showPage('grant');
+    doGrantSend();
+  }
+});
+// ════════════════════════════════════════════════════════════
+// 物品库（只读浏览；点行入篮）
+// ════════════════════════════════════════════════════════════
+const browseState = { cat: '', q: '', quality: '', page: 0, limit: 100, total: 0, loaded: false };
+
+function renderBrowseTree(cats, total) {
+  const box = document.getElementById('browseTree');
+  if (!box) return;
+  const rows = [`<a data-cat="" class="on">全部 <span class="n">${total}</span></a>`];
+  for (const c of cats) {
+    rows.push(`<a data-cat="${esc(c.key)}">${esc(c.name)} <span class="n">${c.count}</span></a>`);
+    for (const ch of (c.children || [])) {
+      rows.push(`<a data-cat="${esc(ch.key)}" class="child">${esc(ch.name)} <span class="n">${ch.count}</span></a>`);
+    }
+  }
+  box.innerHTML = rows.join('');
+  box.querySelectorAll('a').forEach(a => a.onclick = () => {
+    box.querySelectorAll('a').forEach(x => x.classList.remove('on'));
+    a.classList.add('on');
+    browseState.cat = a.dataset.cat;
+    browseState.page = 0;
+    loadBrowse();
+  });
+}
+
+function ensureBrowse() {
+  if (!grant.catsLoaded) loadGrantCategories();
+  if (!browseState.loaded) loadBrowse();
+}
+
+async function loadBrowse() {
+  const params = new URLSearchParams({
+    limit: String(browseState.limit),
+    offset: String(browseState.page * browseState.limit),
+  });
+  if (browseState.q) params.set('q', browseState.q);
+  if (browseState.cat) params.set('cat', browseState.cat);
+  if (browseState.quality) params.set('quality', browseState.quality);
+  let r;
+  try { r = await api('/api/items?' + params.toString()); } catch (e) { return; }
+  browseState.loaded = true;
+  browseState.total = r.total || 0;
+  const from = r.total ? browseState.page * browseState.limit + 1 : 0;
+  const to = Math.min(r.total, (browseState.page + 1) * browseState.limit);
+  document.getElementById('browseTotal').textContent = `共 ${r.total} 条，当前 ${from}-${to}`;
+
+  const body = document.getElementById('browseTable');
+  const items = r.items || [];
+  if (!items.length) {
+    body.innerHTML = '<tr><td colspan="7" class="empty">没有匹配物品</td></tr>';
+  } else {
+    body.innerHTML = items.map(it => itemRow(it, true)).join('');
+    bindItemRows(body, items, true);
+  }
+  renderBrowsePager();
+  bindBrowseAddHint();
+}
+
+function bindBrowseAddHint() {
+  const body = document.getElementById('browseTable');
+  if (body.dataset.bound) return;
+  body.dataset.bound = '1';
+  body.addEventListener('click', e => {
+    if (!e.target.closest('tr[data-ct]')) return;
+    if (e.target.closest('[data-fav]') || e.target.closest('[data-add]')) return;
+    toast('已加入发放篮（右栏可见）', 'ok', 1800);
+  });
+}
+
+function renderBrowsePager() {
+  const box = document.getElementById('browsePager');
+  const totalPages = Math.max(1, Math.ceil(browseState.total / browseState.limit));
+  const p = browseState.page;
+  box.innerHTML = `
+    <button data-p="-1" ${p <= 0 ? 'disabled' : ''}>上一页</button>
+    <span>第 ${p + 1} / ${totalPages} 页</span>
+    <button data-p="1" ${p >= totalPages - 1 ? 'disabled' : ''}>下一页</button>
+    <span style="margin-left:10px">跳到</span>
+    <input id="browseJump" type="number" min="1" max="${totalPages}" value="${p + 1}" style="width:62px;padding:4px 6px">
+    <button id="browseGo">跳转</button>`;
+  box.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => {
+    const np = browseState.page + Number(b.dataset.p);
+    if (np < 0 || np >= totalPages) return;
+    browseState.page = np;
+    loadBrowse();
+  });
+  document.getElementById('browseGo').onclick = () => {
+    const v = parseInt(document.getElementById('browseJump').value, 10);
+    if (!v || v < 1 || v > totalPages) return;
+    browseState.page = v - 1;
+    loadBrowse();
+  };
+}
+
+document.getElementById('browseSearch').addEventListener('input', debounce(e => {
+  browseState.q = e.target.value.trim();
+  browseState.page = 0;
+  loadBrowse();
+}, 300));
+document.getElementById('browseQuality').addEventListener('change', e => {
+  browseState.quality = e.target.value;
+  browseState.page = 0;
+  loadBrowse();
+});
+
+// ════════════════════════════════════════════════════════════
+// 角色页（读写；写操作模式与旧版一致）
+// ════════════════════════════════════════════════════════════
+let currentPlayer = null;
+let playerTab = 'attrs';
+const PLAYER_TABS = [
+  ['attrs', '属性'], ['bag', '背包'], ['pets', '宠物'], ['skills', '技能'],
+  ['fabao', '法宝'], ['neidan', '内丹/心法'], ['home', '家园'],
+  ['quest', '任务序章'], ['mail', '邮件'],
+];
+
+function renderPlayerSummary(d) {
+  const el = document.getElementById('playerSummary');
+  const tpBtn = d.online
+    ? `<button class="btn sm" id="playerTeleport" data-uid="${d.uid}" data-scene="${d.scene}" data-x="${d.posX}" data-y="${d.posY}">传送</button>`
+    : `<button class="btn sm" id="playerTeleport" disabled title="离线角色没有场景概念，无法传送">传送</button>`;
+  el.innerHTML = `<div class="summary-card">
+    <div class="avatar">${esc((d.name || '?').slice(0, 1))}</div>
+    <div>
+      <div class="big">${esc(d.name)} <span style="color:var(--tx2);font-size:12px">uid ${d.uid}</span></div>
+      <div style="color:var(--tx2);margin-top:3px">Lv.${d.level} · 境界 ${d.jingjie} · 门派 ${d.school} · 场景 ${d.scene} (${d.posX},${d.posY})</div>
+    </div>
+    <span class="tag ${d.online ? 'on' : ''}">${d.online ? '在线' : '离线'}</span>
+    <span class="tag">元宝 ${d.yuanbao}</span>
+    <span class="tag">${d.mailCount} 封邮件</span>
+    <span class="grow"></span>
+    <button class="btn sm" id="playerGrant">发给此人</button>
+    ${tpBtn}
+  </div>`;
+  bindTeleport();
+  const g = document.getElementById('playerGrant');
+  if (g) g.onclick = () => openItemGrantModal(d.uid, d.name);
+}
+
+// 传送：依次取场景/x/y，调 /api/player/position。离线按钮已置灰。
+function bindTeleport() {
+  const btn = document.getElementById('playerTeleport');
+  if (!btn || btn.disabled) return;
+  btn.onclick = async () => {
+    const uid = Number(btn.dataset.uid);
+    const sc = await gmPromptValue('目标场景 id', btn.dataset.scene);
+    if (sc === null) return;
+    const x = await gmPromptValue('目标 x（格坐标）', btn.dataset.x, { min: 0 });
+    if (x === null) return;
+    const y = await gmPromptValue('目标 y（格坐标）', btn.dataset.y, { min: 0 });
+    if (y === null) return;
+    btn.disabled = true;
+    try {
+      const res = await gmWrite('/api/player/position', { uid, scene: Number(sc), x: Number(x), y: Number(y) });
+      showMsg(document.getElementById('playerMsg'), 'ok', gmWriteMsg(res));
+      loadPlayerDetail(uid);
+    } catch (e) {
+      showMsg(document.getElementById('playerMsg'), 'bad', '传送失败：' + esc(e.message || e));
+      btn.disabled = false;
+    }
+  };
+}
+
+function renderPlayerTabs() {
+  const box = document.getElementById('playerTabs');
+  box.innerHTML = PLAYER_TABS.map(([k, n]) =>
+    `<a data-tab="${k}" class="${k === playerTab ? 'on' : ''}">${n}</a>`).join('');
+  box.querySelectorAll('a').forEach(a => a.onclick = () => {
+    playerTab = a.dataset.tab;
+    renderPlayerTabs();
+    renderPlayerBody();
+  });
+}
+
+function kvRows(pairs) {
+  return `<div class="kv-grid">${pairs.map(([k, v]) =>
+    `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>`;
+}
+
+// openItemGrantModal 是角色页的「搜索物品发放」选择器：按名称/cType 搜索，
+// 勾选多种物品、统一数量，最后走 /api/send 一次性发给当前角色。
+// 邮件模式离线可收；直发背包模式要求角色在线。
+async function openItemGrantModal(uid, pname) {
+  const modalRoot = document.getElementById('modalRoot');
+  if (!modalRoot) return;
+  modalRoot.querySelectorAll('.modal.item-picker').forEach(m => m.parentElement.remove());
+  const mask = document.createElement('div');
+  mask.className = 'modal-mask';
+  mask.innerHTML = `<div class="modal item-picker" role="dialog" aria-modal="true">
+    <div style="margin-bottom:10px">
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+        <h3 style="margin:0">给 <span style="color:var(--pri)">${esc(pname || ('uid ' + uid))}</span> 发放物品</h3>
+        <span style="color:var(--tx2);font-size:12px">uid ${uid}</span>
+        <span class="grow"></span>
+        <span id="ipCount" style="color:var(--tx2);font-size:12px">已选 0 / 30</span>
+      </div>
+      <div style="color:var(--tx2);font-size:11.5px;margin-top:3px">按名称搜索、勾选多种，统一数量后一次发放；跨页保留已选</div>
+    </div>
+    <div class="ip-toolbar">
+      <input type="text" id="ipSearch" placeholder="搜索名称 / 功能词 / cType，如 武器、宝盒、DH00103">
+      <select id="ipCat"><option value="">全部分类</option></select>
+      <select id="ipQuality">
+        <option value="">全部品质</option>
+        <option value="1">精良</option><option value="2">稀有</option>
+        <option value="3">紫色</option><option value="4">橙色</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:4px;color:var(--tx2);font-size:12px;white-space:nowrap">
+        <input type="checkbox" id="ipOnlyUsable"> 仅看可用
+      </label>
+      <button class="btn ghost sm" id="ipSelAll">全选本页</button>
+      <button class="btn ghost sm" id="ipInvert">反选本页</button>
+      <button class="btn ghost sm" id="ipClear">清空已选</button>
+    </div>
+    <div class="ip-selected" id="ipSelBox"></div>
+    <div class="ip-table-wrap">
+      <table class="ip-table">
+        <thead><tr><th style="width:28px"><input type="checkbox" id="ipCheckAll"></th>
+          <th>名称</th><th>cType</th><th>品质</th><th>单件上限</th><th>数量</th></tr></thead>
+        <tbody id="ipRows"><tr><td colspan="6" class="placeholder" style="padding:30px">加载中…</td></tr></tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+      <span id="ipPageInfo" style="color:var(--tx2);font-size:11.5px"></span>
+      <span class="grow"></span>
+      <button class="btn ghost sm" id="ipPrev">上一页</button>
+      <button class="btn ghost sm" id="ipNext">下一页</button>
+    </div>
+    <div class="ip-err" id="ipErr"></div>
+    <div class="ip-foot">
+      <select id="ipMode">
+        <option value="mail">邮件发放（离线可收，推荐）</option>
+        <option value="bag">直发背包（仅在线生效）</option>
+      </select>
+      <span style="color:var(--tx2);font-size:11.5px">统一数量</span>
+      <input id="ipBulk" type="number" min="1" value="1" style="width:72px">
+      <button class="btn ghost sm" id="ipApply">应用到已选</button>
+      <span class="grow"></span>
+      <button class="btn ghost" id="ipClose">关闭</button>
+      <button class="btn primary" id="ipSend" disabled>发放</button>
+    </div>
+  </div>`;
+  modalRoot.appendChild(mask);
+  const $ = id => mask.querySelector('#' + id);
+  const state = { q: '', cat: '', quality: '', onlyUsable: false, page: 0, limit: 30, total: 0, items: [], sel: new Map(), busy: false };
+
+  function addSel(it, quiet) {
+    if (!state.sel.has(it.cType) && state.sel.size >= 30) {
+      if (!quiet) toast('单次最多选择 30 种物品，请先发放一批', 'bad');
+      return false;
+    }
+    if (!state.sel.has(it.cType)) {
+      state.sel.set(it.cType, {
+        cType: it.cType, name: it.name, quality: it.quality,
+        maxAmount: it.maxAmount || 9999, amount: 1,
+        usable: it.usable !== false, usableNote: it.usableNote || '',
+      });
+    }
+    return true;
+  }
+
+  function sync() {
+    const tbody = $('ipRows');
+    if (tbody) tbody.querySelectorAll('tr[data-ct]').forEach(tr => {
+      const s = state.sel.get(tr.dataset.ct);
+      const cb = tr.querySelector('[data-ip-pick]');
+      const amt = tr.querySelector('[data-ip-amt]');
+      if (cb) cb.checked = !!s;
+      if (amt) { amt.disabled = false; if (s) amt.value = s.amount; }
+      tr.classList.toggle('on', !!s);
+    });
+    const chips = [...state.sel.values()];
+    $('ipSelBox').innerHTML = chips.length
+      ? chips.map(s => `<span class="chip on" title="${esc(s.usable ? (s.usableNote || '服务端右键可用') : (s.usableNote || '服务端右键不会打开'))}">${s.usable ? '' : '⚠ '}${esc(s.name)} ×${s.amount}<b data-ip-rm="${esc(s.cType)}" title="移除">✕</b></span>`).join('')
+      : '<span style="color:var(--tx2);font-size:12px">未选择物品；可勾选本页，或翻页继续选（跨页保留，最多 30 种）</span>';
+    $('ipSelBox').querySelectorAll('[data-ip-rm]').forEach(b => b.onclick = () => {
+      state.sel.delete(b.dataset.ipRm);
+      sync();
+    });
+    const unusable = chips.filter(s => !s.usable);
+    $('ipErr').textContent = unusable.length
+      ? `注意：已选 ${unusable.length} 种服务端右键不会打开的物品（${unusable.slice(0, 3).map(s => s.name).join('、')}${unusable.length > 3 ? ' 等' : ''}）；材料/药品仍可用于合成或战斗。`
+      : '';
+    $('ipCount').textContent = `已选 ${chips.length} / 30`;
+    $('ipSend').disabled = !chips.length || state.busy;
+    const pageCb = $('ipCheckAll');
+    if (pageCb) {
+      const n = state.items.filter(it => state.sel.has(it.cType)).length;
+      pageCb.checked = state.items.length > 0 && n === state.items.length;
+      pageCb.indeterminate = n > 0 && n < state.items.length;
+    }
+  }
+
+  function renderRows() {
+    const tb = $('ipRows');
+    if (!state.items.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="placeholder" style="padding:30px">没有匹配物品</td></tr>';
+      return;
+    }
+    tb.innerHTML = state.items.map(it => {
+      const s = state.sel.get(it.cType);
+      const warn = it.usable ? '' : `<span class="usable-warn" title="${esc(it.usableNote || '服务端右键不会打开')}">⚠</span>`;
+      return `<tr data-ct="${esc(it.cType)}" class="${s ? 'on' : ''}">
+        <td><input type="checkbox" data-ip-pick ${s ? 'checked' : ''}></td>
+        <td>${warn}${esc(it.name)}</td>
+        <td style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px">${esc(it.cType)}</td>
+        <td style="color:${qColor(it.quality)}">${qName(it.quality)}</td>
+        <td>${it.maxAmount || 9999}</td>
+        <td><input type="number" data-ip-amt min="1" max="${it.maxAmount || 9999}"
+          value="${s ? s.amount : 1}" style="width:68px"></td>
+      </tr>`;
+    }).join('');
+    tb.querySelectorAll('tr[data-ct]').forEach(tr => {
+      const it = state.items.find(x => x.cType === tr.dataset.ct);
+      if (!it) return;
+      const cb = tr.querySelector('[data-ip-pick]');
+      const amt = tr.querySelector('[data-ip-amt]');
+      const toggle = () => {
+        if (state.sel.has(it.cType)) state.sel.delete(it.cType); else addSel(it);
+        sync();
+      };
+      cb.onchange = toggle;
+      amt.onchange = () => {
+        let n = parseInt(amt.value, 10) || 1;
+        n = Math.max(1, Math.min(n, it.maxAmount || 9999));
+        amt.value = n;
+        if (!state.sel.has(it.cType)) addSel(it);
+        const s = state.sel.get(it.cType);
+        if (s) s.amount = n;
+        sync();
+      };
+      tr.onclick = (e) => {
+        if (e.target === cb || e.target === amt) return;
+        cb.checked = !cb.checked;
+        toggle();
+      };
+    });
+    sync();
+  }
+
+  function renderPager() {
+    const pages = Math.max(1, Math.ceil(state.total / state.limit));
+    $('ipPageInfo').textContent = `共 ${state.total} 条 · 第 ${state.page + 1} / ${pages} 页`;
+    $('ipPrev').disabled = state.page <= 0;
+    $('ipNext').disabled = state.page + 1 >= pages;
+  }
+
+  async function load() {
+    if (!mask.isConnected) return;
+    const p = new URLSearchParams();
+    p.set('limit', String(state.limit));
+    p.set('offset', String(state.page * state.limit));
+    if (state.q) p.set('q', state.q);
+    if (state.cat) p.set('cat', state.cat);
+    if (state.quality) p.set('quality', state.quality);
+    if (state.onlyUsable) p.set('usable', '1');
+    $('ipRows').innerHTML = '<tr><td colspan="6" class="placeholder" style="padding:30px">搜索中…</td></tr>';
+    $('ipErr').textContent = '';
+    try {
+      const r = await api('/api/items?' + p.toString());
+      state.items = r.items || [];
+      state.total = r.total || 0;
+      renderRows();
+      renderPager();
+    } catch (e) {
+      $('ipRows').innerHTML = '<tr><td colspan="6" class="placeholder" style="padding:30px">搜索失败</td></tr>';
+      $('ipErr').textContent = '搜索失败：' + e.message;
+    }
+  }
+
+  async function loadCats() {
+    if (!mask.isConnected) return;
+    try {
+      const cats = await api('/api/categories');
+      if (!mask.isConnected) return;
+      const opts = ['<option value="">全部分类</option>'];
+      (cats || []).forEach(c => {
+        opts.push(`<option value="${esc(c.key)}">${esc(c.name)} (${c.count})</option>`);
+        (c.children || []).forEach(ch => {
+          opts.push(`<option value="${esc(ch.key)}">&nbsp;&nbsp;${esc(ch.name)} (${ch.count})</option>`);
+        });
+      });
+      $('ipCat').innerHTML = opts.join('');
+    } catch (e) { /* 分类失败不阻塞搜索 */ }
+  }
+
+  let timer = 0;
+  $('ipSearch').oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { state.q = $('ipSearch').value.trim(); state.page = 0; load(); }, 260);
+  };
+  $('ipSearch').onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      clearTimeout(timer);
+      state.q = $('ipSearch').value.trim();
+      state.page = 0;
+      load();
+    }
+  };
+  $('ipCat').onchange = () => { state.cat = $('ipCat').value; state.page = 0; load(); };
+  $('ipQuality').onchange = () => { state.quality = $('ipQuality').value; state.page = 0; load(); };
+  $('ipOnlyUsable').onchange = () => { state.onlyUsable = $('ipOnlyUsable').checked; state.page = 0; load(); };
+  $('ipPrev').onclick = () => { if (state.page > 0) { state.page--; load(); } };
+  $('ipNext').onclick = () => {
+    if ((state.page + 1) * state.limit < state.total) { state.page++; load(); }
+  };
+  $('ipSelAll').onclick = () => {
+    let cap = false;
+    state.items.forEach(it => { if (!addSel(it, true)) cap = true; });
+    if (cap) toast('本页选择已触达 30 种上限，其余未加入', 'bad');
+    sync();
+  };
+  $('ipInvert').onclick = () => {
+    let cap = false;
+    state.items.forEach(it => {
+      if (state.sel.has(it.cType)) state.sel.delete(it.cType);
+      else if (!addSel(it, true)) cap = true;
+    });
+    if (cap) toast('反选后超过 30 种上限，超出部分未加入', 'bad');
+    sync();
+  };
+  $('ipClear').onclick = () => { state.sel.clear(); sync(); };
+  $('ipCheckAll').onchange = () => {
+    const on = $('ipCheckAll').checked;
+    let cap = false;
+    state.items.forEach(it => {
+      if (on) { if (!addSel(it, true)) cap = true; }
+      else state.sel.delete(it.cType);
+    });
+    if (cap) toast('本页选择已触达 30 种上限，其余未加入', 'bad');
+    sync();
+  };
+  $('ipApply').onclick = () => {
+    let n = parseInt($('ipBulk').value, 10) || 1;
+    n = Math.max(1, n);
+    state.sel.forEach(s => { s.amount = Math.min(n, s.maxAmount || 9999); });
+    $('ipBulk').value = n;
+    sync();
+  };
+  $('ipClose').onclick = () => mask.remove();
+  mask.onclick = (e) => { if (e.target === mask) mask.remove(); };
+  $('ipSend').onclick = async () => {
+    const items = [...state.sel.values()].map(s => ({ cType: s.cType, amount: s.amount }));
+    if (!items.length || state.busy) return;
+    const mode = $('ipMode').value;
+    state.busy = true;
+    const btn = $('ipSend');
+    btn.disabled = true;
+    btn.textContent = '发放中…';
+    $('ipErr').textContent = '';
+    try {
+      const res = await api('/api/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          uids: [uid], items, mode, from: '系统', subject: '物品发放', body: '',
+        }),
+      });
+      const ok = (res.ok || []).length;
+      const fail = res.fail || [];
+      if (ok) {
+        toast(`已向 ${esc(pname || uid)} 发放 ${items.length} 种物品`, 'ok');
+        if (!fail.length) {
+          mask.remove();
+          loadPlayerDetail(uid);
+          return;
+        }
+      }
+      $('ipErr').textContent = fail.length
+        ? '部分失败：' + fail.map(f => `${f.uid} ${f.reason}`).join('；')
+        : '发放失败';
+      loadPlayerDetail(uid);
+    } catch (e) {
+      $('ipErr').textContent = '发放失败：' + e.message;
+    } finally {
+      state.busy = false;
+      btn.textContent = '发放';
+      btn.disabled = !state.sel.size;
+    }
+  };
+
+  sync();
+  loadCats();
+  load();
+}
+
+function renderPlayerBody() {
+  const d = currentPlayer;
+  const box = document.getElementById('playerBody');
+  if (!d) { box.innerHTML = '<div class="placeholder">先搜索并选择一个角色</div>'; return; }
+  const uid = d.uid;
+
+  if (playerTab === 'attrs') {
+    // HP/MP 由等级/装备派生，不直接写（会被 Normalize 重算覆盖），只读。
+    const editable = [
+      ['元宝', d.yuanbao, 'set_yuanbao'], ['金币', d.cash, 'set_cash'],
+      ['经验', d.exp, 'set_exp'], ['等级', d.level, 'set_level'],
+    ];
+    const editRow = ([label, val, op]) => `
+      <div><span>${esc(label)}</span><span>
+        ${esc(val)}
+        <button class="btn sm" data-op="${op}" data-label="${esc(label)}" data-cur="${esc(val)}">改</button>
+      </span></div>`;
+    const readOnly = [
+      ['HP', `${d.hp} / ${d.hpMax}`], ['MP', `${d.mp} / ${d.mpMax}`],
+      ['经验上限', d.expNext], ['境界', d.jingjie], ['门派', d.school],
+      ['背包格数', d.bagSize],
+    ];
+    const attrs = Object.entries(d.attrs || {}).sort(([a], [b]) => a.localeCompare(b));
+    box.innerHTML = `<div id="playerAttrEdit">
+      <h3 style="margin:0 0 8px">可编辑</h3>
+      <div class="kv-grid">${editable.map(editRow).join('')}</div>
+      <h3 style="margin:16px 0 8px">只读（派生）</h3>
+      ${kvRows(readOnly)}
+      ${attrs.length ? '<h3 style="margin:16px 0 8px">战斗属性（派生，只读）</h3>' + kvRows(attrs) : ''}
+    </div>`;
+    box.querySelectorAll('#playerAttrEdit button[data-op]').forEach(b => b.onclick = async () => {
+      const op = b.dataset.op, label = b.dataset.label;
+      const v = await gmPromptValue(`设定${label}（绝对值）`, b.dataset.cur, { min: 0 });
+      if (v === null || v === '') return;
+      const num = Number(v);
+      if (!Number.isFinite(num) || num < 0) { showMsg(playerMsgEl(), 'bad', '请输入非负数字'); return; }
+      b.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/op', { uid, op, value: num });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '修改失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
+    return;
+  }
+  if (playerTab === 'bag') {
+    const KIND_NAME = { stack: '普通', gem: '宝石', equip: '新装备', legacyEquip: '旧装备' };
+    const bag = d.bag || [];
+    const bagMap = new Map(bag.map(b => [String(b.instId), b]));
+    const picked = new Set();
+    const rows = bag.map(b => `<tr data-bag-row="${b.instId}">
+      <td><input type="checkbox" data-bag-pick="${b.instId}"></td>
+      <td>${b.slot}</td><td>${esc(KIND_NAME[b.kind] || b.kind)}</td>
+      <td>${esc(b.cType)}</td><td>${esc(b.name)}</td><td>${b.amount}</td>
+      <td><button class="btn sm danger" data-del-inst="${b.instId}" data-del-kind="${esc(b.kind)}"
+        data-ctype="${esc(b.cType)}" data-name="${esc(b.name)}">删</button></td>
+    </tr>`).join('');
+    box.innerHTML = `<div id="playerBagAdd">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <button class="btn primary" id="bagPickBtn">搜索物品发放</button>
+        <span style="color:var(--tx2);font-size:11.5px">或按 cType 添加：</span>
+        <input id="bagAddCType" placeholder="如 DH00103" style="width:150px">
+        <input id="bagAddAmount" type="number" min="1" value="1" style="width:70px">
+        <button class="btn ghost" id="bagAddBtn">添加</button>
+        <span class="grow"></span>
+        <button class="btn ghost sm" id="bagSelAll">全选</button>
+        <button class="btn ghost sm" id="bagSelInv">反选</button>
+        <button class="btn danger sm" id="bagDelSel" disabled>删除选中 (0)</button>
+      </div>
+      ${bag.length ? `<div class="bag-table-wrap"><table class="gm">
+        <thead><tr><th style="width:28px"><input type="checkbox" id="bagCheckAll"></th>
+        <th>格</th><th>类型</th><th>cType</th><th>名称</th><th>数量</th><th>操作</th></tr></thead><tbody>
+        ${rows}</tbody></table></div>` : '<div class="placeholder">背包为空</div>'}
+      <div style="color:var(--tx2);font-size:11px;margin-top:7px">搜索发放支持多选与全选/反选；邮件模式离线也能收，直发背包仅在线生效。</div>
+    </div>`;
+    document.getElementById('bagPickBtn').onclick = () => openItemGrantModal(uid, d.name);
+    document.getElementById('bagAddBtn').onclick = async () => {
+      const cType = document.getElementById('bagAddCType').value.trim();
+      const amount = parseInt(document.getElementById('bagAddAmount').value, 10) || 0;
+      if (!cType || amount <= 0) { showMsg(playerMsgEl(), 'bad', '请填 cType 与数量 > 0'); return; }
+      const btn = document.getElementById('bagAddBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/bag', { uid, op: 'add', cType, amount });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '添加失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+
+    const syncBagSel = () => {
+      const ids = [...picked];
+      const del = document.getElementById('bagDelSel');
+      if (del) { del.textContent = `删除选中 (${ids.length})`; del.disabled = !ids.length; }
+      const all = document.getElementById('bagCheckAll');
+      if (all) {
+        all.checked = bag.length > 0 && ids.length === bag.length;
+        all.indeterminate = ids.length > 0 && ids.length < bag.length;
+      }
+    };
+    box.querySelectorAll('[data-bag-pick]').forEach(cb => cb.onchange = () => {
+      const id = cb.dataset.bagPick;
+      if (cb.checked) picked.add(id); else picked.delete(id);
+      syncBagSel();
+    });
+    const selAll = document.getElementById('bagSelAll');
+    if (selAll) selAll.onclick = () => {
+      bag.forEach(b => picked.add(String(b.instId)));
+      box.querySelectorAll('[data-bag-pick]').forEach(cb => { cb.checked = true; });
+      syncBagSel();
+    };
+    const selInv = document.getElementById('bagSelInv');
+    if (selInv) selInv.onclick = () => {
+      bag.forEach(b => {
+        const id = String(b.instId);
+        if (picked.has(id)) picked.delete(id); else picked.add(id);
+      });
+      box.querySelectorAll('[data-bag-pick]').forEach(cb => {
+        cb.checked = picked.has(cb.dataset.bagPick);
+      });
+      syncBagSel();
+    };
+    const checkAll = document.getElementById('bagCheckAll');
+    if (checkAll) checkAll.onchange = () => {
+      picked.clear();
+      if (checkAll.checked) bag.forEach(b => picked.add(String(b.instId)));
+      box.querySelectorAll('[data-bag-pick]').forEach(cb => { cb.checked = checkAll.checked; });
+      syncBagSel();
+    };
+    const delSel = document.getElementById('bagDelSel');
+    if (delSel) delSel.onclick = async () => {
+      const ids = [...picked];
+      if (!ids.length) return;
+      const names = ids.slice(0, 3).map(id => (bagMap.get(id) || {}).name).filter(Boolean).join('、');
+      const more = ids.length > 3 ? ' 等' : '';
+      if (!await gmConfirm(
+        `批量删除选中的 ${ids.length} 件物品${names ? `（${esc(names)}${more}）` : ''}？<br>` +
+        '普通堆整堆删除；装备/宝石实例永久移除，宝石不返还结晶。',
+        { title: '批量删除背包物品', danger: true })) return;
+      delSel.disabled = true; delSel.textContent = '删除中…';
+      let ok = 0; const errs = [];
+      for (const id of ids) {
+        const b = bagMap.get(id);
+        if (!b) continue;
+        const body = b.kind === 'stack'
+          ? { uid, op: 'set', instId: Number(id), amount: 0 }
+          : { uid, op: 'drop', instId: Number(id), cType: b.cType || '' };
+        try { await gmWrite('/api/player/bag', body); ok++; }
+        catch (e) { errs.push(`${b.name}：${e.message || e}`); }
+        delSel.textContent = `删除中 ${ok + errs.length}/${ids.length}`;
+      }
+      showMsg(playerMsgEl(), errs.length ? 'bad' : 'ok',
+        `已删除 ${ok} 件` + (errs.length ? `；失败 ${errs.length} 件：${esc(errs.slice(0, 3).join('；'))}` : ''));
+      loadPlayerDetail(uid);
+    };
+
+    box.querySelectorAll('button[data-del-inst]').forEach(b => b.onclick = async () => {
+      const kind = b.dataset.delKind || 'stack';
+      const kindName = KIND_NAME[kind] || kind;
+      const extra = kind === 'gem'
+        ? '宝石会直接销毁，不返还结晶。'
+        : kind === 'stack' ? '整堆删除，不可恢复。' : '实例会永久移除；穿戴中的装备请先卸下。';
+      if (!await gmConfirm(`删除${kindName}「${esc(b.dataset.name)}」？${extra}`,
+        { title: '删除背包物品', danger: true })) return;
+      b.disabled = true;
+      try {
+        const body = kind === 'stack'
+          ? { uid, op: 'set', instId: Number(b.dataset.delInst), amount: 0 }
+          : { uid, op: 'drop', instId: Number(b.dataset.delInst), cType: b.dataset.ctype || '' };
+        const res = await gmWrite('/api/player/bag', body);
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '删除失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
+    return;
+  }
+  if (playerTab === 'pets') {
+    const rows = (d.pets || []).map(p => `<tr><td>${p.summonId}</td><td>${p.typeId}</td><td>${esc(p.name)}</td>
+      <td>${p.grade}</td><td>${p.grow}</td><td>${p.exp}</td>
+      <td><button class="btn sm" data-pet-lv="${p.summonId}">改等级</button></td></tr>`).join('');
+    box.innerHTML = `<div id="playerPetOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="petGrantType" placeholder="灵兽 typeId" style="width:130px">
+        <button class="btn" id="petGrantBtn">发放灵兽</button>
+        <span style="color:var(--tx2);font-size:11px">改等级/发灵兽；离线写存档，在线即时刷新</span>
+      </div>
+      ${(d.pets || []).length ? `<table class="gm">
+        <thead><tr><th>实例</th><th>类型</th><th>名字</th><th>等级</th><th>品质</th><th>经验</th><th>操作</th></tr></thead><tbody>
+        ${rows}</tbody></table>` : '<div class="placeholder">没有灵兽</div>'}
+    </div>`;
+    document.getElementById('petGrantBtn').onclick = async () => {
+      const typeId = parseInt(document.getElementById('petGrantType').value, 10) || 0;
+      if (!typeId) { showMsg(playerMsgEl(), 'bad', '请填灵兽 typeId'); return; }
+      const btn = document.getElementById('petGrantBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/pet', { uid, op: 'grant', typeId });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '发放失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    box.querySelectorAll('button[data-pet-lv]').forEach(b => b.onclick = async () => {
+      const sid = Number(b.dataset.petLv);
+      const v = await gmPromptValue('设定灵兽等级（1..120）', '', { min: 1, max: 120 });
+      if (v === null || v === '') return;
+      const num = Number(v);
+      if (!Number.isFinite(num) || num < 1 || num > 120) { showMsg(playerMsgEl(), 'bad', '等级取值 1..120'); return; }
+      b.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/pet', { uid, summonId: sid, op: 'set_level', value: num });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '修改失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
+    return;
+  }
+  if (playerTab === 'skills') {
+    const s = d.skills || [];
+    box.innerHTML = `<div id="playerSkillOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="skillLearnId" placeholder="技能 id（7 位）" style="width:140px">
+        <button class="btn" id="skillLearnBtn">学习</button>
+        <button class="btn danger" id="skillResetBtn">清空全部</button>
+        <span style="color:var(--tx2);font-size:11px">清空全部是危险操作，在线角色需先下线</span>
+      </div>
+      ${s.length ? `<div class="chips">${s.map(id => `<span class="chip">${id}<button class="btn sm danger" data-skill-forget="${id}" style="margin-left:4px">忘</button></span>`).join('')}</div>`
+        : '<div class="placeholder">没有已学技能</div>'}
+    </div>`;
+    document.getElementById('skillLearnBtn').onclick = async () => {
+      const skillId = parseInt(document.getElementById('skillLearnId').value, 10) || 0;
+      if (!skillId) { showMsg(playerMsgEl(), 'bad', '请填技能 id'); return; }
+      const btn = document.getElementById('skillLearnBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/skill', { uid, op: 'learn', skillId });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '学习失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    document.getElementById('skillResetBtn').onclick = async () => {
+      const go = await gmConfirm('清空该角色全部已学技能？在线角色会被拒绝（需先下线），离线清空会先备份。',
+        { title: '清空全部技能', danger: true });
+      if (!go) return;
+      const btn = document.getElementById('skillResetBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/skill', { uid, op: 'reset' });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '清空失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    box.querySelectorAll('button[data-skill-forget]').forEach(b => b.onclick = async () => {
+      const skillId = Number(b.dataset.skillForget);
+      if (!await gmConfirm(`遗忘技能 ${skillId}？`, { title: '遗忘技能', danger: true })) return;
+      b.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/skill', { uid, op: 'forget', skillId });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '遗忘失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
+    return;
+  }
+  if (playerTab === 'fabao') {
+    const rows = (d.fabao || []).map(f => `<tr><td>${f.fabaoId}</td><td>${f.typeId}</td><td>${esc(f.name)}</td>
+      <td>${f.grade}</td><td>${f.exp}</td>
+      <td><button class="btn sm" data-fabao-grade="${f.fabaoId}">改等级</button></td></tr>`).join('');
+    box.innerHTML = `<div id="playerFabaoOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="fabaoGrantType" placeholder="法宝 typeId" style="width:130px">
+        <button class="btn" id="fabaoGrantOneBtn">发放单个</button>
+        <button class="btn" id="fabaoGrantAllBtn">发全部</button>
+        <span style="color:var(--tx2);font-size:11px">已拥有的自动跳过（幂等）</span>
+      </div>
+      ${(d.fabao || []).length ? `<table class="gm">
+        <thead><tr><th>实例</th><th>类型</th><th>名字</th><th>等级</th><th>经验</th><th>操作</th></tr></thead><tbody>
+        ${rows}</tbody></table>` : '<div class="placeholder">没有法宝</div>'}
+    </div>`;
+    const grantOne = async (typeId) => {
+      try {
+        const res = await gmWrite('/api/player/fabao', { uid, op: 'grant_one', typeId });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '发放失败：' + esc(e.message || e));
+      }
+    };
+    document.getElementById('fabaoGrantOneBtn').onclick = () => {
+      const typeId = parseInt(document.getElementById('fabaoGrantType').value, 10) || 0;
+      if (!typeId) { showMsg(playerMsgEl(), 'bad', '请填法宝 typeId'); return; }
+      grantOne(typeId);
+    };
+    document.getElementById('fabaoGrantAllBtn').onclick = async () => {
+      const btn = document.getElementById('fabaoGrantAllBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/fabao', { uid, op: 'grant_all' });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '发放失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    box.querySelectorAll('button[data-fabao-grade]').forEach(b => b.onclick = async () => {
+      const fid = Number(b.dataset.fabaoGrade);
+      const v = await gmPromptValue('设定法宝等级', '', { min: 1 });
+      if (v === null || v === '') return;
+      const num = Number(v);
+      if (!Number.isFinite(num) || num < 1) { showMsg(playerMsgEl(), 'bad', '等级须 > 0'); return; }
+      b.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/fabao', { uid, op: 'set_grade', typeId: fid, value: num });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '修改失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
+    return;
+  }
+  if (playerTab === 'neidan') {
+    const rows = (d.neidan || []).map(n => `<tr><td>${n.id}</td><td>${n.typeId}</td><td>${n.level}</td><td>${n.exp}</td><td>${n.pos}</td>
+      <td><button class="btn sm danger" data-neidan-del="${n.id}">移除</button></td></tr>`).join('');
+    const xf = Object.entries(d.xinfa || {});
+    box.innerHTML = `<div id="playerNeidanOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="neidanAddType" placeholder="内丹 typeId" style="width:130px">
+        <button class="btn" id="neidanAddBtn">加入内丹</button>
+        <input id="xinfaLevelId" placeholder="心法 id" style="width:100px">
+        <input id="xinfaLevelVal" type="number" min="1" placeholder="等级" style="width:70px">
+        <button class="btn" id="xinfaLevelBtn">设心法等级</button>
+      </div>
+      ${(d.neidan || []).length ? `<table class="gm">
+        <thead><tr><th>ID</th><th>类型</th><th>等级</th><th>经验</th><th>位置</th><th>操作</th></tr></thead><tbody>
+        ${rows}</tbody></table>` : '<div class="placeholder">没有内丹</div>'}
+      <h3 style="margin:16px 0 8px">心法</h3>
+      ${xf.length ? kvRows(xf) : '<div class="placeholder">未学心法</div>'}
+    </div>`;
+    document.getElementById('neidanAddBtn').onclick = async () => {
+      const typeId = parseInt(document.getElementById('neidanAddType').value, 10) || 0;
+      if (!typeId) { showMsg(playerMsgEl(), 'bad', '请填内丹 typeId'); return; }
+      const btn = document.getElementById('neidanAddBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/neidan', { uid, op: 'neidan_add', typeId });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '加入失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    document.getElementById('xinfaLevelBtn').onclick = async () => {
+      const xinfaId = parseInt(document.getElementById('xinfaLevelId').value, 10) || 0;
+      const value = parseInt(document.getElementById('xinfaLevelVal').value, 10) || 0;
+      if (!xinfaId || value < 1) { showMsg(playerMsgEl(), 'bad', '请填心法 id 与等级'); return; }
+      const btn = document.getElementById('xinfaLevelBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/neidan', { uid, op: 'set_xinfa_level', xinfaId, value });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '设置失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    box.querySelectorAll('button[data-neidan-del]').forEach(b => b.onclick = async () => {
+      const nid = Number(b.dataset.neidanDel);
+      if (!await gmConfirm(`移除内丹 ${nid}？`, { title: '移除内丹', danger: true })) return;
+      b.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/neidan', { uid, op: 'neidan_remove', neidanId: nid });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '移除失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
+    return;
+  }
+  if (playerTab === 'home') {
+    const h = d.home || {};
+    box.innerHTML = `<div id="playerHomeOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <button class="btn" data-home-op="set_grade">设等级</button>
+        <button class="btn" data-home-op="set_lingqi">设灵气</button>
+        <button class="btn" data-home-op="set_servants">设妖仆</button>
+        <button class="btn danger" id="homeResetBtn">重置家园</button>
+        <span style="color:var(--tx2);font-size:11px">重置是危险操作，在线角色需先下线</span>
+      </div>
+      ${kvRows([
+        ['家园等级', h.grade], ['家园经验', h.exp], ['灵气', `${h.lingqi} / ${h.lingqiMax}`], ['妖仆', h.servants],
+      ])}
+    </div>`;
+    box.querySelectorAll('button[data-home-op]').forEach(b => b.onclick = async () => {
+      const op = b.dataset.homeOp;
+      const label = op === 'set_grade' ? '家园等级' : op === 'set_lingqi' ? '灵气' : '妖仆数';
+      const v = await gmPromptValue('设定' + label, '', { min: 1 });
+      if (v === null || v === '') return;
+      const num = Number(v);
+      if (!Number.isFinite(num) || num < 1) { showMsg(playerMsgEl(), 'bad', label + '须 > 0'); return; }
+      b.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/home', { uid, op, value: num });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '设置失败：' + esc(e.message || e));
+        b.disabled = false;
+      }
+    });
+    document.getElementById('homeResetBtn').onclick = async () => {
+      if (!await gmConfirm('重置该角色家园到初始态？在线角色会被拒绝（需先下线），离线重置会先备份。',
+        { title: '重置家园', danger: true })) return;
+      const btn = document.getElementById('homeResetBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/player/home', { uid, op: 'reset' });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '重置失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    return;
+  }
+  if (playerTab === 'quest') {
+    const q = d.quest || {};
+    box.innerHTML = `<div id="playerTaskOps">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <button class="btn" id="taskSkipBtn">序章跳下一环</button>
+        <button class="btn" id="taskZhanmoBtn">设斩妖击杀数</button>
+        <button class="btn danger" id="taskResetNewbieBtn">重置序章</button>
+        <button class="btn danger" id="taskResetQuestBtn">清空斩妖任务</button>
+        <span style="color:var(--tx2);font-size:11px">重置类是危险操作，在线角色需先下线</span>
+      </div>
+      ${kvRows([
+        ['当前任务', q.activeId || '（无）'], ['斩妖击杀', q.zhanmoKills], ['斩妖需杀', q.zhanmoNeed],
+        ['序章环号', q.newbieStage], ['序章步骤', q.newbieStep], ['序章计数', q.newbieCount],
+        ['序章击杀位图', q.newbieKillMask],
+      ])}
+    </div>`;
+    document.getElementById('taskSkipBtn').onclick = async () => {
+      try {
+        const res = await gmWrite('/api/player/task', { uid, op: 'skip_newbie' });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) { showMsg(playerMsgEl(), 'bad', '失败：' + esc(e.message || e)); }
+    };
+    document.getElementById('taskZhanmoBtn').onclick = async () => {
+      const v = await gmPromptValue('设定斩妖击杀数', q.zhanmoKills, { min: 0 });
+      if (v === null || v === '') return;
+      const num = Number(v);
+      if (!Number.isFinite(num) || num < 0) { showMsg(playerMsgEl(), 'bad', '击杀数须 ≥ 0'); return; }
+      try {
+        const res = await gmWrite('/api/player/task', { uid, op: 'set_zhanmo', value: num });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) { showMsg(playerMsgEl(), 'bad', '失败：' + esc(e.message || e)); }
+    };
+    const dangerOp = async (op, confirmTxt, title) => {
+      if (!await gmConfirm(confirmTxt, { title, danger: true })) return;
+      try {
+        const res = await gmWrite('/api/player/task', { uid, op });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) { showMsg(playerMsgEl(), 'bad', '失败：' + esc(e.message || e)); }
+    };
+    document.getElementById('taskResetNewbieBtn').onclick = () =>
+      dangerOp('reset_newbie', '重置序章到第 0 环并回初始场景？在线角色会被拒绝（需先下线）。', '重置序章');
+    document.getElementById('taskResetQuestBtn').onclick = () =>
+      dangerOp('reset_quest', '清空当前斩妖任务？在线角色会被拒绝（需先下线）。', '清空斩妖任务');
+    return;
+  }
+  if (playerTab === 'mail') {
+    const m = d.mail || [];
+    const table = m.length ? `<table class="gm">
+      <thead><tr><th>ID</th><th>标题</th><th>发件人</th><th>附件</th><th>已领</th></tr></thead><tbody>
+      ${m.map(x => `<tr><td>${x.mailId}</td><td>${esc(x.subject)}</td><td>${esc(x.from)}</td>
+        <td>${(x.attach || []).map(a => `${esc(a.name)}×${a.amount}`).join('、') || '—'}</td>
+        <td>${x.claimed ? '是' : '否'}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="placeholder">邮箱为空</div>';
+    box.innerHTML = `<div id="playerMailSend">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <input id="mailSubject" placeholder="标题" style="width:160px">
+        <input id="mailBody" placeholder="正文（可空）" style="width:200px">
+        <input id="mailCType" placeholder="附件 cType（可空）" style="width:150px">
+        <input id="mailAmount" type="number" min="1" value="1" style="width:70px">
+        <button class="btn" id="mailSendBtn">发送邮件</button>
+        <button class="btn danger" id="mailClearBtn">清空邮箱</button>
+        <span style="color:var(--tx2);font-size:11px">清空邮箱是危险操作，在线角色需先下线</span>
+      </div>
+      ${table}
+    </div>`;
+    document.getElementById('mailSendBtn').onclick = async () => {
+      const subject = document.getElementById('mailSubject').value.trim();
+      if (!subject) { showMsg(playerMsgEl(), 'bad', '请填标题'); return; }
+      const cType = document.getElementById('mailCType').value.trim();
+      const amount = parseInt(document.getElementById('mailAmount').value, 10) || 1;
+      const attach = cType ? [{ cType, amount }] : [];
+      const btn = document.getElementById('mailSendBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/mail', { uid, op: 'send', from: 'GM', subject, body: document.getElementById('mailBody').value, attach });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '发送失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    document.getElementById('mailClearBtn').onclick = async () => {
+      if (!await gmConfirm('清空该角色全部邮件？在线角色会被拒绝（需先下线），离线清空会先备份。',
+        { title: '清空邮箱', danger: true })) return;
+      const btn = document.getElementById('mailClearBtn');
+      btn.disabled = true;
+      try {
+        const res = await gmWrite('/api/mail', { uid, op: 'clear' });
+        showMsg(playerMsgEl(), 'ok', gmWriteMsg(res));
+        loadPlayerDetail(uid);
+      } catch (e) {
+        showMsg(playerMsgEl(), 'bad', '清空失败：' + esc(e.message || e));
+        btn.disabled = false;
+      }
+    };
+    return;
+  }
+  box.innerHTML = '<div class="placeholder">该分区暂无数据</div>';
+}
+
+async function loadPlayerDetail(uid) {
+  const box = document.getElementById('playerBody');
+  box.innerHTML = '<div class="placeholder">加载中…</div>';
+  try {
+    currentPlayer = await api('/api/player?uid=' + encodeURIComponent(uid));
+  } catch (e) {
+    box.innerHTML = `<div class="placeholder">加载失败：${esc(e.message || e)}</div>`;
+    return;
+  }
+  renderPlayerSummary(currentPlayer);
+  renderPlayerTabs();
+  renderPlayerBody();
+}
+
+bindPlayerPicker('playerSearch', 'playerDrop', p => loadPlayerDetail(p.uid));
+
+// ════════════════════════════════════════════════════════════
+// 在线玩家页
+// ════════════════════════════════════════════════════════════
+let onlineTimer = null;
+
+function startOnlineTimer() {
+  stopOnlineTimer();
+  onlineTimer = setInterval(() => { if (gmToken) loadOnline(); }, 3000);
+}
+function stopOnlineTimer() {
+  if (onlineTimer) { clearInterval(onlineTimer); onlineTimer = null; }
+}
+
+async function loadOnline() {
+  let list = [];
+  try { list = await api('/api/online') || []; } catch (e) { return; }
+  document.getElementById('onlineRefresh').textContent = '更新于 ' + new Date().toLocaleTimeString();
+  const body = document.getElementById('onlineTable');
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="7" class="placeholder">当前无人在线</td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(p => `<tr data-uid="${p.uid}">
+    <td>${p.uid}</td><td>${esc(p.name)}</td><td>${p.level}</td>
+    <td>${p.scene}</td><td>${p.hp} / ${p.hpMax}</td>
+    <td>${p.inBattle ? '<span style="color:var(--warn)">战斗中</span>' : '空闲'}</td>
+    <td>
+      <button class="btn ghost sm" data-grant="${p.uid}">发给</button>
+      <button class="btn ghost sm" data-detail="${p.uid}">详情</button>
+    </td>
+  </tr>`).join('');
+  body.querySelectorAll('tr[data-uid]').forEach(tr => tr.onclick = () => {
+    loadPlayerDetail(tr.dataset.uid);
+    showPage('player');
+  });
+  body.querySelectorAll('[data-grant]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const p = list.find(x => String(x.uid) === b.dataset.grant);
+    if (p) { addTarget({ ...p, online: true }); showPage('grant'); toast(`已加入「${esc(p.name)}」`, 'ok'); }
+  });
+  body.querySelectorAll('[data-detail]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    loadPlayerDetail(b.dataset.detail);
+    showPage('player');
+  });
+}
+
+document.getElementById('onlineRefreshBtn').onclick = loadOnline;
+document.getElementById('onlineGrantAll').onclick = async () => {
+  let list = [];
+  try { list = await api('/api/online') || []; } catch (e) { toast(e.message, 'bad'); return; }
+  if (!list.length) { toast('当前无人在线', 'warn'); return; }
+  list.forEach(p => addTarget({ ...p, online: true }));
+  showPage('grant');
+  toast(`已加入 ${list.length} 个在线角色`, 'ok');
+};
+// ════════════════════════════════════════════════════════════
+// 账号页
+// ════════════════════════════════════════════════════════════
+let accountsCache = [];
+
+async function loadAccounts() {
+  const q = document.getElementById('accountSearch').value.trim();
+  const msg = document.getElementById('accountMsg');
+  hideMsg(msg);
+  let list = [];
+  try {
+    list = await api('/api/accounts' + (q ? '?q=' + encodeURIComponent(q) : '')) || [];
+  } catch (e) {
+    showMsg(msg, 'bad', '加载失败：' + esc(e.message || e));
+    return;
+  }
+  accountsCache = list;
+  const body = document.getElementById('accountTable');
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="5" class="empty">没有匹配账号</td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(a => {
+    const roles = (a.roles || []).map(r =>
+      `<span class="chip ${r.online ? '' : 'off'}" data-role="${r.uid}" style="cursor:pointer">
+        <span class="dot ${r.online ? 'on' : ''}"></span>${esc(r.name)} <span class="muted">Lv.${r.level}</span>
+      </span>`).join(' ') || '<span class="muted">无角色</span>';
+    return `<tr data-ums="${esc(a.ums)}">
+      <td class="mono">${esc(a.ums)}</td>
+      <td class="mono">${a.type}</td>
+      <td>${a.online ? '<span class="tag on">在线</span>' : '<span class="tag">离线</span>'}</td>
+      <td>${roles}</td>
+      <td><button class="btn ghost sm" data-pwd="${esc(a.ums)}">改密</button></td>
+    </tr>`;
+  }).join('');
+  body.querySelectorAll('[data-pwd]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    changePassword(b.dataset.pwd);
+  });
+  body.querySelectorAll('[data-role]').forEach(c => c.onclick = e => {
+    e.stopPropagation();
+    loadPlayerDetail(c.dataset.role);
+    showPage('player');
+  });
+}
+
+// 改密弹窗：两次输入一致才允许提交，长度 4–32。
+function gmPasswordModal(ums) {
+  return new Promise(resolve => {
+    const mask = document.createElement('div');
+    mask.className = 'modal-mask';
+    mask.innerHTML = `<div class="modal">
+      <h3>修改密码</h3>
+      <p>账号 <b class="mono">${esc(ums)}</b>。只影响下一次登录，已在线会话不会被踢下线。</p>
+      <input id="pwd1" type="password" placeholder="新密码（4–32 位）" autocomplete="new-password" style="margin-bottom:8px">
+      <input id="pwd2" type="password" placeholder="再输一次" autocomplete="new-password">
+      <div class="modal-err" id="pwdErr"></div>
+      <div class="modal-foot">
+        <button class="btn ghost" data-cancel>取消</button>
+        <button class="btn" data-ok>改密</button>
+      </div>
+    </div>`;
+    document.getElementById('modalRoot').appendChild(mask);
+    const p1 = mask.querySelector('#pwd1'), p2 = mask.querySelector('#pwd2'), err = mask.querySelector('#pwdErr');
+    const close = v => { mask.remove(); resolve(v); };
+    const submit = () => {
+      const a = p1.value, b = p2.value;
+      if (a.length < 4 || a.length > 32) { err.textContent = '密码长度须为 4–32 位'; return; }
+      if (a !== b) { err.textContent = '两次输入不一致'; return; }
+      close(a);
+    };
+    mask.querySelector('[data-cancel]').onclick = () => close(null);
+    mask.querySelector('[data-ok]').onclick = submit;
+    p2.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+    mask.addEventListener('click', e => { if (e.target === mask) close(null); });
+    setTimeout(() => p1.focus(), 30);
+  });
+}
+
+async function changePassword(ums) {
+  const pwd = await gmPasswordModal(ums);
+  if (!pwd) return;
+  const msg = document.getElementById('accountMsg');
+  try {
+    await api('/api/account/password', { method: 'POST', body: JSON.stringify({ ums, password: pwd }) });
+    showMsg(msg, 'ok', `账号 <b class="mono">${esc(ums)}</b> 密码已修改（下次登录生效，已写审计）。`);
+    toast('改密成功：' + esc(ums), 'ok');
+  } catch (e) {
+    showMsg(msg, 'bad', '改密失败：' + esc(e.message || e));
+  }
+}
+
+document.getElementById('accountSearch').addEventListener('input', debounce(loadAccounts, 260));
+document.getElementById('accountRefresh').onclick = loadAccounts;
+
+// ════════════════════════════════════════════════════════════
+// 审计日志
+// ════════════════════════════════════════════════════════════
+let auditTimer = null;
+let auditCache = [];
+const auditActions = new Set();
+
+function startAuditTimer() {
+  stopAuditTimer();
+  auditTimer = setInterval(() => {
+    if (gmToken && document.getElementById('auditAuto').checked) loadAudit();
+  }, 5000);
+}
+function stopAuditTimer() {
+  if (auditTimer) { clearInterval(auditTimer); auditTimer = null; }
+}
+
+function renderAuditActions(current) {
+  const sel = document.getElementById('auditAction');
+  const names = Array.from(auditActions).sort();
+  if (current && !auditActions.has(current)) names.unshift(current);
+  sel.innerHTML = '<option value="">全部动作</option>' +
+    names.map(a => `<option value="${esc(a)}" ${a === current ? 'selected' : ''}>${esc(a)}</option>`).join('');
+}
+
+async function loadAudit() {
+  const q = document.getElementById('auditQ').value.trim();
+  const action = document.getElementById('auditAction').value;
+  const ok = document.getElementById('auditOk').value;
+  const limit = document.getElementById('auditLimit').value;
+  const p = new URLSearchParams({ limit });
+  if (q) p.set('q', q);
+  if (action) p.set('action', action);
+  if (ok !== '') p.set('ok', ok);
+  let r;
+  try { r = await api('/api/audit?' + p.toString()); } catch (e) {
+    document.getElementById('auditTable').innerHTML = `<tr><td colspan="5" class="empty">${esc(e.message)}</td></tr>`;
+    return;
+  }
+  const entries = r.entries || [];
+  auditCache = entries;
+  entries.forEach(e => { if (e.action) auditActions.add(e.action); });
+  renderAuditActions(action);
+  const body = document.getElementById('auditTable');
+  if (!entries.length) {
+    body.innerHTML = '<tr><td colspan="5" class="empty">没有匹配记录</td></tr>';
+  } else {
+    body.innerHTML = entries.map((e, i) => `<tr data-i="${i}">
+      <td class="mono" style="color:var(--tx2)">${esc(e.time)}</td>
+      <td class="mono">${esc(e.action)}</td>
+      <td>${esc(e.target)}</td>
+      <td style="color:var(--tx2)">${esc(e.detail)}</td>
+      <td>${e.ok ? '<span class="tag on">成功</span>' : '<span class="tag bad">失败</span>'}</td>
+    </tr>`).join('');
+    body.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => {
+      const e = entries[Number(tr.dataset.i)];
+      openDrawer('审计条目 · ' + e.action, `<pre>${esc(JSON.stringify(e, null, 2))}</pre>`);
+    });
+  }
+  document.getElementById('auditTotal').textContent =
+    `显示 ${entries.length} 条 / 匹配 ${r.total || 0} 条（内存缓冲最多 500 条，完整记录见 logs/gm_audit.log）`;
+}
+
+document.getElementById('auditQ').addEventListener('input', debounce(loadAudit, 260));
+document.getElementById('auditAction').addEventListener('change', loadAudit);
+document.getElementById('auditOk').addEventListener('change', loadAudit);
+document.getElementById('auditLimit').addEventListener('change', loadAudit);
+document.getElementById('auditRefresh').onclick = loadAudit;
+document.getElementById('auditAuto').addEventListener('change', () => { if (document.getElementById('auditAuto').checked) loadAudit(); });
+
+document.getElementById('auditExport').onclick = () => {
+  if (!auditCache.length) { toast('当前没有可导出的记录', 'warn'); return; }
+  const escCsv = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const lines = ['时间,动作,目标,明细,结果'].concat(
+    auditCache.map(e => [e.time, e.action, e.target, e.detail, e.ok ? '成功' : '失败'].map(escCsv).join(','))
+  );
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'gm_audit_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '') + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+};
+
+// ════════════════════════════════════════════════════════════
+// 危险操作
+// ════════════════════════════════════════════════════════════
+let dangerTarget = null;
+
+const DANGER_OPS = [
+  {
+    key: 'reset_newbie', label: '重置序章', title: '重置序章',
+    desc: '回到序章第 0 环与初始场景。玩家会重新走新手流程。',
+    path: '/api/player/task', body: uid => ({ uid, op: 'reset_newbie' }),
+  },
+  {
+    key: 'reset_quest', label: '清空斩妖任务', title: '清空斩妖任务',
+    desc: '清空当前斩妖任务与击杀计数，不动序章进度。',
+    path: '/api/player/task', body: uid => ({ uid, op: 'reset_quest' }),
+  },
+  {
+    key: 'reset_home', label: '重置家园', title: '重置家园',
+    desc: '家园等级/经验/灵气/妖仆回到初始态。',
+    path: '/api/player/home', body: uid => ({ uid, op: 'reset' }),
+  },
+  {
+    key: 'reset_skill', label: '清空全部技能', title: '清空全部技能',
+    desc: '删除该角色所有已学技能，需要重新学习。',
+    path: '/api/player/skill', body: uid => ({ uid, op: 'reset' }),
+  },
+  {
+    key: 'clear_mail', label: '清空邮箱', title: '清空邮箱',
+    desc: '删除全部邮件（含未领取附件），不可恢复（有备份）。',
+    path: '/api/mail', body: uid => ({ uid, op: 'clear' }),
+  },
+  {
+    key: 'clear_bag', label: '清空背包材料', title: '清空背包材料',
+    desc: '清空普通材料堆与宝石；装备实例保留。',
+    path: '/api/player/bag', body: uid => ({ uid, op: 'clear' }),
+  },
+];
+
+function renderDangerOps() {
+  const box = document.getElementById('dangerOps');
+  if (box.dataset.bound) { renderDangerTarget(); return; }
+  box.dataset.bound = '1';
+  box.innerHTML = DANGER_OPS.map(op => `<div class="danger-card">
+    <h4>${esc(op.label)}</h4>
+    <p>${esc(op.desc)}</p>
+    <button class="btn danger sm" data-danger="${op.key}">执行</button>
+  </div>`).join('');
+  box.querySelectorAll('[data-danger]').forEach(b => b.onclick = () => {
+    const op = DANGER_OPS.find(x => x.key === b.dataset.danger);
+    if (op) runDangerOp(op);
+  });
+  renderDangerTarget();
+}
+
+function renderDangerTarget() {
+  const box = document.getElementById('dangerTarget');
+  if (!box) return;
+  if (!dangerTarget) {
+    box.innerHTML = '未选择角色';
+    document.querySelectorAll('#dangerOps [data-danger]').forEach(b => { b.disabled = true; });
+    return;
+  }
+  box.innerHTML = `<span class="chip ${dangerTarget.online ? '' : 'off'}">
+    <span class="dot ${dangerTarget.online ? 'on' : ''}"></span>${esc(dangerTarget.name)} · uid ${dangerTarget.uid}
+    <span class="muted">Lv.${dangerTarget.level || '?'}</span></span>
+    ${dangerTarget.online ? '<span class="tag bad" style="margin-left:8px">在线：危险操作会被服务端拒绝，请先让玩家下线</span>' : '<span class="tag on" style="margin-left:8px">离线，可执行</span>'}`;
+  document.querySelectorAll('#dangerOps [data-danger]').forEach(b => {
+    b.disabled = !!dangerTarget.online;
+    b.title = dangerTarget.online ? '在线角色需先下线' : '';
+  });
+}
+
+bindPlayerPicker('dangerSearch', 'dangerDrop', p => {
+  dangerTarget = p;
+  hideMsg(document.getElementById('dangerMsg'));
+  renderDangerTarget();
+});
+
+async function runDangerOp(op) {
+  if (!dangerTarget) { toast('先选目标角色', 'warn'); return; }
+  if (dangerTarget.online) { toast('在线角色不能执行，请先让玩家下线', 'warn'); return; }
+  const go = await gmConfirm(
+    `将对「<b>${esc(dangerTarget.name)}</b>」（uid ${dangerTarget.uid}）执行：<b>${esc(op.title)}</b>。<br><br>
+     ${esc(op.desc)}<br>服务端会先备份存档，失败会原样返回原因。`,
+    { title: '危险操作确认', danger: true, requireText: dangerTarget.name });
+  if (!go) return;
+  const msg = document.getElementById('dangerMsg');
+  try {
+    const res = await gmWrite(op.path, op.body(dangerTarget.uid));
+    showMsg(msg, 'ok', `<b>${esc(op.title)}</b> 已完成。` + gmWriteMsg(res));
+    toast(esc(op.title) + ' 完成', 'ok');
+  } catch (e) {
+    showMsg(msg, 'bad', `<b>${esc(op.title)}</b> 失败：` + esc(e.message || e));
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 总览
+// ════════════════════════════════════════════════════════════
+async function loadOverview() {
+  loadStatus();
+  let r;
+  try { r = await api('/api/audit?limit=8'); } catch (e) { return; }
+  const rows = r.entries || [];
+  const body = document.getElementById('ovAudit');
+  if (!rows.length) { body.innerHTML = '<tr><td colspan="5" class="empty">还没有操作记录</td></tr>'; return; }
+  body.innerHTML = rows.map((e, i) => `<tr data-i="${i}">
+    <td class="mono" style="color:var(--tx2)">${esc(e.time)}</td>
+    <td class="mono">${esc(e.action)}</td>
+    <td>${esc(e.target)}</td>
+    <td style="color:var(--tx2)">${esc(e.detail)}</td>
+    <td>${e.ok ? '<span class="tag on">成功</span>' : '<span class="tag bad">失败</span>'}</td>
+  </tr>`).join('');
+  body.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => {
+    const e = rows[Number(tr.dataset.i)];
+    openDrawer('审计条目 · ' + e.action, `<pre>${esc(JSON.stringify(e, null, 2))}</pre>`);
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// 启动
+// ════════════════════════════════════════════════════════════
+(function init() {
+  const saved = store.get('gm.v2.lastPage', 'grant');
+  activatePage(saved);
+  renderGroups();
+  if (!gmToken) { showGate(''); return; }
+  hideGate();
+  loadAll();
+  // 直接落在账号/审计/危险操作页时也要跑一次该页 hook，否则只有空壳。
+  showPage(saved);
+  setInterval(() => { if (gmToken) loadStatus(); }, 10000);
+})();
+
+</script>
+</body>
+</html>

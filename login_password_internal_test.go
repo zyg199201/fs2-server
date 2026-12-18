@@ -8,6 +8,8 @@ package fs2server
 // 本文件同时覆盖「摘要 ↔ 明文」双向互换，以及未注册账号自动建号。
 
 import (
+	authpkg "fs2server/internal/auth"
+	"fs2server/internal/config"
 	"testing"
 )
 
@@ -36,9 +38,9 @@ func registerPayload(ums, pwd string) []byte {
 func newLoginTestServer(t *testing.T) *Server {
 	t.Helper()
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir, AccountsDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir, AccountsDir: dir})
 	srv.World = NewWorld()
-	SetActiveUMS("")
+	authpkg.SetActiveUMS("")
 	return srv
 }
 
@@ -48,24 +50,24 @@ func TestVerifyAutoRegisterAndPassword(t *testing.T) {
 
 	// 第一次：账号不存在 → 自动注册，存的就是客户端这次发来的摘要。
 	sess1, _ := captureSession(t, srv)
-	srv.handleLogin(sess1, 60, verifyPayload("alice", md5Hex("pw1")))
+	srv.Login().handleLogin(sess1, 60, verifyPayload("alice", authpkg.MD5Hex("pw1")))
 	if sess1.ums != "alice" {
 		t.Fatalf("首次登录应自动注册并通过，sess.ums=%q", sess1.ums)
 	}
-	if acc := srv.Accounts["alice"]; acc == nil || acc.Password != md5Hex("pw1") {
+	if acc := srv.Accounts["alice"]; acc == nil || acc.Password != authpkg.MD5Hex("pw1") {
 		t.Fatalf("自动注册的账号记录不正确: %+v", acc)
 	}
 
 	// 已注册 + 错误密码：拒绝。
 	sess2, _ := captureSession(t, srv)
-	srv.handleLogin(sess2, 60, verifyPayload("alice", md5Hex("bad")))
+	srv.Login().handleLogin(sess2, 60, verifyPayload("alice", authpkg.MD5Hex("bad")))
 	if sess2.ums == "alice" {
 		t.Fatalf("密码错误不应通过登录")
 	}
 
 	// 已注册 + 正确密码（摘要相同）：通过。
 	sess3, _ := captureSession(t, srv)
-	srv.handleLogin(sess3, 60, verifyPayload("alice", md5Hex("pw1")))
+	srv.Login().handleLogin(sess3, 60, verifyPayload("alice", authpkg.MD5Hex("pw1")))
 	if sess3.ums != "alice" {
 		t.Fatalf("密码正确应通过登录，sess.ums=%q", sess3.ums)
 	}
@@ -79,14 +81,14 @@ func TestVerifyPlaintextAccountAcceptsMD5(t *testing.T) {
 
 	// 密码正确（客户端发 md5 摘要）。
 	sess, _ := captureSession(t, srv)
-	srv.handleLogin(sess, 60, verifyPayload("player02", md5Hex("775412699")))
+	srv.Login().handleLogin(sess, 60, verifyPayload("player02", authpkg.MD5Hex("775412699")))
 	if sess.ums != "player02" {
 		t.Fatalf("明文存档 + md5 提交应通过，sess.ums=%q", sess.ums)
 	}
 
 	// 密码错误。
 	sess2, _ := captureSession(t, srv)
-	srv.handleLogin(sess2, 60, verifyPayload("player02", md5Hex("775412698")))
+	srv.Login().handleLogin(sess2, 60, verifyPayload("player02", authpkg.MD5Hex("775412698")))
 	if sess2.ums == "player02" {
 		t.Fatalf("错误密码不应通过")
 	}
@@ -96,10 +98,10 @@ func TestVerifyPlaintextAccountAcceptsMD5(t *testing.T) {
 // （flang == "vn" 的语言包登录面板不哈希），也要能登录。
 func TestVerifyMD5AccountAcceptsPlaintext(t *testing.T) {
 	srv := newLoginTestServer(t)
-	srv.Accounts["zyg2013"] = &Account{UMS: "zyg2013", Password: md5Hex("775412699"), UMSType: 1}
+	srv.Accounts["zyg2013"] = &Account{UMS: "zyg2013", Password: authpkg.MD5Hex("775412699"), UMSType: 1}
 
 	sess, _ := captureSession(t, srv)
-	srv.handleLogin(sess, 60, verifyPayload("zyg2013", "775412699"))
+	srv.Login().handleLogin(sess, 60, verifyPayload("zyg2013", "775412699"))
 	if sess.ums != "zyg2013" {
 		t.Fatalf("摘要存档 + 明文提交应通过，sess.ums=%q", sess.ums)
 	}
@@ -110,21 +112,21 @@ func TestFastRegisterThenVerify(t *testing.T) {
 	srv := newLoginTestServer(t)
 
 	sess, _ := captureSession(t, srv)
-	srv.handleLogin(sess, 71, registerPayload("bob", "775412699"))
+	srv.Login().handleLogin(sess, 71, registerPayload("bob", "775412699"))
 	acc := srv.Accounts["bob"]
 	if acc == nil || acc.Password != "775412699" {
 		t.Fatalf("注册应原样存明文，得到: %+v", acc)
 	}
 
 	sess2, _ := captureSession(t, srv)
-	srv.handleLogin(sess2, 60, verifyPayload("bob", md5Hex("775412699")))
+	srv.Login().handleLogin(sess2, 60, verifyPayload("bob", authpkg.MD5Hex("775412699")))
 	if sess2.ums != "bob" {
 		t.Fatalf("注册后应能用同一密码登录，sess.ums=%q", sess2.ums)
 	}
 
 	// 已存在账号用注册接口改密码：必须凭据匹配，且不得覆盖原密码。
 	sess3, _ := captureSession(t, srv)
-	srv.handleLogin(sess3, 71, registerPayload("bob", "other"))
+	srv.Login().handleLogin(sess3, 71, registerPayload("bob", "other"))
 	if got := srv.Accounts["bob"].Password; got != "775412699" {
 		t.Fatalf("注册接口不应改写已存在账号的密码，得到 %q", got)
 	}
@@ -133,7 +135,7 @@ func TestFastRegisterThenVerify(t *testing.T) {
 // TestPasswordMatches 比对口径的单元表：数字与大小写都要稳。
 func TestPasswordMatches(t *testing.T) {
 	const pwd = "775412699"
-	digest := md5Hex(pwd) // 5bdb9786c8ed8e0598c139840e7c7d51
+	digest := authpkg.MD5Hex(pwd) // 5bdb9786c8ed8e0598c139840e7c7d51
 	if digest != "5bdb9786c8ed8e0598c139840e7c7d51" {
 		t.Fatalf("md5(%s)=%s，与真机账号表 zyg2013 的存档值不一致", pwd, digest)
 	}
@@ -149,21 +151,21 @@ func TestPasswordMatches(t *testing.T) {
 		{"明文存档+摘要提交", pwd, digest, true},
 		{"摘要存档+明文提交", digest, pwd, true},
 		{"摘要大写", pwd, "5BDB9786C8ED8E0598C139840E7C7D51", true},
-		{"错误密码", pwd, md5Hex("775412698"), false},
-		{"尾部空格不放行", pwd, md5Hex(pwd + " "), false},
+		{"错误密码", pwd, authpkg.MD5Hex("775412698"), false},
+		{"尾部空格不放行", pwd, authpkg.MD5Hex(pwd + " "), false},
 		{"空存档", "", digest, false},
 		{"空提交", pwd, "", false},
 	}
 	for _, c := range cases {
-		if got := passwordMatches(c.stored, c.given); got != c.want {
-			t.Errorf("%s: passwordMatches(%q,%q)=%v，期望 %v", c.name, c.stored, c.given, got, c.want)
+		if got := authpkg.PasswordMatches(c.stored, c.given); got != c.want {
+			t.Errorf("%s: authpkg.PasswordMatches(%q,%q)=%v，期望 %v", c.name, c.stored, c.given, got, c.want)
 		}
 	}
 
-	if !isMD5Hex(digest) || isMD5Hex(pwd) || isMD5Hex("zz") {
-		t.Errorf("isMD5Hex 口径错误: digest=%v pwd=%v", isMD5Hex(digest), isMD5Hex(pwd))
+	if !authpkg.IsMD5Hex(digest) || authpkg.IsMD5Hex(pwd) || authpkg.IsMD5Hex("zz") {
+		t.Errorf("authpkg.IsMD5Hex 口径错误: digest=%v pwd=%v", authpkg.IsMD5Hex(digest), authpkg.IsMD5Hex(pwd))
 	}
-	if credentialKind(pwd) != "明文" || credentialKind(digest) != "md5摘要" || credentialKind("") != "空" {
-		t.Errorf("credentialKind 口径错误")
+	if authpkg.CredentialKind(pwd) != "明文" || authpkg.CredentialKind(digest) != "md5摘要" || authpkg.CredentialKind("") != "空" {
+		t.Errorf("authpkg.CredentialKind 口径错误")
 	}
 }

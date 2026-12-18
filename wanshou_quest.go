@@ -16,6 +16,8 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
+	summonpkg "fs2server/internal/summon"
 	"io/fs"
 	"log"
 	"sync"
@@ -59,7 +61,7 @@ var (
 // 校验依赖 npcs.json：每个阶段的 npc_id 必须在对应场景存在且名字一致。
 func LoadWanshouQuest() (*WanshouQuestData, error) {
 	wanshouOnce.Do(func() {
-		wanshouData, wanshouErr = loadWanshouQuestFromFS(embedAll)
+		wanshouData, wanshouErr = loadWanshouQuestFromFS(assets.EmbedAll)
 	})
 	return wanshouData, wanshouErr
 }
@@ -216,10 +218,10 @@ func WanshouRewardExp(s *SummonInstance) uint32 {
 		return 0
 	}
 	// 满级没有下一级门槛（表内 120 项是 119→120 的门槛），按保底处理。
-	if s.Grade >= SummonGradeMax {
+	if s.Grade >= summonpkg.SummonGradeMax {
 		return wanshouExpMin
 	}
-	raw := uint64(SummonNextExp(s.Grade)) / wanshouExpDivisor
+	raw := uint64(summonpkg.SummonNextExp(s.Grade)) / wanshouExpDivisor
 	if raw < uint64(wanshouExpMin) {
 		raw = uint64(wanshouExpMin)
 	}

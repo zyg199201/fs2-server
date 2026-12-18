@@ -3,6 +3,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"io/fs"
 )
 
@@ -36,24 +37,27 @@ type ShajieCondition struct {
 
 // ShajieProcess 是 Process 数组的一项（一个 boss / 一场战斗）。
 type ShajieProcess struct {
-	Boss             string           `json:"boss"`               // boss 名（原文 TEXT(...) 已解出）
-	Quest            string           `json:"quest"`              // 任务 id，如 sj_xyfdM003
-	Energy           int32            `json:"energy"`             // 消耗精力
-	ExpByDifficulty  map[string]int32 `json:"exp_by_difficulty"`  // 难度名 → 经验值（键由数据决定）
+	Boss            string           `json:"boss"`              // boss 名（原文 TEXT(...) 已解出）
+	Quest           string           `json:"quest"`             // 任务 id，如 sj_xyfdM003
+	Energy          int32            `json:"energy"`            // 消耗精力
+	ExpByDifficulty map[string]int32 `json:"exp_by_difficulty"` // 难度名 → 经验值（键由数据决定）
 }
 
 // ShajieCopy 是一条副本主表配置。
 type ShajieCopy struct {
-	Name       string           `json:"name"`
-	Jingjie    int32            `json:"jingjie"`
-	Time       int32            `json:"time"` // 分钟
-	Background string           `json:"background"`
-	Condition  ShajieCondition  `json:"condition"`
-	ExitPos    []int32          `json:"exit_pos"` // [scene, x, y]
-	InitPos    []int32          `json:"init_pos"` // [scene, x, y]
-	Type       string           `json:"type"`
-	Process    []ShajieProcess  `json:"process"`
-	Source     string           `json:"source"` // 导出来源文件名，便于审计 / 排除 alpha
+	Name       string          `json:"name"`
+	Jingjie    int32           `json:"jingjie"`
+	Time       int32           `json:"time"` // 分钟
+	Background string          `json:"background"`
+	Condition  ShajieCondition `json:"condition"`
+	ExitPos    []int32         `json:"exit_pos"` // [scene, x, y]
+	InitPos    []int32         `json:"init_pos"` // [scene, x, y]
+	Type       string          `json:"type"`
+	Process    []ShajieProcess `json:"process"`
+	Source     string          `json:"source"` // 导出来源文件名，便于审计 / 排除 alpha
+	// Solo 单人杀劫（官方口径「梦境朝歌：单人完成」）：true 时 1 人队伍即可起票
+	// 并进本，不走「至少两名队员」的投票下限。零值 = 沿用 2 人下限（其它副本不变）。
+	Solo bool `json:"solo"`
 }
 
 // ShajieDataFile 是 shajie_data.json 的顶层结构。
@@ -71,7 +75,7 @@ type ShajieDataFile struct {
 
 // LoadShajieData 从 embed 加载杀劫副本主表。
 func LoadShajieData() (*ShajieDataFile, error) {
-	return LoadShajieDataFromFS(embedAll)
+	return LoadShajieDataFromFS(assets.EmbedAll)
 }
 
 // LoadShajieDataFromFS 从给定 FS 加载（测试可注入内存 FS）。
@@ -101,6 +105,13 @@ func (d *ShajieDataFile) CopyByName(name string) *ShajieCopy {
 		return nil
 	}
 	return d.byName[name]
+}
+
+// SoloCopy 判断该副本是否单人杀劫（官方「梦境朝歌：单人完成」）。
+// 副本名未知或未标 solo 时返回 false —— 调用方据此保留「至少两名队员」的旧口径。
+func (d *ShajieDataFile) SoloCopy(name string) bool {
+	cp := d.CopyByName(name)
+	return cp != nil && cp.Solo
 }
 
 // Names 按 JSON 原始顺序返回副本名（651 的 shajie_info 列表顺序即此顺序，

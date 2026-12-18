@@ -11,20 +11,22 @@ package handlers
 // 属性由「颜色前缀 + 等级」查配置，同色同级结果完全一致。
 
 import (
+	equipcfg "fs2server/internal/equip"
+	proto "fs2server/internal/protocol"
 	"log"
 	"strconv"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 const (
-	fnServerGemMerge    = "rpc_server_gem_merge"
-	fnServerGemMergeAll = "rpc_server_gem_merge_all"
+	fnServerGemMerge       = "rpc_server_gem_merge"
+	fnServerGemMergeAll    = "rpc_server_gem_merge_all"
+	fnServerGemDisassemble = "rpc_server_gem_disassemble"
 )
 
 // gemMergeNeed 返回该等级合成需要的颗数。
-func gemMergeNeed(m fs2server.EquipGrowthGemMergeRules, level int32) int32 {
+func gemMergeNeed(m equipcfg.EquipGrowthGemMergeRules, level int32) int32 {
 	if level == 6 && m.CountAtLevel6 >= 2 {
 		return m.CountAtLevel6
 	}
@@ -32,7 +34,7 @@ func gemMergeNeed(m fs2server.EquipGrowthGemMergeRules, level int32) int32 {
 }
 
 // gemMergeCash 返回该等级单次合成的铜钱；配置越界返回 false。
-func gemMergeCash(m fs2server.EquipGrowthGemMergeRules, level int32) (int64, bool) {
+func gemMergeCash(m equipcfg.EquipGrowthGemMergeRules, level int32) (int64, bool) {
 	idx := int(level) - 1
 	if idx < 0 || idx >= len(m.CashByLevel) {
 		return 0, false
@@ -58,6 +60,12 @@ func gemFromOreType(cType string) string {
 
 // handleGemMerge 1140：单次合成宝石。
 func handleGemMerge(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
+	if !guardArgCount(a, fnServerGemMerge, args, 4, 4) {
+		return false
+	}
+	if !allowDebounce(a, "gem.merge") {
+		return true
+	}
 	rules := fs2server.EquipGrowthRulesTable()
 	if rules == nil {
 		return false
@@ -65,14 +73,21 @@ func handleGemMerge(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []
 	m := rules.Gem.Merge
 	ids := make([]int32, 0, 3)
 	for i := 0; i < 3; i++ {
-		id, ok := equip2ArgInt32(args, i)
-		if !ok || id <= 0 {
+		id, ok := guardInt32(a, fnServerGemMerge, args, i, 0, 2147483647)
+		if !ok {
+			return false
+		}
+		if id == 0 {
 			continue
 		}
 		ids = append(ids, id)
 	}
 	if len(ids) == 0 {
 		equipGrowthTip(a, cfg, "gemMergeInvalid")
+		return false
+	}
+	lockID, ok := guardInt32(a, fnServerGemMerge, args, 3, 0, 2147483647)
+	if !ok {
 		return false
 	}
 	firstType, ok := GemItemByID(st, uint32(ids[0]))
@@ -94,6 +109,7 @@ func handleGemMerge(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []
 		return false
 	}
 	seen := map[int32]bool{}
+	tradeable := true
 	for _, id := range ids {
 		if seen[id] {
 			equipGrowthTip(a, cfg, "gemMergeInvalid")
@@ -118,6 +134,16 @@ func handleGemMerge(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []
 			equipGrowthTip(a, cfg, "gemMergeLevel")
 			return false
 		}
+		if !fs2server.GemTradeable(cType) {
+			tradeable = false
+		}
+	}
+	// 锁定合成：产物继承被锁定那颗宝石的实例属性（客户端文案：锁定后属性不变）。
+	outAttr, hasAttr := fs2server.GemAttr{}, false
+	if lockID > 0 && seen[lockID] {
+		if attr, ok := st.GemAttrs[uint32(lockID)]; ok && attr.AttrID != "" {
+			outAttr, hasAttr = attr, true
+		}
 	}
 	cash, ok := gemMergeCash(m, first.Level)
 	if !ok {
@@ -129,35 +155,51 @@ func handleGemMerge(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []
 		return false
 	}
 	target := gemUpgradeType(firstType, first.Level)
+	if len(target) == 7 {
+		if tradeable {
+			target = target[:6] + "1"
+		} else {
+			target = target[:6] + "0"
+		}
+	}
 	if prod, ok := fs2server.EquipGemItem(target); !ok || prod.Gem != 1 {
 		equipGrowthTip(a, cfg, "gemMergeInvalid")
 		return false
 	}
-	st.Cash -= uint64(cash)
+	fs2server.DeductCash(st, uint64(cash))
 	for _, id := range ids {
 		ConsumeGemItem(a, cfg, uint32(id))
 	}
-	if err := GrantGemItem(a, cfg, target, 1); err != nil {
+	if hasAttr {
+		if err := GrantGemItemWithAttr(a, cfg, target, outAttr); err != nil {
+			log.Printf("gem_merge: uid=%d 发放产物 %s 失败: %v", st.UID, target, err)
+		}
+	} else if err := GrantGemItem(a, cfg, target, 1); err != nil {
 		log.Printf("gem_merge: uid=%d 发放产物 %s 失败: %v", st.UID, target, err)
 	}
-	log.Printf("gem_merge: uid=%d 合成 %s x%d -> %s 花费=%d", st.UID, firstType, len(ids), target, cash)
+	log.Printf("gem_merge: uid=%d 合成 %s x%d -> %s 花费=%d 锁定=%d", st.UID, firstType, len(ids), target, cash, lockID)
 	return true
 }
 
 // handleGemMergeAll 1141：矿石批量合成同级宝石。
 func handleGemMergeAll(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
+	if !guardArgCount(a, fnServerGemMergeAll, args, 2, 2) {
+		return false
+	}
+	if !allowDebounce(a, "gem.merge_all") {
+		return true
+	}
 	rules := fs2server.EquipGrowthRulesTable()
 	if rules == nil {
 		return false
 	}
 	m := rules.Gem.Merge
-	itemID, ok := equip2ArgInt32(args, 0)
-	if !ok || itemID <= 0 {
+	itemID, ok := guardInt32(a, fnServerGemMergeAll, args, 0, 1, 2147483647)
+	if !ok {
 		return false
 	}
-	count, ok := equip2ArgInt32(args, 1)
-	if !ok || count <= 0 {
-		equipGrowthTip(a, cfg, "gemMergeNotEnough")
+	count, ok := guardInt32(a, fnServerGemMergeAll, args, 1, 1, 2147483647)
+	if !ok {
 		return false
 	}
 	if _, isGem := GemItemByID(st, uint32(itemID)); isGem {
@@ -198,7 +240,7 @@ func handleGemMergeAll(st *fs2server.PlayerState, a *fs2server.PlayerActor, args
 		equipGrowthTip(a, cfg, "gemMergeNotEnough")
 		return false
 	}
-	st.Cash -= uint64(total)
+	fs2server.DeductCash(st, uint64(total))
 	if err := GrantGemItem(a, cfg, target, uint32(count)); err != nil {
 		log.Printf("gem_merge: uid=%d 批量发放 %s x%d 失败: %v", st.UID, target, count, err)
 	}
@@ -207,7 +249,38 @@ func handleGemMergeAll(st *fs2server.PlayerState, a *fs2server.PlayerActor, args
 	return true
 }
 
-// RegisterGemMergeHandlers 注册 1140 / 1141。
+// handleGemDisassemble 1137：宝石拆解面板，按等级发结晶符文。
+// 只接受 GemItems 中的宝石实例；矿石/堆叠物品由客户端筛选偏松，这里拒绝。
+func handleGemDisassemble(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
+	if !guardArgCount(a, fnServerGemDisassemble, args, 1, 1) {
+		return false
+	}
+	if !allowDebounce(a, "gem.disassemble") {
+		return true
+	}
+	instID, ok := guardInt32(a, fnServerGemDisassemble, args, 0, 1, 2147483647)
+	if !ok {
+		return false
+	}
+	st.NormalizeBag()
+	slot, ref, found := bagCurrentRef(st, uint32(instID))
+	if !found || ref.Kind != fs2server.BagRefGem {
+		equipGrowthTip(a, cfg, "gemDisassembleInvalid")
+		return false
+	}
+	if bagLocked(st, ref.InstID) {
+		equipGrowthTip(a, cfg, "gemDisassembleInvalid")
+		return false
+	}
+	if !decomposeGem(a, cfg, st, ref.InstID, ref.CType, slot) {
+		equipGrowthTip(a, cfg, "gemDisassembleFull")
+		return false
+	}
+	log.Printf("gem_disassemble: uid=%d 拆解 %s inst=%d", st.UID, ref.CType, ref.InstID)
+	return true
+}
+
+// RegisterGemMergeHandlers 注册 1140 / 1141 / 1137。
 func RegisterGemMergeHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 	if dispatch == nil || cfg == nil {
 		return
@@ -222,4 +295,5 @@ func RegisterGemMergeHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 	}
 	reg(fnServerGemMerge, handleGemMerge)
 	reg(fnServerGemMergeAll, handleGemMergeAll)
+	reg(fnServerGemDisassemble, handleGemDisassemble)
 }

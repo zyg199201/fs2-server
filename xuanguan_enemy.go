@@ -9,6 +9,9 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
+	dungeoncfg "fs2server/internal/dungeon"
+	skillpkg "fs2server/internal/skill"
 	"io/fs"
 	"log"
 	"math/rand"
@@ -88,7 +91,7 @@ var (
 // LoadXuanGuanEnemyRules 加载玄关敌方规则（单例）。失败返回 nil，由调用方回退旧逻辑。
 func LoadXuanGuanEnemyRules() *XuanGuanEnemyRules {
 	xuanGuanEnemyRulesOnce.Do(func() {
-		raw, err := fs.ReadFile(embedAll, "embed/data/xuanguan_enemy_rules.json")
+		raw, err := fs.ReadFile(assets.EmbedAll, "embed/data/xuanguan_enemy_rules.json")
 		if err != nil {
 			log.Printf("xuanguan: 敌方规则读取失败，回退旧逻辑: %v", err)
 			return
@@ -208,7 +211,7 @@ var clientCharacterNameRe = regexp.MustCompile(`\[(\d+)\]\s*=\s*\{\s*name\s*=\s*
 // 保证确定性。解析失败返回 nil，调用方回退规则外形池。
 func LoadClientCharacterNames() map[string]int32 {
 	xuanGuanCharNamesOnce.Do(func() {
-		raw, err := embedAll.ReadFile("embed/info/info_character_name.lua.dec")
+		raw, err := assets.EmbedAll.ReadFile("embed/info/info_character_name.lua.dec")
 		if err != nil {
 			log.Printf("xuanguan: 客户端角色名表读取失败: %v", err)
 			return
@@ -309,7 +312,7 @@ func xuanGuanValidShapes(shapes []int32) []int32 {
 }
 
 // buildXuanGuanEnemiesProfession 按规则生成玄关敌人；规则不可用时返回 nil。
-func buildXuanGuanEnemiesProfession(lvl *XuanGuanLevelConfig) []*FightEnemy {
+func buildXuanGuanEnemiesProfession(lvl *dungeoncfg.XuanGuanLevelConfig) []*FightEnemy {
 	rules := LoadXuanGuanEnemyRules()
 	if rules == nil || lvl == nil {
 		return nil
@@ -318,7 +321,7 @@ func buildXuanGuanEnemiesProfession(lvl *XuanGuanLevelConfig) []*FightEnemy {
 	if seg == nil {
 		return nil
 	}
-	data, _ := LoadSkillData()
+	data, _ := skillpkg.LoadSkillData()
 	rng := rand.New(rand.NewSource(int64(lvl.Level)*7919 + 17))
 
 	// ① 组队（设计 §6.1）：每层数量取自 xuanguan_config.json 的 monster_count
@@ -334,19 +337,32 @@ func buildXuanGuanEnemiesProfession(lvl *XuanGuanLevelConfig) []*FightEnemy {
 		total = 5
 	}
 	// 机制需要的阵容下限（设计 §8.2）：血线锁至少 Boss + 2 护卫；
-	// 同生共死/护主复活至少 2 只。
+	// 同生共死/护主复活至少 2 只。同生共死与「预留 Boss」的机制（护主/转移）
+	// 同层时，Boss 与命匣/替身都不能参与链接，需要再多 2 只，否则链接只能作废。
 	if defs := SelectXuanGuanMechanics(lvl.Level); len(defs) > 0 {
+		hasTwin, hasBossAnchor := false, false
 		for _, d := range defs {
 			switch d.ID {
 			case "hp_lock":
 				if total < 3 {
 					total = 3
 				}
-			case "twin", "guardian":
+			case "twin":
+				hasTwin = true
 				if total < 2 {
 					total = 2
 				}
+			case "guardian":
+				hasBossAnchor = true
+				if total < 2 {
+					total = 2
+				}
+			case "transfer":
+				hasBossAnchor = true
 			}
+		}
+		if hasTwin && hasBossAnchor && total < 4 {
+			total = 4
 		}
 	}
 	humN := pickCount(rng, seg.Humans.Count)
@@ -524,7 +540,7 @@ func rollEnemyRole(rng *rand.Rand, ratio map[string]int32) string {
 // 组审核 target 优先，缺失用 scope 范围回退；再缺失时按效果声明推断阵营
 // （治疗/增益的 ally/self 不能被当成敌对，否则 AI 会选玩家做中心），最后
 // 才按敌方点选单体兜底。
-func enemySkillGroupSpec(data *SkillDataFile, info *SkillData, skillID string) *targetSpec {
+func enemySkillGroupSpec(data *skillpkg.SkillDataFile, info *skillpkg.SkillData, skillID string) *targetSpec {
 	if data != nil {
 		if gd := data.GroupOf(skillID); gd != nil {
 			if s := parseTargetSpec(gd.Target); s != nil {
@@ -618,13 +634,13 @@ func (fs *BattleState) enemyLowestHPPeer(self *FightEnemy) int32 {
 // enemySkillTarget 为一次敌方施法选目标（设计 §4.3）：先选技、再按技能组目标
 // 决定目标类型。敌对技能走 enemyPickTarget（嘲讽优先）；友方单体选残血友军；
 // self/全体不需要玩家目标，以施法者为落点。ok=false 表示没有合法目标（空过）。
-func (s *Server) enemySkillTarget(fs *BattleState, e *FightEnemy, sk EnemySkill) (int32, bool) {
-	data, _ := LoadSkillData()
+func (svc *XuanGuanService) enemySkillTarget(fs *BattleState, e *FightEnemy, sk EnemySkill) (int32, bool) {
+	data, _ := skillpkg.LoadSkillData()
 	info := data.ByID[sk.ID]
 	spec := enemySkillGroupSpec(data, info, sk.ID)
 	hostile, needCenter := enemySkillTargetMode(spec)
 	if hostile {
-		t := s.enemyPickTarget(fs, e.ID)
+		t := svc.Fight().enemyPickTarget(fs, e.ID)
 		return t, t != 0
 	}
 	side := "ally"
@@ -765,11 +781,11 @@ func (fs *BattleState) allHeroesControlled() bool {
 //  8. 其余按定位权重随机。
 //
 // 控制技能在玩家已全部被控时降权。无候选返回 nil（走普攻）。
-func (s *Server) chooseEnemySkill(fs *BattleState, e *FightEnemy) *EnemySkill {
+func (svc *XuanGuanService) chooseEnemySkill(fs *BattleState, e *FightEnemy) *EnemySkill {
 	if fs == nil || e == nil || len(e.Skills) == 0 {
 		return nil
 	}
-	data, _ := LoadSkillData()
+	data, _ := skillpkg.LoadSkillData()
 	cands := make([]*EnemySkill, 0, len(e.Skills))
 	for i := range e.Skills {
 		sk := &e.Skills[i]

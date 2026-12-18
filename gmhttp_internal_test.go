@@ -2,6 +2,8 @@ package fs2server
 
 import (
 	"encoding/json"
+	"fs2server/internal/assets"
+	"fs2server/internal/config"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -22,13 +24,13 @@ func gmHTTPFixture(t *testing.T) (*Server, *http.ServeMux, string) {
 	ensureItemMetaForTest(t)
 	dir := t.TempDir()
 	s := &Server{
-		Cfg:     &ServerConfig{PlayersDir: dir, GmToken: gmTestToken},
+		Cfg:     &config.ServerConfig{PlayersDir: dir, AccountsDir: dir, GmToken: gmTestToken},
 		RpcCfg:  mailTestCfg(t),
 		Players: map[uint32]*PlayerState{},
 		byUID:   map[uint32]*session{},
 	}
 	mux := http.NewServeMux()
-	s.RegisterGmHTTP(mux)
+	s.GM().RegisterGmHTTP(mux)
 	return s, mux, dir
 }
 
@@ -59,7 +61,7 @@ func TestGmHTTPSendWritesAudit(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	list := s.GmAuditList(10)
+	list := s.GM().GmAuditList(10)
 	if len(list) != 1 {
 		t.Fatalf("审计条数=%d want 1: %+v", len(list), list)
 	}
@@ -79,7 +81,7 @@ func TestGmHTTPSendWritesAuditOnFail(t *testing.T) {
 	req := gmAuthedReq(http.MethodPost, "/api/send", body)
 	req.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(rec, req)
-	list := s.GmAuditList(10)
+	list := s.GM().GmAuditList(10)
 	if len(list) != 1 || list[0].OK || list[0].Target != "999999" {
 		t.Fatalf("失败审计不符: %+v", list)
 	}
@@ -87,7 +89,7 @@ func TestGmHTTPSendWritesAuditOnFail(t *testing.T) {
 
 // TestGmPageHasDarkConsoleShell 页面骨架：左侧导航 / 状态条 / 工作区 / 口令遮罩 / 深色底。
 func TestGmPageHasDarkConsoleShell(t *testing.T) {
-	body := string(gmPageHTML())
+	body := string(assets.GmPageHTML())
 	for _, anchor := range []string{
 		`id="nav"`, `id="statusbar"`, `id="view"`, `id="tokenGate"`,
 		`data-page="grant"`, `data-page="browse"`, `data-page="player"`,
@@ -103,7 +105,7 @@ func TestGmPageHasDarkConsoleShell(t *testing.T) {
 // TestPlayerPageAnchors 角色页：搜索框 / 摘要卡 / 分区 tab / 内容区，
 // 以及 M4 可编辑分区锚点（属性编辑 / 背包添加 / 传送 / 邮件发送）。
 func TestPlayerPageAnchors(t *testing.T) {
-	body := string(gmPageHTML())
+	body := string(assets.GmPageHTML())
 	for _, a := range []string{
 		`id="playerSearch"`, `id="playerSummary"`, `id="playerTabs"`, `id="playerBody"`,
 		// M4 可编辑分区（前端 JS 动态渲染，锚点定义在渲染函数里）。
@@ -121,7 +123,7 @@ func TestPlayerPageAnchors(t *testing.T) {
 
 // TestBrowsePageAnchors 浏览页：分类树 / 分页 / 总数 / 表格。
 func TestBrowsePageAnchors(t *testing.T) {
-	body := string(gmPageHTML())
+	body := string(assets.GmPageHTML())
 	for _, a := range []string{
 		`id="browseTree"`, `id="browsePager"`, `id="browseTotal"`, `id="browseTable"`,
 	} {
@@ -133,7 +135,7 @@ func TestBrowsePageAnchors(t *testing.T) {
 
 // TestGrantPageAnchors 发放页：分类树 / 品质 / 列表 / 已选 / 发放按钮。
 func TestGrantPageAnchors(t *testing.T) {
-	body := string(gmPageHTML())
+	body := string(assets.GmPageHTML())
 	for _, a := range []string{
 		`id="grantTree"`, `id="grantQuality"`, `id="grantList"`,
 		`id="grantSelected"`, `id="grantSend"`, `id="grantTargets"`,
@@ -141,6 +143,49 @@ func TestGrantPageAnchors(t *testing.T) {
 		if !strings.Contains(body, a) {
 			t.Fatalf("发放页缺锚点 %q", a)
 		}
+	}
+}
+
+// TestGmPageV2Anchors 发放台三栏 / 账号 / 审计 / 危险操作页锚点。
+func TestGmPageV2Anchors(t *testing.T) {
+	body := string(assets.GmPageHTML())
+	for _, a := range []string{
+		// 发放台三栏与新组件：篮、方式、结果、分页。
+		`id="grantBasket"`, `id="grantMode"`, `id="grantResult"`, `id="grantPager"`,
+		`id="grantOnlineList"`, `id="grantGroupList"`, `id="grantFavToggle"`,
+		// 账号 / 审计 / 危险操作。
+		`id="accountTable"`, `id="accountSearch"`,
+		`id="auditTable"`, `id="auditAction"`, `id="auditExport"`, `id="auditAuto"`,
+		`id="dangerOps"`, `id="dangerSearch"`, `id="dangerTarget"`,
+	} {
+		if !strings.Contains(body, a) {
+			t.Fatalf("V2 页面缺锚点 %q", a)
+		}
+	}
+}
+
+// TestGrantPageUsesFixedThreeColumnLayout 守住"发放按钮不用往下滚"这个核心不变量：
+// 三栏固定视口，发放按钮在右栏（grantBasket）的固定底栏里，而不是物品长列表之后。
+func TestGrantPageUsesFixedThreeColumnLayout(t *testing.T) {
+	body := string(assets.GmPageHTML())
+	if !strings.Contains(body, `grid-template-columns: 300px minmax(340px, 1fr) 380px`) {
+		t.Fatal("发放台应使用 300 / 弹性 / 380 三栏固定布局")
+	}
+	if !strings.Contains(body, `#view.grant-mode { overflow: hidden;`) &&
+		!strings.Contains(body, "#view.grant-mode { overflow: hidden;") {
+		t.Fatal("发放台容器应锁视口高度（overflow:hidden），否则按钮又会被列表推走")
+	}
+	basket := strings.Index(body, `id="grantBasket"`)
+	send := strings.Index(body, `id="grantSend"`)
+	result := strings.Index(body, `id="grantResult"`)
+	if basket < 0 || send < 0 || result < 0 || !(basket < result && result < send) {
+		t.Fatal("发放按钮与结果区应位于 grantBasket 面板内（结果在按钮之前）")
+	}
+	// 三栏顺序必须是 目标 → 物品 → 发放篮。
+	targets := strings.Index(body, `id="grantTargets"`)
+	items := strings.Index(body, `id="grantList"`)
+	if !(targets < items && items < basket) {
+		t.Fatal("三栏顺序应为 目标 / 物品 / 发放篮")
 	}
 }
 
@@ -390,6 +435,9 @@ func TestAllAPIRoutesRequireToken(t *testing.T) {
 		{http.MethodGet, "/api/player?uid=1"},
 		{http.MethodGet, "/api/online"},
 		{http.MethodGet, "/api/mailbox?uid=1"},
+		{http.MethodGet, "/api/audit?limit=10"},
+		{http.MethodGet, "/api/accounts"},
+		{http.MethodPost, "/api/account/password"},
 		{http.MethodPost, "/api/send"},
 		{http.MethodPost, "/api/player/op"},
 		{http.MethodPost, "/api/player/reset"},

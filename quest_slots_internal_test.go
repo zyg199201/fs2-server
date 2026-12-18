@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"encoding/json"
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -21,13 +22,13 @@ func hasPID(frames [][]byte, pid uint32) bool {
 // 接任务必须写槽：槽存在、主线镜像同步、首步 talk_npc 自动完成并推进。
 func TestAcceptQuestWritesSlot(t *testing.T) {
 	setupQuestTest(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, ch := captureSession(t, srv)
 	st := &PlayerState{UID: 1, Level: 20, JIngjie: 3}
 	sess.actor = &PlayerActor{UID: 1, State: st}
 	NormalizeQuest(st)
 
-	srv.AcceptQuest(sess, "jq_newM015")
+	srv.Quest().AcceptQuest(sess, "jq_newM015")
 
 	rt := st.QuestSlot("jq_newM015")
 	if rt == nil {
@@ -47,20 +48,20 @@ func TestAcceptQuestWritesSlot(t *testing.T) {
 // 交任务：写完成记录 + 自动接下一环；重复交付不得再结算（幂等）。
 func TestFinishQuestIsIdempotent(t *testing.T) {
 	setupQuestTest(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, _ := captureSession(t, srv)
 	st := &PlayerState{UID: 2, Level: 20, JIngjie: 3, Exp: 0}
 	sess.actor = &PlayerActor{UID: 2, State: st}
 	NormalizeQuest(st)
 
-	srv.AcceptQuest(sess, "jq_newM015")
+	srv.Quest().AcceptQuest(sess, "jq_newM015")
 	rt := st.QuestSlot("jq_newM015")
 	rt.Step = 2
 	st.MarkQuestStepDone("jq_newM015", 1)
 	st.MarkQuestStepDone("jq_newM015", 2)
 	expBefore := st.Exp
 
-	srv.FinishQuest(sess, "jq_newM015")
+	srv.Quest().FinishQuest(sess, "jq_newM015")
 	expOnce := st.Exp
 	if expOnce <= expBefore {
 		t.Fatalf("应交任务发经验: %d -> %d", expBefore, expOnce)
@@ -75,7 +76,7 @@ func TestFinishQuestIsIdempotent(t *testing.T) {
 		t.Fatalf("应自动接下一环，实得 %q", st.ActiveQuestID)
 	}
 
-	srv.FinishQuest(sess, "jq_newM015")
+	srv.Quest().FinishQuest(sess, "jq_newM015")
 	if st.Exp != expOnce {
 		t.Fatalf("重复交付不得再发奖励: %d -> %d", expOnce, st.Exp)
 	}
@@ -115,20 +116,20 @@ func registerTestQuest(t *testing.T, id, raw string) {
 // 事件钩子要遍历所有槽：主线与支线同时推进，互不阻塞。
 func TestHooksAdvanceAllSlots(t *testing.T) {
 	setupQuestTest(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, _ := captureSession(t, srv)
 	st := &PlayerState{UID: 3, Level: 20, JIngjie: 3}
 	sess.actor = &PlayerActor{UID: 3, State: st}
 	NormalizeQuest(st)
 
 	// 主线（fight 第 1 步）+ 支线（同怪 fight 第 0 步）并行。
-	srv.AcceptQuest(sess, "jq_newM015")
+	srv.Quest().AcceptQuest(sess, "jq_newM015")
 	side := NewQuestRuntime("cg_testM001", 1)
 	side.Step = 0
 	st.Quests["cg_testM001"] = side
 	registerTestQuest(t, "cg_testM001", `{"id":"cg_testM001","name":"测试支线","steps":[{"kind":"fight","enemy_id":"shiguan","enemy_count":1}]}`)
 
-	srv.QuestOnFightWin(sess, st, true)
+	srv.Quest().QuestOnFightWin(sess, st, true)
 
 	if !st.QuestStepIsDone("cg_testM001", 0) {
 		t.Fatal("支线 fight 步应完成")
@@ -152,12 +153,12 @@ func acceptPayload(id string) []byte {
 // 未配置的任务不得"假接取"（旧行为只记 QuestID + 发假追踪，永远做不完也交不掉）。
 func TestAcceptUnimplementedQuestIsRejected(t *testing.T) {
 	setupQuestTest(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, ch := captureSession(t, srv)
 	st := &PlayerState{UID: 4, Level: 20}
 	sess.actor = &PlayerActor{UID: 4, State: st}
 
-	srv.HandleAcceptMission(sess, acceptPayload("cg_ncjsM0045"))
+	srv.Quest().HandleAcceptMission(sess, acceptPayload("cg_ncjsM0045"))
 	frames := drainFrames(ch, 50*time.Millisecond)
 
 	if st.QuestID != "" {
@@ -174,17 +175,17 @@ func TestAcceptUnimplementedQuestIsRejected(t *testing.T) {
 // client_known=true 的任务客户端本地表已有定义，不得再发 471（否则整表覆盖、奖励清 0）。
 func TestRefreshTrackSkipsMissionInfoForKnownQuest(t *testing.T) {
 	setupQuestTest(t) // 测试配置里 jq_newM015 默认 client_known=false
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, ch := captureSession(t, srv)
-	st := &PlayerState{UID: 5, Level: 20, JIngjie: 3, SceneID: 1002, PosX: 10, PosY: 10}
+	st := &PlayerState{UID: 5, Level: 20, JIngjie: 3, SceneState: SceneState{SceneID: 1002, PosX: 10, PosY: 10}}
 	sess.actor = &PlayerActor{UID: 5, State: st}
 	NormalizeQuest(st)
-	srv.AcceptQuest(sess, "jq_newM015")
+	srv.Quest().AcceptQuest(sess, "jq_newM015")
 	drainFrames(ch, 50*time.Millisecond)
 
 	q, _ := QuestByID("jq_newM015")
 	q.ClientKnown = true
-	srv.refreshQuestTrack(sess, st)
+	srv.Quest().refreshQuestTrack(sess, st)
 	frames := drainFrames(ch, 50*time.Millisecond)
 
 	if hasPID(frames, 471) {
@@ -198,13 +199,13 @@ func TestRefreshTrackSkipsMissionInfoForKnownQuest(t *testing.T) {
 // 任务奖励必须真到账：经验 + 金钱（旧实现跳过 money，玩家交完任务钱不涨）。
 func TestQuestRewardGrantsCashAndExp(t *testing.T) {
 	setupQuestTest(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, _ := captureSession(t, srv)
 	st := &PlayerState{UID: 6, Level: 20, JIngjie: 3, Cash: 100, Exp: 0}
 	sess.actor = &PlayerActor{UID: 6, State: st}
 
 	q, _ := QuestByID("jq_newM015")
-	srv.grantQuestReward(sess, q)
+	srv.Quest().grantQuestReward(sess, q)
 
 	if st.Cash != 100+uint64(q.Reward.Money) {
 		t.Fatalf("金钱未到账: got %d want %d", st.Cash, 100+q.Reward.Money)

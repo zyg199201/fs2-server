@@ -19,11 +19,22 @@ import "fmt"
 // 等价）导致的唯一一次交叉，法宝无实体站位，不影响客户端表现；validateSlots
 // 只要求 fabao 之间互不重复。
 //
-// 槽位顺序按 Participants（入场顺序）分配，当前生产入口 StartFight 恒为
-// slot0，行为与改造前完全一致。
+// 槽位下标 = 队伍头像位 pos（0..4，见 TeamManager.MemberPos），不是
+// Participants 下标：队友发起战斗时发起者会排到 participants[0]，按下标分配
+// 会让它占掉 1P 的中间列。阵型口径（玩家定稿 2026-12-15）：
+//
+//	1P 居中列 x2、2P 左一 x1、3P 右一 x3、4P 最左 x0、5P 最右 x4
+//
+// 英雄站后排（delta_y=1、order 6..10），宠物站同一列的前排
+// （delta_y=0、order 1..5），即宠物恒在「归属玩家 → 敌方」之间。屏幕从左到右
+// 为 4P-2P-1P-3P-5P，少人时按 pos 就位、不压缩：4 人即 x0..x3、
+// 3 人即 2P-1P-3P（x1..x3）、2 人即 2P-1P。没带灵兽的玩家前排格空着。
+//
+// 该表只在未设阵法时生效；有阵法时英雄/灵兽按阵眼号就位（LineupSeatOrder）。
 
-// fightSlotTable[slotIndex] = {heroOrder, summonOrder, fabaoOrder}
-// slot 0 保留旧值 {8,3,4} 保证单人逐字节等价。
+// fightSlotTable[pos] = {heroOrder, summonOrder, fabaoOrder}
+// pos 0 保留旧值 {8,3,4} 保证单人逐字节等价（order 8 = 中列后排，
+// order 3 = 中列前排，正是玩家正前方一格）。
 //
 // 约束（validateSlots 启动期自检）：
 //   - slot0 == {fightSelfOrder, fightSummonOrder, fightFabaoOrder}；
@@ -31,15 +42,18 @@ import "fmt"
 //   - hero/summon order ∈ [1,10]；
 //   - fabao order 全表不重复（可为任意正整数，允许 >10）。
 var fightSlotTable = [][3]int32{
-	{8, 3, 4},   // slot0 旧口径：英雄 8 / 灵兽 3 / 法宝 4
-	{9, 5, 11},  // slot1
-	{10, 7, 12}, // slot2
-	{1, 2, 13},  // slot3
-	{4, 6, 14},  // slot4
+	{8, 3, 4},   // 1P 中列：英雄 8(x2,y1) / 灵兽 3(x2,y0) / 法宝 4
+	{7, 2, 11},  // 2P 左一：英雄 7(x1,y1) / 灵兽 2(x1,y0)
+	{9, 4, 12},  // 3P 右一：英雄 9(x3,y1) / 灵兽 4(x3,y0)
+	{6, 1, 13},  // 4P 最左：英雄 6(x0,y1) / 灵兽 1(x0,y0)
+	{10, 5, 14}, // 5P 最右：英雄 10(x4,y1) / 灵兽 5(x4,y0)
 }
 
-// fightSlotForIndex 取第 i 名参战者的槽位；越界退回 slot0（单人等价兜底，
+// fightSlotForIndex 取队伍头像位 pos 的槽位；越界退回 slot0（单人等价兜底，
 // 正常参战人数由 validateSlots 与 TeamMaxSize 对齐）。
+//
+// 参数名沿用 Index 是历史包袱：它吃的是「头像位 pos」而不是 Participants 下标，
+// 调用点见 StartPartyFight（s.Teams.MemberPos）。
 func fightSlotForIndex(i int) [3]int32 {
 	if i >= 0 && i < len(fightSlotTable) {
 		return fightSlotTable[i]

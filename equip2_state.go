@@ -10,6 +10,7 @@ package fs2server
 
 import (
 	"fmt"
+	equipcfg "fs2server/internal/equip"
 	"log"
 	"sort"
 	"strconv"
@@ -48,6 +49,9 @@ func (st *PlayerState) normalizeEquipState() {
 	if st.EquipCollectedByDept == nil {
 		st.EquipCollectedByDept = map[int32]map[string]map[int32]bool{}
 	}
+	if st.EquipCollectedByLevel == nil {
+		st.EquipCollectedByLevel = map[int32]map[string]map[int32]bool{}
+	}
 	if st.EquipStrengthen == nil {
 		st.EquipStrengthen = map[string]int32{}
 	}
@@ -61,7 +65,7 @@ func (st *PlayerState) normalizeEquipState() {
 		st.EquipTempProps = map[string]EquipPropSet{}
 	}
 
-	rules := EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	if rules != nil {
 		for i := int32(0); i < rules.Groups.BuiltinCount; i++ {
 			gid := rules.Groups.StartID + i
@@ -85,19 +89,31 @@ func (st *PlayerState) normalizeEquipState() {
 		if inst.ID > maxID {
 			maxID = inst.ID
 		}
-		if inst.Last == 0 {
-			if cfg, ok := NewEquipConfigByKey(inst.Type); ok {
+		if !st.DurabilityInited && inst.Last == 0 {
+			if cfg, ok := equipcfg.NewEquipConfigByKey(inst.Type); ok {
 				inst.Last = cfg.Durability
 			}
 		}
 		if inst.Holes == nil {
 			inst.Holes = []string{}
 		}
+		// 镶金口径迁移：早期 Orange 存的是「次数」（上限 equip_rules 的 10），
+		// 客户端界面却按 suipian_info[type].Cnt（250）显示碎片，导致 10 次就满
+		// 却看不出原因。现统一为碎片数，老档按 step 还原（10 次 → 250 碎片，属性不变）。
+		if step := EquipOrangeStep(inst.Type); step > 1 {
+			if maxCnt := EquipOrangeMax(); maxCnt > 0 && inst.Orange > 0 && inst.Orange <= maxCnt {
+				inst.Orange *= step
+				if capCnt := EquipOrangeCap(inst.Type); capCnt > 0 && inst.Orange > capCnt {
+					inst.Orange = capCnt
+				}
+			}
+		}
 		st.EquipInstances[id] = inst
 		// 老档只有并集 EquipCollected，按当前实例补一份门派归属，
 		// 让面板升级后立刻能按门派展示已有收集。
-		if cfg, ok := NewEquipConfigByKey(inst.Type); ok {
+		if cfg, ok := equipcfg.NewEquipConfigByKey(inst.Type); ok {
 			st.recordCollectedDept(cfg)
+			st.recordCollectedLevel(cfg)
 		}
 	}
 	if st.NextEquipID < maxID {
@@ -105,7 +121,6 @@ func (st *PlayerState) normalizeEquipState() {
 	}
 
 	st.migrateNewEquipItems()
-
 	// 组内引用校正：实例不存在、重复穿戴、同部位冲突的一律从组里移除；
 	// 同部位冲突保留 id 较小的一件（旧档迁移结果稳定），其余回背包。
 	placed := map[uint32]bool{}
@@ -122,7 +137,7 @@ func (st *PlayerState) normalizeEquipState() {
 				delete(set, id)
 				continue
 			}
-			cfg, ok := NewEquipConfigByKey(inst.Type)
+			cfg, ok := equipcfg.NewEquipConfigByKey(inst.Type)
 			if !ok {
 				delete(set, id)
 				continue
@@ -162,7 +177,7 @@ func (st *PlayerState) normalizeEquipState() {
 }
 
 // equipGroupExists 判断组 id 是否已建（内置组或自定义组）。
-func (st *PlayerState) equipGroupExists(rules *EquipRules, gid int32) bool {
+func (st *PlayerState) equipGroupExists(rules *equipcfg.EquipRules, gid int32) bool {
 	if gid <= 0 {
 		return false
 	}
@@ -217,7 +232,7 @@ func (st *PlayerState) syncEquipSlot(id uint32) {
 
 // NewEquipInstance 按配置创建一件新实例（不分配 id、不入背包）。
 func NewEquipInstance(typeKey string) (*EquipInst, bool) {
-	cfg, ok := NewEquipConfigByKey(typeKey)
+	cfg, ok := equipcfg.NewEquipConfigByKey(typeKey)
 	if !ok {
 		return nil, false
 	}
@@ -245,7 +260,7 @@ func (st *PlayerState) nextSharedInstanceID() uint32 {
 // 查不到装备而静默失败。这里按 count 拆实例并删除聚合记录，重复执行幂等。
 func (st *PlayerState) migrateNewEquipItems() {
 	for cType, count := range st.Items {
-		if _, isNew := NewEquipConfigByKey(cType); !isNew {
+		if _, isNew := equipcfg.NewEquipConfigByKey(cType); !isNew {
 			continue
 		}
 		if count == 0 {
@@ -330,7 +345,7 @@ func (st *PlayerState) markEquipCollectedQuiet(typeKey string) {
 }
 
 func (st *PlayerState) markEquipCollectedInternal(typeKey string, notify bool) bool {
-	cfg, ok := NewEquipConfigByKey(typeKey)
+	cfg, ok := equipcfg.NewEquipConfigByKey(typeKey)
 	if !ok || cfg.SetID == 0 || cfg.PlaceIndex == 0 {
 		return false
 	}
@@ -344,6 +359,7 @@ func (st *PlayerState) markEquipCollectedInternal(typeKey string, notify bool) b
 	}
 	m[cfg.PlaceIndex] = true
 	st.recordCollectedDept(cfg)
+	st.recordCollectedLevel(cfg)
 	if notify {
 		st.PendingEquipCollect = append(st.PendingEquipCollect, EquipCollectNotice{
 			SetID: cfg.SetID,
@@ -356,7 +372,7 @@ func (st *PlayerState) markEquipCollectedInternal(typeKey string, notify bool) b
 
 // recordCollectedDept 记录某件装备在「门派」维度的收集点亮。
 // 门派为空（旧装备/未配置）时跳过，不影响并集 EquipCollected。
-func (st *PlayerState) recordCollectedDept(cfg *NewEquipConfig) {
+func (st *PlayerState) recordCollectedDept(cfg *equipcfg.NewEquipConfig) {
 	if st == nil || cfg == nil || cfg.SetID == 0 || cfg.PlaceIndex == 0 || cfg.Department == "" {
 		return
 	}
@@ -376,10 +392,42 @@ func (st *PlayerState) recordCollectedDept(cfg *NewEquipConfig) {
 	places[cfg.PlaceIndex] = true
 }
 
+// recordCollectedLevel 记录某件装备在「等级档」维度的收集点亮。
+// 新版套装 100002/100003 各自覆盖 30~110 全部等级，不按等级档分开记的话，
+// 70 级收一件就会把 30 级同部位一起点亮。
+func (st *PlayerState) recordCollectedLevel(cfg *equipcfg.NewEquipConfig) {
+	if st == nil || cfg == nil || cfg.SetID == 0 || cfg.PlaceIndex == 0 {
+		return
+	}
+	lidx := equipcfg.CollectLevelIndex(cfg.LevelLimit)
+	if lidx == 0 {
+		return
+	}
+	if st.EquipCollectedByLevel == nil {
+		st.EquipCollectedByLevel = map[int32]map[string]map[int32]bool{}
+	}
+	key := equipcfg.EquipCollectedLevelKey(cfg.SetID, lidx)
+	byDept := st.EquipCollectedByLevel[key]
+	if byDept == nil {
+		byDept = map[string]map[int32]bool{}
+		st.EquipCollectedByLevel[key] = byDept
+	}
+	dept := cfg.Department
+	if dept == "" {
+		dept = "通用"
+	}
+	places := byDept[dept]
+	if places == nil {
+		places = map[int32]bool{}
+		byDept[dept] = places
+	}
+	places[cfg.PlaceIndex] = true
+}
+
 // WearEquip 把背包中的实例穿到指定组，返回被替换下来的实例 id。
 // reason 是规则表里的提示文案 key（空串表示成功）。
 func (st *PlayerState) WearEquip(id uint32, groupID int32) (replaced []uint32, reason string) {
-	rules := EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	if rules == nil {
 		return nil, "invalidGroup"
 	}
@@ -390,7 +438,7 @@ func (st *PlayerState) WearEquip(id uint32, groupID int32) (replaced []uint32, r
 	if !ok || inst.Bag <= 0 {
 		return nil, "notInBag"
 	}
-	cfg, ok := NewEquipConfigByKey(inst.Type)
+	cfg, ok := equipcfg.NewEquipConfigByKey(inst.Type)
 	if !ok {
 		return nil, "notInBag"
 	}
@@ -411,7 +459,7 @@ func (st *PlayerState) WearEquip(id uint32, groupID int32) (replaced []uint32, r
 			delete(st.EquipGroups[groupID], wornID)
 			continue
 		}
-		oldCfg, ok := NewEquipConfigByKey(old.Type)
+		oldCfg, ok := equipcfg.NewEquipConfigByKey(old.Type)
 		if !ok || oldCfg.PlaceIndex != cfg.PlaceIndex {
 			continue
 		}
@@ -436,7 +484,7 @@ func (st *PlayerState) WearEquip(id uint32, groupID int32) (replaced []uint32, r
 }
 
 // isBuiltinEquipGroup 判断组 id 是否属于门派三系内置组。
-func isBuiltinEquipGroup(rules *EquipRules, gid int32) bool {
+func isBuiltinEquipGroup(rules *equipcfg.EquipRules, gid int32) bool {
 	if rules == nil {
 		return false
 	}
@@ -450,7 +498,7 @@ func (st *PlayerState) EquipGroupForDepartment(department string) (int32, bool) 
 	if st == nil || department == "" || department == "通用" {
 		return 0, false
 	}
-	rules := EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	if rules == nil || rules.Groups.BuiltinCount <= 0 {
 		return 0, false
 	}
@@ -471,7 +519,7 @@ func (st *PlayerState) EquipGroupForDepartment(department string) (int32, bool) 
 // 返回实际使用的组 id，供 1651/1647 回包使用。
 func (st *PlayerState) WearEquipAuto(id uint32, requestedGroup int32) (replaced []uint32, usedGroup int32, reason string) {
 	usedGroup = requestedGroup
-	rules := EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	if st == nil || rules == nil {
 		return nil, requestedGroup, "invalidGroup"
 	}
@@ -480,7 +528,7 @@ func (st *PlayerState) WearEquipAuto(id uint32, requestedGroup int32) (replaced 
 		if !ok {
 			return nil, requestedGroup, "notInBag"
 		}
-		if cfg, ok := NewEquipConfigByKey(inst.Type); ok {
+		if cfg, ok := equipcfg.NewEquipConfigByKey(inst.Type); ok {
 			if dep := cfg.Department; dep != "" && dep != "通用" {
 				gid, ok := st.EquipGroupForDepartment(dep)
 				if !ok {
@@ -503,7 +551,7 @@ func (st *PlayerState) WearEquipAuto(id uint32, requestedGroup int32) (replaced 
 //
 // 返回是否发生了变更（调用方据此决定落盘）。
 func (st *PlayerState) ReconcileEquipDepartments() bool {
-	rules := EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	if st == nil || rules == nil || rules.Groups.BuiltinCount <= 0 {
 		return false
 	}
@@ -523,7 +571,7 @@ func (st *PlayerState) ReconcileEquipDepartments() bool {
 				continue
 			}
 			target, correct := gid, true
-			if cfg, ok := NewEquipConfigByKey(inst.Type); ok {
+			if cfg, ok := equipcfg.NewEquipConfigByKey(inst.Type); ok {
 				if dep := cfg.Department; dep != "" && dep != "通用" {
 					if tg, ok := st.EquipGroupForDepartment(dep); ok {
 						target = tg
@@ -571,7 +619,7 @@ func (st *PlayerState) ReconcileEquipDepartments() bool {
 		if !ok {
 			continue
 		}
-		cfg, ok := NewEquipConfigByKey(inst.Type)
+		cfg, ok := equipcfg.NewEquipConfigByKey(inst.Type)
 		if !ok {
 			continue
 		}
@@ -666,7 +714,7 @@ func (st *PlayerState) SetEquipGroupName(groupID int32, name string) bool {
 	if st == nil || groupID <= 0 || name == "" {
 		return false
 	}
-	if !st.equipGroupExists(EquipRulesTable(), groupID) {
+	if !st.equipGroupExists(equipcfg.EquipRulesTable(), groupID) {
 		return false
 	}
 	if st.EquipGroupNames == nil {
@@ -678,7 +726,7 @@ func (st *PlayerState) SetEquipGroupName(groupID int32, name string) bool {
 
 // SetEquipCurrentGroup 切换当前装备组。
 func (st *PlayerState) SetEquipCurrentGroup(groupID int32) bool {
-	if !st.equipGroupExists(EquipRulesTable(), groupID) {
+	if !st.equipGroupExists(equipcfg.EquipRulesTable(), groupID) {
 		return false
 	}
 	st.EquipCurrentGroup = groupID
@@ -697,9 +745,17 @@ func (st *PlayerState) EquipGroupsSorted() []int32 {
 
 // EquipMessage 返回规则表提示文案；未知 key 返回空串。
 func EquipMessage(key string) string {
-	rules := EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	if rules == nil {
 		return ""
 	}
 	return rules.Messages[key]
+}
+
+// EnsureEquipGemAttrs 惰性初始化装备宝石属性表。
+func EnsureEquipGemAttrs(st *PlayerState) {
+	if st == nil || st.EquipGemAttrs != nil {
+		return
+	}
+	st.EquipGemAttrs = map[uint32]map[int32]GemAttr{}
 }

@@ -140,10 +140,10 @@ func (c *recordingConn) Write(b []byte) (int, error) {
 }
 
 func (c *recordingConn) Read(b []byte) (int, error) { return 0, nil }
-func (c *recordingConn) Close() error              { return nil }
+func (c *recordingConn) Close() error               { return nil }
 
-func (c *recordingConn) LocalAddr() net.Addr  { return fakeAddr{} }
-func (c *recordingConn) RemoteAddr() net.Addr { return fakeAddr{} }
+func (c *recordingConn) LocalAddr() net.Addr              { return fakeAddr{} }
+func (c *recordingConn) RemoteAddr() net.Addr             { return fakeAddr{} }
 func (c *recordingConn) SetDeadline(time.Time) error      { return nil }
 func (c *recordingConn) SetReadDeadline(time.Time) error  { return nil }
 func (c *recordingConn) SetWriteDeadline(time.Time) error { return nil }

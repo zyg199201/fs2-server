@@ -87,4 +87,3 @@ func TestShardOverridesBaseAndDropsEquiv(t *testing.T) {
 		t.Fatal("等价旧节点必须被剔除")
 	}
 }
-

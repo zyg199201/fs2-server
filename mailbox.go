@@ -13,11 +13,13 @@ package fs2server
 // MailAttach 一封邮件里的一个附件（本轮 GM 控制台聚焦 Type="4" 物品道具）。
 //
 // 客户端 MAIL_ATTACH 枚举（game/net/mail.lua）：
+//
 //	1=经验 2=金钱 3=商城货币 4=物品 5=灵兽 6=灵兽经验 7=绑定金 8=体力 9=精力 10=声望
+//
 // 客户端点附件时上行 pid728 rpc_server_mail_fetch_pack(attachID)，服务端按 AttachID
 // 找到本条、校验未领取，再走 ItemGrant 入包。
 type MailAttach struct {
-	// AttachID 领取时回传的附件 id（进程内唯一，见 Server.NextMailID 分配）。
+	// AttachID 领取时回传的附件 id（进程内唯一，见 Server.Mail().NextMailID 分配）。
 	AttachID uint64
 	// Type 附件类型，本轮恒为 "4"（物品）。预留其它枚举位以便后续扩展。
 	Type string
@@ -31,7 +33,7 @@ type MailAttach struct {
 
 // MailItem 一封邮件。
 type MailItem struct {
-	// MailID 全服唯一邮件 id（Server.NextMailID 分配）。
+	// MailID 全服唯一邮件 id（Server.Mail().NextMailID 分配）。
 	MailID uint64
 	// Time 发送时刻 unix 秒。
 	Time int64

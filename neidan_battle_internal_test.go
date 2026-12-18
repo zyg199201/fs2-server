@@ -1,21 +1,24 @@
 package fs2server
 
-import "testing"
+import (
+	neidancfg "fs2server/internal/neidan"
+	"testing"
+)
 
 // neidanBattleFixture 造一只带内丹的灵兽与战斗状态（用于面板/战斗同源断言）。
 func neidanBattleFixture(t *testing.T) (*BattleState, *PlayerState, *SummonInstance) {
 	t.Helper()
 	st := &PlayerState{
 		UID: 1,
-		Summons: []SummonInstance{{
+		SummonState: SummonState{Summons: []SummonInstance{{
 			SummonID: 7001, TypeID: 11011, Grade: 61, Jingjie: 4,
 			Att: 100, Spe: 50, MaxHP: 1000, MaxMP: 500, HP: 1000, MP: 500,
 			Name: "内丹灵兽", TalentInit: true,
-		}},
-		NeidanPack: []NeidanSlot{
+		}}},
+		NeidanState: NeidanState{NeidanPack: []NeidanSlot{
 			{ID: 1, TypeID: 1005, SType: "ND01005", OwnerID: 7001, Pos: 1, Level: 1}, // 速度 17
 			{ID: 2, TypeID: 1009, SType: "ND01009", OwnerID: 7001, Pos: 2, Level: 1}, // 气血 2%
-		},
+		}},
 	}
 	fs := &BattleState{Ctx: NewTurnCtx()}
 	p := &FightPlayer{UID: 1, St: st}
@@ -103,8 +106,8 @@ func TestMPInfoSummonMods(t *testing.T) {
 // TestNeidanBattleModsIncludePofang 破防类内丹进入战斗键（0 值键预置 + 叠加）。
 func TestNeidanBattleModsIncludePofang(t *testing.T) {
 	var typeID uint32
-	for _, id := range NeidanTypes() {
-		if NeidanLevelAttrs(id, 1)["iWuliPofang"] > 0 {
+	for _, id := range neidancfg.NeidanTypes() {
+		if neidancfg.NeidanLevelAttrs(id, 1)["iWuliPofang"] > 0 {
 			typeID = id
 			break
 		}
@@ -112,23 +115,23 @@ func TestNeidanBattleModsIncludePofang(t *testing.T) {
 	if typeID == 0 {
 		t.Skip("配置里没有破防类内丹")
 	}
-	cfg, _ := NeidanItem(typeID)
+	cfg, _ := neidancfg.NeidanItem(typeID)
 	st := &PlayerState{
 		UID: 1,
-		Summons: []SummonInstance{{
+		SummonState: SummonState{Summons: []SummonInstance{{
 			SummonID: 7100, TypeID: 11011, Grade: 61, Jingjie: 4,
 			Spe: 10, MaxHP: 1000, HP: 1000, Name: "破防", TalentInit: true,
-		}},
-		NeidanPack: []NeidanSlot{
+		}}},
+		NeidanState: NeidanState{NeidanPack: []NeidanSlot{
 			{ID: 1, TypeID: typeID, SType: cfg.SType, OwnerID: 7100, Pos: 1, Level: 1},
-		},
+		}},
 	}
 	fs := &BattleState{Ctx: NewTurnCtx()}
 	p := &FightPlayer{UID: 1, St: st}
 	fs.addPlayer(p)
 	registerSummonUnit(fs, p, &st.Summons[0], 1)
 
-	want := NeidanLevelAttrs(typeID, 1)["iWuliPofang"]
+	want := neidancfg.NeidanLevelAttrs(typeID, 1)["iWuliPofang"]
 	if got := fs.SummonAttrMods[7100]["iWuliPofang"]; got != want {
 		t.Fatalf("iWuliPofang=%d，期望 %d", got, want)
 	}

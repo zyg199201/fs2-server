@@ -8,7 +8,10 @@ package fs2server
 // 原则：全部数据驱动——属性走 stat_mod，自损/转血走通用原语，trait 由数据声明。
 // 复用 xk_111_113_test.go 的 zg* 辅助（同包）。
 
-import "testing"
+import (
+	skillpkg "fs2server/internal/skill"
+	"testing"
+)
 
 func moDefs(t *testing.T, top string) []Effect {
 	t.Helper()
@@ -42,9 +45,9 @@ func moAttrList(p map[string]any) []string {
 }
 
 func TestMoActiveCDAndNeed(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	want := map[string]int{
 		"1715": 2, "1725": 2, "1735": 2, "1745": 2, "1755": 2,

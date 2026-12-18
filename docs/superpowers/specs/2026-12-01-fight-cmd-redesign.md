@@ -23,6 +23,9 @@
 `[i32 op_id][u32-len str cmd][str skill_id][str force][str order]`，字符串 UTF-8。
 cmd ∈ {attack, skill, defense, item, auto, escape, hold, summon, fabao, catch}（客户端 fight_const CMD_*）。
 - 普攻：cmd="attack"、skill_id="attack"、目标 force/order（fight_info.lua.dec:1035）
+- **直接点敌方单位**：cmd="skill"、skill_id="1000000"（`FIGHT_CONST.SKILL_ATTACK`）、目标 force/order
+  （fight_select_mgr.lua.dec:1682-1693 → 1748-1750 → 1547）。不是 attack——
+  只有「攻击」按钮与自动战斗才发 attack；不识别 1000000 会让点敌人退化成待机
 - 防御：cmd="defense"、skill_id="defense"、0,0（fight_operate_mgr.lua.dec:79）
 - 技能：cmd="skill"、skill_id、目标 force/order
 

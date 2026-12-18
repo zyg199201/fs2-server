@@ -12,7 +12,10 @@ package fs2server
 //   - 按保留顺序重排 Pos=1..N；
 //   - FightFabaoID 按旧 id→新 id 映射改写（0 表示玩家主动取消出战，保持 0）。
 
-import "sort"
+import (
+	fabaocfg "fs2server/internal/fabao"
+	"sort"
+)
 
 // RepairFabaoState 修复法宝实例 id/名称/境界/法阵槽/位号与出战 id。
 // 返回 true 表示存档有变更，调用方需要落盘。
@@ -49,7 +52,7 @@ func RepairFabaoState(st *PlayerState) bool {
 		// Name 为空 = 建号/旧档生成的未初始化默认件：从配置补名称，
 		// 并把境界对齐角色境界（NewFabaoInstance 的占位 1 不是真实境界）。
 		nameFilled := false
-		if cfg, ok := FabaoConfigByTypeID(f.TypeID); ok && f.Name == "" {
+		if cfg, ok := fabaocfg.FabaoConfigByTypeID(f.TypeID); ok && f.Name == "" {
 			f.Name = cfg.Name
 			nameFilled = true
 			changed = true
@@ -138,4 +141,12 @@ func ensureFazhenSlots(f *FabaoInstance) bool {
 		})
 	}
 	return changed
+}
+
+// SetFightFabaoID 设置当前出战法宝实例 id（0 表示取消出战）。
+func SetFightFabaoID(st *PlayerState, id uint32) {
+	if st == nil {
+		return
+	}
+	st.FightFabaoID = id
 }

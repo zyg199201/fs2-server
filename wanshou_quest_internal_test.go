@@ -7,6 +7,7 @@ package fs2server
 
 import (
 	"bytes"
+	summonpkg "fs2server/internal/summon"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -68,7 +69,7 @@ func TestWanshouRewardExpClamp(t *testing.T) {
 	}
 	// 满级没有下一级门槛 → 保底 5000（调用方转存灵葫）。
 	maxed := NewSummonInstance(9003, 11011)
-	maxed.Grade = SummonGradeMax
+	maxed.Grade = summonpkg.SummonGradeMax
 	if got := WanshouRewardExp(&maxed); got != 5000 {
 		t.Fatalf("满级奖励=%d，期望 5000", got)
 	}
@@ -159,7 +160,7 @@ func TestWanshouMonsterMenuStates(t *testing.T) {
 		t.Fatal("找不到兽之贪念")
 	}
 	// 当前目标是它：出现挑战入口。
-	st := &PlayerState{Level: 41, WanshouQuestID: "cg_wszdM001"}
+	st := &PlayerState{Level: 41, QuestState: QuestState{WanshouQuestID: "cg_wszdM001"}}
 	m := NPCMenuForPlayer(st, 172, n)
 	if len(m.Options) != 3 || m.Actions[0].Kind != "wanshou_fight" {
 		t.Fatalf("目标魔念菜单错误: %+v", m)
@@ -203,7 +204,7 @@ func TestWanshouRoundFlow(t *testing.T) {
 	st.Level = 41
 
 	// 没有灵兽时领取被拒。
-	srv.HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
+	srv.Quest().HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
 	if st.WanshouQuestID != "" {
 		t.Fatalf("无灵兽不应接取: %q", st.WanshouQuestID)
 	}
@@ -215,7 +216,7 @@ func TestWanshouRoundFlow(t *testing.T) {
 	st.Summons = nil
 	addWanshouSummon(st, 9101)
 	st.TrainSummonID = 9101
-	srv.HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
+	srv.Quest().HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
 	if st.WanshouQuestID != "cg_wszdM001" {
 		t.Fatalf("领取状态错误: %q", st.WanshouQuestID)
 	}
@@ -231,7 +232,7 @@ func TestWanshouRoundFlow(t *testing.T) {
 	for _, id := range []string{"cg_wszdM001", "cg_wszdM002", "cg_wszdM003"} {
 		sum := findSummonByID(st, 9101)
 		before := sum.Grade
-		srv.advanceWanshouAfterKill(sess, st, id)
+		srv.Quest().advanceWanshouAfterKill(sess, st, id)
 		next, hasNext := WanshouStageAfter(id)
 		if !hasNext || st.WanshouQuestID != next.ID {
 			t.Fatalf("%s 后任务=%q，期望 %q", id, st.WanshouQuestID, next.ID)
@@ -248,7 +249,7 @@ func TestWanshouRoundFlow(t *testing.T) {
 	// 第 4 个：结算经验、470/469 清任务、轮完成 +1。
 	sum := findSummonByID(st, 9101)
 	before := sum.Grade
-	srv.advanceWanshouAfterKill(sess, st, "cg_wszdM004")
+	srv.Quest().advanceWanshouAfterKill(sess, st, "cg_wszdM004")
 	if st.WanshouQuestID != "" || st.WanshouFinishCount != 1 {
 		t.Fatalf("一轮结束状态错误: id=%q count=%d", st.WanshouQuestID, st.WanshouFinishCount)
 	}
@@ -270,14 +271,14 @@ func TestWanshouAcceptRejectsLowLevelAndConflict(t *testing.T) {
 	st.TrainSummonID = 9001
 
 	st.Level = 40
-	srv.HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
+	srv.Quest().HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
 	if st.WanshouQuestID != "" {
 		t.Fatalf("等级不足不应接取: %q", st.WanshouQuestID)
 	}
 
 	st.Level = 41
 	st.WanshouQuestID = "cg_wszdM002"
-	srv.HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
+	srv.Quest().HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
 	if st.WanshouQuestID != "cg_wszdM002" {
 		t.Fatalf("已有任务不应被覆盖: %q", st.WanshouQuestID)
 	}
@@ -290,7 +291,7 @@ func TestWanshouAcceptWithoutSummon(t *testing.T) {
 	st := sess.actor.State
 	st.Level = 41
 	// 没设万兽鼎灵兽，也没设参战灵兽：拒绝领取，避免击杀时经验作废。
-	srv.HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
+	srv.Quest().HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
 	if st.WanshouQuestID != "" {
 		t.Fatalf("无灵兽不应接取: %q", st.WanshouQuestID)
 	}
@@ -307,13 +308,13 @@ func TestWanshouKillRewardsFightSummon(t *testing.T) {
 	st.Summons = []SummonInstance{fight}
 	st.FightSummonID = 9201
 
-	srv.HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
+	srv.Quest().HandleAcceptMission(sess, missionPayload("cg_wszdM001"))
 	if st.WanshouQuestID != "cg_wszdM001" {
 		t.Fatalf("领取失败: %q", st.WanshouQuestID)
 	}
 	sum := findSummonByID(st, 9201)
 	before := sum.Grade
-	srv.advanceWanshouAfterKill(sess, st, "cg_wszdM001")
+	srv.Quest().advanceWanshouAfterKill(sess, st, "cg_wszdM001")
 	if sum.Grade <= before {
 		t.Fatalf("参战灵兽未获得经验: %+v", sum)
 	}
@@ -328,7 +329,7 @@ func TestWanshouNewRoundStartsAtFirst(t *testing.T) {
 	if !ok {
 		t.Fatal("找不到灵兽仙子")
 	}
-	st := &PlayerState{Level: 41, WanshouFinishCount: 3}
+	st := &PlayerState{Level: 41, QuestState: QuestState{WanshouFinishCount: 3}}
 	m := NPCMenuForPlayer(st, 170, n)
 	if m.Actions[0].Args[0] != "cg_wszdM001" {
 		t.Fatalf("新一轮应从 M001 开始，实得 %v", m.Actions[0].Args[0])
@@ -355,12 +356,12 @@ func TestWanshouFightKillCount(t *testing.T) {
 	}
 	sum := findSummonByID(st, 9301)
 	before := sum.Grade
-	fs := srv.StartPartyFight(sess, []int32{int32(st.UID)},
+	fs := srv.Fight().StartPartyFight(sess, []int32{int32(st.UID)},
 		enemies, FightOpts{Mode: FightModeWanshou, WanshouStage: stage.ID})
 	if fs == nil {
 		t.Fatal("开战失败")
 	}
-	srv.FinishFight(fs, sess, true)
+	srv.Fight().FinishFight(fs, sess, true)
 	if st.WanshouQuestID != "cg_wszdM002" {
 		t.Fatalf("胜利后任务=%q，期望推进到 M002", st.WanshouQuestID)
 	}
@@ -372,12 +373,12 @@ func TestWanshouFightKillCount(t *testing.T) {
 	// 阶段不符：接 M002 打 M001，胜利不推进。
 	st.WanshouQuestID = "cg_wszdM002"
 	before = sum.Grade
-	fs2 := srv.StartPartyFight(sess, []int32{int32(st.UID)},
+	fs2 := srv.Fight().StartPartyFight(sess, []int32{int32(st.UID)},
 		buildWanshouEnemies(stage, 1), FightOpts{Mode: FightModeWanshou, WanshouStage: stage.ID})
 	if fs2 == nil {
 		t.Fatal("第二场开战失败")
 	}
-	srv.FinishFight(fs2, sess, true)
+	srv.Fight().FinishFight(fs2, sess, true)
 	if st.WanshouQuestID != "cg_wszdM002" {
 		t.Fatalf("阶段不符仍推进: %q", st.WanshouQuestID)
 	}
@@ -394,7 +395,7 @@ func TestWanshouMenuReturnOpensAcceptPanel(t *testing.T) {
 	st := sess.actor.State
 	st.Level = 41
 
-	srv.HandleClickNPC(sess, 170) // 326：领取任务菜单
+	srv.NPC().HandleClickNPC(sess, 170) // 326：领取任务菜单
 	seen := map[uint32]bool{}
 	for i := 0; i < 60; i++ {
 		select {
@@ -409,7 +410,7 @@ func TestWanshouMenuReturnOpensAcceptPanel(t *testing.T) {
 	}
 
 	// 点第一个选项（领取）→ 473 任务面板，正文必须带奖励文案。
-	srv.HandleMenuReturn(sess, 170, 1)
+	srv.NPC().HandleMenuReturn(sess, 170, 1)
 	seen = map[uint32]bool{}
 	var panel []byte
 	for i := 0; i < 60; i++ {

@@ -80,9 +80,9 @@ func TestSummonElementMapBaojiRateIsDamageBonus(t *testing.T) {
 	if got <= 0 {
 		t.Errorf("境界 5 的怒目应给出正的暴伤加成，实得 %d", got)
 	}
-	// 反证：不能等于 BaojiRate(100)。
-	if old := int32(fs2server.BaojiRate(100)); got == old {
-		t.Errorf("phy_baoji_rate=%d 仍等于 BaojiRate(100)，说明还在填暴击率", got)
+	// 反证：不能等于暴击率函数 BaojiRate(100,100)。
+	if old := int32(fs2server.BaojiRate(100, 100)); got == old {
+		t.Errorf("phy_baoji_rate=%d 仍等于 BaojiRate(100,100)，说明还在填暴击率", got)
 	}
 }
 

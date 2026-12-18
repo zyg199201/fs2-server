@@ -121,7 +121,7 @@ func TestFabaoAutoPerPlayer(t *testing.T) {
 	f.fs.Ctx.RegisterAt(fidA, UnitFabao, 1, fightFabaoOrder)
 	f.fs.Ctx.RegisterAt(fidB, UnitFabao, 1, fightFabaoOrder+1)
 
-	f.srv.fabaoAutoCast(f.sessA, tables)
+	f.srv.Fabao().fabaoAutoCast(f.sessA, tables)
 
 	if left, ok := f.fs.Ctx.CDLeft(fidA, "1810101"); !ok || left <= 0 {
 		t.Fatalf("A 的法宝应自动施放并登记 CD（left=%d ok=%v）", left, ok)
@@ -155,7 +155,7 @@ func TestPartySkullMultiHolder(t *testing.T) {
 	f.fs.Ctx.AddResource(f.b.HeroFID, "skull", 5)
 	f.fs.Ctx.MarkSkullDirty()
 
-	f.srv.flushSkull(f.sessA, false)
+	f.srv.Fight().flushSkull(f.sessA, false)
 	fa := drainFrames(f.chA, 100*time.Millisecond)
 	fb := drainFrames(f.chB, 100*time.Millisecond)
 
@@ -176,13 +176,13 @@ func TestPartySkullMultiHolder(t *testing.T) {
 	}
 
 	// 无变化且无脏标记：不重复发。
-	f.srv.flushSkull(f.sessA, false)
+	f.srv.Fight().flushSkull(f.sessA, false)
 	if all := joinedPayload(drainFrames(f.chA, 80*time.Millisecond)); strings.Contains(all, "75,") {
 		t.Fatalf("数值未变时不该重发 75：\n%s", all)
 	}
 
 	// force=true（回合末补发）两人各一条当前值。
-	f.srv.flushSkull(f.sessA, true)
+	f.srv.Fight().flushSkull(f.sessA, true)
 	fa = drainFrames(f.chA, 80*time.Millisecond)
 	fb = drainFrames(f.chB, 80*time.Millisecond)
 	if !strings.Contains(joinedPayload(fa), wantA) || !strings.Contains(joinedPayload(fb), wantB) {

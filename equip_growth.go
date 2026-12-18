@@ -14,6 +14,9 @@ package fs2server
 
 import (
 	"fmt"
+	"fs2server/internal/assets"
+	"fs2server/internal/config"
+	equipcfg "fs2server/internal/equip"
 	"io/fs"
 	"math"
 	"regexp"
@@ -68,8 +71,8 @@ var (
 )
 
 // EquipGrowthRulesTable 返回成长规则；规则表未加载时返回 nil。
-func EquipGrowthRulesTable() *EquipGrowthRules {
-	rules := EquipRulesTable()
+func EquipGrowthRulesTable() *equipcfg.EquipGrowthRules {
+	rules := equipcfg.EquipRulesTable()
 	if rules == nil {
 		return nil
 	}
@@ -105,7 +108,7 @@ func EquipStrengthenMax(levelLimit int32) int32 {
 // 「品质_境界_部位_等级」，每件装备只覆盖「境界+成长档-1」级（G 品质境界 1 只有
 // 1 级、最多 5 级），而新版上限是 10/15 级，拿它校验会从第 2 次强化起就误报
 // 「强化配置缺失」（草莽枪 GEE1113 1/15 → 2 级必现）。
-func EquipStrengthenCost(cfg *NewEquipConfig, _ int32, next int32) (map[string]int64, bool) {
+func EquipStrengthenCost(cfg *equipcfg.NewEquipConfig, _ int32, next int32) (map[string]int64, bool) {
 	g := EquipGrowthRulesTable()
 	if g == nil || cfg == nil || len(cfg.Key) == 0 || next <= 0 || g.Strengthen.StoneType == "" {
 		return nil, false
@@ -118,7 +121,7 @@ func EquipStrengthenCost(cfg *NewEquipConfig, _ int32, next int32) (map[string]i
 }
 
 // EquipStrengthenAttrs 计算强化 count 次时的属性。
-func EquipStrengthenAttrs(cfg *NewEquipConfig, count int32) []EquipAttrPair {
+func EquipStrengthenAttrs(cfg *equipcfg.NewEquipConfig, count int32) []EquipAttrPair {
 	if cfg == nil {
 		return nil
 	}
@@ -141,7 +144,34 @@ func EquipStrengthenAttrs(cfg *NewEquipConfig, count int32) []EquipAttrPair {
 
 // ---- P4 镶金 ----
 
-// EquipOrangeMax 返回镶金上限。
+// EquipOrangeCap 返回某件装备的镶金碎片总量，即客户端界面上的分母。
+// 客户端 tips 与进度条都取 suipian_info[equip_type].Cnt（PEA5125 等 = 250），
+// inst.Orange 存的也是「已镶碎片数」而不是「已镶次数」，两端必须同一口径。
+func EquipOrangeCap(typeKey string) int32 {
+	loadSuipianInfos()
+	if n, ok := suipianByType[typeKey]; ok && n > 0 {
+		return n
+	}
+	return 0
+}
+
+// EquipOrangeStep 每次镶嵌推进的碎片数 = ceil(碎片总量 / 次数档)。
+// 次数档来自 equip_rules.json 的 growth.orange.maxCount（=10），
+// 所以 250 碎片的装备每点一次 +25，共 10 次镶满。
+func EquipOrangeStep(typeKey string) int32 {
+	total := EquipOrangeCap(typeKey)
+	g := EquipGrowthRulesTable()
+	if total <= 0 || g == nil || g.Orange.MaxCount <= 0 {
+		return 0
+	}
+	per := int32(math.Ceil(float64(total) / float64(g.Orange.MaxCount)))
+	if per <= 0 {
+		per = 1
+	}
+	return per
+}
+
+// EquipOrangeMax 返回镶金次数档（仅作配置校验用，不再当作碎片上限）。
 func EquipOrangeMax() int32 {
 	g := EquipGrowthRulesTable()
 	if g == nil {
@@ -151,7 +181,7 @@ func EquipOrangeMax() int32 {
 }
 
 // EquipOrangeBase 返回镶金属性的属性名与满值；v2 为 0 时按 v1*回退比例。
-func EquipOrangeBase(cfg *NewEquipConfig) (string, float64, bool) {
+func EquipOrangeBase(cfg *equipcfg.NewEquipConfig) (string, float64, bool) {
 	g := EquipGrowthRulesTable()
 	if g == nil || cfg == nil {
 		return "", 0, false
@@ -165,9 +195,12 @@ func EquipOrangeBase(cfg *NewEquipConfig) (string, float64, bool) {
 	return "", 0, false
 }
 
-// EquipOrangeAttrs 计算镶金 count 次时的属性。
-func EquipOrangeAttrs(cfg *NewEquipConfig, count int32) []EquipAttrPair {
-	maxCount := EquipOrangeMax()
+// EquipOrangeAttrs 计算镶金 count 个碎片时的属性（count 是碎片数，不是次数）。
+func EquipOrangeAttrs(cfg *equipcfg.NewEquipConfig, count int32) []EquipAttrPair {
+	if cfg == nil {
+		return nil
+	}
+	maxCount := EquipOrangeCap(cfg.Key)
 	if maxCount <= 0 || count <= 0 {
 		return nil
 	}
@@ -191,31 +224,22 @@ func EquipOrangeFragmentTotal(typeKey string) (int32, bool) {
 	return total, ok
 }
 
-// EquipOrangeFragmentNeed 返回从 next 级需要的碎片数量。
+// EquipOrangeFragmentNeed 返回下一次镶嵌需要的碎片数量。
+// next 参数保留兼容：碎片是按 step 累加的，不随档位变化。
 func EquipOrangeFragmentNeed(typeKey string, next int32) (int32, bool) {
 	total, ok := EquipOrangeFragmentTotal(typeKey)
-	maxCount := EquipOrangeMax()
-	if !ok || total <= 0 || maxCount <= 0 || next <= 0 || next > maxCount {
+	step := EquipOrangeStep(typeKey)
+	if !ok || total <= 0 || step <= 0 || next <= 0 {
 		return 0, false
 	}
-	per := int32(math.Ceil(float64(total) / float64(maxCount)))
-	if per <= 0 {
-		per = 1
-	}
-	if next == maxCount {
-		last := total - per*(maxCount-1)
-		if last > 0 {
-			return last, true
-		}
-	}
-	return per, true
+	return step, true
 }
 
 // ---- P5 升阶 ----
 
 // EquipUpgradePlanFor 推导一件装备的升阶目标与可用图纸。
 // 返回的第二个值是提示 key，为空表示成功。
-func EquipUpgradePlanFor(cfg *NewEquipConfig) (*EquipUpgradePlan, string) {
+func EquipUpgradePlanFor(cfg *equipcfg.NewEquipConfig) (*EquipUpgradePlan, string) {
 	if cfg == nil || len(cfg.Key) == 0 || cfg.PlaceIndex <= 0 || cfg.LevelLimit <= 0 {
 		return nil, "upgradeNoTarget"
 	}
@@ -251,11 +275,11 @@ func EquipUpgradePlanFor(cfg *NewEquipConfig) (*EquipUpgradePlan, string) {
 	sort.Strings(keep)
 
 	candidates := make([]string, 0, 2)
-	for _, key := range NewEquipKeys() {
+	for _, key := range equipcfg.NewEquipKeys() {
 		if key == cfg.Key || len(key) == 0 || key[:1] != quality {
 			continue
 		}
-		c, ok := NewEquipConfigByKey(key)
+		c, ok := equipcfg.NewEquipConfigByKey(key)
 		if !ok {
 			continue
 		}
@@ -270,7 +294,7 @@ func EquipUpgradePlanFor(cfg *NewEquipConfig) (*EquipUpgradePlan, string) {
 	if len(candidates) > 1 {
 		matched := candidates[:0]
 		for _, key := range candidates {
-			if c, ok := NewEquipConfigByKey(key); ok && c.Department == cfg.Department {
+			if c, ok := equipcfg.NewEquipConfigByKey(key); ok && c.Department == cfg.Department {
 				matched = append(matched, key)
 			}
 		}
@@ -288,13 +312,13 @@ func EquipUpgradePlanFor(cfg *NewEquipConfig) (*EquipUpgradePlan, string) {
 
 // ---- P6 宝石 ----
 
-// EquipGemHoles 返回一件装备的可镶嵌孔数；品质取 key 首字母。
-func EquipGemHoles(cfg *NewEquipConfig) int32 {
-	g := EquipGrowthRulesTable()
-	if g == nil || cfg == nil || len(cfg.Key) == 0 {
+// EquipGemHoles 返回一件装备的可镶嵌孔数；口径与客户端一致：
+// 品质档（key 首字母 G/B/P/O → grow 1..4）孔数 + 套装额外孔。
+func EquipGemHoles(cfg *equipcfg.NewEquipConfig) int32 {
+	if cfg == nil || cfg.Key == "" {
 		return 0
 	}
-	return g.Gem.HolesByQuality[cfg.Key[:1]]
+	return EquipGemSlotCount(cfg.Key)
 }
 
 // EquipGemItem 查询宝石/矿石配置；非宝石（gem=0）也返回配置。
@@ -305,10 +329,10 @@ func EquipGemItem(cType string) (GemItemConfig, bool) {
 }
 
 // EquipGemRule 返回宝石前缀对应的属性规则。
-func EquipGemRule(cType string) (EquipGrowthGemType, bool) {
+func EquipGemRule(cType string) (equipcfg.EquipGrowthGemType, bool) {
 	g := EquipGrowthRulesTable()
 	if g == nil || len(cType) < 4 {
-		return EquipGrowthGemType{}, false
+		return equipcfg.EquipGrowthGemType{}, false
 	}
 	rule, ok := g.Gem.Types[cType[:4]]
 	return rule, ok
@@ -356,7 +380,7 @@ func growthPair(label string, value float64, count, maxCount int32) (EquipAttrPa
 	if !ok {
 		return EquipAttrPair{}, false
 	}
-	id, ok := PropNameToID(prop)
+	id, ok := config.PropNameToID(prop)
 	if !ok {
 		return EquipAttrPair{}, false
 	}
@@ -369,7 +393,7 @@ func growthPair(label string, value float64, count, maxCount int32) (EquipAttrPa
 
 // legacyQualityGrow 品质字母 → 品质档（复用旧装备规则表）。
 func legacyQualityGrow(quality string) int32 {
-	rules := EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	if rules == nil {
 		return 0
 	}
@@ -381,13 +405,13 @@ func legacyQualityGrow(quality string) int32 {
 func loadGemItems() {
 	gemItemOnce.Do(func() {
 		gemItemByType = map[string]GemItemConfig{}
-		raw, err := fs.ReadFile(embedAll, "embed/info/info_gem_item.lua.dec")
+		raw, err := fs.ReadFile(assets.EmbedAll, "embed/info/info_gem_item.lua.dec")
 		if err != nil {
 			return
 		}
 		for _, m := range gemItemBlockRe.FindAllStringSubmatch(string(raw), -1) {
 			item := GemItemConfig{Type: m[1]}
-			for _, f := range fieldLineRe.FindAllStringSubmatch(m[2], -1) {
+			for _, f := range equipcfg.FieldLineRe.FindAllStringSubmatch(m[2], -1) {
 				switch f[1] {
 				case "gem":
 					item.Gem = parseSmallInt(f[2])
@@ -396,7 +420,7 @@ func loadGemItems() {
 				case "color":
 					item.Color = parseSmallInt(f[2])
 				case "name":
-					item.Name = luaTextValue(f[2])
+					item.Name = equipcfg.LuaTextValue(f[2])
 				}
 			}
 			gemItemByType[item.Type] = item
@@ -407,7 +431,7 @@ func loadGemItems() {
 func loadSuipianInfos() {
 	suipianOnce.Do(func() {
 		suipianByType = map[string]int32{}
-		raw, err := fs.ReadFile(embedAll, "embed/info/info_suipian.lua.dec")
+		raw, err := fs.ReadFile(assets.EmbedAll, "embed/info/info_suipian.lua.dec")
 		if err != nil {
 			return
 		}
@@ -422,13 +446,13 @@ func loadSuipianInfos() {
 func loadUpgradeItems() {
 	upgradeItemOnce.Do(func() {
 		upgradeItemByType = map[string]EquipUpgradeItemConfig{}
-		raw, err := fs.ReadFile(embedAll, "embed/info/info_equip_upgrade_item.lua.dec")
+		raw, err := fs.ReadFile(assets.EmbedAll, "embed/info/info_equip_upgrade_item.lua.dec")
 		if err != nil {
 			return
 		}
 		for _, m := range upgradeItemBlockRe.FindAllStringSubmatch(string(raw), -1) {
 			item := EquipUpgradeItemConfig{Type: m[1]}
-			for _, f := range fieldLineRe.FindAllStringSubmatch(m[2], -1) {
+			for _, f := range equipcfg.FieldLineRe.FindAllStringSubmatch(m[2], -1) {
 				switch f[1] {
 				case "location":
 					item.Place = parseSmallInt(f[2])

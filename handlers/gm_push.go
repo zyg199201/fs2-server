@@ -13,7 +13,7 @@ package handlers
 
 import (
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // PushBagDelta 把一次背包改动推给客户端：新增发 365，数量/格变化发 366，

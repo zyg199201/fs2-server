@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"encoding/json"
+	"fs2server/internal/config"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -15,12 +16,12 @@ func gmOpsFixture(t *testing.T) (*Server, *http.ServeMux, string) {
 	t.Helper()
 	dir := t.TempDir()
 	s := &Server{
-		Cfg:     &ServerConfig{PlayersDir: dir, GmToken: gmTestToken},
+		Cfg:     &config.ServerConfig{PlayersDir: dir, GmToken: gmTestToken},
 		byUID:   map[uint32]*session{},
 		Players: map[uint32]*PlayerState{},
 	}
 	mux := http.NewServeMux()
-	s.RegisterGmHTTP(mux)
+	s.GM().RegisterGmHTTP(mux)
 	return s, mux, dir
 }
 
@@ -229,7 +230,7 @@ func TestGmOpsAddExpOnline(t *testing.T) {
 // TestGmOpsResetOnlineRejected 在线角色重置 → 409 拒绝。
 func TestGmOpsResetOnlineRejected(t *testing.T) {
 	const uid = uint32(100005)
-	st := &PlayerState{UID: uid, Name: "在线", NewbieStage: 3}
+	st := &PlayerState{UID: uid, Name: "在线", QuestState: QuestState{NewbieStage: 3}}
 	_, mux, _ := gmOpsOnlineFixture(t, uid, st)
 	rec := gmOpsPost(t, mux, "/api/player/reset", `{"uid":100005,"op":"reset_newbie"}`, true)
 	if rec.Code != http.StatusConflict {
@@ -246,9 +247,10 @@ func TestGmOpsResetOffline(t *testing.T) {
 	s, mux, dir := gmOpsFixture(t)
 	if err := SavePlayer(dir, uid, &PlayerState{
 		UID: uid, Name: "离线",
-		NewbieStage: 5, NewbieStep: 2, NewbieCount: 3,
-		NewbieKillMask: 0b111, NewbieQuizWrong: 2,
-		SceneID: 1003, PosX: 200, PosY: 150,
+		QuestState: QuestState{
+			NewbieStage: 5, NewbieStep: 2, NewbieCount: 3,
+			NewbieKillMask: 0b111, NewbieQuizWrong: 2,
+		}, SceneState: SceneState{SceneID: 1003, PosX: 200, PosY: 150},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -325,8 +327,7 @@ func TestGmOpsResetSyncsPlayersTable(t *testing.T) {
 	s, mux, dir := gmOpsFixture(t)
 	st := &PlayerState{
 		UID: uid, Name: "测试1",
-		NewbieStage: 7, NewbieStep: 2, NewbieCount: 1,
-		SceneID: 1002, PosX: 571, PosY: 205,
+		QuestState: QuestState{NewbieStage: 7, NewbieStep: 2, NewbieCount: 1}, SceneState: SceneState{SceneID: 1002, PosX: 571, PosY: 205},
 	}
 	if err := SavePlayer(dir, uid, st); err != nil {
 		t.Fatal(err)

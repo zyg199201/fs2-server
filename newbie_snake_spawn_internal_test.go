@@ -22,7 +22,7 @@ func TestNewbieSnakeSpawnPackets(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
 
-	srv.newbieSpawnScene(sess, st)
+	srv.newbie().newbieSpawnScene(sess, st)
 
 	// 收集输出帧：pid16(AddNPC) 且实体 id 在 310001..310003
 	found := 0
@@ -70,7 +70,7 @@ func TestNewbieSnakeSpawnAfterTravel(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
 
-	srv.NewbieOnMove(st, sess)
+	srv.newbie().NewbieOnMove(st, sess)
 
 	if st.NewbieStage != 6 {
 		t.Fatalf("travel 到达应推进到 M006，实得 stage=%d step=%d", st.NewbieStage, st.NewbieStep)
@@ -89,7 +89,7 @@ func TestNewbieSnakeSpawnAfterTravel(t *testing.T) {
 		break
 	}
 	st.PosX, st.PosY = 48, 138
-	srv.NewbieOnMove(st, sess)
+	srv.newbie().NewbieOnMove(st, sess)
 	if !sess.newbieSpawnConfirm {
 		t.Fatal("移动上报后应置确认标记")
 	}
@@ -128,7 +128,7 @@ func TestNewbieSnakeSpawnMaskHeal(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: st.UID, State: st}
 
-	srv.newbieSpawnScene(sess, st)
+	srv.newbie().newbieSpawnScene(sess, st)
 
 	if st.NewbieKillMask != 0 {
 		t.Fatalf("count=0 的脏位图应被自愈清零，实得 %d", st.NewbieKillMask)

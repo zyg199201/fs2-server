@@ -3,6 +3,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"io/fs"
 	"log"
 	"sync"
@@ -58,7 +59,7 @@ type SceneTransportDataFile struct {
 }
 
 func LoadSceneTransportData() (*SceneTransportDataFile, error) {
-	return LoadSceneTransportDataFromFS(embedAll)
+	return LoadSceneTransportDataFromFS(assets.EmbedAll)
 }
 
 func LoadSceneTransportDataFromFS(fsys fs.FS) (*SceneTransportDataFile, error) {
@@ -131,7 +132,7 @@ type latchState struct {
 }
 
 // markTransportLanding 记录一次传送落地，屏蔽该入口的立即重触发。
-func (s *Server) markTransportLanding(uid uint32, scene int32) {
+func (svc *TransportService) markTransportLanding(uid uint32, scene int32) {
 	transportLatch.Store(uid, latchState{scene: scene, armedAt: time.Now()})
 }
 
@@ -161,26 +162,26 @@ func transportLatched(uid uint32, scene int32) bool {
 //
 // 调用点：HandleMove 的 498 绝对坐标分支、37 积分落点之后（见 quest.go）。
 // 飞行中直接返回（用户要求：飞行中屏蔽传送节点，不允许进入药店/钱庄）。
-func (s *Server) maybeAutoTransport(st *PlayerState, sess *session) {
-	if s == nil || st == nil || sess == nil || s.SceneTransport == nil {
+func (svc *TransportService) maybeAutoTransport(st *PlayerState, sess *session) {
+	if svc.Server == nil || st == nil || sess == nil || svc.SceneTransport == nil {
 		return
 	}
 	// 飞行中一律不触发：既避免打断飞行轨迹，也符合"飞行时不能进店"的预期。
-	if s.isFlyingState(st) {
+	if svc.Quest().isFlyingState(st) {
 		return
 	}
 	// 刚被传送落地：等玩家走出触发区（或锁存超时）再判定，防止立刻弹回。
 	if transportLatched(st.UID, st.SceneID) {
 		return
 	}
-	e := s.SceneTransport.NearbyScenePortal(st.SceneID, st.PosX, st.PosY)
+	e := svc.SceneTransport.NearbyScenePortal(st.SceneID, st.PosX, st.PosY)
 	if e == nil {
 		return
 	}
 	log.Printf("transport: uid=%d 站上传送阵 index=%d (%d,%d) 自动传送 -> scene=%d pos=(%d,%d)",
 		st.UID, e.Index, e.StartX, e.StartY, e.DestScene, e.DestX, e.DestY)
-	s.markTransportLanding(st.UID, st.SceneID)
-	if !s.ReenterSceneFor(st.UID, e.DestScene, e.DestX, e.DestY) {
+	svc.markTransportLanding(st.UID, st.SceneID)
+	if !svc.Login().ReenterSceneFor(st.UID, e.DestScene, e.DestX, e.DestY) {
 		log.Printf("transport: uid=%d 站上传送阵投递失败 index=%d", st.UID, e.Index)
 	}
 }

@@ -4,7 +4,8 @@ import (
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 // handlers/friend_config.go 是好友设置(556) / 好友验证(553) / 举报消息(557)。
@@ -50,26 +51,48 @@ func (h FriendConfigHandler) Handle(a *fs2server.PlayerActor, args []interface{}
 	if h.FS == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	auth, _ := argInt32(args, 0)
+	if !guardArgCount(a, fnServerFriendConfigSet, args, 6, 6) {
+		return
+	}
+	auth, ok := guardInt32(a, fnServerFriendConfigSet, args, 0, validate.MinInt32, validate.MaxInt32)
+	if !ok {
+		return
+	}
+	// 旧客户端可能上报未知验证方式：保持既有的归一为 0 语义，不把越界值写入存档。
 	if auth < friendAuthAllow || auth > friendAuthReject {
 		auth = friendAuthAllow
 	}
-	noStranger, _ := argInt32(args, 1)
-	onlyID, _ := argInt32(args, 2)
-	reply, _ := argString(args, 3)
-	noAgentPay, _ := argInt32(args, 4)
-	noGroupInvite, _ := argInt32(args, 5)
+	noStranger, ok := guardInt32(a, fnServerFriendConfigSet, args, 1, 0, 1)
+	if !ok {
+		return
+	}
+	onlyID, ok := guardInt32(a, fnServerFriendConfigSet, args, 2, 0, 1)
+	if !ok {
+		return
+	}
+	reply, ok := guardString(a, fnServerFriendConfigSet, args, 3, 4096, true)
+	if !ok {
+		return
+	}
+	noAgentPay, ok := guardInt32(a, fnServerFriendConfigSet, args, 4, 0, 1)
+	if !ok {
+		return
+	}
+	noGroupInvite, ok := guardInt32(a, fnServerFriendConfigSet, args, 5, 0, 1)
+	if !ok {
+		return
+	}
 
 	reply = trimRunes(reply, friendAutoReplyMaxLen)
 
-	a.State.FriendConfig = fs2server.FriendConfig{
+	fs2server.SetFriendConfig(a.State, fs2server.FriendConfig{
 		Authentication:   auth,
 		NoStrangerMsg:    boolInt32(noStranger),
 		OnlyFindByID:     boolInt32(onlyID),
 		AutoReplyMessage: reply,
 		NoAgentPay:       boolInt32(noAgentPay),
 		NoGroupInvite:    boolInt32(noGroupInvite),
-	}
+	})
 
 	fi := h.FS.Cfg.ByName(fnClientFriendConfigSet)
 	if fi == nil {
@@ -115,13 +138,21 @@ func (h AuthConfirmHandler) Handle(a *fs2server.PlayerActor, args []interface{})
 	if h.FS == nil || h.FS.World == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	uid, ok := argInt32(args, 0)
-	if !ok || uid <= 0 {
-		log.Printf("friend_config: 553 参数非法 uid=%d args=%v", a.UID, args)
+	if !guardArgCount(a, fnServerFriendAuth, args, 3, 3) {
 		return
 	}
-	input, _ := argString(args, 1)
-	action, _ := argInt32(args, 2)
+	uid, ok := guardInt32(a, fnServerFriendAuth, args, 0, 1, validate.MaxInt32)
+	if !ok {
+		return
+	}
+	input, ok := guardString(a, fnServerFriendAuth, args, 1, 4096, true)
+	if !ok {
+		return
+	}
+	action, ok := guardInt32(a, fnServerFriendAuth, args, 2, 0, 1)
+	if !ok {
+		return
+	}
 	if action != 1 {
 		log.Printf("friend_config: 553 取消验证 uid=%d target=%d", a.UID, uid)
 		return
@@ -180,8 +211,17 @@ func (h ForbidMsgHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if a == nil || a.State == nil {
 		return
 	}
-	target, _ := argInt32(args, 0)
-	text, _ := argString(args, 1)
+	if !guardArgCount(a, fnServerFriendForbidMsg, args, 2, 2) {
+		return
+	}
+	target, ok := guardInt32(a, fnServerFriendForbidMsg, args, 0, 1, validate.MaxInt32)
+	if !ok {
+		return
+	}
+	text, ok := guardString(a, fnServerFriendForbidMsg, args, 1, 4096, true)
+	if !ok {
+		return
+	}
 	if h.FS != nil && h.FS.Forbids != nil {
 		// 不拦自己的消息（已经发出去了），只记录；顺手标出命中的规则便于排查。
 		if hit, src := h.FS.Forbids.Hit(text); hit {

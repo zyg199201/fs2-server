@@ -2,8 +2,9 @@ package fs2server
 
 import (
 	"fmt"
+	fightpkg "fs2server/internal/fight"
 
-	"fs2server/fightbuilder"
+	"fs2server/internal/fightbuilder"
 )
 
 // fightcomposer.go —— CastPlan → WireBuilder 命令流的机械映射（设计 §4.5，Task 2.2）。
@@ -32,7 +33,7 @@ var builtinSkillKeys = map[string]bool{
 const hpZeroPercent = "iHpPercent"
 
 // ComposeCast 把一次施法计划组装成命令流（一条 7…8 消息，不含回合收尾 20）。
-func ComposeCast(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error) {
+func ComposeCast(plan *CastPlan, tables *fightpkg.FightTables) ([]fightbuilder.Cmd, error) {
 	if err := checkComposeWhitelist(plan, tables); err != nil {
 		return nil, err
 	}
@@ -61,7 +62,7 @@ func ComposeCast(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error
 // "DOT 结算下发"同款）：与 ComposeCast 同一套白名单与行路由，但壳不带 11/12/13
 // ——DOT 掉血没有施法动作，每回合重播施法动画属多余演出（基线明确注释）。
 // SkillID 仍须 ∈ client_skill（基线壳用普攻 id 1110101 占位，见 tickShellSkillID）。
-func ComposeTick(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error) {
+func ComposeTick(plan *CastPlan, tables *fightpkg.FightTables) ([]fightbuilder.Cmd, error) {
 	return composeNoCastShell(plan, tables)
 }
 
@@ -74,13 +75,13 @@ func ComposeTick(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error
 //
 // 与 ComposeTick 同内核（都不带 11/12/13），分成两个导出名只为调用侧语义
 // 自解释；白名单/行路由/序列守卫仍走同一实现。
-func ComposePose(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error) {
+func ComposePose(plan *CastPlan, tables *fightpkg.FightTables) ([]fightbuilder.Cmd, error) {
 	return composeNoCastShell(plan, tables)
 }
 
 // composeNoCastShell ComposeTick/ComposePose 共用内核：同一套白名单与行路由，
 // 壳省略 11/12/13（MarkNoCast）。
-func composeNoCastShell(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd, error) {
+func composeNoCastShell(plan *CastPlan, tables *fightpkg.FightTables) ([]fightbuilder.Cmd, error) {
 	if err := checkComposeWhitelist(plan, tables); err != nil {
 		return nil, err
 	}
@@ -100,12 +101,12 @@ func composeNoCastShell(plan *CastPlan, tables *FightTables) ([]fightbuilder.Cmd
 
 // checkComposeWhitelist 施法白名单（ComposeCast/ComposeTick 共用，防两份副本
 // 漂移）：SkillID ∈ client_skill（内置键除外）、AddonID ∈ fight_status。
-func checkComposeWhitelist(plan *CastPlan, tables *FightTables) error {
+func checkComposeWhitelist(plan *CastPlan, tables *fightpkg.FightTables) error {
 	if plan == nil {
 		return fmt.Errorf("compose: CastPlan 为空")
 	}
 	if tables == nil {
-		return fmt.Errorf("compose: FightTables 为空，无法做白名单校验")
+		return fmt.Errorf("compose: fightpkg.FightTables 为空，无法做白名单校验")
 	}
 	if !builtinSkillKeys[plan.SkillID] {
 		if _, ok := tables.ClientSkills[plan.SkillID]; !ok {
@@ -193,6 +194,10 @@ func emitGroups(b *fightbuilder.WireBuilder, plan *CastPlan) error {
 				return fmt.Errorf("compose: 第 %d 组挂状态 %s: %w", gi+1, a.Key, err)
 			}
 		}
+		// 76 同袍蓝字浮字（罩子吸收量）：位置是罩子格，不是单位。
+		for _, t := range g.Tips {
+			b.FloatTip(t.Force, t.Order, t.Value, t.Kind)
+		}
 		// 80 变身（战斗内换外形）：客户端要求落在 1..2 内，组内铺序由 Build 保证。
 		for _, s := range g.Shapes {
 			b.ChangeShape(s.Target, s.ResID)
@@ -203,16 +208,25 @@ func emitGroups(b *fightbuilder.WireBuilder, plan *CastPlan) error {
 				Force: f.Force, Order: f.Order, ShapeID: f.ShapeID, NameColor: f.NameColor})
 		}
 		// Dies 同组三条件（W2）：负伤害同组必须已有，缺则 error；
-		// 15 血条 0 由 composer 补，3 受击由 builder.Die 补。
+		// 15 血条 0 由 composer 补（iHp 绝对值与 iHpPercent 百分比成对），
+		// 3 受击由 builder.Die 补。
 		for _, d := range g.Dies {
 			if !groupHasNegativeDamage(&g, d) {
 				return fmt.Errorf("compose: 第 %d 组 die(%d) 前没有对它的同组负伤害，拒绝组装", gi+1, d)
 			}
-			if !groupHasHPZero(&g, d) {
+			hasPct, hasAbs := groupHPZeroProps(&g, d)
+			if !hasAbs {
+				b.Percent(d, "iHp", 0)
+			}
+			if !hasPct {
 				b.Percent(d, hpZeroPercent, 0)
 			}
 			if err := b.Die(d); err != nil {
 				return fmt.Errorf("compose: 第 %d 组 die(%d): %w", gi+1, d, err)
+			}
+			// 我方英雄/灵兽留尸（markDies 按阵营登记的 KeepBody）：只发 50,die。
+			if plan.KeepBody[d] {
+				b.KeepBody(d)
 			}
 		}
 		for _, q := range g.Quits {
@@ -278,7 +292,7 @@ func planTargets(plan *CastPlan) []int32 {
 // hits-only 组会被判空而响亮报错，避免 BeginGroup 静默并组。
 func groupEmpty(g *ActionGroup) bool {
 	return len(g.Rows) == 0 && len(g.Percents) == 0 &&
-		len(g.Addons) == 0 && len(g.Shapes) == 0 && len(g.AddFighters) == 0 &&
+		len(g.Addons) == 0 && len(g.Tips) == 0 && len(g.Shapes) == 0 && len(g.AddFighters) == 0 &&
 		len(g.Dies) == 0 && len(g.Quits) == 0 && len(g.Escapes) == 0
 }
 
@@ -291,11 +305,16 @@ func groupHasNegativeDamage(g *ActionGroup, target int32) bool {
 	return false
 }
 
-func groupHasHPZero(g *ActionGroup, target int32) bool {
+func groupHPZeroProps(g *ActionGroup, target int32) (hasPct, hasAbs bool) {
 	for _, p := range g.Percents {
-		if p.Target == target && p.Prop == hpZeroPercent && p.Value == 0 {
-			return true
+		if p.Target != target || p.Value != 0 {
+			continue
+		}
+		if p.Prop == hpZeroPercent {
+			hasPct = true
+		} else if p.Prop == "iHp" {
+			hasAbs = true
 		}
 	}
-	return false
+	return hasPct, hasAbs
 }

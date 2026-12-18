@@ -6,10 +6,12 @@ package handlers
 // 365/366/367/369，客户端以回包为准。
 
 import (
+	itembag "fs2server/internal/bag"
+	proto "fs2server/internal/protocol"
+	"fs2server/internal/validate"
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 const (
@@ -95,6 +97,14 @@ func bagCurrentRef(st *fs2server.PlayerState, instID uint32) (int32, fs2server.B
 			return slot, fs2server.BagRef{Kind: fs2server.BagRefEquip, CType: inst.Type, InstID: instID}, true
 		}
 	}
+	// 旧装备（GE/BE/PE/OE/BT/PT）与新版装备同样占格，但存在 LegacyEquipInstances 里。
+	// 漏了这一支会让它们在服务端"隐形"：客户端整理 / 拖动连发的 379 全部命中
+	// 「物品不存在」，表现为整理后仍有若干空格怎么也挪不过去（2026-12-13 真机复现）。
+	if inst, ok := st.LegacyEquipInstances[instID]; ok && inst.Bag > 0 {
+		if slot := st.BagSlotOfPos(inst.Bag, inst.Pos); slot > 0 {
+			return slot, fs2server.BagRef{Kind: fs2server.BagRefLegacyEquip, CType: inst.Type, InstID: instID}, true
+		}
+	}
 	return 0, fs2server.BagRef{}, false
 }
 
@@ -127,10 +137,23 @@ func sendItemMove(a *fs2server.PlayerActor, cfg *proto.RpcConfig, instID uint32,
 // 376 移动到另一页。
 func (h bagHandler) handleMovePage(a *fs2server.PlayerActor, args []interface{}) {
 	st := a.State
-	instID, ok := argInt32(args, 0)
-	fromBag, ok1 := argInt32(args, 1)
-	toBag, ok2 := argInt32(args, 2)
-	if !ok || !ok1 || !ok2 {
+	if err := validate.ArgCount(args, 3, 3); err != nil {
+		rejectErr(a, "bag.move_page", err)
+		return
+	}
+	instID, err := validate.Int32(args, 0, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.move_page", err)
+		return
+	}
+	fromBag, err := validate.Int32(args, 1, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.move_page", err)
+		return
+	}
+	toBag, err := validate.Int32(args, 2, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.move_page", err)
 		return
 	}
 	st.NormalizeBag()
@@ -149,7 +172,7 @@ func (h bagHandler) handleMovePage(a *fs2server.PlayerActor, args []interface{})
 		return
 	}
 	maxPages := int32(4)
-	if rules := fs2server.BagRule(); rules != nil {
+	if rules := itembag.BagRule(); rules != nil {
 		maxPages = rules.MaxPages
 	}
 	if toBag < 1 || toBag > maxPages || toBag == curBag {
@@ -170,8 +193,13 @@ func (h bagHandler) handleMovePage(a *fs2server.PlayerActor, args []interface{})
 // 377 丢弃 / 宝石拆解。
 func (h bagHandler) handleDel(a *fs2server.PlayerActor, args []interface{}) {
 	st := a.State
-	instID, ok := argInt32(args, 0)
-	if !ok {
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "bag.del", err)
+		return
+	}
+	instID, err := validate.Int32(args, 0, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.del", err)
 		return
 	}
 	st.NormalizeBag()
@@ -184,7 +212,7 @@ func (h bagHandler) handleDel(a *fs2server.PlayerActor, args []interface{}) {
 		log.Printf("bag: uid=%d 377 物品已锁定 inst=%d", st.UID, instID)
 		return
 	}
-	if fs2server.ItemCannotDrop(ref.CType) {
+	if itembag.ItemCannotDrop(ref.CType) {
 		log.Printf("bag: uid=%d 377 物品不可丢弃 cType=%s", st.UID, ref.CType)
 		return
 	}
@@ -195,7 +223,7 @@ func (h bagHandler) handleDel(a *fs2server.PlayerActor, args []interface{}) {
 		st.FreeSlot(slot)
 		for i := range st.BagStacks {
 			if st.BagStacks[i].InstID == ref.InstID {
-				st.BagStacks = append(st.BagStacks[:i], st.BagStacks[i+1:]...)
+				fs2server.RemoveBagStackAt(st, i)
 				break
 			}
 		}
@@ -206,15 +234,19 @@ func (h bagHandler) handleDel(a *fs2server.PlayerActor, args []interface{}) {
 		sendItemDel(a, h.cfg, ref.InstID)
 		st.FreeSlot(slot)
 		delete(st.EquipInstances, ref.InstID)
+	case fs2server.BagRefLegacyEquip:
+		sendItemDel(a, h.cfg, ref.InstID)
+		st.FreeSlot(slot)
+		delete(st.LegacyEquipInstances, ref.InstID)
 	}
 }
 
 // decomposeGem 把宝石删除并按等级发放结晶符文；先校验空位，失败不删除。
 func decomposeGem(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState,
-	instID uint32, cType string, slot int32) {
+	instID uint32, cType string, slot int32) bool {
 	gem, _ := fs2server.EquipGemItem(cType)
 	count := int32(1)
-	if rules := fs2server.BagRule(); rules != nil && len(rules.GemDecompose.CountByLevel) > 0 {
+	if rules := itembag.BagRule(); rules != nil && len(rules.GemDecompose.CountByLevel) > 0 {
 		// 客户端 BAOSHI_EXCHANGE_ITEM_SET 是 1 起始的数组，level=1 对应第 0 项。
 		idx := int(gem.Level) - 1
 		if idx >= 0 && idx < len(rules.GemDecompose.CountByLevel) {
@@ -225,38 +257,46 @@ func decomposeGem(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.
 		count = 1
 	}
 	result := "ZH00118"
-	if rules := fs2server.BagRule(); rules != nil && rules.GemDecompose.ResultCType != "" {
+	if rules := itembag.BagRule(); rules != nil && rules.GemDecompose.ResultCType != "" {
 		result = rules.GemDecompose.ResultCType
 	}
-	max := fs2server.ItemMaxStack(result)
+	max := itembag.ItemMaxStack(result)
 	if max == 0 {
 		max = 1
 	}
 	need := int32((uint32(count) + max - 1) / max)
 	if !st.HasFreeSlots(need) {
-		log.Printf("bag: uid=%d 377 拆解宝石背包已满 cType=%s need=%d", st.UID, cType, need)
-		return
+		log.Printf("bag: uid=%d 拆解宝石背包已满 cType=%s need=%d", st.UID, cType, need)
+		return false
 	}
 	delete(st.GemItems, instID)
 	delete(st.GemSlots, instID)
+	delete(st.GemAttrs, instID)
 	st.FreeSlot(slot)
 	sendItemDel(a, cfg, instID)
 	if err := GrantItem(a, cfg, result, uint32(count)); err != nil {
 		// 回滚：把宝石放回原栏位。
-		log.Printf("bag: uid=%d 377 拆解发放失败，回滚宝石 %s: %v", st.UID, cType, err)
+		log.Printf("bag: uid=%d 拆解发放失败，回滚宝石 %s: %v", st.UID, cType, err)
 		st.GemItems[instID] = cType
 		st.GemSlots[instID] = slot
 		if st.SlotIndex != nil {
 			st.SlotIndex[slot] = fs2server.BagRef{Kind: fs2server.BagRefGem, CType: cType, InstID: instID}
 		}
+		return false
 	}
+	return true
 }
 
 // 378 查询物品详情 → 368 item_short_info_t{cType,tips}。
 func (h bagHandler) handleInfo(a *fs2server.PlayerActor, args []interface{}) {
 	st := a.State
-	instID, ok := argInt32(args, 0)
-	if !ok {
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "bag.info", err)
+		return
+	}
+	instID, err := validate.Int32(args, 0, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.info", err)
 		return
 	}
 	_, ref, found := bagCurrentRef(st, uint32(instID))
@@ -264,14 +304,33 @@ func (h bagHandler) handleInfo(a *fs2server.PlayerActor, args []interface{}) {
 		log.Printf("bag: uid=%d 378 物品不存在 inst=%d", st.UID, instID)
 		return
 	}
-	meta, ok := fs2server.ItemMetaOf(ref.CType)
-	if !ok {
-		log.Printf("bag: uid=%d 378 物品配置缺失 cType=%s", st.UID, ref.CType)
-		return
+	var tips string
+	if ref.Kind == fs2server.BagRefGem {
+		attr, ok := st.GemAttrs[ref.InstID]
+		if !ok || attr.AttrID == "" {
+			if rolled, ok := fs2server.GemAttrFallbackBag(ref.CType, ref.InstID); ok {
+				attr = rolled
+				st.GemAttrs[ref.InstID] = rolled
+			}
+		}
+		tips = fs2server.GemAttrTips(ref.CType, attr)
+		if tips == "" {
+			if rolled, ok := fs2server.GemAttrFallbackBag(ref.CType, ref.InstID); ok {
+				st.GemAttrs[ref.InstID] = rolled
+				tips = fs2server.GemAttrTips(ref.CType, rolled)
+			}
+		}
 	}
-	tips := meta.Desc
 	if tips == "" {
-		tips = meta.Name
+		meta, ok := itembag.ItemMetaOf(ref.CType)
+		if !ok {
+			log.Printf("bag: uid=%d 378 物品配置缺失 cType=%s", st.UID, ref.CType)
+			return
+		}
+		tips = meta.Desc
+		if tips == "" {
+			tips = meta.Name
+		}
 	}
 	if fi := h.cfg.ByName("rpc_client_item_info"); fi != nil {
 		_ = Send(a, h.cfg, fi.ID, []interface{}{
@@ -283,29 +342,49 @@ func (h bagHandler) handleInfo(a *fs2server.PlayerActor, args []interface{}) {
 // 379 精确栏位移动/交换。
 func (h bagHandler) handleMove(a *fs2server.PlayerActor, args []interface{}) {
 	st := a.State
-	// rpc.cfg:379 是 (ctx, item_move_t)，ctx 不上线，所以客户端正常只发 1 个值：
-	// item_move_t（内部已含 iItemId）。旧代码按 2 个参数取 args[1]，整理背包连发
-	// 379 时会越界 panic 打崩进程。这里同时兼容历史两参形态。
-	var move map[string]interface{}
-	var instID int32
-	switch len(args) {
-	case 0:
-		return
-	case 1:
-		move, _ = args[0].(map[string]interface{})
-	default:
-		instID, _ = argInt32(args, 0)
-		move, _ = args[1].(map[string]interface{})
-	}
-	if move == nil {
-		log.Printf("bag: uid=%d 379 move 缺失 args=%d", st.UID, len(args))
+	// rpc.cfg:379 是 (ctx, item_move_t)，客户端正常只发 1 个值：item_move_t（内部已含 iItemId）。
+	// 旧代码按 2 个参数取 args[1]，整理背包连发 379 时会越界 panic 打崩进程。
+	// 这里同时兼容历史两参形态，但所有字段均走严格校验。
+	move, _, err := parseBagMoveArgs(args)
+	if err != nil {
+		rejectErr(a, "bag.move", err)
 		return
 	}
-	if v := mapInt32(move, "iItemId"); v != 0 {
-		instID = v
+	instID, err := validate.FieldInt32(move, "iItemId", 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.move", err)
+		return
 	}
-	fromBag, fromPos := structPos(move, "pos_from")
-	toBag, toPos := structPos(move, "pos_to")
+	fromPosMap, err := validate.FieldMap(move, "pos_from")
+	if err != nil {
+		rejectErr(a, "bag.move", err)
+		return
+	}
+	toPosMap, err := validate.FieldMap(move, "pos_to")
+	if err != nil {
+		rejectErr(a, "bag.move", err)
+		return
+	}
+	fromBag, err := validate.FieldInt32(fromPosMap, "iBag", 1, 4)
+	if err != nil {
+		rejectErr(a, "bag.move", err)
+		return
+	}
+	fromPos, err := validate.FieldInt32(fromPosMap, "iPos", 1, 10000)
+	if err != nil {
+		rejectErr(a, "bag.move", err)
+		return
+	}
+	toBag, err := validate.FieldInt32(toPosMap, "iBag", 1, 4)
+	if err != nil {
+		rejectErr(a, "bag.move", err)
+		return
+	}
+	toPos, err := validate.FieldInt32(toPosMap, "iPos", 1, 10000)
+	if err != nil {
+		rejectErr(a, "bag.move", err)
+		return
+	}
 	st.NormalizeBag()
 	slot, ref, found := bagCurrentRef(st, uint32(instID))
 	if !found {
@@ -353,9 +432,22 @@ func (h bagHandler) handleMove(a *fs2server.PlayerActor, args []interface{}) {
 // 381 拆分叠加物品。
 func (h bagHandler) handleSplit(a *fs2server.PlayerActor, args []interface{}) {
 	st := a.State
-	instID, ok := argInt32(args, 0)
-	count, ok2 := argInt32(args, 1)
-	if !ok || !ok2 || count <= 0 {
+	if err := validate.ArgCount(args, 2, 2); err != nil {
+		rejectErr(a, "bag.split", err)
+		return
+	}
+	instID, err := validate.Int32(args, 0, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.split", err)
+		return
+	}
+	count, err := validate.Int32(args, 1, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.split", err)
+		return
+	}
+	if !a.RequestGuard().AllowDebounce(st.UID, "bag.split") {
+		reject(a, "bag.split", "duplicate request within debounce window")
 		return
 	}
 	st.NormalizeBag()
@@ -385,7 +477,7 @@ func (h bagHandler) handleSplit(a *fs2server.PlayerActor, args []interface{}) {
 	sendItemAmount(a, h.cfg, stack.InstID, stack.Amount)
 	newID := st.NewBagInstanceID()
 	cType := stack.CType
-	st.BagStacks = append(st.BagStacks, fs2server.BagStack{
+	fs2server.AppendBagStack(st, fs2server.BagStack{
 		InstID: newID,
 		CType:  cType,
 		Amount: uint32(count),
@@ -413,8 +505,13 @@ func (h bagHandler) handleSplit(a *fs2server.PlayerActor, args []interface{}) {
 // 382 请求物品提示 → 373 rpc_client_item_tips(item_id, tips)。
 func (h bagHandler) handleTips(a *fs2server.PlayerActor, args []interface{}) {
 	st := a.State
-	instID, ok := argInt32(args, 0)
-	if !ok {
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "bag.tips", err)
+		return
+	}
+	instID, err := validate.Int32(args, 0, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.tips", err)
 		return
 	}
 	_, ref, found := bagCurrentRef(st, uint32(instID))
@@ -422,13 +519,32 @@ func (h bagHandler) handleTips(a *fs2server.PlayerActor, args []interface{}) {
 		log.Printf("bag: uid=%d 382 物品不存在 inst=%d", st.UID, instID)
 		return
 	}
-	meta, ok := fs2server.ItemMetaOf(ref.CType)
-	if !ok {
-		return
+	var tips string
+	if ref.Kind == fs2server.BagRefGem {
+		attr, ok := st.GemAttrs[ref.InstID]
+		if !ok || attr.AttrID == "" {
+			if rolled, ok := fs2server.GemAttrFallbackBag(ref.CType, ref.InstID); ok {
+				attr = rolled
+				st.GemAttrs[ref.InstID] = rolled
+			}
+		}
+		tips = fs2server.GemAttrTips(ref.CType, attr)
+		if tips == "" {
+			if rolled, ok := fs2server.GemAttrFallbackBag(ref.CType, ref.InstID); ok {
+				st.GemAttrs[ref.InstID] = rolled
+				tips = fs2server.GemAttrTips(ref.CType, rolled)
+			}
+		}
 	}
-	tips := meta.Desc
 	if tips == "" {
-		tips = meta.Name
+		meta, ok := itembag.ItemMetaOf(ref.CType)
+		if !ok {
+			return
+		}
+		tips = meta.Desc
+		if tips == "" {
+			tips = meta.Name
+		}
 	}
 	if fi := h.cfg.ByName("rpc_client_item_tips"); fi != nil {
 		_ = Send(a, h.cfg, fi.ID, []interface{}{instID, tips})
@@ -439,17 +555,27 @@ func (h bagHandler) handleTips(a *fs2server.PlayerActor, args []interface{}) {
 // 这里仅做参数兼容与日志，不修改任何物品。
 func (h bagHandler) handleLock(a *fs2server.PlayerActor, args []interface{}) {
 	// 384 正常带 1 个 lock 结构；截断包不能直接下标。
-	if len(args) < 1 {
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "bag.lock", err)
 		return
 	}
-	m, ok := args[0].(map[string]interface{})
-	if !ok {
+	m, err := validate.Map(args, 0)
+	if err != nil {
+		rejectErr(a, "bag.lock", err)
 		return
 	}
-	lockType := mapInt32(m, "iLockType")
-	lockValue := mapInt32(m, "iLockValue")
-	if lockType != 1 || (lockValue != 0 && lockValue != 1) {
-		log.Printf("bag: uid=%d 384 非法锁定参数 type=%d value=%d", a.State.UID, lockType, lockValue)
+	lockType, err := validate.FieldInt32(m, "iLockType", 0, 1)
+	if err != nil {
+		rejectErr(a, "bag.lock", err)
+		return
+	}
+	lockValue, err := validate.FieldInt32(m, "iLockValue", 0, 1)
+	if err != nil {
+		rejectErr(a, "bag.lock", err)
+		return
+	}
+	if lockType != 1 {
+		reject(a, "bag.lock", "invalid lock type")
 		return
 	}
 	log.Printf("bag: uid=%d 384 客户端无物品 id，忽略锁定请求 value=%d", a.State.UID, lockValue)
@@ -458,11 +584,32 @@ func (h bagHandler) handleLock(a *fs2server.PlayerActor, args []interface{}) {
 // 858 NPC 商店出售。
 func (h bagHandler) handleSell(a *fs2server.PlayerActor, args []interface{}) {
 	st := a.State
-	instID, ok := argInt32(args, 0)
-	count, ok2 := argInt32(args, 1)
-	npcID, _ := argInt32(args, 2)
-	sectionID, _ := argInt32(args, 3)
-	if !ok || !ok2 || count <= 0 {
+	if err := validate.ArgCount(args, 4, 4); err != nil {
+		rejectErr(a, "bag.sell", err)
+		return
+	}
+	instID, err := validate.Int32(args, 0, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.sell", err)
+		return
+	}
+	count, err := validate.Int32(args, 1, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.sell", err)
+		return
+	}
+	npcID, err := validate.Int32(args, 2, 0, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.sell", err)
+		return
+	}
+	sectionID, err := validate.Int32(args, 3, 0, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "bag.sell", err)
+		return
+	}
+	if !a.RequestGuard().AllowDebounce(st.UID, "bag.sell") {
+		reject(a, "bag.sell", "duplicate request within debounce window")
 		return
 	}
 	st.NormalizeBag()
@@ -475,7 +622,7 @@ func (h bagHandler) handleSell(a *fs2server.PlayerActor, args []interface{}) {
 		log.Printf("bag: uid=%d 858 物品已锁定 inst=%d", st.UID, instID)
 		return
 	}
-	if fs2server.ItemCannotDrop(ref.CType) {
+	if itembag.ItemCannotDrop(ref.CType) {
 		log.Printf("bag: uid=%d 858 物品不可出售 cType=%s", st.UID, ref.CType)
 		return
 	}
@@ -492,7 +639,7 @@ func (h bagHandler) handleSell(a *fs2server.PlayerActor, args []interface{}) {
 			st.UID, npcID, sectionID, ref.CType)
 		return
 	}
-	price, priceType, ok := fs2server.ItemPrice(ref.CType)
+	price, priceType, ok := itembag.ItemPrice(ref.CType)
 	if !ok || price == 0 || priceType == 2 {
 		log.Printf("bag: uid=%d 858 物品无出售价格 cType=%s priceType=%d", st.UID, ref.CType, priceType)
 		return
@@ -500,7 +647,7 @@ func (h bagHandler) handleSell(a *fs2server.PlayerActor, args []interface{}) {
 	total := uint64(price) * uint64(count)
 	switch priceType {
 	case 0:
-		st.Cash += total
+		fs2server.AddCash(st, total)
 	case 1:
 		log.Printf("bag: uid=%d 858 功勋货币暂未实现 cType=%s", st.UID, ref.CType)
 		return
@@ -508,7 +655,7 @@ func (h bagHandler) handleSell(a *fs2server.PlayerActor, args []interface{}) {
 		return
 	}
 	if err := ConsumeInst(a, h.cfg, ref.InstID, uint32(count)); err != nil {
-		st.Cash -= total
+		fs2server.DeductCash(st, total)
 		log.Printf("bag: uid=%d 858 扣除物品失败: %v", st.UID, err)
 		return
 	}

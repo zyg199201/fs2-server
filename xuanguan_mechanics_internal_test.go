@@ -91,7 +91,7 @@ func TestXuanGuanBattleStartInitializesRuntime(t *testing.T) {
 		Sessions: map[uint32]*session{},
 	}
 	srv := &Server{}
-	srv.xuanGuanBattleStart(fs)
+	srv.XuanGuan().xuanGuanBattleStart(fs)
 	if fs.Ctx.Mech == nil {
 		t.Fatal("第10层应初始化机制运行时")
 	}
@@ -100,7 +100,7 @@ func TestXuanGuanBattleStartInitializesRuntime(t *testing.T) {
 	}
 	// 普通战斗不初始化。
 	fs2 := &BattleState{Mode: FightModeNone, Ctx: NewTurnCtx(), Enemies: fs.Enemies}
-	srv.xuanGuanBattleStart(fs2)
+	srv.XuanGuan().xuanGuanBattleStart(fs2)
 	if fs2.Ctx.Mech != nil {
 		t.Fatal("普通战斗不应启用机制层")
 	}

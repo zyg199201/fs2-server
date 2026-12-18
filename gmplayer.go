@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	itembag "fs2server/internal/bag"
 	"net/http"
 	"sort"
 	"strconv"
@@ -56,22 +57,22 @@ type GmNeidan struct {
 
 // GmHome 是家园概况。
 type GmHome struct {
-	Grade    int32 `json:"grade"`
-	Exp      int64 `json:"exp"`
-	Lingqi   int64 `json:"lingqi"`
+	Grade     int32 `json:"grade"`
+	Exp       int64 `json:"exp"`
+	Lingqi    int64 `json:"lingqi"`
 	LingqiMax int64 `json:"lingqiMax"`
-	Servants int32 `json:"servants"`
+	Servants  int32 `json:"servants"`
 }
 
 // GmQuest 是任务/序章进度。
 type GmQuest struct {
-	ActiveID    string `json:"activeId"`
-	ZhanmoKills int32  `json:"zhanmoKills"`
-	ZhanmoNeed  int32  `json:"zhanmoNeed"`
-	NewbieStage int32  `json:"newbieStage"`
-	NewbieStep  int32  `json:"newbieStep"`
-	NewbieCount int32  `json:"newbieCount"`
-	NewbieKillMask int32 `json:"newbieKillMask"`
+	ActiveID       string `json:"activeId"`
+	ZhanmoKills    int32  `json:"zhanmoKills"`
+	ZhanmoNeed     int32  `json:"zhanmoNeed"`
+	NewbieStage    int32  `json:"newbieStage"`
+	NewbieStep     int32  `json:"newbieStep"`
+	NewbieCount    int32  `json:"newbieCount"`
+	NewbieKillMask int32  `json:"newbieKillMask"`
 }
 
 // GmMailAttach 是邮件附件。
@@ -114,14 +115,14 @@ type GmPlayerDetail struct {
 
 	Attrs map[string]uint64 `json:"attrs"`
 
-	BagSize int32       `json:"bagSize"`
-	Bag     []GmBagSlot `json:"bag"`
-	Pets    []GmPet     `json:"pets"`
-	Skills  []uint32    `json:"skills"`
-	Fabao   []GmFabao   `json:"fabao"`
-	Neidan  []GmNeidan  `json:"neidan"`
-	Xinfa   map[uint32]uint32 `json:"xinfa"`
-	FlyTools []string   `json:"flyTools"`
+	BagSize  int32             `json:"bagSize"`
+	Bag      []GmBagSlot       `json:"bag"`
+	Pets     []GmPet           `json:"pets"`
+	Skills   []uint32          `json:"skills"`
+	Fabao    []GmFabao         `json:"fabao"`
+	Neidan   []GmNeidan        `json:"neidan"`
+	Xinfa    map[uint32]uint32 `json:"xinfa"`
+	FlyTools []string          `json:"flyTools"`
 
 	Home  GmHome  `json:"home"`
 	Quest GmQuest `json:"quest"`
@@ -138,7 +139,7 @@ func gmItemName(cType string) string {
 	if cType == "" {
 		return ""
 	}
-	if m, ok := ItemMetaOf(cType); ok && m.Name != "" {
+	if m, ok := itembag.ItemMetaOf(cType); ok && m.Name != "" {
 		return m.Name
 	}
 	return cType
@@ -205,6 +206,17 @@ func BuildGmPlayerDetail(st *PlayerState, online bool) GmPlayerDetail {
 			Name: gmItemName(inst.Type), Amount: 1, InstID: instID,
 		})
 	}
+	// 旧装备（GE/BE/PE/OE/BT/PT）实例：同样占背包格，漏掉会让 GM 面板显示
+	// 比客户端少一批物品，误判"物品丢失"（2026-12-13 100008 就少显示了 8 件）。
+	for instID, inst := range st.LegacyEquipInstances {
+		if inst.Bag <= 0 {
+			continue // 穿戴中，不在背包
+		}
+		d.Bag = append(d.Bag, GmBagSlot{
+			Slot: st.BagSlotOfPos(inst.Bag, inst.Pos), Kind: "legacyEquip", CType: inst.Type,
+			Name: gmItemName(inst.Type), Amount: 1, InstID: instID,
+		})
+	}
 	sort.Slice(d.Bag, func(i, j int) bool { return d.Bag[i].Slot < d.Bag[j].Slot })
 
 	for _, s := range st.Summons {
@@ -255,7 +267,7 @@ func BuildGmPlayerDetail(st *PlayerState, online bool) GmPlayerDetail {
 }
 
 // gmHandlePlayer GET /api/player?uid= —— 角色全字段详情。
-func (s *Server) gmHandlePlayer(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandlePlayer(w http.ResponseWriter, r *http.Request) {
 	uidv := r.URL.Query().Get("uid")
 	uid64, err := strconv.ParseUint(uidv, 10, 32)
 	if err != nil || uid64 == 0 {
@@ -263,10 +275,10 @@ func (s *Server) gmHandlePlayer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uid := uint32(uid64)
-	st, err := s.GmSnapshot(uid, gmSnapshotTimeoutDefault)
+	st, err := m.GmSnapshot(uid, gmSnapshotTimeoutDefault)
 	if err != nil {
 		// 区分"不存在"(404) 与"繁忙"(503)：前者 GM 应改 uid，后者该重试。
-		if s.lookupSession(uid) != nil {
+		if m.lookupSession(uid) != nil {
 			gmWriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error()})
 			return
 		}
@@ -275,5 +287,5 @@ func (s *Server) gmHandlePlayer(w http.ResponseWriter, r *http.Request) {
 	}
 	// 以数据实际来源为准：快照可能来自 actor（在线）或磁盘（离线）。先查在线再取快照
 	// 两步之间角色可能上下线，用快照后的 session 状态回填才不会出现"标记在线但数据是旧档"。
-	gmWriteJSON(w, http.StatusOK, BuildGmPlayerDetail(st, s.lookupSession(uid) != nil))
+	gmWriteJSON(w, http.StatusOK, BuildGmPlayerDetail(st, m.lookupSession(uid) != nil))
 }

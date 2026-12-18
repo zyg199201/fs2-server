@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 // handlers/friend_chat.go 是好友私聊链路：发消息(558) / 拉记录(563) / 备注(554) / 分组。
@@ -31,8 +32,8 @@ import (
 // 537 是幂等 upsert（add_friend 对已存在的 uid 只是覆盖 + 置顶最近联系人）。
 
 const (
-	fnServerFriendMessage = "rpc_server_friend_message" // 558 C2S 发私聊
-	fnClientFriendMessage = "rpc_client_friend_message" // 538 S2C 收到一条私聊
+	fnServerFriendMessage = "rpc_server_friend_message"  // 558 C2S 发私聊
+	fnClientFriendMessage = "rpc_client_friend_message"  // 538 S2C 收到一条私聊
 	fnClientFriendMsgs    = "rpc_client_friend_messages" // 539 S2C 历史记录
 	fnServerMsgFetch      = "rpc_server_msg_fetch"       // 563 C2S 拉记录
 	fnServerFriendComment = "rpc_server_friend_comment"  // 554 C2S 改备注
@@ -127,14 +128,15 @@ func (h FriendMessageHandler) Handle(a *fs2server.PlayerActor, args []interface{
 	if h.FS == nil || h.FS.World == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	target, ok := argInt32(args, 0)
-	if !ok || target <= 0 {
-		log.Printf("friend_chat: 558 参数缺失/非法 uid=%d args=%v", a.UID, args)
+	if !guardArgCount(a, fnServerFriendMessage, args, 2, 2) {
 		return
 	}
-	text, ok := argString(args, 1)
+	target, ok := guardInt32(a, fnServerFriendMessage, args, 0, 1, validate.MaxInt32)
 	if !ok {
-		log.Printf("friend_chat: 558 缺正文 uid=%d target=%d", a.UID, target)
+		return
+	}
+	text, ok := guardString(a, fnServerFriendMessage, args, 1, 4096, true)
+	if !ok {
 		return
 	}
 	text = trimRunes(text, friendMsgMaxLen)
@@ -231,10 +233,15 @@ func (h MsgFetchHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FS == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	itype, _ := argInt32(args, 0)
-	peer, _ := argInt32(args, 1)
-	if peer <= 0 {
-		log.Printf("friend_chat: 563 参数非法 uid=%d args=%v", a.UID, args)
+	if !guardArgCount(a, fnServerMsgFetch, args, 2, 2) {
+		return
+	}
+	itype, ok := guardInt32(a, fnServerMsgFetch, args, 0, friendMsgItype, 2)
+	if !ok {
+		return
+	}
+	peer, ok := guardInt32(a, fnServerMsgFetch, args, 1, 1, validate.MaxInt32)
+	if !ok {
 		return
 	}
 
@@ -281,17 +288,20 @@ func (h CommentHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FS == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	target, ok := argInt32(args, 0)
-	if !ok || target <= 0 {
-		log.Printf("friend_chat: 554 参数缺失 uid=%d args=%v", a.UID, args)
+	if !guardArgCount(a, fnServerFriendComment, args, 2, 2) {
 		return
 	}
-	comment, _ := argString(args, 1)
+	target, ok := guardInt32(a, fnServerFriendComment, args, 0, 1, validate.MaxInt32)
+	if !ok {
+		return
+	}
+	comment, ok := guardString(a, fnServerFriendComment, args, 1, 256, true)
+	if !ok {
+		return
+	}
 	comment = trimRunes(comment, 20)
 
-	if a.State.FriendComments == nil {
-		a.State.FriendComments = map[uint32]string{}
-	}
+	fs2server.EnsureFriendComments(a.State)
 	if comment == "" {
 		delete(a.State.FriendComments, uint32(target))
 	} else {

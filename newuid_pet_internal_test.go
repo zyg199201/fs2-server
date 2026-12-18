@@ -2,11 +2,15 @@ package fs2server
 
 // newuid_pet_internal_test.go —— 新建角色的默认等级与灵兽赠送回归守卫。
 
-import "testing"
+import (
+	"fs2server/internal/config"
+	summonpkg "fs2server/internal/summon"
+	"testing"
+)
 
 func TestNewCharacterDefaultSummons(t *testing.T) {
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir, AccountsDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir, AccountsDir: dir})
 	srv.World = NewWorld()
 
 	uid, err := srv.NewCharacter("petacct", 10001, "宠物测试")
@@ -36,7 +40,7 @@ func TestNewCharacterDefaultSummons(t *testing.T) {
 		if len(s.Skills) == 0 || len(s.SkillLib) == 0 {
 			t.Fatalf("灵兽 %d(%s) 技能未激活: skills=%v lib=%v", i, s.Name, s.Skills, s.SkillLib)
 		}
-		races[SummonProp(s.TypeID).Race] = true
+		races[summonpkg.SummonProp(s.TypeID).Race] = true
 	}
 	if len(races) != 5 {
 		t.Fatalf("灵兽种族=%v，期望 5 种不同种族", races)

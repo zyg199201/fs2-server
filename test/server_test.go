@@ -13,7 +13,9 @@ import (
 
 	"fs2server"
 
-	"fs2server/proto"
+	"fs2server/internal/assets"
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
 )
 
 // test/server_test.go —— 回环 TCP 假客户端走完整个握手 + 登录链路。
@@ -61,6 +63,7 @@ var enterGamePIDs = func() []uint32 {
 	pids := []uint32{
 		pidLoginReturnTest, pidEnterSceneTest, pidHeroPropTest, pidPlayerDetailTest,
 		pidAddPlayerTest, pidHeroPropTest, // 284 rebind
+		424,                   // 424 灵兽栏上限：pushSummonMaxCount 先于 406 下发
 		pidSummonInfoTest,     // 406 宠物栏：Normalize 给空存档补 1 只默认灵兽
 		pidSetSummonFightTest, // 395 出战灵兽参战标记（头像显隐开关，sendEnterGame 6.6 段）
 	}
@@ -71,7 +74,7 @@ var enterGamePIDs = func() []uint32 {
 	// 1102 出战标记：EnsureFabaoGrant 默认选中第 1 件，登录必须重推。
 	pids = append(pids, 1102)
 	return append(pids,
-		pidShortcutBarTest, pidShortcutBarTest, // 620 快捷栏两套（战斗/普通）
+		pidShortcutBarTest, // 620 战斗页；普通页仅在有配置物品时下发（sendNormalShortcut）
 		pidMissionInfoTest, pidAddMissionTest, pidTrackDescTest, pidPlayerInfoTest,
 		pidIAttrTest, pidCAttrTest, pidLoginFinishTest, pidMissionFinishTest,
 		// 家园基础信息（login.go pushHomeBar，位于登录主序列末尾）：
@@ -184,7 +187,7 @@ func setupTestServer(t *testing.T) (*fs2server.Server, string) {
 		t.Fatalf("ScanPlayers 到 %d 个存档，期望 1", len(players))
 	}
 
-	embedded := fs2server.EmbeddedFS()
+	embedded := assets.EmbeddedFS()
 	raw, err := fs.ReadFile(embedded, "embed/rpc.cfg")
 	if err != nil {
 		t.Fatalf("读 embed/rpc.cfg: %v", err)
@@ -194,7 +197,7 @@ func setupTestServer(t *testing.T) (*fs2server.Server, string) {
 		t.Fatalf("LoadRpcCfg: %v", err)
 	}
 
-	srv := fs2server.NewServer(&fs2server.ServerConfig{
+	srv := fs2server.NewServer(&config.ServerConfig{
 		Addr:       "127.0.0.1:0",
 		ServerID:   104001,
 		PlayersDir: playersDir,

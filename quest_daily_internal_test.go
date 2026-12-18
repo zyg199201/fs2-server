@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -38,7 +39,7 @@ func TestDailyQuestCountsResetAcrossDays(t *testing.T) {
 func TestDailyLimitBlocksSecondAccept(t *testing.T) {
 	setupQuestTest(t)
 	registerTestQuest(t, "fb_rxys_bhgM001", `{"id":"fb_rxys_bhgM001","name":"[日行一善]安抚小颜","kind":"daily","daily_limit":1,"level_req":1,"jingjie_req":1,"steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"姬发"},{"kind":"talk_npc","npc_scene":1002,"npc_name":"姬发"}],"reward":{"exp":10}}`)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, frames := captureSession(t, srv)
 	_ = drainFrames(frames, 20*time.Millisecond)
 	st := &PlayerState{UID: 31, Level: 20, JIngjie: 3}
@@ -46,13 +47,13 @@ func TestDailyLimitBlocksSecondAccept(t *testing.T) {
 	NormalizeQuest(st)
 	NormalizeDailyQuests(st, time.Now())
 
-	srv.AcceptQuest(sess, "fb_rxys_bhgM001")
+	srv.Quest().AcceptQuest(sess, "fb_rxys_bhgM001")
 	if st.QuestSlot("fb_rxys_bhgM001") == nil {
 		t.Fatal("第一次应能接")
 	}
 	// 直接交掉（两步都是对话）。
 	st.MarkQuestStepDone("fb_rxys_bhgM001", 0)
-	srv.FinishQuest(sess, "fb_rxys_bhgM001")
+	srv.Quest().FinishQuest(sess, "fb_rxys_bhgM001")
 	if !st.CompletedQuests["fb_rxys_bhgM001"] && st.DailyDone["fb_rxys_bhgM001"] != 1 {
 		t.Fatalf("日常完成应记次数，实得 done=%v count=%d", st.CompletedQuests, st.DailyDone["fb_rxys_bhgM001"])
 	}
@@ -60,7 +61,7 @@ func TestDailyLimitBlocksSecondAccept(t *testing.T) {
 		t.Fatal("日常不能写永久完成，否则第二天接不到")
 	}
 	// 同日第二次：被上限挡住。
-	srv.AcceptQuest(sess, "fb_rxys_bhgM001")
+	srv.Quest().AcceptQuest(sess, "fb_rxys_bhgM001")
 	if st.QuestSlot("fb_rxys_bhgM001") != nil {
 		t.Fatal("超过每日上限后不应再接上")
 	}
@@ -69,7 +70,7 @@ func TestDailyLimitBlocksSecondAccept(t *testing.T) {
 func TestDailyAndMainlineRunInParallel(t *testing.T) {
 	setupQuestTest(t)
 	registerTestQuest(t, "fb_rxys_jsmtM001", `{"id":"fb_rxys_jsmtM001","name":"[日行一善]询问伤兵","kind":"daily","daily_limit":1,"level_req":1,"jingjie_req":1,"steps":[{"kind":"talk_npc","npc_scene":1002,"npc_name":"姜子牙"},{"kind":"talk_npc","npc_scene":1002,"npc_name":"姜子牙"}],"reward":{"exp":10}}`)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	sess, frames := captureSession(t, srv)
 	_ = drainFrames(frames, 20*time.Millisecond)
 	st := &PlayerState{UID: 32, Level: 20, JIngjie: 3}
@@ -77,12 +78,12 @@ func TestDailyAndMainlineRunInParallel(t *testing.T) {
 	NormalizeQuest(st)
 
 	// 先接主线 M015（10 级 / 2 境界可接）。
-	srv.AcceptQuest(sess, "jq_newM015")
+	srv.Quest().AcceptQuest(sess, "jq_newM015")
 	if st.ActiveQuestID != "jq_newM015" {
 		t.Fatalf("主线应接上，实得 %q", st.ActiveQuestID)
 	}
 	// 主线进行中仍能接日常。
-	srv.AcceptQuest(sess, "fb_rxys_jsmtM001")
+	srv.Quest().AcceptQuest(sess, "fb_rxys_jsmtM001")
 	if st.QuestSlot("fb_rxys_jsmtM001") == nil {
 		t.Fatal("主线进行中应能并行接日常")
 	}
@@ -91,7 +92,7 @@ func TestDailyAndMainlineRunInParallel(t *testing.T) {
 	}
 	// 交日常：只删自己的槽，主线不受影响。
 	st.MarkQuestStepDone("fb_rxys_jsmtM001", 0)
-	srv.FinishQuest(sess, "fb_rxys_jsmtM001")
+	srv.Quest().FinishQuest(sess, "fb_rxys_jsmtM001")
 	if st.QuestSlot("fb_rxys_jsmtM001") != nil {
 		t.Fatal("日常交完应删槽")
 	}
@@ -154,7 +155,7 @@ func TestDailyQuestsLoaded(t *testing.T) {
 
 func TestDailyQuestPlayableAndRepeatableNextDay(t *testing.T) {
 	mustLoadRealQuestConfig(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.DisableNPCPush = true
 	sess, frames := captureSession(t, srv)
 	done := make(chan struct{})
@@ -185,7 +186,7 @@ func TestDailyQuestPlayableAndRepeatableNextDay(t *testing.T) {
 	}
 	q, _ := QuestByID(id)
 
-	srv.AcceptQuest(sess, id)
+	srv.Quest().AcceptQuest(sess, id)
 	if st.QuestSlot(id) == nil {
 		t.Fatalf("日常接取失败: %s", id)
 	}
@@ -198,7 +199,7 @@ func TestDailyQuestPlayableAndRepeatableNextDay(t *testing.T) {
 			st.AddQuestCount(id, id+"__"+q.Steps[i].ItemID, q.Steps[i].Count)
 		}
 	}
-	srv.FinishQuest(sess, id)
+	srv.Quest().FinishQuest(sess, id)
 	if got := st.DailyDone[id]; got != 1 {
 		t.Fatalf("日常完成应记 1 次，实得 %d", got)
 	}
@@ -206,7 +207,7 @@ func TestDailyQuestPlayableAndRepeatableNextDay(t *testing.T) {
 		t.Fatalf("日常交完应删槽: %s", id)
 	}
 	// 同日再接：应被每日上限挡住。
-	srv.AcceptQuest(sess, id)
+	srv.Quest().AcceptQuest(sess, id)
 	if st.QuestSlot(id) != nil {
 		t.Fatal("同日第二次不该再接上")
 	}
@@ -238,6 +239,7 @@ func TestQuestMenuPrefersMainlineOverDaily(t *testing.T) {
 		}
 	}
 }
+
 // TestDailyQuestKindCapBlocksExtraDailies 日常/活动共用每日 10 条预算（P3，2026-12-13）：
 // 93 条日常 + 91 条活动全部 level_req=1、全部「每天 1 次」，不设总量上限时
 // 一天能把 184 条全刷一遍，升级节奏会被日常打穿；做满 10 条后第 11 条必须接不到。

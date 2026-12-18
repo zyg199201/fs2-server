@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"sync"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // 玩家对玩家交易层（P4：一对一交易，非 NPC 商店）。

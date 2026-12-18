@@ -13,7 +13,7 @@ import (
 	"math"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // rankParseMode 描述 C2S 的业务参数顺序。
@@ -82,6 +82,7 @@ var rankPageSpecs = []rankPageSpec{
 type rankPageHandler struct {
 	svc      *fs2server.RankingService
 	cfg      *proto.RpcConfig
+	op       string
 	typ      int32
 	parse    rankParseMode
 	resp     rankRespMode
@@ -97,40 +98,96 @@ func (h rankPageHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 		filter  int32
 		page    int32 = 1
 		version int32
-		echo    int32 // 分系/境界/法宝/杀劫等原样回传的业务值
+		echo    int32
 		fabao   int32
 		group   string
 		copyID  int32
 		bossID  int32
 	)
+	i32 := func(idx int, min, max int32) (int32, bool) {
+		return guardInt32(a, h.op, args, idx, min, max)
+	}
+	var ok bool
 	switch h.parse {
 	case rankParseVersionPage:
-		version, _ = argInt32(args, 0)
-		page, _ = argInt32(args, 1)
+		if !guardArgCount(a, h.op, args, 2, 2) {
+			return
+		}
+		if version, ok = i32(0, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if page, ok = i32(1, 1, math.MaxInt32); !ok {
+			return
+		}
 	case rankParseVersionSchoolPage:
-		version, _ = argInt32(args, 0)
-		filter, _ = argInt32(args, 1)
-		page, _ = argInt32(args, 2)
+		if !guardArgCount(a, h.op, args, 3, 3) {
+			return
+		}
+		if version, ok = i32(0, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if filter, ok = i32(1, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if page, ok = i32(2, 1, math.MaxInt32); !ok {
+			return
+		}
 		echo = filter
 	case rankParseVersionJingjiePage:
-		version, _ = argInt32(args, 0)
-		filter, _ = argInt32(args, 1)
-		page, _ = argInt32(args, 2)
+		if !guardArgCount(a, h.op, args, 3, 3) {
+			return
+		}
+		if version, ok = i32(0, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if filter, ok = i32(1, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if page, ok = i32(2, 1, math.MaxInt32); !ok {
+			return
+		}
 		echo = filter
 	case rankParseVersionKindPage:
-		version, _ = argInt32(args, 0)
-		typ, _ = argInt32(args, 1)
-		page, _ = argInt32(args, 2)
+		if !guardArgCount(a, h.op, args, 3, 3) {
+			return
+		}
+		if version, ok = i32(0, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if typ, ok = i32(1, 0, math.MaxInt32); !ok {
+			return
+		}
+		if page, ok = i32(2, 1, math.MaxInt32); !ok {
+			return
+		}
 		echo = typ
 	case rankParseJingjieVersionPage:
-		filter, _ = argInt32(args, 0)
-		version, _ = argInt32(args, 1)
-		page, _ = argInt32(args, 2)
+		if !guardArgCount(a, h.op, args, 3, 3) {
+			return
+		}
+		if filter, ok = i32(0, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if version, ok = i32(1, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if page, ok = i32(2, 1, math.MaxInt32); !ok {
+			return
+		}
 		echo = filter
 	case rankParseFabaoTypeVersionPage:
-		fabao, _ = argInt32(args, 0)
-		version, _ = argInt32(args, 1)
-		page, _ = argInt32(args, 2)
+		if !guardArgCount(a, h.op, args, 3, 3) {
+			return
+		}
+		if fabao, ok = i32(0, 1, 2); !ok {
+			return
+		}
+		if version, ok = i32(1, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if page, ok = i32(2, 1, math.MaxInt32); !ok {
+			return
+		}
 		if fabao == 2 {
 			typ = fs2server.RankTypeFabaoAssist
 		} else {
@@ -138,16 +195,41 @@ func (h rankPageHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 		}
 		echo = fabao
 	case rankParseShajie:
-		version, _ = argInt32(args, 0)
-		copyID, _ = argInt32(args, 1)
-		bossID, _ = argInt32(args, 2)
-		page, _ = argInt32(args, 3)
+		if !guardArgCount(a, h.op, args, 4, 4) {
+			return
+		}
+		if version, ok = i32(0, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if copyID, ok = i32(1, 0, math.MaxInt32); !ok {
+			return
+		}
+		if bossID, ok = i32(2, 0, math.MaxInt32); !ok {
+			return
+		}
+		if page, ok = i32(3, 1, math.MaxInt32); !ok {
+			return
+		}
 		echo = copyID
 	case rankParseGroupTypeVersionPage:
-		group, _ = argString(args, 0)
-		echo, _ = argInt32(args, 1)
-		version, _ = argInt32(args, 2)
-		page, _ = argInt32(args, 3)
+		if !guardArgCount(a, h.op, args, 4, 4) {
+			return
+		}
+		if group, ok = guardString(a, h.op, args, 0, 64, true); !ok {
+			return
+		}
+		if echo, ok = i32(1, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if version, ok = i32(2, math.MinInt32, math.MaxInt32); !ok {
+			return
+		}
+		if page, ok = i32(3, 1, math.MaxInt32); !ok {
+			return
+		}
+	default:
+		reject(a, h.op, "unsupported rank parse mode")
+		return
 	}
 
 	total, rows := h.svc.Page(typ, filter, page, a.State)
@@ -179,6 +261,7 @@ func (h rankPageHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 type rankPersonalHandler struct {
 	svc      *fs2server.RankingService
 	cfg      *proto.RpcConfig
+	op       string
 	replyFid int
 }
 
@@ -186,8 +269,17 @@ func (h rankPersonalHandler) Handle(a *fs2server.PlayerActor, args []interface{}
 	if h.svc == nil || h.cfg == nil || a == nil {
 		return
 	}
-	typ, _ := argInt32(args, 0)
-	version, _ := argInt32(args, 1)
+	if !guardArgCount(a, h.op, args, 2, 2) {
+		return
+	}
+	typ, ok := guardInt32(a, h.op, args, 0, 0, math.MaxInt32)
+	if !ok {
+		return
+	}
+	version, ok := guardInt32(a, h.op, args, 1, math.MinInt32, math.MaxInt32)
+	if !ok {
+		return
+	}
 	rank, mod := h.svc.Personal(typ, a.State)
 	if err := Send(a, h.cfg, h.replyFid, []interface{}{typ, version, rank, mod}); err != nil {
 		log.Printf("rank: 904 发送失败 uid=%d type=%d: %v", a.UID, typ, err)
@@ -281,7 +373,7 @@ func RegisterRankingHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, svc
 	}
 	if sf := cfg.ByName("rpc_server_rank_personal"); sf != nil {
 		if cf := cfg.ByName("rpc_client_rank_personal"); cf != nil {
-			dispatch[sf.ID] = rankPersonalHandler{svc: svc, cfg: cfg, replyFid: cf.ID}
+			dispatch[sf.ID] = rankPersonalHandler{svc: svc, cfg: cfg, op: "rpc_server_rank_personal", replyFid: cf.ID}
 		} else {
 			log.Printf("rank: rpc.cfg 缺 rpc_client_rank_personal")
 		}
@@ -294,7 +386,7 @@ func RegisterRankingHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, svc
 			continue
 		}
 		dispatch[sf.ID] = rankPageHandler{
-			svc: svc, cfg: cfg, typ: spec.Typ,
+			svc: svc, cfg: cfg, op: spec.Server, typ: spec.Typ,
 			parse: spec.Parse, resp: spec.Resp, replyFid: cf.ID,
 		}
 	}

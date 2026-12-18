@@ -5,6 +5,8 @@ package fs2server
 // 反弹）在 TestSummonTriggerReflect 走真实 enemyTurn。
 
 import (
+	"fs2server/internal/config"
+	skillpkg "fs2server/internal/skill"
 	"testing"
 	"time"
 )
@@ -167,9 +169,9 @@ func TestFixedTargetResolve(t *testing.T) {
 // TestCollectSummonTriggersNormalization SkillLib 归一收集：pet 4 位 base
 // 原样命中、fabao 7 位带尾位原样命中、非 trigger 条目与非命中 id 跳过。
 func TestCollectSummonTriggersNormalization(t *testing.T) {
-	data := &SkillDataFile{
-		ByID: map[string]*SkillData{
-			"3305": {Name: "反震", Passive: true, EffectDefs: []EffectDef{
+	data := &skillpkg.SkillDataFile{
+		ByID: map[string]*skillpkg.SkillData{
+			"3305": {Name: "反震", Passive: true, EffectDefs: []skillpkg.EffectDef{
 				{Type: "trigger", Params: map[string]any{
 					"on": "attacked",
 					"effects": []any{
@@ -177,10 +179,10 @@ func TestCollectSummonTriggersNormalization(t *testing.T) {
 					},
 				}},
 			}},
-			"1810101": {Name: "连珠火箭", Kind: "fabao", EffectDefs: []EffectDef{
+			"1810101": {Name: "连珠火箭", Kind: "fabao", EffectDefs: []skillpkg.EffectDef{
 				{Type: "damage", Params: map[string]any{"formula": "#k(iQianghuo)+340"}},
 			}},
-			"1810405": {Name: "心魔", Kind: "fabao", EffectDefs: []EffectDef{
+			"1810405": {Name: "心魔", Kind: "fabao", EffectDefs: []skillpkg.EffectDef{
 				{Type: "trigger", Params: map[string]any{
 					"on":             "enter",
 					"chance_formula": "50",
@@ -189,7 +191,7 @@ func TestCollectSummonTriggersNormalization(t *testing.T) {
 					},
 				}},
 			}},
-			"9999": {Name: "无触发", EffectDefs: []EffectDef{
+			"9999": {Name: "无触发", EffectDefs: []skillpkg.EffectDef{
 				{Type: "damage", Params: map[string]any{"formula": "10"}},
 			}},
 		},
@@ -227,8 +229,10 @@ func trigCtxMaster(t *testing.T) *TurnCtx {
 	su1.Att, su1.QiangHuo = 300, 100
 	fs := newSoloBattleStateForTest(1)
 	hero := soloPlayerForTest(fs)
-	hero.St = &PlayerState{Summons: []SummonInstance{su1},
-		Attrs: map[string]uint64{"iAttack": 500}}
+	hero.St = &PlayerState{
+		SummonState: SummonState{Summons: []SummonInstance{su1}},
+		Attrs:       map[string]uint64{"iAttack": 500},
+	}
 	hero.HP, hero.MaxHP = 5000, 10000
 	fs.Enemies = []*FightEnemy{{ID: 4, HP: 3000, MaxHP: 10000, MP: 2000, MaxMP: 2000}}
 	fs.Ctx = NewTurnCtx()
@@ -373,7 +377,7 @@ func TestTriggerWhenCastIntegration(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	st := sess.actor.State
@@ -385,7 +389,7 @@ func TestTriggerWhenCastIntegration(t *testing.T) {
 			Effect: []Effect{{Type: "buff", Params: map[string]any{"state": "梦魇", "turns": float64(2)}}}},
 	}
 	// 技能名不匹配的 cast（任意非魂殇 id）→ 无产出
-	srv.fireStandaloneTriggers(sess, tables, petID, TriggerMeta{Skill: "999999999"}, TriggerCast)
+	srv.Fight().fireStandaloneTriggers(sess, tables, petID, TriggerMeta{Skill: "999999999"}, TriggerCast)
 	drainFrames(ch, 50*time.Millisecond)
 	// 名称在列（魂殇=3305 技名假设注册进 by_id 才成立；此处用不存在的 id 验证拒绝路径已覆盖，
 	// 命中路径由 TestTriggerPassesConditions 覆盖）
@@ -398,11 +402,11 @@ func TestStatModCollectAndApply(t *testing.T) {
 	ctx := trigCtxMaster(t)
 	fs := ctx.src.(*BattleState)
 	// 我方灵兽 fighter 2：iAttack=300（summonAttrs 从实例字段映射）
-	data := &SkillDataFile{ByID: map[string]*SkillData{
-		"215": {EffectDefs: []EffectDef{ // 暴虎冯河：物理暴击等级公式增量
+	data := &skillpkg.SkillDataFile{ByID: map[string]*skillpkg.SkillData{
+		"215": {EffectDefs: []skillpkg.EffectDef{ // 暴虎冯河：物理暴击等级公式增量
 			{Type: "stat_mod", Params: map[string]any{"attr": "iWuliBaoji", "formula": "1/(#k(iJingjie)-5+1)*(4+0.3*#k(iGrade))^(3/2)"}},
 		}},
-		"3105": {EffectDefs: []EffectDef{ // 狂怒：暴击等级 + 攻击 -10%
+		"3105": {EffectDefs: []skillpkg.EffectDef{ // 狂怒：暴击等级 + 攻击 -10%
 			{Type: "stat_mod", Params: map[string]any{"attr": "iWuliBaoji", "formula": "(6+0.45*#k(iGrade))^(3/2)"}},
 			{Type: "stat_mod", Params: map[string]any{"attr": "iAttack", "pct": float64(-10)}},
 		}},
@@ -446,16 +450,16 @@ func TestStatModCollectAndApply(t *testing.T) {
 // TestTriggerStatusWire 灵兽触发技产出状态的白名单映射守卫（#63）：客户端
 // 有表项的必须映射成功（否则状态行被 composer 跳过，玩家看不到图标）。
 func TestTriggerStatusWire(t *testing.T) {
-	_ = LoadStatusNames()
+	_ = config.LoadStatusNames()
 	for _, st := range []string{"保佑", "瞩目", "隐身", "梦魇", "失魂", "中邪",
 		"血咒", "碧磷", "殷厚", "灵性", "攻坚", "减速", "竭泽", "破胆"} {
-		if _, ok := statusWireKey(st); !ok {
+		if _, ok := config.StatusWireKey(st); !ok {
 			t.Fatalf("状态 %q 应有客户端映射（status_names.json）", st)
 		}
 	}
 	// 无表项四条：跳行口径（不发状态行），此处仅确认不 panic 且无映射
 	for _, st := range []string{"炎火之心", "重置", "魔将", "迅捷"} {
-		if _, ok := statusWireKey(st); ok {
+		if _, ok := config.StatusWireKey(st); ok {
 			t.Logf("状态 %q 意外获得映射（客户端表已更新？更新头注释）", st)
 		}
 	}
@@ -465,7 +469,7 @@ func TestTriggerStatusWire(t *testing.T) {
 // 带 trigger defs 的灵兽技必须全部是 passive 标记（主动施放路径自然拒绝），
 // 例外仅 swap_hp 灵魂隔断 2015（主动技，def 无 trigger 类型）。
 func TestTriggerDefsNotActiveCastable(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -538,7 +542,7 @@ func TestTriggerDefsNotActiveCastable(t *testing.T) {
 // {"type":"trigger","params":{...}} 包裹形态：parseTriggerDef 必须展开，否则
 // on 缺失、触发声明被静默丢弃（风怒永不触发）。
 func TestCollectPlayerTriggersDedupByGroup(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -590,7 +594,7 @@ func TestCollectPlayerTriggersDedupByGroup(t *testing.T) {
 // 按 value_by_grade 取技能等级值（1410702 → 1000），重复触发按 stack_on_recast
 // 叠层（2 层 → 2000，max_layers=3 封顶）。
 func TestFireCastTriggerWindRage(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -651,10 +655,10 @@ func TestHealPctOfDamageDecimal(t *testing.T) {
 }
 
 // TestTriggerTopLevelStateRequirement 顶层状态前置条件（魂族 479 索命 desc
-//「需消耗梦魇状态」）：数据写在 trigger 顶层 require_caster_state，旧 parseTriggerDef
+// 「需消耗梦魇状态」）：数据写在 trigger 顶层 require_caster_state，旧 parseTriggerDef
 // 不读 → 无梦魇也照常追加伤害。死亡事件用清场前 StateSnapshot 判定。
 func TestTriggerTopLevelStateRequirement(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}
@@ -726,7 +730,7 @@ func TestTriggerCondKillAndElement(t *testing.T) {
 // TestTriggerCondDataDriven 灭灵/追杀数据守卫 + 端到端：648/649 声明
 // magic+element:风、654/655 声明 magic+kill，引擎从 applyDamage 传上下文。
 func TestTriggerCondDataDriven(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("技能表加载失败: %v", err)
 	}

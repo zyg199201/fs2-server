@@ -39,7 +39,7 @@ import (
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 const (
@@ -109,15 +109,22 @@ func (h xinfaHandler) reply(a *fs2server.PlayerActor, name string, values []inte
 // wire 参数并返回纯 mutate 闭包，真正读写 State 的闭包只在 actor In 里跑。
 type xinfaC2S struct {
 	xinfaHandler
-	parse func(args []interface{}) (xinfaMutate, bool)
+	op      string
+	minArgs int
+	maxArgs int
+	parse   func(args []interface{}) (xinfaMutate, bool)
 }
 
 func (h xinfaC2S) Handle(a *fs2server.PlayerActor, args []interface{}) {
+	if !guardArgCount(a, h.op, args, h.minArgs, h.maxArgs) {
+		return
+	}
 	if h.parse == nil {
 		return
 	}
 	fn, ok := h.parse(args)
 	if !ok {
+		reject(a, h.op, "invalid argument type or range")
 		return
 	}
 	h.enqueue(a, fn)
@@ -236,7 +243,10 @@ func xinfaBookRemainHandler(h xinfaHandler) Handler {
 func xinfaLearnHandler(h xinfaHandler) Handler {
 	return xinfaC2S{xinfaHandler: h, parse: func(args []interface{}) (xinfaMutate, bool) {
 		id, ok := xinfaArgUint32(args, 0)
-		if !ok {
+		if !ok || id == 0 {
+			return nil, false
+		}
+		if _, ok := fs2server.XinfaDefByID(id); !ok {
 			return nil, false
 		}
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh xinfaHandler) {
@@ -341,13 +351,10 @@ func xinfaResetHandler(h xinfaHandler) Handler {
 func xinfaSetAutoUseHandler(h xinfaHandler) Handler {
 	return xinfaC2S{xinfaHandler: h, parse: func(args []interface{}) (xinfaMutate, bool) {
 		set, ok := argInt32(args, 0)
-		if !ok {
+		if !ok || (set != 0 && set != 1) {
 			return nil, false
 		}
-		v := int32(0)
-		if set != 0 {
-			v = 1
-		}
+		v := set
 		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh xinfaHandler) {
 			st.Normalize()
 			st.Xinfa.AutoUse = v == 1
@@ -414,18 +421,19 @@ func RegisterXinfaHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 	}
 	h := xinfaHandler{Cfg: cfg}
 	items := []struct {
-		fn string
-		hd Handler
+		fn               string
+		minArgs, maxArgs int
+		hd               Handler
 	}{
-		{fnServerXinfaShowPanel, xinfaShowPanelHandler(h)},
-		{fnServerXinfaBookRemainCnt, xinfaBookRemainHandler(h)},
-		{fnServerXinfaLearnSkill, xinfaLearnHandler(h)},
-		{fnServerXinfaExchangeShengW, xinfaExchangeHandler(h)},
-		{fnServerXinfaResetSkill, xinfaResetHandler(h)},
-		{fnServerXinfaSetAutoUse, xinfaSetAutoUseHandler(h)},
-		{fnServerXinfaShowShengWang, xinfaShowShengWangHandler(h)},
-		{fnServerXinfaTryWing, xinfaTryWingHandler(h)},
-		{fnServerXinfaUseCunfang, xinfaUseCunfangHandler(h)},
+		{fnServerXinfaShowPanel, 0, 0, xinfaShowPanelHandler(h)},
+		{fnServerXinfaBookRemainCnt, 0, 0, xinfaBookRemainHandler(h)},
+		{fnServerXinfaLearnSkill, 1, 1, xinfaLearnHandler(h)},
+		{fnServerXinfaExchangeShengW, 1, 1, xinfaExchangeHandler(h)},
+		{fnServerXinfaResetSkill, 0, 0, xinfaResetHandler(h)},
+		{fnServerXinfaSetAutoUse, 1, 1, xinfaSetAutoUseHandler(h)},
+		{fnServerXinfaShowShengWang, 0, 0, xinfaShowShengWangHandler(h)},
+		{fnServerXinfaTryWing, 0, 0, xinfaTryWingHandler(h)},
+		{fnServerXinfaUseCunfang, 0, 0, xinfaUseCunfangHandler(h)},
 	}
 	for _, it := range items {
 		fi := cfg.ByName(it.fn)
@@ -433,6 +441,13 @@ func RegisterXinfaHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
 			log.Printf("xinfa: rpc.cfg 缺 %s", it.fn)
 			continue
 		}
-		dispatch[fi.ID] = it.hd
+		hd := it.hd
+		if c, ok := hd.(xinfaC2S); ok {
+			c.op = it.fn
+			c.minArgs = it.minArgs
+			c.maxArgs = it.maxArgs
+			hd = c
+		}
+		dispatch[fi.ID] = hd
 	}
 }

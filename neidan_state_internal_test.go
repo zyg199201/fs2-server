@@ -8,30 +8,30 @@ import (
 func neidanTestState() *PlayerState {
 	return &PlayerState{
 		UID: 90001,
-		Summons: []SummonInstance{
+		SummonState: SummonState{Summons: []SummonInstance{
 			{SummonID: 7, Grade: 1, TalentInit: true},
 			{SummonID: 8, Grade: 45, TalentInit: true},
-		},
-		NeidanPack: []NeidanSlot{
+		}},
+		NeidanState: NeidanState{NeidanPack: []NeidanSlot{
 			{ID: 1, TypeID: 1001, SType: "ND01001", OwnerID: -1, Pos: 1, Level: 1},
 			{ID: 2, TypeID: 1001, SType: "ND01001", OwnerID: 7, Pos: 1, Level: 1},
-		},
+		}},
 	}
 }
 
-// TestNeidanCapOf 英雄格数兜底：零值 8、上限 20。
+// TestNeidanCapOf 英雄格数兜底：零值 15、上限 20。
 func TestNeidanCapOf(t *testing.T) {
 	cases := []struct {
 		in, want int32
-	}{{0, 8}, {-3, 8}, {5, 5}, {8, 8}, {30, 20}}
+	}{{0, 0}, {-3, 0}, {5, 5}, {8, 8}, {30, 20}}
 	for _, tc := range cases {
-		st := &PlayerState{NeidanCap: tc.in}
+		st := &PlayerState{NeidanState: NeidanState{NeidanCap: tc.in}}
 		if got := NeidanCapOf(st); got != tc.want {
 			t.Fatalf("NeidanCap=%d → %d，期望 %d", tc.in, got, tc.want)
 		}
 	}
-	if got := NeidanCapOf(nil); got != NeidanDefaultCap {
-		t.Fatalf("nil state cap=%d，期望 %d", got, NeidanDefaultCap)
+	if got := NeidanCapOf(nil); got != 0 {
+		t.Fatalf("nil state cap=%d，期望 0", got)
 	}
 }
 
@@ -63,8 +63,9 @@ func TestNeidanNormalize(t *testing.T) {
 	}
 	st.NormalizeNeidan()
 
-	if st.NeidanCap != NeidanDefaultCap {
-		t.Fatalf("NeidanCap=%d，期望默认 %d", st.NeidanCap, NeidanDefaultCap)
+	// 未开格保持 0（不再凭空补默认格数）。
+	if st.NeidanCap != 0 {
+		t.Fatalf("NeidanCap=%d，期望 0", st.NeidanCap)
 	}
 	// 第 1 枚 Pos=0 迁移到 1；第 2 枚 Pos=1 与之冲突，顺延到 2。
 	if st.NeidanPack[0].Pos != 1 {
@@ -102,7 +103,7 @@ func TestNeidanNormalize(t *testing.T) {
 
 // TestNeidanNormalizeCapClamp cap 越界写回 20。
 func TestNeidanNormalizeCapClamp(t *testing.T) {
-	st := &PlayerState{NeidanCap: 30}
+	st := &PlayerState{NeidanState: NeidanState{NeidanCap: 30}}
 	st.NormalizeNeidan()
 	if st.NeidanCap != NeidanMaxCap {
 		t.Fatalf("NeidanCap=%d，期望 %d", st.NeidanCap, NeidanMaxCap)
@@ -143,13 +144,13 @@ func TestNeidanOwnerCapAndFreePos(t *testing.T) {
 func TestNeidanNormalizeCalledByNormalize(t *testing.T) {
 	st := &PlayerState{
 		UID: 90002,
-		NeidanPack: []NeidanSlot{
+		NeidanState: NeidanState{NeidanPack: []NeidanSlot{
 			{ID: 1, TypeID: 1, SType: "ND01001", OwnerID: -1, Pos: 0, Level: 0},
-		},
+		}},
 	}
 	st.Normalize()
-	if st.NeidanCap != NeidanDefaultCap {
-		t.Fatalf("Normalize 后 NeidanCap=%d，期望 %d", st.NeidanCap, NeidanDefaultCap)
+	if st.NeidanCap != 0 {
+		t.Fatalf("Normalize 后 NeidanCap=%d，期望 0（未开格）", st.NeidanCap)
 	}
 	if st.NeidanPack[0].Pos != 1 || st.NeidanPack[0].Level != 1 || st.NeidanPack[0].TypeID != 1001 {
 		t.Fatalf("Normalize 未迁移内丹：%+v", st.NeidanPack[0])

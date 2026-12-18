@@ -4,7 +4,8 @@ import (
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 // handlers/shajie_group.go —— 乙阶段 E2（copy/group 646-659）+ E3 广播工具。
@@ -325,10 +326,18 @@ func (h GroupInviteResponse) Handle(a *fs2server.PlayerActor, args []interface{}
 	if h.TM == nil || h.Cfg == nil || a == nil {
 		return
 	}
-	leader, okL := argInt32(args, 1)
-	agree, okA := argInt32(args, 2)
+	if !guardArgCount(a, fnServerGroupInviteResponse, args, 4, 4) {
+		return
+	}
+	if _, ok := guardString(a, fnServerGroupInviteResponse, args, 0, 128, true); !ok {
+		return
+	}
+	leader, okL := guardInt32(a, fnServerGroupInviteResponse, args, 1, 1, validate.MaxInt32)
+	agree, okA := guardInt32(a, fnServerGroupInviteResponse, args, 2, 0, 1)
+	if _, ok := guardInt32(a, fnServerGroupInviteResponse, args, 3, validate.MinInt32, validate.MaxInt32); !ok {
+		return
+	}
 	if !okL || !okA {
-		log.Printf("shajie_group: 655 参数不足 uid=%d args=%d", a.UID, len(args))
 		return
 	}
 	if agree != 1 {
@@ -357,7 +366,10 @@ func (h GroupInviteRequest) Handle(a *fs2server.PlayerActor, args []interface{})
 	if h.TM == nil || h.Cfg == nil || a == nil {
 		return
 	}
-	target, ok := argInt32(args, 0)
+	if !guardArgCount(a, fnServerGroupInviteRequest, args, 1, 1) {
+		return
+	}
+	target, ok := guardInt32(a, fnServerGroupInviteRequest, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return
 	}
@@ -388,7 +400,10 @@ func (h GroupKickMember) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TM == nil || h.Cfg == nil || a == nil {
 		return
 	}
-	target, ok := argInt32(args, 0)
+	if !guardArgCount(a, fnServerGroupKickMember, args, 1, 1) {
+		return
+	}
+	target, ok := guardInt32(a, fnServerGroupKickMember, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return
 	}
@@ -448,7 +463,9 @@ func (h GroupLeave) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TM == nil || h.Cfg == nil || a == nil {
 		return
 	}
-	_ = args
+	if !guardArgCount(a, fnServerGroupLeave, args, 0, 0) {
+		return
+	}
 	team := h.TM.ByUID(a.UID)
 	if team == nil {
 		// 未组队（含真退队后又点退本）时禁止退出副本，给明确提示而非静默返回。
@@ -598,7 +615,10 @@ func (h GroupSetLeader) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TM == nil || h.Cfg == nil || a == nil {
 		return
 	}
-	target, ok := argInt32(args, 0)
+	if !guardArgCount(a, fnServerGroupSetLeader, args, 1, 1) {
+		return
+	}
+	target, ok := guardInt32(a, fnServerGroupSetLeader, args, 0, 1, validate.MaxInt32)
 	if !ok {
 		return
 	}

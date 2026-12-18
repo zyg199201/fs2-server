@@ -43,7 +43,7 @@ func (fs *BattleState) bubbleOnce(key string) bool {
 // sendBubbles 广播一组喊话：首条立即发，其余在后台按 0.8s 错开，
 // 避免后一条把前一条直接盖掉（与 SendBattleSays 同款节奏）。
 // 参战者集合在起 goroutine 前快照，防止与战斗会话变更竞态。
-func (s *Server) sendBubbles(fs *BattleState, items []bubbleItem) {
+func (svc *FightService) sendBubbles(fs *BattleState, items []bubbleItem) {
 	if fs == nil || len(items) == 0 {
 		return
 	}
@@ -57,7 +57,7 @@ func (s *Server) sendBubbles(fs *BattleState, items []bubbleItem) {
 	}
 	first := items[0]
 	for _, uid := range uids {
-		s.SendBattleSay(uid, first.ID, first.Text, battleBubbleSec)
+		svc.Shajie().SendBattleSay(uid, first.ID, first.Text, battleBubbleSec)
 	}
 	if len(items) == 1 {
 		return
@@ -67,7 +67,7 @@ func (s *Server) sendBubbles(fs *BattleState, items []bubbleItem) {
 		for i, it := range rest {
 			time.Sleep(time.Duration(i+1) * battleSayGap)
 			for _, uid := range uids {
-				s.SendBattleSay(uid, it.ID, it.Text, battleBubbleSec)
+				svc.Shajie().SendBattleSay(uid, it.ID, it.Text, battleBubbleSec)
 			}
 		}
 	}()
@@ -75,7 +75,7 @@ func (s *Server) sendBubbles(fs *BattleState, items []bubbleItem) {
 
 // fireBattleOpenBubbles 开战喊话：编成里配了 bubble 的单位各喊一句（按编成顺序，
 // 主怪放第一位喊，因为编成数据里 BOSS 通常第一个给）。
-func (s *Server) fireBattleOpenBubbles(fs *BattleState) {
+func (svc *FightService) fireBattleOpenBubbles(fs *BattleState) {
 	if fs == nil {
 		return
 	}
@@ -89,13 +89,13 @@ func (s *Server) fireBattleOpenBubbles(fs *BattleState) {
 		}
 		items = append(items, bubbleItem{ID: e.ID, Text: e.Bubble})
 	}
-	s.sendBubbles(fs, items)
+	svc.sendBubbles(fs, items)
 }
 
 // fireSpawnBubbles 阶段增援登场喊话：新单位各喊一句（「奉三太子令，取尔等首级！」
 // 「毒染碧波，碰者皆腐！」）。与开场喊话分开记账（spawn:<id>），因为同一单位
 // 既可能在开战就在场，也可能中途才被补进来。
-func (s *Server) fireSpawnBubbles(fs *BattleState, ids []int32) {
+func (svc *FightService) fireSpawnBubbles(fs *BattleState, ids []int32) {
 	if fs == nil || len(ids) == 0 {
 		return
 	}
@@ -110,13 +110,13 @@ func (s *Server) fireSpawnBubbles(fs *BattleState, ids []int32) {
 		}
 		items = append(items, bubbleItem{ID: id, Text: e.Bubble})
 	}
-	s.sendBubbles(fs, items)
+	svc.sendBubbles(fs, items)
 }
 
 // firePhaseBubble 阶段喊话：BOSS 血量跌破 phases[].hp_ratio 时的台词（「龙鳞已开！
 // 刀来——三将出阵！」）。喊话者是 BOSS 本人；若 BOSS 已不在场（被变身替换），
 // 退到本阶段第一个增援单位，保证机制提示不丢。
-func (s *Server) firePhaseBubble(fs *BattleState, idx int, spec FightPhaseSpec) {
+func (svc *FightService) firePhaseBubble(fs *BattleState, idx int, spec FightPhaseSpec) {
 	if fs == nil || spec.Bubble == "" {
 		return
 	}
@@ -142,12 +142,12 @@ func (s *Server) firePhaseBubble(fs *BattleState, idx int, spec FightPhaseSpec) 
 	if who == 0 {
 		return
 	}
-	s.sendBubbles(fs, []bubbleItem{{ID: who, Text: spec.Bubble}})
+	svc.sendBubbles(fs, []bubbleItem{{ID: who, Text: spec.Bubble}})
 }
 
 // fireDeathBubbles 死亡喊话：本批死亡里有配 death_bubble 的单位各喊一句
 // （「哪吒小儿……你赢了……」「碎！」）。
-func (s *Server) fireDeathBubbles(fs *BattleState, died []int32) {
+func (svc *FightService) fireDeathBubbles(fs *BattleState, died []int32) {
 	if fs == nil || len(died) == 0 {
 		return
 	}
@@ -181,13 +181,13 @@ func (s *Server) fireDeathBubbles(fs *BattleState, died []int32) {
 		}
 		items = append(items, bubbleItem{ID: e.ID, Text: e.RallyBubble})
 	}
-	s.sendBubbles(fs, items)
+	svc.sendBubbles(fs, items)
 }
 
 // tickBubbles 回合末血量档喊话。判定口径是「当前比例是否已跌破档位」，不是
 // 「本回合是否跨档」——一次被打掉 60% 会连同 70%/40% 两档一起补喊，玩家才不会
 // 漏掉中间那句提示。已喊过的档不会重喊。
-func (s *Server) tickBubbles(fs *BattleState) {
+func (svc *FightService) tickBubbles(fs *BattleState) {
 	if fs == nil {
 		return
 	}
@@ -207,5 +207,5 @@ func (s *Server) tickBubbles(fs *BattleState) {
 			items = append(items, bubbleItem{ID: e.ID, Text: b.Text})
 		}
 	}
-	s.sendBubbles(fs, items)
+	svc.sendBubbles(fs, items)
 }

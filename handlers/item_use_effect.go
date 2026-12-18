@@ -10,14 +10,18 @@ package handlers
 // 因此这里直接读写 a.State，最后用 SaveAfter 落盘。
 
 import (
+	itembag "fs2server/internal/bag"
+	equipcfg "fs2server/internal/equip"
+	proto "fs2server/internal/protocol"
+	summonpkg "fs2server/internal/summon"
 	"log"
 	"math"
 	"math/rand"
 	"strconv"
+	"strings"
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 // runItemUseEffect 执行一条非确认型规则；确认型（shoulong）由 466 处理。
@@ -35,10 +39,85 @@ func runItemUseEffect(a *fs2server.PlayerActor, cfg *proto.RpcConfig, rule fs2se
 		summonGourdEffect(a, cfg, cType, preferInstID)
 	case "xinfa_book":
 		xinfaBookEffect(a, cfg, rule, cType, preferInstID)
+	case "lineup_skill":
+		lineupSkillEffect(a, cfg, rule, cType, preferInstID)
+	case "gift":
+		giftEffect(a, cfg, cType, preferInstID)
 	default:
 		// shoulong 或未知效果：383 不执行，避免绕过确认框。
 		return
 	}
+}
+
+// giftEffect 打开礼包：按 gift_rewards.json 发放奖励，再扣掉 1 个礼包。
+// 客户端 info_gift_item 没有内容字段，奖励只能由服务端配置决定。
+func giftEffect(a *fs2server.PlayerActor, cfg *proto.RpcConfig, cType string, preferInstID int32) {
+	st := a.State
+	if st == nil || st.Items[cType] == 0 {
+		return
+	}
+	rewards := itembag.GiftRewardsFor(cType)
+	if len(rewards) == 0 {
+		itemUseTip(a, cfg, "该礼包暂未配置内容，服务端不会打开。")
+		return
+	}
+	giftName := cType
+	if m, ok := itembag.ItemMetaOf(cType); ok && m.Name != "" {
+		giftName = m.Name
+	}
+	// 先确认至少能放下第一件奖励，避免「礼包被扣了、东西没拿到」。
+	if len(rewards) > 0 && !st.HasFreeSlots(1) {
+		itemUseTip(a, cfg, "背包已满，无法打开"+giftName+"。")
+		return
+	}
+	got := make([]string, 0, len(rewards))
+	for _, r := range rewards {
+		if err := GrantShajieItem(a, cfg, r.CType, r.Amount); err != nil {
+			log.Printf("item_use: uid=%d 开礼包 %s 发奖励 %s x%d 失败: %v",
+				st.UID, cType, r.CType, r.Amount, err)
+			itemUseTip(a, cfg, "背包空间不足，礼包未打开。")
+			return
+		}
+		name := r.CType
+		if m, ok := itembag.ItemMetaOf(r.CType); ok && m.Name != "" {
+			name = m.Name
+		}
+		got = append(got, name+"×"+strconv.FormatUint(uint64(r.Amount), 10))
+	}
+	consumeOneItem(a, cfg, cType, preferInstID)
+	itemUseTip(a, cfg, "打开"+giftName+"，获得"+strings.Join(got, "、")+"。")
+	log.Printf("item_use: uid=%d 开礼包 %s 获得=%v", st.UID, cType, got)
+	SaveAfter(a)
+}
+
+// eggItemOpenEffect 处理 383 右键灵兽蛋：生成 1 只候选并下发 412，
+// 客户端弹出灵兽蛋面板，点确认后走 438 创建灵兽并扣蛋。
+// 蛋本身不在这里扣，避免玩家打开面板又关闭时丢蛋。
+func eggItemOpenEffect(a *fs2server.PlayerActor, cfg *proto.RpcConfig, itemID int32, cType string, grow uint32) {
+	st := a.State
+	if st == nil || cfg == nil || itemID <= 0 {
+		return
+	}
+	rolls := fs2server.EggRolls(cType, 1)
+	if len(rolls) == 0 {
+		itemUseTip(a, cfg, "该灵兽蛋暂无可孵化的灵兽。")
+		return
+	}
+	fs2server.EnsureEggPets(st)
+	st.EggPets[uint32(itemID)] = rolls
+	fi := cfg.ByName("rpc_client_summon_open_egg_panel")
+	if fi == nil {
+		log.Printf("item_use: uid=%d 缺 rpc_client_summon_open_egg_panel，蛋面板无法打开", st.UID)
+		return
+	}
+	if err := Send(a, cfg, fi.ID, []interface{}{
+		int32(itemID), eggInfoMap(&rolls[0]), int32(0), int32(0),
+	}); err != nil {
+		log.Printf("item_use: uid=%d 发蛋面板失败 cType=%s: %v", st.UID, cType, err)
+		return
+	}
+	log.Printf("item_use: uid=%d 打开灵兽蛋 %s inst=%d grow=%d typeid=%d",
+		st.UID, cType, itemID, grow, rolls[0].TypeID)
 }
 
 // xinfaBookEffect 使用心法秘录（ZH00390 / 高级 ZH00391）：
@@ -81,6 +160,54 @@ func xinfaBookEffect(a *fs2server.PlayerActor, cfg *proto.RpcConfig, rule fs2ser
 	SaveAfter(a)
 }
 
+// lineupSkillEffect 使用 XX秘传阵图：给对应阵法加熟练度并自动升级。
+// 数值口径见 fs2server/lineup_state.go（每级 100 熟练，每张图 +5）。
+// 阵法加成只在组队战斗中生效，数值按队长等级（队长所持该阵等级）。
+func lineupSkillEffect(a *fs2server.PlayerActor, cfg *proto.RpcConfig, rule fs2server.ItemUseRule, cType string, preferInstID int32) {
+	st := a.State
+	if st == nil || st.Items[cType] == 0 {
+		return
+	}
+	id := rule.Lineup
+	if id == 0 {
+		if lid, ok := fs2server.LineupIDForItem(cType); ok {
+			id = lid
+		}
+	}
+	cfgRow, ok := fs2server.LineupCfgOf(id)
+	if !ok {
+		itemUseTip(a, cfg, "该阵图未配置对应阵法，使用无效。")
+		return
+	}
+	gain := uint32(rule.Exp)
+	if gain == 0 {
+		gain = fs2server.LineupSkillItemGain
+	}
+	// 已满级且熟练也满：不再消耗阵图，避免玩家白扔道具。
+	if st.LineupLevel(id) >= fs2server.LineupMaxLevel && st.LineupSkill(id) >= fs2server.LineupSkillPerLevel {
+		itemUseTip(a, cfg, cfgRow.Name+"阵法已达满级，无需再使用阵图。")
+		return
+	}
+	level, up := st.AddLineupSkill(id, gain)
+	consumeOneItem(a, cfg, cType, preferInstID)
+	SaveAfter(a)
+
+	name := cfgRow.Name
+	if name == "" {
+		name = cType
+	}
+	msg := "使用" + name + "阵图，阵法熟练度 +" + strconv.FormatUint(uint64(gain), 10) + "。"
+	if up {
+		msg += "阵法升至 " + strconv.FormatInt(int64(level), 10) + " 级！"
+	} else if level >= fs2server.LineupMaxLevel && st.LineupSkill(id) >= fs2server.LineupSkillPerLevel {
+		msg += "阵法已满级。"
+	}
+	itemUseTip(a, cfg, msg)
+	sendLineupInfo(a, cfg)
+	log.Printf("item_use: uid=%d 使用阵图 %s → 阵 %d 等级=%d 熟练=%d",
+		st.UID, cType, id, level, st.LineupSkill(id))
+}
+
 // summonGourdEffect 使用灵兽经验/亲密灵葫：把存量注入参战灵兽。
 // 经验葫注入后仍溢出的部分退回葫中（不浪费）；存量归零才扣道具。
 func summonGourdEffect(a *fs2server.PlayerActor, cfg *proto.RpcConfig, cType string, preferInstID int32) {
@@ -99,7 +226,7 @@ func summonGourdEffect(a *fs2server.PlayerActor, cfg *proto.RpcConfig, cType str
 	}
 	amount := st.GourdExp[cType]
 	if cType == fs2server.SummonGourdExpType {
-		if s.Grade >= fs2server.SummonGradeMax {
+		if s.Grade >= summonpkg.SummonGradeMax {
 			itemUseTip(a, cfg, "灵兽已达最高等级，无法使用。")
 			return
 		}
@@ -193,20 +320,34 @@ func equipBoxEffect(a *fs2server.PlayerActor, cfg *proto.RpcConfig, rule fs2serv
 	// 耗时诊断（不改变行为）：若服务端这段耗时明显，说明卡顿在这里；
 	// 否则问题在客户端渲染/资源加载。
 	log.Printf("item_use: uid=%d 开装备宝盒 cType=%s 获得=%s(%s) 耗时=%v",
-		st.UID, cType, key, fs2server.NewEquipItemName(key), time.Since(begin))
+		st.UID, cType, key, equipcfg.NewEquipItemName(key), time.Since(begin))
 	SaveAfter(a)
 }
 
 // equipPieceCollected 判断新版装备部位是否已在收集面板点亮。
+//
+// 判定按「套系 + 派系 + 等级档 + 部位」：100002/100003 各自覆盖 30~110 全部等级、
+// 18 个派系，任何一层合并都会把别的档/别的派系一起点亮，导致宝盒误判
+// "均已收集"（2026-12-13 用户报）。EquipCollectedByLevel 与收集面板
+// 每组 12 格的展示口径一一对应。
 func equipPieceCollected(st *fs2server.PlayerState, key string) bool {
 	if st == nil {
 		return false
 	}
-	cfg, ok := fs2server.NewEquipConfigByKey(key)
+	cfg, ok := equipcfg.NewEquipConfigByKey(key)
 	if !ok || cfg.SetID == 0 || cfg.PlaceIndex == 0 {
 		return false
 	}
-	return st.EquipCollected[cfg.SetID][cfg.PlaceIndex]
+	lidx := equipcfg.CollectLevelIndex(cfg.LevelLimit)
+	if lidx == 0 {
+		return st.EquipCollected[cfg.SetID][cfg.PlaceIndex]
+	}
+	dept := cfg.Department
+	if dept == "" {
+		dept = "通用"
+	}
+	places := st.EquipCollectedByLevel[equipcfg.EquipCollectedLevelKey(cfg.SetID, lidx)][dept]
+	return places[cfg.PlaceIndex]
 }
 
 // equipBoxPool 组装候选池。
@@ -216,7 +357,19 @@ func equipPieceCollected(st *fs2server.PlayerState, key string) bool {
 func equipBoxPool(st *fs2server.PlayerState, rule fs2server.ItemUseRule) []string {
 	tier := strconv.Itoa(rule.Tier)
 	poolFor := func(schoolLetter, quality string) []string {
-		return fs2server.NewEquipItemKeysByPrefix(quality + "E" + schoolLetter + tier)
+		keys := equipcfg.NewEquipItemKeysByPrefix(quality + "E" + schoolLetter + tier)
+		if rule.Place <= 0 {
+			return keys
+		}
+		// 指定部位（如 30级珍稀武器宝箱 place=1）：只保留 place_index 命中的装备，
+		// 避免武器宝箱开出帽子/衣服。部位口径见 NewEquipConfig.PlaceIndex（1 武器…12 护腕）。
+		out := make([]string, 0, len(keys))
+		for _, k := range keys {
+			if cfg, ok := equipcfg.NewEquipConfigByKey(k); ok && int(cfg.PlaceIndex) == rule.Place {
+				out = append(out, k)
+			}
+		}
+		return out
 	}
 	// 缘生境界（tier=1）只有 G 品质；精良宝盒（B）需要回退到 G。
 	pickFor := func(schoolLetter, quality string) []string {

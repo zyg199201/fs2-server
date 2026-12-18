@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"fmt"
+	itembag "fs2server/internal/bag"
 	"net/http"
 )
 
@@ -23,11 +24,11 @@ type gmMailAttachReq struct {
 
 // gmMailRequest 是 POST /api/mail 的请求体。
 type gmMailRequest struct {
-	UID     uint32           `json:"uid"`
-	Op      string           `json:"op"` // list | send | clear
-	From    string           `json:"from"`
-	Subject string           `json:"subject"`
-	Body    string           `json:"body"`
+	UID     uint32            `json:"uid"`
+	Op      string            `json:"op"` // list | send | clear
+	From    string            `json:"from"`
+	Subject string            `json:"subject"`
+	Body    string            `json:"body"`
 	Attach  []gmMailAttachReq `json:"attach"`
 }
 
@@ -56,12 +57,12 @@ type gmMailSendResult struct {
 }
 
 // RegisterGmMailHTTP 把邮件端点挂到 mux 上（由 RegisterGmHTTP 间接调用）。
-func (s *Server) RegisterGmMailHTTP(mux *http.ServeMux) {
-	mux.HandleFunc("/api/mail", s.gmAuthWrap(s.gmHandleMail))
+func (m *GMService) RegisterGmMailHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/api/mail", m.gmAuthWrap(m.gmHandleMail))
 }
 
 // gmHandleMail 处理邮件 list/send/clear。
-func (s *Server) gmHandleMail(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandleMail(w http.ResponseWriter, r *http.Request) {
 	var req gmMailRequest
 	if !gmOpDecode(w, r, &req) {
 		return
@@ -72,11 +73,11 @@ func (s *Server) gmHandleMail(w http.ResponseWriter, r *http.Request) {
 	}
 	switch req.Op {
 	case "list":
-		s.gmMailList(w, req)
+		m.gmMailList(w, req)
 	case "send":
-		s.gmMailSend(w, req)
+		m.gmMailSend(w, req)
 	case "clear":
-		s.gmMailClear(w, req)
+		m.gmMailClear(w, req)
 	default:
 		gmOpWriteJSON(w, http.StatusBadRequest, false,
 			"未知操作: "+req.Op+"（支持 list / send / clear）")
@@ -84,11 +85,11 @@ func (s *Server) gmHandleMail(w http.ResponseWriter, r *http.Request) {
 }
 
 // gmMailList 走 GmSnapshot 取深拷贝邮箱，转成前端结构返回。
-func (s *Server) gmMailList(w http.ResponseWriter, req gmMailRequest) {
-	st, err := s.GmSnapshot(req.UID, gmSnapshotTimeoutDefault)
+func (m *GMService) gmMailList(w http.ResponseWriter, req gmMailRequest) {
+	st, err := m.GmSnapshot(req.UID, gmSnapshotTimeoutDefault)
 	if err != nil {
 		// 区分角色不存在（404）与在线但繁忙（503）。
-		if s.lookupSession(req.UID) != nil {
+		if m.lookupSession(req.UID) != nil {
 			gmOpWriteJSON(w, http.StatusServiceUnavailable, false, err.Error())
 			return
 		}
@@ -114,7 +115,7 @@ func (s *Server) gmMailList(w http.ResponseWriter, req gmMailRequest) {
 }
 
 // gmMailSend 发邮件：构造附件后沿用 DeliverMail（在线/离线通吃 + 在线推帧）。
-func (s *Server) gmMailSend(w http.ResponseWriter, req gmMailRequest) {
+func (m *GMService) gmMailSend(w http.ResponseWriter, req gmMailRequest) {
 	if req.Subject == "" {
 		gmOpWriteJSON(w, http.StatusBadRequest, false, "send 需要 subject")
 		return
@@ -129,9 +130,9 @@ func (s *Server) gmMailSend(w http.ResponseWriter, req gmMailRequest) {
 			gmOpWriteJSON(w, http.StatusBadRequest, false, "附件需要 cType 与 amount > 0")
 			return
 		}
-		meta, _ := ItemMetaOf(a.CType)
+		meta, _ := itembag.ItemMetaOf(a.CType)
 		attach = append(attach, MailAttach{
-			AttachID: s.nextAttachID(),
+			AttachID: m.Mail().nextAttachID(),
 			Type:     "4",
 			CType:    a.CType,
 			Amount:   a.Amount,
@@ -139,17 +140,17 @@ func (s *Server) gmMailSend(w http.ResponseWriter, req gmMailRequest) {
 		})
 	}
 
-	if err := s.DeliverMail(req.UID, req.Subject, req.Body, from, attach); err != nil {
-		s.GmAuditAppend(GmAuditEntry{Action: "mail(send)", Target: fmt.Sprint(req.UID),
+	if err := m.Mail().DeliverMail(req.UID, req.Subject, req.Body, from, attach); err != nil {
+		m.GmAuditAppend(GmAuditEntry{Action: "mail(send)", Target: fmt.Sprint(req.UID),
 			Detail: req.Subject, OK: false})
 		gmOpWriteJSON(w, http.StatusInternalServerError, false, err.Error())
 		return
 	}
 	mode := "offline"
-	if s.lookupSession(req.UID) != nil {
+	if m.lookupSession(req.UID) != nil {
 		mode = "online"
 	}
-	s.GmAuditAppend(GmAuditEntry{Action: "mail(send)", Target: fmt.Sprint(req.UID),
+	m.GmAuditAppend(GmAuditEntry{Action: "mail(send)", Target: fmt.Sprint(req.UID),
 		Detail: fmt.Sprintf("%s（附件 %d）", req.Subject, len(attach)), OK: true})
 	gmWriteJSON(w, http.StatusOK, gmMailSendResult{
 		OK:     true,
@@ -159,8 +160,8 @@ func (s *Server) gmMailSend(w http.ResponseWriter, req gmMailRequest) {
 }
 
 // gmMailClear 清空邮箱：危险操作（在线 409），写前备份并回显路径。
-func (s *Server) gmMailClear(w http.ResponseWriter, req gmMailRequest) {
-	res, err := s.GmApply(gmApply{
+func (m *GMService) gmMailClear(w http.ResponseWriter, req gmMailRequest) {
+	res, err := m.GmApply(gmApply{
 		UID:          req.UID,
 		Op:           "mail_clear",
 		AllowOffline: true,
@@ -175,7 +176,7 @@ func (s *Server) gmMailClear(w http.ResponseWriter, req gmMailRequest) {
 	})
 	if err != nil {
 		// GmApply 的守卫错误经 gmOpRespond 翻译成 409/400/503。
-		s.gmOpRespond(w, res, err, "")
+		m.gmOpRespond(w, res, err, "")
 		return
 	}
 	gmWriteJSON(w, http.StatusOK, gmMailClearResult{

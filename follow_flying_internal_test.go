@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -8,7 +9,7 @@ import (
 // followFixture 建一个最小队伍场景：队长 1 + 队员 2（同一场景、同一 World）。
 func followFixture(t *testing.T) (*Server, *TeamManager) {
 	t.Helper()
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	s.World = NewWorld()
 	s.Teams = NewTeamManager(s.World, nil)
 
@@ -19,7 +20,7 @@ func followFixture(t *testing.T) (*Server, *TeamManager) {
 		{1, "队长"},
 		{2, "队员"},
 	} {
-		st := &PlayerState{UID: it.uid, UMS: "u", Name: it.name, SceneID: 1002, PosX: 100, PosY: 100}
+		st := &PlayerState{UID: it.uid, UMS: "u", Name: it.name, SceneState: SceneState{SceneID: 1002, PosX: 100, PosY: 100}}
 		s.SetPlayer(it.uid, st)
 		a := NewPlayerActor(st, nil)
 		s.World.Register(a)
@@ -57,7 +58,7 @@ func TestFollowSkipsFlyingMember(t *testing.T) {
 		t.Fatal("标记飞行失败")
 	}
 
-	s.followDrive(1, false)
+	s.Quest().followDrive(1, false)
 
 	if got := member.PosX; got != 549 {
 		t.Fatalf("飞行中队员被跟随逻辑改写坐标 x=%d（应保持 549）", got)
@@ -75,7 +76,7 @@ func TestFollowResumesAfterLanding(t *testing.T) {
 	member.PosX, member.PosY = 549, 195
 
 	tm.SetFlying(2, true)
-	s.followDrive(1, false)
+	s.Quest().followDrive(1, false)
 	if member.PosX == 100 {
 		t.Fatal("飞行中不该被拉走")
 	}
@@ -86,7 +87,7 @@ func TestFollowResumesAfterLanding(t *testing.T) {
 	s.followLast = map[followKey]time.Time{}
 	s.followMu.Unlock()
 
-	s.followDrive(1, false)
+	s.Quest().followDrive(1, false)
 	// 跟随只下发包、不改服务端 State；用 followDue 写入的节流表判断"确实下发了"。
 	s.followMu.Lock()
 	_, sent := s.followLast[followKey{leader: 1, follower: 2}]

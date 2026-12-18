@@ -5,7 +5,8 @@ import (
 	"net"
 	"testing"
 
-	"fs2server/proto"
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
 )
 
 // login_internal_test.go —— 心跳 1040→1039 与账号落盘的白盒单测（M1）。
@@ -63,7 +64,7 @@ func TestPingReturn(t *testing.T) {
 	// [pid=1040][i32 time][i32 fps]
 	p := append(le32t(1040), le32t(123)...)
 	p = append(p, le32t(60)...)
-	if !srv.handleLogin(sess, 1040, p) {
+	if !srv.Login().handleLogin(sess, 1040, p) {
 		t.Fatal("1040 应归登录链路处理")
 	}
 	got := <-ch
@@ -75,21 +76,21 @@ func TestPingReturn(t *testing.T) {
 	}
 
 	// 316 timeframe 是单向心跳：handleLogin 不处理，且绝不回 297。
-	if srv.handleLogin(sess, 316, le32t(316)) {
+	if srv.Login().handleLogin(sess, 316, le32t(316)) {
 		t.Fatal("316 不应由登录链路处理")
 	}
 }
 
 func TestAccountsPersist(t *testing.T) {
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir, AccountsDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir, AccountsDir: dir})
 
 	// 用 fast_register(pid=71) 注册：payload = [pid=71][str ums][str pwd]...
 	p := append(le32t(71), le32t(5)...)
 	p = append(p, []byte("alice")...)
 	p = append(p, le32t(6)...)
 	p = append(p, []byte("123456")...)
-	if !srv.handleLogin(sessForRegister(t, srv), 71, p) {
+	if !srv.Login().handleLogin(sessForRegister(t, srv), 71, p) {
 		t.Fatal("71 应由登录链路处理")
 	}
 	if _, ok := srv.Accounts["alice"]; !ok {
@@ -97,7 +98,7 @@ func TestAccountsPersist(t *testing.T) {
 	}
 
 	// 新建 Server 重新加载，账号仍在。
-	srv2 := NewServer(&ServerConfig{PlayersDir: dir, AccountsDir: dir})
+	srv2 := NewServer(&config.ServerConfig{PlayersDir: dir, AccountsDir: dir})
 	if err := srv2.LoadAccounts(); err != nil {
 		t.Fatalf("LoadAccounts: %v", err)
 	}

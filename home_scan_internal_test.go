@@ -4,10 +4,10 @@ package fs2server
 
 import (
 	"encoding/binary"
+	"fs2server/internal/assets"
+	proto "fs2server/internal/protocol"
 	"testing"
 	"time"
-
-	"fs2server/proto"
 )
 
 func scanPIDs(a *PlayerActor) []uint32 {
@@ -32,7 +32,7 @@ func scanContains(pids []uint32, pid uint32) bool {
 }
 
 func TestHomeScanPushFinishedBuild(t *testing.T) {
-	raw, err := embedAll.ReadFile("embed/rpc.cfg")
+	raw, err := assets.EmbedAll.ReadFile("embed/rpc.cfg")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestHomeScanPushFinishedBuild(t *testing.T) {
 }
 
 func TestHomeScanNoChangeNoPacket(t *testing.T) {
-	raw, _ := embedAll.ReadFile("embed/rpc.cfg")
+	raw, _ := assets.EmbedAll.ReadFile("embed/rpc.cfg")
 	cfg, err := proto.LoadRpcCfg(raw)
 	if err != nil {
 		t.Fatal(err)

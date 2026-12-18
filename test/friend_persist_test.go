@@ -21,7 +21,7 @@ import (
 // writeSave 造一份最小的角色存档（只填好友相关字段）。
 func writeSave(t *testing.T, dir string, uid uint32, name string, friends map[uint32]string) {
 	t.Helper()
-	st := &fs2server.PlayerState{UID: uid, Name: name, Friends: friends}
+	st := &fs2server.PlayerState{UID: uid, Name: name, FriendState: fs2server.FriendState{Friends: friends}}
 	if err := fs2server.SavePlayer(dir, uid, st); err != nil {
 		t.Fatalf("写存档 uid=%d: %v", uid, err)
 	}

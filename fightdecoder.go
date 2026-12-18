@@ -54,7 +54,7 @@ var fightCmdNames = map[int]string{
 	51: "清除状态",   // builder：清除状态（含 die 复活语义）
 	52: "状态属性",   // builder：状态附加参数（msg[4..]）
 	60: "战斗开始",   // flow：formation_self,formation_enemy,scene_id,…,is_fly
-	61: "战斗结束",   // 预留：与"战斗立即结束"互斥（FinishFight 只发后者）
+	61: "战斗结束",   // 收场：FinishFight / 单人逃跑退出统一发（走客户端演绎闸门，见 fightEndSignal）
 	62: "添加战士",   // flow：fighter_id,name,force,order,shape_id[,name_color]
 	64: "添加法宝",   // 预留：M5 法宝参战
 	65: "战斗目的",   // flow：UTF-8（Python 踩坑：GBK 会乱码）

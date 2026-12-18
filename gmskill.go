@@ -28,12 +28,12 @@ type gmSkillRequest struct {
 }
 
 // RegisterGmSkillHTTP 把技能端点挂到 mux 上（由 RegisterGmHTTP 间接调用）。
-func (s *Server) RegisterGmSkillHTTP(mux *http.ServeMux) {
-	mux.HandleFunc("/api/player/skill", s.gmAuthWrap(s.gmHandlePlayerSkill))
+func (m *GMService) RegisterGmSkillHTTP(mux *http.ServeMux) {
+	mux.HandleFunc("/api/player/skill", m.gmAuthWrap(m.gmHandlePlayerSkill))
 }
 
 // gmHandlePlayerSkill 处理技能 learn/forget/reset。
-func (s *Server) gmHandlePlayerSkill(w http.ResponseWriter, r *http.Request) {
+func (m *GMService) gmHandlePlayerSkill(w http.ResponseWriter, r *http.Request) {
 	var req gmSkillRequest
 	if !gmOpDecode(w, r, &req) {
 		return
@@ -81,9 +81,9 @@ func (s *Server) gmHandlePlayerSkill(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	res, err := s.GmApply(ga)
+	res, err := m.GmApply(ga)
 	if err != nil {
-		s.gmOpRespond(w, res, err, "")
+		m.gmOpRespond(w, res, err, "")
 		return
 	}
 	var okDetail string
@@ -105,7 +105,7 @@ func (s *Server) gmHandlePlayerSkill(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	s.gmOpRespond(w, res, err, okDetail)
+	m.gmOpRespond(w, res, err, okDetail)
 }
 
 // gmSkillBase 取技能 id 的 base（去掉末位等级，前 6 位）。7 位 id 的前 6 位是组。

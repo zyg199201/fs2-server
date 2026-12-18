@@ -2,6 +2,8 @@ package fs2server
 
 import (
 	"encoding/json"
+	"fs2server/internal/assets"
+	summonpkg "fs2server/internal/summon"
 	"io/fs"
 	"log"
 	"sync"
@@ -28,7 +30,9 @@ type ItemUseRule struct {
 	Quality     string   // equip_box：B=蓝 / P=紫
 	Tier        int      // equip_box：境界 1-5
 	Class       string   // equip_box：E=非套装 / T=套装
+	Place       int      // equip_box：指定部位（place_index 1-12；0=不限定，随机抽）
 	Exp         int      // xinfa_book：每次使用获得的熟练度（100 普通 / 200 高级）
+	Lineup      int32    // lineup_skill：目标阵法 id（1001..1006；0 时按 cType 反查）
 	CTypes      []string // 显式匹配的物品类型
 }
 
@@ -50,7 +54,9 @@ type itemUseRuleJSON struct {
 		Quality string `json:"quality"`
 		Tier    int    `json:"tier"`
 		Class   string `json:"class"`
+		Place   int    `json:"place"`
 		Exp     int    `json:"exp"`
+		Lineup  int32  `json:"lineup"`
 	} `json:"params"`
 }
 
@@ -64,7 +70,7 @@ func loadItemUseRules() {
 	itemUseRuleByCType = map[string]ItemUseRule{}
 	itemUseShoulongRule = nil
 
-	raw, err := fs.ReadFile(embedAll, "embed/data/item_use_rules.json")
+	raw, err := fs.ReadFile(assets.EmbedAll, "embed/data/item_use_rules.json")
 	if err != nil {
 		log.Printf("item_use_rule: 读取规则表失败: %v", err)
 		return
@@ -85,7 +91,9 @@ func loadItemUseRules() {
 			Quality:     jr.Params.Quality,
 			Tier:        jr.Params.Tier,
 			Class:       jr.Params.Class,
+			Place:       jr.Params.Place,
 			Exp:         jr.Params.Exp,
+			Lineup:      jr.Params.Lineup,
 			CTypes:      jr.Match.CTypes,
 		}
 		switch r.Effect {
@@ -101,6 +109,26 @@ func loadItemUseRules() {
 			if r.Exp <= 0 {
 				log.Printf("item_use_rule: 规则 %s 的 xinfa_book exp=%d 非法，跳过", r.ID, r.Exp)
 				continue
+			}
+		case "lineup_skill":
+			// 阵图：params.lineup 指明加哪个阵的熟练；缺省时按 cType 反查
+			// （ZH00087..ZH00092 与 1001..1006 一一对应）。
+			id := NormalizeLineupID(r.Lineup)
+			if id <= 0 {
+				for _, ct := range r.CTypes {
+					if lid, ok := LineupIDForItem(ct); ok {
+						id = lid
+						break
+					}
+				}
+			}
+			if _, ok := LineupCfgOf(id); !ok {
+				log.Printf("item_use_rule: 规则 %s 的 lineup_skill 阵 id=%d 非法，跳过", r.ID, id)
+				continue
+			}
+			r.Lineup = id
+			if r.Exp <= 0 {
+				r.Exp = int(LineupSkillItemGain)
 			}
 		case "summon_exp_gourd", "summon_qinmi_gourd":
 			// 灵葫效果无需参数；误带参数说明配置串行，跳过以免行为不明。
@@ -137,7 +165,11 @@ func validEquipBoxParams(r ItemUseRule) bool {
 	if r.Tier < 1 || r.Tier > 5 {
 		return false
 	}
-	return r.Class == "E" || r.Class == "T"
+	if r.Class != "E" && r.Class != "T" {
+		return false
+	}
+	// place=0 表示不限部位（随机抽）；指定部位时必须是 1..12（place_index 口径）。
+	return r.Place >= 0 && r.Place <= 12
 }
 
 // RuleForItem 返回物品类型对应的右键规则；未命中返回 ok=false。
@@ -150,7 +182,7 @@ func RuleForItem(cType string) (ItemUseRule, bool) {
 		return r, true
 	}
 	if itemUseShoulongRule != nil {
-		if _, ok := ShoulongItem(cType); ok {
+		if _, ok := summonpkg.ShoulongItem(cType); ok {
 			return *itemUseShoulongRule, true
 		}
 	}

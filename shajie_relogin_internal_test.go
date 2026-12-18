@@ -2,10 +2,11 @@ package fs2server
 
 import (
 	"encoding/binary"
+	"fs2server/internal/assets"
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
 	"testing"
 	"time"
-
-	"fs2server/proto"
 )
 
 // shajie_relogin_internal_test.go —— 杀劫副本重登的根包守卫：
@@ -26,7 +27,7 @@ func shajieCopyForTest(t *testing.T) *ShajieCopy {
 
 func loadRPCForReloginTest(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	raw, err := embedAll.ReadFile("embed/rpc.cfg")
+	raw, err := assets.EmbedAll.ReadFile("embed/rpc.cfg")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +55,7 @@ func reloginActorSession(t *testing.T, srv *Server, st *PlayerState) (*session, 
 
 func TestShajieTempExitNPC_NoTeamReloginExit(t *testing.T) {
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir})
 	srv.World = NewWorld()
 	srv.DisableNPCPush = true
 	srv.RpcCfg = loadRPCForReloginTest(t)
@@ -63,20 +64,18 @@ func TestShajieTempExitNPC_NoTeamReloginExit(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	// 故意让存档场景 != InitPos，验证临时 NPC 落在玩家当前坐标。
 	st := &PlayerState{
-		UID: 4242, Name: "复测号", Icon: 10001, Level: 60,
-		SceneID: 1002, PosX: 12, PosY: 34,
-		ShajieCopyName: cp.Name, ShajieStep: 1, ShajieDifficulty: "普通",
-		QuestID: "sj_wmfcM001",
+		UID: 4242, Name: "复测号", Icon: 10001, Level: 60, SceneState: SceneState{SceneID: 1002, PosX: 12, PosY: 34}, ShajieState: ShajieState{ShajieCopyName: cp.Name, ShajieStep: 1, ShajieDifficulty: "普通"},
+		QuestState: QuestState{QuestID: "sj_wmfcM001"},
 	}
 	srv.Players[st.UID] = st
-	srv.spawnActor(sess, st)
+	srv.Login().spawnActor(sess, st)
 
 	npcID := ShajieTempExitNPCID(st.SceneID)
 	leaveCalls := 0
 	// 模拟 main 接线：Pre 只恢复任务；Post 在 472 之后补临时出口。
 	srv.ShajieLoginRestore = func(s *PlayerState) bool { return true }
 	srv.ShajieLoginPost = func(s *PlayerState) {
-		srv.PushShajieTempExitNPCAt(s.UID, s.SceneID, s.PosX, s.PosY)
+		srv.Shajie().PushShajieTempExitNPCAt(s.UID, s.SceneID, s.PosX, s.PosY)
 	}
 	srv.ShajieLeave = func(uid uint32) {
 		leaveCalls++
@@ -88,7 +87,7 @@ func TestShajieTempExitNPC_NoTeamReloginExit(t *testing.T) {
 		}
 	}
 
-	srv.sendEnterGame(sess, st, false)
+	srv.Login().sendEnterGame(sess, st, false)
 	frames := drainFrames(ch, 100*time.Millisecond)
 	foundNPC, foundStub := false, false
 	idxNPC, idx472 := -1, -1
@@ -123,9 +122,9 @@ func TestShajieTempExitNPC_NoTeamReloginExit(t *testing.T) {
 	}
 
 	// 点击菜单第 1 项「离开副本」→ 应回 ExitPos 且清掉内存/磁盘副本状态。
-	srv.HandleClickNPC(sess, npcID)
+	srv.NPC().HandleClickNPC(sess, npcID)
 	drainFrames(ch, 20*time.Millisecond)
-	srv.HandleMenuReturn(sess, npcID, 1)
+	srv.NPC().HandleMenuReturn(sess, npcID, 1)
 	if leaveCalls != 1 {
 		t.Fatalf("退本入口触发次数=%d want 1", leaveCalls)
 	}
@@ -144,7 +143,7 @@ func TestShajieTempExitNPC_NoTeamReloginExit(t *testing.T) {
 	if _, ok := MenuForNPC(npcID); ok {
 		t.Fatal("退本后临时 NPC 菜单应从 menuTable 删除")
 	}
-	srv.HandleMenuReturn(sess, npcID, 1)
+	srv.NPC().HandleMenuReturn(sess, npcID, 1)
 	if leaveCalls != 1 {
 		t.Fatalf("重复点击不应再触发退本，leaveCalls=%d", leaveCalls)
 	}
@@ -155,10 +154,10 @@ func TestShajieTempExitNPC_NoTeamReloginExit(t *testing.T) {
 // Apply 结束后磁盘才是新场景。
 func TestReenterSceneMsg_AfterBeforeSaveCoord(t *testing.T) {
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir})
 	srv.World = NewWorld()
 	srv.DisableNPCPush = true
-	st := &PlayerState{UID: 77, Name: "n", SceneID: 1001, PosX: 1, PosY: 2}
+	st := &PlayerState{UID: 77, Name: "n", SceneState: SceneState{SceneID: 1001, PosX: 1, PosY: 2}}
 	if err := SavePlayer(dir, st.UID, st); err != nil {
 		t.Fatal(err)
 	}
@@ -196,10 +195,10 @@ func TestReenterSceneMsg_AfterBeforeSaveCoord(t *testing.T) {
 // In 队列已满时只调用 onTimeout 下发 28，不执行 after、不写 State、不落盘。
 func TestReenterSceneForWithAfterTimeout_NoStateWrite(t *testing.T) {
 	dir := t.TempDir()
-	srv := NewServer(&ServerConfig{PlayersDir: dir})
+	srv := NewServer(&config.ServerConfig{PlayersDir: dir})
 	srv.World = NewWorld()
 	srv.DisableNPCPush = true
-	st := &PlayerState{UID: 88, Name: "n", SceneID: 1001, PosX: 7, PosY: 8}
+	st := &PlayerState{UID: 88, Name: "n", SceneState: SceneState{SceneID: 1001, PosX: 7, PosY: 8}}
 	if err := SavePlayer(dir, st.UID, st); err != nil {
 		t.Fatal(err)
 	}
@@ -207,11 +206,11 @@ func TestReenterSceneForWithAfterTimeout_NoStateWrite(t *testing.T) {
 	a.In <- reenterSceneMsg{} // 占满 cap=1，强制 2s 投递超时
 
 	afterCalled, timeoutCalled := false, false
-	ok := srv.ReenterSceneForWithAfterTimeout(st.UID, 2202, 3, 4,
+	ok := srv.Login().ReenterSceneForWithAfterTimeout(st.UID, 2202, 3, 4,
 		func() { afterCalled = true },
 		func() {
 			timeoutCalled = true
-			if !srv.SendEnterSceneToUID(st.UID, 2202, 3, 4) {
+			if !srv.Login().SendEnterSceneToUID(st.UID, 2202, 3, 4) {
 				t.Error("onTimeout 应能向客户端下发 28")
 			}
 		})
@@ -254,7 +253,7 @@ func TestReenterSceneForWithAfterTimeout_NoStateWrite(t *testing.T) {
 
 func TestPlayerState_ShajieFieldsRoundTripAndZeroValue(t *testing.T) {
 	dir := t.TempDir()
-	st := &PlayerState{UID: 7, SceneID: 2202, ShajieCopyName: "午门法场", ShajieStep: 2, ShajieDifficulty: "困难"}
+	st := &PlayerState{UID: 7, SceneState: SceneState{SceneID: 2202}, ShajieState: ShajieState{ShajieCopyName: "午门法场", ShajieStep: 2, ShajieDifficulty: "困难"}}
 	if err := SavePlayer(dir, st.UID, st); err != nil {
 		t.Fatalf("SavePlayer: %v", err)
 	}
@@ -267,7 +266,7 @@ func TestPlayerState_ShajieFieldsRoundTripAndZeroValue(t *testing.T) {
 	}
 
 	// 零值存档（老档缺字段 / 不在副本中）读出来必须是零值，不被误判为副本中。
-	legacy := &PlayerState{UID: 8, SceneID: 2202}
+	legacy := &PlayerState{UID: 8, SceneState: SceneState{SceneID: 2202}}
 	if err := SavePlayer(dir, legacy.UID, legacy); err != nil {
 		t.Fatalf("SavePlayer(legacy): %v", err)
 	}

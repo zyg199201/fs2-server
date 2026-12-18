@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // lookupFixture 造一只带 rpc.cfg 的 actor；args 为可选预置（比如 Items 直写）。
@@ -21,7 +21,7 @@ func lookupFixture(t *testing.T) (*proto.RpcConfig, *fs2server.PlayerState, *fs2
 	cfg := loadSummonCfg(t)
 	st := &fs2server.PlayerState{
 		UID: 1, Name: "t", School: 2,
-		Items: map[string]uint32{}, ItemInst: map[string]uint32{},
+		BagState: fs2server.BagState{Items: map[string]uint32{}, ItemInst: map[string]uint32{}},
 	}
 	a := &fs2server.PlayerActor{
 		UID: st.UID, State: st,

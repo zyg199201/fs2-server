@@ -9,12 +9,15 @@ package fs2server
 // 自损/回蓝走通用原语，状态/属性键由数据声明。
 // 复用 xk_pet_mo_test.go 的 moDefs/moFirst/moAttrList 与 zg* 辅助（同包）。
 
-import "testing"
+import (
+	skillpkg "fs2server/internal/skill"
+	"testing"
+)
 
 func TestHunActiveCDAndNeed(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	want := map[string]int{
 		"4625": 0, "4635": 0, "4645": 0, "4655": 0,

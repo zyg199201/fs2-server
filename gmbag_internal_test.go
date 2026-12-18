@@ -327,3 +327,86 @@ func TestGmBagNoTarget(t *testing.T) {
 		t.Fatalf("角色不存在应报错: %s", rec.Body.String())
 	}
 }
+
+// TestGmBagDropLegacyEquipInstance 旧装备实例可按 instId 强制删除（清重复实例）。
+func TestGmBagDropLegacyEquipInstance(t *testing.T) {
+	const uid = uint32(100040)
+	_, mux, dir := gmOpsFixture(t)
+	st := &PlayerState{UID: uid, Name: "离线", EquipState: EquipState{LegacyEquipInstances: map[uint32]LegacyEquipInst{
+		200: {ID: 200, Type: "BT13702", Bag: 1, Pos: 1},
+		201: {ID: 201, Type: "BT13702", Bag: 1, Pos: 2},
+	}}}
+	if err := SavePlayer(dir, uid, st); err != nil {
+		t.Fatal(err)
+	}
+	rec := gmOpsPost(t, mux, "/api/player/bag", `{"uid":100040,"op":"drop","instId":200,"cType":"BT13702"}`, true)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("drop 旧装备应成功: %d %s", rec.Code, rec.Body.String())
+	}
+	if res := gmOpsDecode(t, rec); !res.OK {
+		t.Fatalf("响应应 ok: %+v", res)
+	}
+	re := gmBagLoad(t, dir, uid)
+	if _, ok := re.LegacyEquipInstances[200]; ok {
+		t.Fatal("实例 200 应已删除")
+	}
+	if _, ok := re.LegacyEquipInstances[201]; !ok {
+		t.Fatal("实例 201 不应被误删")
+	}
+	if _, used := re.SlotIndex[1]; used {
+		t.Fatal("实例 200 的栏位应释放")
+	}
+}
+
+// TestGmBagDropNewEquipInstance 新装备实例同样可删。
+func TestGmBagDropNewEquipInstance(t *testing.T) {
+	const uid = uint32(100041)
+	_, mux, dir := gmOpsFixture(t)
+	st := &PlayerState{UID: uid, Name: "离线", EquipState: EquipState{EquipInstances: map[uint32]EquipInst{
+		300: {ID: 300, Type: "GEA1101", Bag: 1, Pos: 3},
+	}}}
+	if err := SavePlayer(dir, uid, st); err != nil {
+		t.Fatal(err)
+	}
+	if rec := gmOpsPost(t, mux, "/api/player/bag", `{"uid":100041,"op":"drop","instId":300,"cType":"GEA1101"}`, true); rec.Code != http.StatusOK {
+		t.Fatalf("drop 新装备应成功: %d %s", rec.Code, rec.Body.String())
+	}
+	re := gmBagLoad(t, dir, uid)
+	if _, ok := re.EquipInstances[300]; ok {
+		t.Fatal("新装备实例应已删除")
+	}
+	if _, used := re.SlotIndex[3]; used {
+		t.Fatal("新装备栏位应释放")
+	}
+}
+
+// TestGmBagDropMissingInstance 不存在的 instId → 400（不是 500）。
+func TestGmBagDropMissingInstance(t *testing.T) {
+	const uid = uint32(100042)
+	_, mux, dir := gmOpsFixture(t)
+	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "离线"}); err != nil {
+		t.Fatal(err)
+	}
+	rec := gmOpsPost(t, mux, "/api/player/bag", `{"uid":100042,"op":"drop","instId":999}`, true)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("不存在实例应 400，实得 %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+// TestGmBagOnlineDropLegacyPushesDel 在线删旧装备实例 → 补推 367（DiffBag 看不到实例表）。
+func TestGmBagOnlineDropLegacyPushesDel(t *testing.T) {
+	const uid = uint32(100043)
+	st := &PlayerState{UID: uid, Name: "在线", EquipState: EquipState{LegacyEquipInstances: map[uint32]LegacyEquipInst{
+		200: {ID: 200, Type: "BT13702", Bag: 1, Pos: 1},
+	}}}
+	s, mux, _ := gmOpsOnlineFixture(t, uid, st)
+	var got GmBagDelta
+	s.GmPushBagFn = func(_ *PlayerActor, d GmBagDelta) { got = d }
+	rec := gmOpsPost(t, mux, "/api/player/bag", `{"uid":100043,"op":"drop","instId":200,"cType":"BT13702"}`, true)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("在线 drop 应成功: %d %s", rec.Code, rec.Body.String())
+	}
+	if len(got.Del) != 1 || got.Del[0] != 200 {
+		t.Fatalf("应补推 367 inst=200，实得 %+v", got)
+	}
+}

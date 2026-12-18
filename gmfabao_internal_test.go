@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	fabaocfg "fs2server/internal/fabao"
 	"net/http"
 	"testing"
 )
@@ -8,7 +9,7 @@ import (
 // gmFabaoTypeID 取一个配置里存在的法宝 typeid（配置为空则跳过）。
 func gmFabaoTypeID(t *testing.T) uint32 {
 	t.Helper()
-	cfgs := FabaoConfigs()
+	cfgs := fabaocfg.FabaoConfigs()
 	if len(cfgs) == 0 {
 		t.Skip("fabao 配置为空，跳过需要合法 typeid 的用例")
 	}
@@ -49,7 +50,7 @@ func TestGmFabaoGrantOne(t *testing.T) {
 // TestGmFabaoGrantAll grant_all：发全部配置法宝；数量等于配置数；重复发幂等。
 func TestGmFabaoGrantAll(t *testing.T) {
 	const uid = uint32(100081)
-	cfgs := FabaoConfigs()
+	cfgs := fabaocfg.FabaoConfigs()
 	if len(cfgs) == 0 {
 		t.Skip("fabao 配置为空")
 	}

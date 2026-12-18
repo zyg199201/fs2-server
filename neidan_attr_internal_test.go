@@ -4,16 +4,16 @@ import "testing"
 
 func neidanAttrState() *PlayerState {
 	return &PlayerState{
-		Summons: []SummonInstance{
+		SummonState: SummonState{Summons: []SummonInstance{
 			{SummonID: 7, Grade: 21, MaxHP: 1000, MaxMP: 500},
 			{SummonID: 8, Grade: 61, MaxHP: 3000, MaxMP: 1500},
-		},
-		NeidanPack: []NeidanSlot{
+		}},
+		NeidanState: NeidanState{NeidanPack: []NeidanSlot{
 			{ID: 1, TypeID: 1005, OwnerID: 7, Pos: 1, Level: 1},
 			{ID: 2, TypeID: 1009, OwnerID: 7, Pos: 2, Level: 1},
 			{ID: 3, TypeID: 1005, OwnerID: 8, Pos: 1, Level: 1},
 			{ID: 4, TypeID: 1001, OwnerID: -1, Pos: 1, Level: 1},
-		},
+		}},
 	}
 }
 

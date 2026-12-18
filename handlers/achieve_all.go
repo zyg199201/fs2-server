@@ -7,12 +7,14 @@ package handlers
 // 其余 400 余种特殊统计口径保持 0，不达成。
 
 import (
+	proto "fs2server/internal/protocol"
+	questcfg "fs2server/internal/quest"
 	"log"
 	"sort"
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/validate"
 )
 
 const (
@@ -36,7 +38,7 @@ func achieveSyncAll(a *fs2server.PlayerActor, cfg *proto.RpcConfig) {
 	stats[1002] = int32(len(st.Friends))
 
 	now := time.Now().Unix()
-	for _, c := range fs2server.AchievementConfigs() {
+	for _, c := range questcfg.AchievementConfigs() {
 		if c.Stats <= 0 || c.StatsLimit <= 0 || stats[c.Stats] < c.StatsLimit {
 			continue
 		}
@@ -49,7 +51,7 @@ func achieveSyncAll(a *fs2server.PlayerActor, cfg *proto.RpcConfig) {
 }
 
 // sendAchieveFinishFrame 发 516（达成通知）。
-func sendAchieveFinishFrame(a *fs2server.PlayerActor, cfg *proto.RpcConfig, c fs2server.AchievementCfg, value int32, finishUnix int64) {
+func sendAchieveFinishFrame(a *fs2server.PlayerActor, cfg *proto.RpcConfig, c questcfg.AchievementCfg, value int32, finishUnix int64) {
 	if cfg == nil {
 		return
 	}
@@ -76,12 +78,39 @@ func (h AchieveHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if a == nil || a.State == nil || h.Cfg == nil {
 		return
 	}
+	var typ string
+	switch h.Kind {
+	case 0:
+		if !guardArgCount(a, fnServerAchieveLast, args, 0, 0) {
+			return
+		}
+	case 1:
+		if !guardArgCount(a, fnServerAchieveGet, args, 3, 3) {
+			return
+		}
+		if _, ok := guardInt32(a, fnServerAchieveGet, args, 0, validate.MinInt32, validate.MaxInt32); !ok {
+			return
+		}
+		var ok bool
+		typ, ok = guardString(a, fnServerAchieveGet, args, 1, 64, true)
+		if !ok {
+			return
+		}
+		if _, ok := guardInt32(a, fnServerAchieveGet, args, 2, validate.MinInt32, validate.MaxInt32); !ok {
+			return
+		}
+	case 2:
+		if !guardArgCount(a, fnServerAchieveProgress, args, 0, 0) {
+			return
+		}
+	default:
+		return
+	}
 	achieveSyncAll(a, h.Cfg)
 	switch h.Kind {
 	case 0:
 		h.sendLast(a)
 	case 1:
-		typ, _ := argString(args, 1)
 		if typ == "最近获得" {
 			h.sendLast(a)
 			return
@@ -95,9 +124,9 @@ func (h AchieveHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 // sendLast 发 518：最近完成的成就，按完成时间倒序取前 7 条。
 func (h AchieveHandler) sendLast(a *fs2server.PlayerActor) {
 	stats, done := achieveState(a)
-	rows := make([]fs2server.AchievementCfg, 0, len(done))
+	rows := make([]questcfg.AchievementCfg, 0, len(done))
 	for id := range done {
-		if c, ok := fs2server.AchievementByID(id); ok {
+		if c, ok := questcfg.AchievementByID(id); ok {
 			rows = append(rows, *c)
 		}
 	}
@@ -129,7 +158,7 @@ func (h AchieveHandler) sendGet(a *fs2server.PlayerActor, typ string) {
 	achieveRows := []interface{}{}
 	limitRows := []interface{}{}
 	point := int32(0)
-	for _, c := range fs2server.AchievementConfigs() {
+	for _, c := range questcfg.AchievementConfigs() {
 		if typ != "" && c.Category != typ && c.Type != typ {
 			continue
 		}
@@ -173,7 +202,7 @@ func (h AchieveHandler) sendProgress(a *fs2server.PlayerActor) {
 	_, done := achieveState(a)
 	total := map[string]int{}
 	finished := map[string]int{}
-	for _, c := range fs2server.AchievementConfigs() {
+	for _, c := range questcfg.AchievementConfigs() {
 		if c.Category == "" {
 			continue
 		}

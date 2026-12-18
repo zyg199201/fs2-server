@@ -11,9 +11,10 @@ import "fmt"
 // Dianhua 执行一次点化。
 //
 // 参数：
-//   visitor —— 访问者（获得灵气，用其科技表算加成）
-//   host    —— 被访者家园（其灵物被点化，计数 +1；灵气不变）
-//   buildingID —— 被点化的建筑 id
+//
+//	visitor —— 访问者（获得灵气，用其科技表算加成）
+//	host    —— 被访者家园（其灵物被点化，计数 +1；灵气不变）
+//	buildingID —— 被点化的建筑 id
 //
 // 返回 (本次奖励灵气, 错误消息)；错误消息非空表示拒绝且不做任何变更。
 func Dianhua(visitor, host *PlayerState, buildingID uint32) (int64, string) {

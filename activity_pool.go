@@ -17,6 +17,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"log"
 	"strings"
 	"sync"
@@ -34,7 +35,7 @@ type ActivityPool struct {
 
 // activityPoolFile 是 activity_pool.json 的顶层结构。
 type activityPoolFile struct {
-	SchemaVersion int           `json:"_schema_version"`
+	SchemaVersion int            `json:"_schema_version"`
 	Pools         []ActivityPool `json:"pools"`
 }
 
@@ -49,7 +50,7 @@ var (
 // loadActivityPools 从 embed/data/activity_pool.json 加载任务池（单例）。
 func loadActivityPools() {
 	activityPoolByPrefix = map[string]int{}
-	raw, err := embedAll.ReadFile("embed/data/activity_pool.json")
+	raw, err := assets.EmbedAll.ReadFile("embed/data/activity_pool.json")
 	if err != nil {
 		activityPoolErr = fmt.Errorf("读 activity_pool.json: %w", err)
 		log.Printf("activity_pool: %v", activityPoolErr)

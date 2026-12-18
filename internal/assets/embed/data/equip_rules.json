@@ -1,0 +1,884 @@
+{
+  "version": 2,
+  "equipVersion": 2,
+  "groups": {
+    "startId": 501,
+    "builtinCount": 3,
+    "defaultCurrentId": 501,
+    "maxCustom": 10,
+    "namePrefix": "装备方案"
+  },
+  "departments": {
+    "1": [
+      "致命",
+      "执言",
+      "问强"
+    ],
+    "2": [
+      "定远",
+      "无忧",
+      "风乱"
+    ],
+    "3": [
+      "巫毒",
+      "圣巫",
+      "木正"
+    ],
+    "4": [
+      "雷翼",
+      "霜骨",
+      "重明"
+    ],
+    "5": [
+      "风火",
+      "仁佑",
+      "天命"
+    ],
+    "6": [
+      "逍遥",
+      "混仪",
+      "太上"
+    ]
+  },
+  "bag": {
+    "firstBag": 1,
+    "bagCount": 4,
+    "slotPerBag": 36
+  },
+  "messages": {
+    "bagFull": "背包已满。",
+    "notInBag": "背包中没有这件装备。",
+    "wrongSchool": "门派不符，无法穿戴。",
+    "wrongDepartment": "系别不符，无法穿戴。",
+    "departmentRouted": "该装备已放入对应系别装备栏，请切换系别查看。",
+    "levelTooLow": "等级不足，无法穿戴。",
+    "invalidGroup": "装备组不存在。",
+    "notWorn": "该装备不在当前装备组。",
+    "equipNotOwned": "没有这件装备。",
+    "strengthenMax": "强化次数已达上限。",
+    "strengthenNoConfig": "强化配置缺失。",
+    "materialNotEnough": "强化材料不足。",
+    "cashNotEnough": "铜钱不足。",
+    "strengthenSuccess": "强化成功。",
+    "strengthenFail": "强化失败。",
+    "materialInvalid": "材料类型不匹配。",
+    "legacyNotConfigured": "该功能暂未开放。",
+    "boxNoEquip": "该宝盒暂无可开启的装备。",
+    "boxAlreadyOpened": "该装备已经开启。",
+    "boxOpenSuccess": "开启成功，获得一件装备。",
+    "boxPartNoSet": "该部位没有套装件，宝盒按同品质装备发放。",
+    "boxUsedUp": "宝盒已用完。",
+    "boxSplitSuccess": "宝盒已拆解。",
+    "refineLockTooMany": "最多只能锁定两个属性。",
+    "refineDone": "熔炼完成，请选择是否替换属性。",
+    "refineNoTemp": "没有可替换的新属性。",
+    "refineSuccess": "属性替换成功。",
+    "orangeMax": "镶金次数已达上限。",
+    "orangeNoConfig": "镶金配置缺失。",
+    "orangeNoFragment": "镶金碎片不足。",
+    "orangeNoAttr": "该装备没有镶金属性。",
+    "upgradeNoBlueprint": "缺少升阶图纸。",
+    "upgradeNoTarget": "没有可升阶的目标装备。",
+    "gemInvalid": "该宝石无法镶嵌。",
+    "gemHoleOccupied": "该孔位已有宝石。",
+    "gemHoleEmpty": "该孔位没有宝石。",
+    "gemHoleInvalid": "孔位不存在。",
+    "gemNoItem": "背包中没有该宝石。",
+    "gemNoConfig": "宝石配置缺失。",
+    "gemMergeCount": "合成宝石数量不对。",
+    "gemMergeColor": "宝石颜色不同，不能合成。",
+    "gemMergeLevel": "宝石等级不同，不能合成。",
+    "gemMergeMax": "宝石已达最高等级。",
+    "gemMergeOreBatch": "矿石请使用批量合成。",
+    "gemMergeNotEnough": "矿石数量不足。",
+    "gemMergeInvalid": "宝石数据无效。",
+    "gemBagFull": "宝石背包已满。",
+    "gemEquipLevel": "装备等级不足，无法镶嵌该宝石。",
+    "gemHoleColor": "此孔只可以镶嵌对应颜色或多彩宝石。",
+    "gemDisassembleInvalid": "只能拆解宝石。",
+    "gemDisassembleFull": "背包已满，无法拆解宝石。",
+    "gemRuneNotEnough": "结晶符文不足。",
+    "gemSessionInvalid": "宝石操作已失效，请重试。",
+    "gemOpInvalid": "宝石数据无效。"
+  },
+  "collect": {
+    "enabled": true,
+    "requireFullSet": true,
+    "ratio": 0.5,
+    "secondaryMinValue": 2,
+    "rewardKeyMap": {
+      "iAtt": "iAttack",
+      "iSpe": "iSpeed",
+      "iFangyu": "iDefence"
+    },
+    "newSets": {
+      "100001": {
+        "slotCount": 12,
+        "rewardK": "iAttack",
+        "rewardV": 50,
+        "rewardK2": "",
+        "rewardV2": 0,
+        "source": "参考旧套装11101落尘章"
+      },
+      "100002": {
+        "slotCount": 12,
+        "rewardK": "iWuliBaojiji",
+        "rewardV": 40,
+        "rewardK2": "iFashuBaoji",
+        "rewardV2": 40,
+        "source": "参考旧套装13104定魂章"
+      },
+      "100003": {
+        "slotCount": 12,
+        "rewardK": "iWuliBaojiji",
+        "rewardV": 10,
+        "rewardK2": "iFashuBaoji",
+        "rewardV2": 10,
+        "source": "参考旧套装12104威烈章"
+      }
+    }
+  },
+  "growth": {
+    "propExKeys": {
+      "攻击": "iAttack",
+      "防御": "iDefence",
+      "速度": "iSpeed",
+      "气血最大值": "iHpMax",
+      "法力最大值": "iMpMax",
+      "强地": "iQiangdi",
+      "强水": "iQiangshui",
+      "强风": "iQiangfeng",
+      "强火": "iQianghuo",
+      "抗地": "iKangdi",
+      "抗水": "iKangshui",
+      "抗风": "iKangfeng",
+      "抗火": "iKanghuo",
+      "物理暴击等级": "iWuliBaojiji",
+      "物理暴击程度": "iWuliBaojidu",
+      "物理免疫等级": "iWuliMianyi",
+      "破防等级": "iWuliPofang",
+      "法术暴击等级": "iFashuBaoji",
+      "法术暴击程度": "iFashuBaojidu",
+      "法术穿透等级": "iFashuChuantou",
+      "法术抗性等级": "iFashuKangxing"
+    },
+    "strengthen": {
+      "maxCount": {
+        "level1": 10,
+        "level10": 15,
+        "useLevel": true
+      },
+      "stoneType": "ZH00029",
+      "cashPerLevel": 0
+    },
+    "orange": {
+      "maxCount": 10,
+      "fragmentType": "ZH00533",
+      "fallbackRatio": 0.3,
+      "cashPerLevel": 0
+    },
+    "upgrade": {
+      "cash": 0
+    },
+    "gem": {
+      "holesByGrow": [
+        0,
+        1,
+        2,
+        2
+      ],
+      "suitEquipBonusHole": 1,
+      "holeColorsByPlace": [
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          6,
+          5,
+          2
+        ],
+        [
+          6,
+          4,
+          3
+        ],
+        [
+          6,
+          5,
+          4
+        ],
+        [
+          3,
+          2,
+          5
+        ],
+        [
+          4,
+          5,
+          6
+        ],
+        [
+          3,
+          4,
+          3
+        ],
+        [
+          1,
+          5,
+          2
+        ],
+        [
+          5,
+          2,
+          1
+        ],
+        [
+          5,
+          3,
+          4
+        ],
+        [
+          4,
+          5,
+          5
+        ],
+        [
+          1,
+          5,
+          6
+        ]
+      ],
+      "embedCashPerLevelSquared": 10,
+      "takedownCash": 0,
+      "embedLevelByGemLevel": [
+        0,
+        30,
+        50,
+        70,
+        80,
+        90,
+        100
+      ],
+      "quality": {
+        "default": 100,
+        "min": 1,
+        "max": 100
+      },
+      "rime": {
+        "itemType": "ZH00118",
+        "normal": {
+          "cashPerLevel": 1,
+          "itemCount": 3
+        },
+        "pro": {
+          "cashPerLevel": 1,
+          "itemCount": 30
+        },
+        "multi": {
+          "cashPerLevel": 10,
+          "itemCount": 30
+        },
+        "multiPro": {
+          "cashPerLevel": 10,
+          "itemCount": 300
+        },
+        "candidateCount": 10,
+        "proRolls": 2,
+        "goodQuality": 90
+      },
+      "changeAttr": {
+        "itemType": "ZH00118",
+        "newCost": {
+          "cashPerLevel": 40,
+          "itemCountPerLevel": 3
+        },
+        "oldCost": {
+          "cashPerLevel": 40,
+          "itemCount": 120
+        }
+      },
+      "replaceColor": {
+        "itemType": "ZH00118",
+        "cost": {
+          "cashPerLevel": 10,
+          "itemCountPerLevel": 3
+        }
+      },
+      "attrDefs": {
+        "attack": {
+          "label": "攻击",
+          "keys": [
+            "iAttack"
+          ]
+        },
+        "qiangfa": {
+          "label": "强法",
+          "keys": [
+            "iQiangdi",
+            "iQiangshui",
+            "iQiangfeng",
+            "iQianghuo"
+          ]
+        },
+        "hp": {
+          "label": "气血",
+          "keys": [
+            "iHpMax"
+          ]
+        },
+        "mp": {
+          "label": "法力",
+          "keys": [
+            "iMpMax"
+          ]
+        },
+        "speed": {
+          "label": "速度",
+          "keys": [
+            "iSpeed"
+          ]
+        },
+        "slow": {
+          "label": "减速度",
+          "keys": [
+            "iSpeed"
+          ],
+          "scale": -1
+        },
+        "defence": {
+          "label": "防御",
+          "keys": [
+            "iDefence"
+          ]
+        },
+        "kangfa": {
+          "label": "抗法",
+          "keys": [
+            "iKangdi",
+            "iKangshui",
+            "iKangfeng",
+            "iKanghuo"
+          ]
+        },
+        "wumian": {
+          "label": "物免",
+          "keys": [
+            "iWuliMianyi"
+          ]
+        },
+        "fakang": {
+          "label": "法抗",
+          "keys": [
+            "iFashuKangxing"
+          ]
+        },
+        "wubaoji": {
+          "label": "物暴等级",
+          "keys": [
+            "iWuliBaojiji"
+          ]
+        },
+        "wubaodu": {
+          "label": "物暴程度",
+          "keys": [
+            "iWuliBaojidu"
+          ]
+        },
+        "fabaoji": {
+          "label": "法暴等级",
+          "keys": [
+            "iFashuBaoji"
+          ]
+        },
+        "fabaodu": {
+          "label": "法暴程度",
+          "keys": [
+            "iFashuBaojidu"
+          ]
+        },
+        "pofang": {
+          "label": "破防",
+          "keys": [
+            "iWuliPofang"
+          ]
+        },
+        "chuangtou": {
+          "label": "穿透",
+          "keys": [
+            "iFashuChuantou"
+          ]
+        }
+      },
+      "attrPools": {
+        "BS11": [
+          "attack",
+          "qiangfa"
+        ],
+        "BS12": [
+          "wubaoji",
+          "wubaodu",
+          "fabaoji",
+          "fabaodu"
+        ],
+        "BS13": [
+          "hp",
+          "mp",
+          "speed",
+          "slow"
+        ],
+        "BS14": [
+          "pofang",
+          "chuangtou"
+        ],
+        "BS15": [
+          "defence",
+          "kangfa"
+        ],
+        "BS16": [
+          "wumian",
+          "fakang"
+        ],
+        "BS17": [
+          "hp",
+          "mp",
+          "attack",
+          "qiangfa",
+          "speed",
+          "slow",
+          "defence",
+          "kangfa",
+          "wumian",
+          "fakang"
+        ]
+      },
+      "merge": {
+        "maxLevel": 7,
+        "count": 3,
+        "countAtLevel6": 2,
+        "batchCount": 3,
+        "cashByLevel": [
+          40,
+          90,
+          160,
+          250,
+          360,
+          490
+        ]
+      },
+      "types": {
+        "BS11": {
+          "key": "iAttack",
+          "perLevel": 20
+        },
+        "BS12": {
+          "key": "iWuliBaojiji",
+          "perLevel": 10
+        },
+        "BS13": {
+          "key": "iFashuBaoji",
+          "perLevel": 10
+        },
+        "BS14": {
+          "key": "iDefence",
+          "perLevel": 20
+        },
+        "BS15": {
+          "key": "iHpMax",
+          "perLevel": 100
+        },
+        "BS16": {
+          "key": "iSpeed",
+          "perLevel": 5
+        },
+        "BS17": {
+          "key": "iWuliPofang",
+          "perLevel": 10
+        }
+      }
+    }
+  },
+  "attrFields": {
+    "attack": "iAttack",
+    "defence": "iDefence",
+    "speed": "iSpeed",
+    "hp_max": "iHpMax",
+    "mp_max": "iMpMax",
+    "qiangdi": "iQiangdi",
+    "qiangshui": "iQiangshui",
+    "qiangfeng": "iQiangfeng",
+    "qianghuo": "iQianghuo",
+    "kangdi": "iKangdi",
+    "kangshui": "iKangshui",
+    "kangfeng": "iKangfeng",
+    "kanghuo": "iKanghuo",
+    "wubaoji": "iWuliBaojiji",
+    "wubaodu": "iWuliBaojidu",
+    "wumianyiji": "iWuliMianyi",
+    "fabaoji": "iFashuBaoji",
+    "fabaodu": "iFashuBaojidu",
+    "fatouji": "iFashuChuantou",
+    "fakangji": "iFashuKangxing",
+    "pofangji": "iWuliPofang",
+    "kangwubao": "iKangWuliBaoji",
+    "kangfabao": "iKangFashuBaoji"
+  },
+  "legacy": {
+    "growByQuality": {
+      "G": 1,
+      "B": 2,
+      "P": 3,
+      "O": 4
+    },
+    "jingjie": {
+      "steps": [
+        {
+          "maxLevel": 60,
+          "divisor": 20
+        },
+        {
+          "maxLevel": 90,
+          "value": 4
+        },
+        {
+          "maxLevel": 9999,
+          "value": 5
+        }
+      ]
+    },
+    "strengthen": {
+      "stoneType": "ZH00029",
+      "maxCap": 5,
+      "maxJingjieCap": 3,
+      "maxGrow": 4,
+      "stoneCount": [
+        [
+          0,
+          3,
+          3,
+          5
+        ],
+        [
+          1,
+          4,
+          7,
+          11
+        ],
+        [
+          1,
+          4,
+          8,
+          12
+        ],
+        [
+          2,
+          5,
+          10,
+          15
+        ],
+        [
+          2,
+          5,
+          11,
+          17
+        ]
+      ],
+      "cash": [
+        [
+          1,
+          3,
+          3,
+          5
+        ],
+        [
+          20,
+          60,
+          120,
+          180
+        ],
+        [
+          50,
+          150,
+          300,
+          450
+        ],
+        [
+          100,
+          300,
+          600,
+          900
+        ],
+        [
+          200,
+          600,
+          1200,
+          1800
+        ]
+      ],
+      "rateAddByGrow": [
+        50,
+        50,
+        5,
+        3
+      ],
+      "fuTypeByGrow": [
+        [
+          "ZH00018",
+          "ZH00020",
+          "ZH00023",
+          "ZH00026",
+          "ZH00380"
+        ],
+        [
+          "ZH00019",
+          "ZH00021",
+          "ZH00024",
+          "ZH00027",
+          "ZH00381"
+        ],
+        [
+          "",
+          "ZH00022",
+          "ZH00025",
+          "ZH00028",
+          "ZH00382"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    "materialTransform": {
+      "degradeTo": 10,
+      "upgradeBase": 10
+    },
+    "box": {
+      "departmentOrder": [
+        "致命",
+        "执言",
+        "问强",
+        "通用"
+      ],
+      "costCashByGrow": [
+        0,
+        5000,
+        20000,
+        80000
+      ],
+      "costYuanbaoByGrow": [
+        -1,
+        10,
+        40,
+        160
+      ],
+      "splitRewardsByGrow": [
+        [
+          {
+            "item": "QC01201",
+            "count": 1
+          },
+          {
+            "item": "QC01202",
+            "count": 1
+          },
+          {
+            "item": "QC01203",
+            "count": 1
+          },
+          {
+            "item": "QC01204",
+            "count": 1
+          },
+          {
+            "item": "QC01205",
+            "count": 1
+          }
+        ],
+        [
+          {
+            "item": "QC02201",
+            "count": 2
+          },
+          {
+            "item": "QC02202",
+            "count": 2
+          },
+          {
+            "item": "QC02203",
+            "count": 2
+          },
+          {
+            "item": "QC02204",
+            "count": 2
+          },
+          {
+            "item": "QC02205",
+            "count": 2
+          }
+        ],
+        [
+          {
+            "item": "QC03201",
+            "count": 3
+          },
+          {
+            "item": "QC03202",
+            "count": 3
+          },
+          {
+            "item": "QC03203",
+            "count": 3
+          },
+          {
+            "item": "QC03204",
+            "count": 3
+          },
+          {
+            "item": "QC03205",
+            "count": 3
+          }
+        ],
+        [
+          {
+            "item": "QC04201",
+            "count": 4
+          },
+          {
+            "item": "QC04202",
+            "count": 4
+          },
+          {
+            "item": "QC04203",
+            "count": 4
+          },
+          {
+            "item": "QC04204",
+            "count": 4
+          },
+          {
+            "item": "QC04205",
+            "count": 4
+          }
+        ]
+      ]
+    },
+    "refine": {
+      "maxLock": 2,
+      "stoneType": "ZH00029",
+      "stoneCount": 5,
+      "lockExtra": [
+        0,
+        1,
+        3
+      ],
+      "fragmentByJingjie": {
+        "4": [
+          "ZH00320",
+          "ZH00505"
+        ],
+        "5": [
+          "ZH00392",
+          "ZH00506"
+        ]
+      },
+      "attrCountMin": 2,
+      "attrCountMax": 3,
+      "attrPool": [
+        {
+          "key": 24,
+          "min": 80,
+          "max": 200,
+          "grow": 2
+        },
+        {
+          "key": 25,
+          "min": 60,
+          "max": 160,
+          "grow": 2
+        },
+        {
+          "key": 26,
+          "min": 20,
+          "max": 60,
+          "grow": 2
+        },
+        {
+          "key": 27,
+          "min": 5,
+          "max": 20,
+          "grow": 2
+        },
+        {
+          "key": 28,
+          "min": 20,
+          "max": 60,
+          "grow": 2
+        },
+        {
+          "key": 31,
+          "min": 10,
+          "max": 40,
+          "grow": 2
+        },
+        {
+          "key": 32,
+          "min": 10,
+          "max": 40,
+          "grow": 2
+        },
+        {
+          "key": 33,
+          "min": 10,
+          "max": 40,
+          "grow": 2
+        },
+        {
+          "key": 34,
+          "min": 10,
+          "max": 40,
+          "grow": 2
+        },
+        {
+          "key": 35,
+          "min": 10,
+          "max": 40,
+          "grow": 2
+        },
+        {
+          "key": 36,
+          "min": 10,
+          "max": 40,
+          "grow": 2
+        },
+        {
+          "key": 37,
+          "min": 10,
+          "max": 40,
+          "grow": 2
+        },
+        {
+          "key": 38,
+          "min": 10,
+          "max": 40,
+          "grow": 2
+        }
+      ]
+    }
+  },
+  "durability": {
+    "enabled": true,
+    "lossWin": 1,
+    "lossLose": 5,
+    "repairCash": {
+      "G": 5,
+      "B": 8,
+      "P": 12,
+      "O": 24
+    }
+  }
+}

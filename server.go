@@ -12,7 +12,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"fs2server/proto"
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
 )
 
 // server.go —— 服务端主循环：监听 + 4 段握手状态机 + 上行分派。
@@ -81,7 +82,7 @@ type followKey struct {
 
 // Server 是全局运行时。
 type Server struct {
-	Cfg      *ServerConfig
+	Cfg      *config.ServerConfig
 	World    *World
 	RpcCfg   *proto.RpcConfig
 	Auto     *proto.AutoResponder
@@ -232,7 +233,7 @@ type Server struct {
 	GmPushBagFn GmBagDeltaFn
 
 	// gmApplyMu 守护 gmApplyBackupPath（GmApply 单请求内传递备份路径，避免改签名）。
-	gmApplyMu        sync.Mutex
+	gmApplyMu         sync.Mutex
 	gmApplyBackupPath string
 
 	// ShajieReenter 是暂离者点杨戬「进入副本」时**直接重进**的钩子（不投票）。
@@ -340,7 +341,7 @@ type Server struct {
 }
 
 // NewServer 建一个空的 Server，字段由调用方（main.go）按需填充。
-func NewServer(cfg *ServerConfig) *Server {
+func NewServer(cfg *config.ServerConfig) *Server {
 	s := &Server{
 		Cfg:       cfg,
 		Players:   map[uint32]*PlayerState{},
@@ -351,7 +352,7 @@ func NewServer(cfg *ServerConfig) *Server {
 	}
 	// 玄关结算钩子默认接线：onFightEnd 只会对 FightModeXuanGuan 的战斗调用它，
 	// 普通遇敌/副本战斗不会推进玄关进度。
-	s.XuanGuanFightEnd = s.onXuanGuanFightEnd
+	s.XuanGuanFightEnd = s.XuanGuan().onXuanGuanFightEnd
 	return s
 }
 
@@ -551,7 +552,7 @@ func (s *Server) serverID(sess *session) int32 {
 	if s.Cfg != nil && s.Cfg.ServerID != 0 {
 		return s.Cfg.ServerID
 	}
-	return defaultServerID
+	return config.DefaultServerID
 }
 
 // Start 监听 Cfg.Addr + accept 循环，一连接一 goroutine。
@@ -559,7 +560,7 @@ func (s *Server) serverID(sess *session) int32 {
 func (s *Server) Start() error {
 	addr := s.Cfg.Addr
 	if addr == "" {
-		addr = defaultServerAddr
+		addr = config.DefaultServerAddr
 	}
 	l, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -717,24 +718,24 @@ type session struct {
 	carry           [][]byte // wait_verify 阶段收到的非 verify 包
 	ums             string
 	actor           *PlayerActor
-	menuNPC         int32        // 当前点击的 NPC 实体 id（36 记、331 用）
-	menuSnapshot    NPCMenu      // 仙子/四魔念的动态菜单快照（331 回查，避免跨玩家共享缓存）
-	menuSnapshotNPC int32        // 快照对应的 NPC 实体 id；0 = 无
+	menuNPC         int32   // 当前点击的 NPC 实体 id（36 记、331 用）
+	menuSnapshot    NPCMenu // 仙子/四魔念的动态菜单快照（331 回查，避免跨玩家共享缓存）
+	menuSnapshotNPC int32   // 快照对应的 NPC 实体 id；0 = 无
 	// battle 当前战斗状态（nil 表示不在战斗中）。
 	// 必须经 getBattle/setBattle 访问：收场 goroutine、定时器与连接读循环会并发
 	// 读写它，直接裸读会触发 data race（H-7）。
-	battleMu sync.RWMutex
-	battle   *BattleState
-	lastMoveAt      time.Time    // 上一个 37 移动包的到达时间（坐标时间积分基准）
+	battleMu   sync.RWMutex
+	battle     *BattleState
+	lastMoveAt time.Time // 上一个 37 移动包的到达时间（坐标时间积分基准）
 	// moveAccX/Y 是 37 包位移的**亚格余量**（浮点，单位格）。
 	//
 	// 为什么需要：客户端是任意角度移动（原版口径），37 包只带 8 向字节。
 	// 如果每包把位移取整成整数格，副轴永远进不了位 —— 实测客户端沿 -8.7°
 	// 走了 28 格，服务端按 45° 走成了 48 格，垂直方向差 19 格。
 	// 保留小数累计，8 度方向就是「约 7 包走一格 y」，长期平均方向正确。
-	moveAccX float64
-	moveAccY float64
-	logoutOnce      sync.Once
+	moveAccX   float64
+	moveAccY   float64
+	logoutOnce sync.Once
 	// closed 连接已关闭/已进入 logout。sendBattleTo 用它判断战斗会话表里的
 	// 条目是否还是活连接，避免把帧投给已死的旧连接。
 	closed atomic.Bool
@@ -751,6 +752,13 @@ type session struct {
 	// 玩家下一次移动上报（能发移动=客户端已恢复游戏状态）时补推一次。
 	// 登录/进场景路径的推蛇与场景重建帧同步，必然到达，推后直接置 true。
 	newbieSpawnConfirm bool
+
+	// NPC 视野同步状态（静态场景 NPC 按玩家坐标增量 add_npc/41 del_char）。
+	// 此前每次进图都全量推送（如西岐 1002 有 101 个 NPC × 4 帧 = 404 帧），
+	// 客户端瞬间灌满队列导致卡顿、动画加速。只维护玩家视野内 NPC 集合。
+	npcViewMu    sync.Mutex
+	npcViewScene int32
+	npcViewIDs   map[int32]bool
 }
 
 // getBattle 并发安全地读取当前战斗状态（nil = 不在战斗中）。
@@ -853,7 +861,7 @@ func (s *Server) handleConn(cid int, conn net.Conn) {
 		data, err := s.readOnce(sess)
 		if err != nil {
 			s.logf("conn %d: 客户端断开/recv 错误: %v", cid, err)
-			s.logout(sess)
+			s.Login().logout(sess)
 			return
 		}
 		if len(data) == 0 {
@@ -861,7 +869,7 @@ func (s *Server) handleConn(cid int, conn net.Conn) {
 			if sess.stage == stageEstablished && !sess.lastRecv.IsZero() &&
 				time.Since(sess.lastRecv) >= establishedIdleTimeout {
 				s.logf("conn %d: 空闲超时 %v，主动登出", cid, time.Since(sess.lastRecv))
-				s.logout(sess)
+				s.Login().logout(sess)
 				return
 			}
 			// 握手期读到空 = 宽限检查；到点就发 chunk2 转下一段。
@@ -1109,8 +1117,8 @@ func (s *Server) handleInbound(sess *session, pid uint32, payload []byte) {
 		ums, pos := readStrLE(payload, 4)
 		pwd, pos := readStrLE(payload, pos)
 		utype := readI32(payload, pos)
-		s.ensureAccount(sess, ums, pwd, utype)
-		sess.verifyUIDs = int32(len(s.UIDsForUMS(sess.ums)))
+		s.Login().ensureAccount(sess, ums, pwd, utype)
+		sess.verifyUIDs = int32(len(s.Login().UIDsForUMS(sess.ums)))
 		sess.pendingVerify = true
 		return
 	}
@@ -1132,7 +1140,7 @@ func (s *Server) handleRPC(sess *session, pid uint32, dec []byte) {
 		return
 	}
 	pid = uint32(binary.LittleEndian.Uint32(dec))
-	if s.handleLogin(sess, pid, dec) {
+	if s.Login().handleLogin(sess, pid, dec) {
 		return
 	}
 	// 316 rpc_server_timeframe 是客户端单向心跳，任何阶段都不能回包：

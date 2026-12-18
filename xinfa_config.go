@@ -244,7 +244,7 @@ func XinfaAttrBonus(levels map[uint32]uint32) map[string]int64 {
 		v1 := def.Coef1 * int64(lv)
 		v2 := def.Coef2 * int64(lv)
 		// 属性名必须在 embed/data/data_prop_rule.lua.dec 的 map_id2name 里存在，
-		// 否则 497 打包时会被静默丢弃（PropNameToID 返回 ok=false）。
+		// 否则 497 打包时会被静默丢弃（config.PropNameToID 返回 ok=false）。
 		switch def.ID {
 		case 10001:
 			add("iAttack", v1)

@@ -16,6 +16,7 @@ package fs2server
 // statMods 传 nil 时退化为裸值基数。
 
 import (
+	neidancfg "fs2server/internal/neidan"
 	"log"
 	"strings"
 )
@@ -49,7 +50,7 @@ func NeidanBonus(st *PlayerState, summonID uint32, statMods map[string]int64) ma
 		if s.OwnerID != int32(summonID) {
 			continue
 		}
-		for k, v := range NeidanLevelAttrs(s.TypeID, s.Level) {
+		for k, v := range neidancfg.NeidanLevelAttrs(s.TypeID, s.Level) {
 			if !strings.HasSuffix(k, "Pct") {
 				out[k] += v
 				continue

@@ -1,10 +1,11 @@
 package handlers
 
 import (
+	shajiepkg "fs2server/internal/shajie"
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // handlers/shajie.go —— 乙阶段第一批：660/661 杀劫副本信息流。
@@ -60,7 +61,10 @@ func (h ShajieInfoReq) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.Cfg == nil || h.Data == nil || a == nil {
 		return
 	}
-	// 660 wire 无实参：args 应为空；误传也不读，按 651 列表回即可。
+	if !guardArgCount(a, fnServerShajieInfo, args, 0, 0) {
+		return
+	}
+	// 660 wire 无实参：args 应为空。
 	fi := h.Cfg.ByName(fnClientShajieInfo)
 	if fi == nil {
 		log.Printf("shajie: rpc.cfg 缺 %s", fnClientShajieInfo)
@@ -87,7 +91,7 @@ type ShajieStepReq struct {
 	Data *fs2server.ShajieDataFile
 	// Sel 可选：661 解出权威 name/diff/step 后落库，供 999 起票与 998 进本
 	// 快照。nil = 测试环境未接线，只回 653 不记录（不影响 E1 行为）。
-	Sel *fs2server.ShajieSelectionManager
+	Sel *shajiepkg.ShajieSelectionManager
 }
 
 func (h ShajieStepReq) Name() string { return fnServerShajieStep }
@@ -96,21 +100,21 @@ func (h ShajieStepReq) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.Cfg == nil || h.Data == nil || a == nil {
 		return
 	}
-	name, diff, step, ok := parseShajieStepArgs(args)
+	name, diff, step, ok := parseShajieStepReqArgs(a, fnServerShajieStep, args)
 	if !ok {
-		log.Printf("shajie: 661 参数形状无法解析: %#v", args)
 		return
 	}
 	// 副本名 / step / 难度合法性全部查数据，不在 Go 里枚举难度名。
 	copyCfg := h.Data.CopyByName(name)
 	if copyCfg == nil || !copyCfg.HasStep(step) || !copyCfg.HasDifficulty(step, diff) {
+		reject(a, fnServerShajieStep, "unknown shajie copy/difficulty/step")
 		log.Printf("shajie: 非法关卡请求 name=%q diff=%q step=%d", name, diff, step)
 		return
 	}
 	// E4：玩家在 shajie_query_panel 的每次合法选择都成为"当前选中项"。
 	// 只在数据校验通过后才 Record，非法请求不污染起票快照。
 	if h.Sel != nil {
-		h.Sel.Record(a.UID, fs2server.ShajieSelection{Name: name, Diff: diff, Step: step})
+		h.Sel.Record(a.UID, shajiepkg.ShajieSelection{Name: name, Diff: diff, Step: step})
 	}
 	fi := h.Cfg.ByName(fnClientShajieStep)
 	if fi == nil {
@@ -130,57 +134,13 @@ func (h ShajieStepReq) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	}
 }
 
-// parseShajieStepArgs 兼容 UnpackCall 的 map 与客户端两参 slice 两种形状。
-// 返回 (副本名, 难度, 1-based 关卡序号, 是否解析成功)。
-func parseShajieStepArgs(args []interface{}) (string, string, int32, bool) {
-	if len(args) == 0 || args[0] == nil {
-		return "", "", 0, false
-	}
-	switch v := args[0].(type) {
-	case map[string]interface{}:
-		// proto.unpackStruct 的真实产出：按 class114 字段名填值。
-		name, _ := v["shajie_name"].(string)
-		diff, _ := v["diffcult"].(string)
-		step, ok := shajieInt32(v["step"])
-		return name, diff, step, ok && name != "" && diff != "" && step >= 1
-	case []interface{}:
-		// 客户端调用点写成两参表 {diffcult, step}；cfg 的三字段结构才是
-		// wire 事实。兼容 3 参 [name, diff, step]；2 参表缺副本名，
-		// 服务端没有"当前选中副本"的权威状态可用，按失败处理不臆造。
-		if len(v) == 3 {
-			name, _ := v[0].(string)
-			diff, _ := v[1].(string)
-			step, ok := shajieInt32(v[2])
-			return name, diff, step, ok && name != "" && diff != "" && step >= 1
-		}
-	}
-	return "", "", 0, false
-}
-
-// shajieInt32 把协议里可能出现的整数表示统一成 int32。
-func shajieInt32(v interface{}) (int32, bool) {
-	switch n := v.(type) {
-	case int32:
-		return n, true
-	case int:
-		return int32(n), true
-	case int64:
-		return int32(n), true
-	case uint32:
-		return int32(n), true
-	case float64:
-		return int32(n), true
-	}
-	return 0, false
-}
-
 // RegisterShajieHandlers 按 rpc.cfg 函数名注册 660/661。
 // 名字查不到时只记日志、不猜 fid（与 RegisterVoteHandlers 同风格）。
-func RegisterShajieHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, data *fs2server.ShajieDataFile, sel ...*fs2server.ShajieSelectionManager) {
+func RegisterShajieHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, data *fs2server.ShajieDataFile, sel ...*shajiepkg.ShajieSelectionManager) {
 	if dispatch == nil || cfg == nil || data == nil {
 		return
 	}
-	var selMgr *fs2server.ShajieSelectionManager
+	var selMgr *shajiepkg.ShajieSelectionManager
 	if len(sel) > 0 {
 		selMgr = sel[0]
 	}

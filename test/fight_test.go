@@ -1,6 +1,8 @@
 package test
 
 import (
+	fightpkg "fs2server/internal/fight"
+	skillpkg "fs2server/internal/skill"
 	"strconv"
 	"strings"
 	"testing"
@@ -27,7 +29,7 @@ func TestEvalExpr(t *testing.T) {
 			map[string]uint64{"iKangshui": 10, "iQiangshui": 100, "iFashuChuantou": 100, "iGrade": 5}, 170},
 	}
 	for _, c := range cases {
-		got, err := fs2server.EvalExpr(c.in, c.scope)
+		got, err := skillpkg.EvalExpr(c.in, c.scope)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -40,7 +42,7 @@ func TestEvalExpr(t *testing.T) {
 func TestMergeTurnCommand(t *testing.T) {
 	attackers := []uint32{100001, 100002}
 	victims := []uint32{200001}
-	pak := fs2server.MergeTurnCommand(11, attackers, victims)
+	pak := fightpkg.MergeTurnCommand(11, attackers, victims)
 	if pak == nil {
 		t.Fatal("nil")
 	}
@@ -52,11 +54,11 @@ func TestMergeTurnCommand(t *testing.T) {
 
 func TestBoutEndOnlyOnce(t *testing.T) {
 	// 用 FightState 模拟：一次 bout 里多次调用 OnBoutEnd 时，只有第一次递减 CD
-	fs := &fs2server.FightState{
-		Participants: map[uint32]*fs2server.FightMember{},
+	fs := &fightpkg.FightState{
+		Participants: map[uint32]*fightpkg.FightMember{},
 		Bout:         1,
 	}
-	fs.Participants[100001] = &fs2server.FightMember{UID: 100001, CD: map[uint32]int32{11010: 3}}
+	fs.Participants[100001] = &fightpkg.FightMember{UID: 100001, CD: map[uint32]int32{11010: 3}}
 	fs.OnBoutEnd()
 	if fs.Participants[100001].CD[11010] != 2 {
 		t.Fatalf("CD=%d want=2", fs.Participants[100001].CD[11010])

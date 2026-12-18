@@ -4,11 +4,12 @@ package handlers
 
 import (
 	"encoding/binary"
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
 	"testing"
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 type homeFixture struct {
@@ -98,7 +99,7 @@ func TestHomeAccel495Key(t *testing.T) {
 	if errMsg != "" {
 		t.Fatalf("放置 B011 失败: %s", errMsg)
 	}
-	wantID, ok := fs2server.PropNameToID("iYuanBao")
+	wantID, ok := config.PropNameToID("iYuanBao")
 	if !ok || wantID != 51 {
 		t.Fatalf("属性表 iYuanBao=%d ok=%v want 51", wantID, ok)
 	}

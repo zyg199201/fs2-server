@@ -1,11 +1,15 @@
 package fs2server
 
-import "testing"
+import (
+	fabaocfg "fs2server/internal/fabao"
+	worldcfg "fs2server/internal/world"
+	"testing"
+)
 
 // gift_internal_test.go —— 法宝/飞行器配置加载与一次性补发的守卫测试。
 
 func TestFabaoConfigLoad(t *testing.T) {
-	cfgs := FabaoConfigs()
+	cfgs := fabaocfg.FabaoConfigs()
 	if len(cfgs) != 10 {
 		t.Fatalf("法宝配置数量=%d want=10", len(cfgs))
 	}
@@ -25,7 +29,7 @@ func TestFabaoConfigLoad(t *testing.T) {
 }
 
 func TestFlyConfigLoad(t *testing.T) {
-	cfgs := FlyItemConfigs()
+	cfgs := worldcfg.FlyItemConfigs()
 	if len(cfgs) != 32 {
 		t.Fatalf("飞行器配置数量=%d want=32", len(cfgs))
 	}
@@ -121,7 +125,7 @@ func TestEnsureFlyGrantIdempotent(t *testing.T) {
 
 // TestNewRoleNoGift 新建角色（建号即置 GiftDone）不享受补发。
 func TestNewRoleNoGift(t *testing.T) {
-	st := &PlayerState{UID: 9005, FabaoGiftDone: true, FlyGiftDone: true}
+	st := &PlayerState{UID: 9005, FabaoState: FabaoState{FabaoGiftDone: true}, FlyState: FlyState{FlyGiftDone: true}}
 	st.Normalize()
 	if EnsureFabaoGrant(st) || EnsureFlyGrant(st) {
 		t.Fatal("已置 GiftDone 的角色不应补发")

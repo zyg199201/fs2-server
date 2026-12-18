@@ -29,7 +29,7 @@ func TestBattlePanelPushAndDedup(t *testing.T) {
 	sup2 := &FightEnemy{ID: 900003, HP: 20000, MaxHP: 20000, SupportOnly: true}
 	fs := panelState(sess, boss, sup1, sup2)
 
-	srv.refreshBattlePanel(fs)
+	srv.Fight().refreshBattlePanel(fs)
 	frames := drainFrames(ch, 150*time.Millisecond)
 	if len(frames) != 1 {
 		t.Fatalf("首刷应 1 条 649，实得 %d", len(frames))
@@ -45,14 +45,14 @@ func TestBattlePanelPushAndDedup(t *testing.T) {
 	}
 
 	// 同一状态再刷：不推。
-	srv.refreshBattlePanel(fs)
+	srv.Fight().refreshBattlePanel(fs)
 	if got := drainFrames(ch, 120*time.Millisecond); len(got) != 0 {
 		t.Fatalf("同台阶不应重复推送，实得 %d 条", len(got))
 	}
 
 	// 血量从 100% 掉到 72%：跨到 7 台阶，推。
 	boss.HP = 14400
-	srv.refreshBattlePanel(fs)
+	srv.Fight().refreshBattlePanel(fs)
 	frames = drainFrames(ch, 150*time.Millisecond)
 	if len(frames) != 1 {
 		t.Fatalf("台阶变化应推 1 条，实得 %d", len(frames))
@@ -63,14 +63,14 @@ func TestBattlePanelPushAndDedup(t *testing.T) {
 
 	// 72% → 70%：台阶仍是 7，不推。
 	boss.HP = 14000
-	srv.refreshBattlePanel(fs)
+	srv.Fight().refreshBattlePanel(fs)
 	if got := drainFrames(ch, 120*time.Millisecond); len(got) != 0 {
 		t.Fatalf("同台阶（72%%→70%%）不应重复推送，实得 %d 条", len(got))
 	}
 
 	// 拆掉一具器魂：器魂数变化，立即推。
 	sup1.HP = 0
-	srv.refreshBattlePanel(fs)
+	srv.Fight().refreshBattlePanel(fs)
 	if got := drainFrames(ch, 150*time.Millisecond); len(got) != 1 {
 		t.Fatalf("器魂被拆应立即推 1 条，实得 %d", len(got))
 	}
@@ -83,7 +83,7 @@ func TestBattlePanelNoBossNoPush(t *testing.T) {
 	srv.registerSession(100002, sess)
 	boss := &FightEnemy{ID: 900001, HP: 0, MaxHP: 20000, IsBoss: true}
 	fs := panelState(sess, boss, &FightEnemy{ID: 900002, HP: 1, MaxHP: 20000, SupportOnly: true})
-	srv.refreshBattlePanel(fs)
+	srv.Fight().refreshBattlePanel(fs)
 	if got := drainFrames(ch, 120*time.Millisecond); len(got) != 0 {
 		t.Fatalf("主怪已死不推面板，实得 %d 条", len(got))
 	}
@@ -96,7 +96,7 @@ func TestBattlePanelNoTemplateNilDesc(t *testing.T) {
 	srv.registerSession(100002, sess)
 	fs := panelState(sess, &FightEnemy{ID: 900001, HP: 100, MaxHP: 100, IsBoss: true})
 	fs.PanelDesc = ""
-	srv.refreshBattlePanel(fs)
+	srv.Fight().refreshBattlePanel(fs)
 	if got := drainFrames(ch, 100*time.Millisecond); len(got) != 0 {
 		t.Fatalf("无模板不应发包，实得 %d 条", len(got))
 	}

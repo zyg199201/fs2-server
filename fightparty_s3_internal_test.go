@@ -35,10 +35,8 @@ func newS3PartyFixture(t *testing.T, uidA, uidB uint32) *s3PartyFixture {
 		st := &PlayerState{
 			UID: uid, UMS: name, Name: name, Icon: 10001,
 			Level: 60, JIngjie: 3, School: 1,
-			HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400,
-			SceneID: 1002, PosX: 1, PosY: 2,
-			Skills: skills,
-			Attrs:  map[string]uint64{"iAttack": 300, "iSpeed": 100},
+			HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400, SceneState: SceneState{SceneID: 1002, PosX: 1, PosY: 2}, Skills: skills,
+			Attrs: map[string]uint64{"iAttack": 300, "iSpeed": 100},
 		}
 		st.Normalize()
 		// 保持与既有战斗测试同口径：默认出战位清掉，只留英雄一个操作者。
@@ -68,7 +66,7 @@ func TestPartyStartTwoPlayers(t *testing.T) {
 	f := newS3PartyFixture(t, 100002, 100003)
 	const uidA, uidB = int32(100002), int32(100003)
 
-	fs := f.srv.StartPartyFight(f.sessA, []int32{uidA, uidB}, buildFightEnemies(false), FightOpts{})
+	fs := f.srv.Fight().StartPartyFight(f.sessA, []int32{uidA, uidB}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("StartPartyFight 返回 nil")
 	}
@@ -148,7 +146,7 @@ func newNPCFightFixture(t *testing.T) *s3PartyFixture {
 func TestNPCFightPullsTeammates(t *testing.T) {
 	t.Run("同队同场景被拉入", func(t *testing.T) {
 		f := newNPCFightFixture(t)
-		f.srv.startFightFromNPC(f.sessA, false)
+		f.srv.NPC().startFightFromNPC(f.sessA, false)
 		if f.sessB.getBattle() == nil {
 			t.Fatal("B 未自动入战：sessB.battle 为 nil")
 		}
@@ -170,7 +168,7 @@ func TestNPCFightPullsTeammates(t *testing.T) {
 		if !f.srv.Teams.HandleTempLeave(100003) {
 			t.Fatal("HandleTempLeave 失败")
 		}
-		f.srv.startFightFromNPC(f.sessA, false)
+		f.srv.NPC().startFightFromNPC(f.sessA, false)
 		fs := f.sessA.battle
 		if fs == nil || len(fs.Participants) != 1 || fs.Participants[0] != 100002 {
 			t.Fatalf("B 暂离时只应有 A 参战，实得 %v", fs.Participants)
@@ -183,7 +181,7 @@ func TestNPCFightPullsTeammates(t *testing.T) {
 	t.Run("不同场景不拉入", func(t *testing.T) {
 		f := newNPCFightFixture(t)
 		f.stB.SceneID = 9999
-		f.srv.startFightFromNPC(f.sessA, false)
+		f.srv.NPC().startFightFromNPC(f.sessA, false)
 		fs := f.sessA.battle
 		if fs == nil || len(fs.Participants) != 1 {
 			t.Fatalf("异场景 B 不应参战，实得 %v", fs.Participants)
@@ -196,7 +194,7 @@ func TestNPCFightPullsTeammates(t *testing.T) {
 	t.Run("已在战斗不拉入", func(t *testing.T) {
 		f := newNPCFightFixture(t)
 		f.sessB.battle = &BattleState{Active: true}
-		f.srv.startFightFromNPC(f.sessA, false)
+		f.srv.NPC().startFightFromNPC(f.sessA, false)
 		fs := f.sessA.battle
 		if fs == nil || len(fs.Participants) != 1 {
 			t.Fatalf("已在战斗的 B 不应被拉入，实得 %v", fs.Participants)
@@ -204,12 +202,12 @@ func TestNPCFightPullsTeammates(t *testing.T) {
 	})
 }
 
-// TestFinishFightPerPlayer 组队收场：队长与队员都必须各自收到「战斗立即结束」、
+// TestFinishFightPerPlayer 组队收场：队长与队员都必须各自收到 61「战斗结束」、
 // 各自回满血蓝回场点、各自清 sess.battle。
 // 真机回归（2026-12-04）：旧实现只处理入口 sess，队员卡在战斗场景出不来。
 func TestFinishFightPerPlayer(t *testing.T) {
 	f := newS3PartyFixture(t, 100002, 100003)
-	fs := f.srv.StartPartyFight(f.sessA, []int32{100002, 100003}, buildFightEnemies(false), FightOpts{})
+	fs := f.srv.Fight().StartPartyFight(f.sessA, []int32{100002, 100003}, buildFightEnemies(false), FightOpts{})
 	if fs == nil || f.sessA.battle != fs || f.sessB.battle != fs {
 		t.Fatal("双人开战未给两人绑定同一 BattleState")
 	}
@@ -219,7 +217,7 @@ func TestFinishFightPerPlayer(t *testing.T) {
 	// 模拟战中掉血，收场后应各自回满。
 	f.stA.HP, f.stA.MP = 0, 0
 	f.stB.HP, f.stB.MP = 1, 0
-	f.srv.FinishFight(f.sessA.battle, f.sessA, true)
+	f.srv.Fight().FinishFight(f.sessA.battle, f.sessA, true)
 
 	for _, st := range []*PlayerState{f.stA, f.stB} {
 		if st.HP != uint32(st.HPMax) || st.MP != uint32(st.MPMax) {
@@ -233,15 +231,15 @@ func TestFinishFightPerPlayer(t *testing.T) {
 	// FinishDelay=1ms + 1.5s 演绎等待，两条通道都要收到收场包。
 	for name, ch := range map[string]<-chan []byte{"A": f.chA, "B": f.chB} {
 		frames := drainFrames(ch, 2500*time.Millisecond)
-		found := false
+		got := ""
 		for _, p := range frames {
-			if strings.Contains(fightMsgPayload(p), "战斗立即结束") {
-				found = true
+			if strings.Contains(fightMsgPayload(p), "战斗结束") {
+				got = fightMsgPayload(p)
 				break
 			}
 		}
-		if !found {
-			t.Errorf("%s 未收到「战斗立即结束」收场包", name)
+		if got == "" {
+			t.Errorf("%s 未收到 61「战斗结束」收场包", name)
 		}
 	}
 	if f.sessA.getBattle() != nil || f.sessB.getBattle() != nil {

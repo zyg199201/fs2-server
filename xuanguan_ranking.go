@@ -4,7 +4,7 @@ package fs2server
 //
 // 排行规则：
 //   - 按历史最好成绩（XuanGuanBestLevel）降序排序
-//   - 相同层数按 UID 升序（避免随机性）
+//   - 相同层数按「先达到该成绩者」在前（XuanGuanBestAt 升序；老档无时间按 UID）
 //   - 显示前 100 名
 
 import (
@@ -18,6 +18,7 @@ type XuanGuanRankInfo struct {
 	Name      string
 	Level     int32 // 客户端榜单展示的层数（填历史最好成绩）
 	BestLevel int32 // 历史最好成绩（排序依据）
+	BestAt    int64 // 达到该成绩的时间（Unix 秒，0 = 老档无记录）
 	School    int32 // 门派 id（客户端 get_school_name）
 	ModRank   int32 // 排名升降值（无历史快照时为 0 = 不变）
 	Rank      int32 // 排名（1-based）
@@ -43,6 +44,7 @@ func collectXuanGuanRanking(players []*PlayerState, jingjie int32) []XuanGuanRan
 		out = append(out, XuanGuanRankInfo{
 			UID: st.UID, Name: st.Name,
 			Level: st.XuanGuanBestLevel, BestLevel: st.XuanGuanBestLevel,
+			BestAt: st.XuanGuanBestAt,
 			School: st.School,
 		})
 	}
@@ -72,7 +74,7 @@ func xuanGuanRankPage(sorted []XuanGuanRankInfo, page int32) ([]XuanGuanRankInfo
 	return sorted[start:end], totalPage
 }
 
-// sortXuanGuanRanking 按最好成绩降序排序，相同层数按 UID 升序。
+// sortXuanGuanRanking 按最好成绩降序排序；同层数按达成时间升序（先达成者在前）。
 func sortXuanGuanRanking(players []XuanGuanRankInfo) []XuanGuanRankInfo {
 	sorted := make([]XuanGuanRankInfo, len(players))
 	copy(sorted, players)
@@ -82,7 +84,17 @@ func sortXuanGuanRanking(players []XuanGuanRankInfo) []XuanGuanRankInfo {
 		if sorted[i].BestLevel != sorted[j].BestLevel {
 			return sorted[i].BestLevel > sorted[j].BestLevel
 		}
-		// 相同层数按 UID 升序
+		// 相同层数按用时：先达到者在前。老档无时间（0）排在有记录的后面。
+		if sorted[i].BestAt != sorted[j].BestAt {
+			if sorted[i].BestAt == 0 {
+				return false
+			}
+			if sorted[j].BestAt == 0 {
+				return true
+			}
+			return sorted[i].BestAt < sorted[j].BestAt
+		}
+		// 时间也相同（或都缺）时按 UID，保证榜单稳定可复现
 		return sorted[i].UID < sorted[j].UID
 	})
 

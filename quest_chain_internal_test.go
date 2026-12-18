@@ -1,6 +1,9 @@
 package fs2server
 
-import "testing"
+import (
+	"fs2server/internal/config"
+	"testing"
+)
 
 // quest_chain_internal_test.go —— 主线链串跑回归（P0 Task 12）。
 //
@@ -20,7 +23,7 @@ func TestMainQuestChainPlayable(t *testing.T) {
 	}
 	MustLoadQuestConfig()
 
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.DisableNPCPush = true
 	sess, frames := captureSession(t, srv)
 	// 324 个节点串跑会产生上千帧，超过 captureSession 的 512 缓冲后写入端会阻塞
@@ -65,7 +68,7 @@ func TestMainQuestChainPlayable(t *testing.T) {
 		if q.JingjieReq > 0 {
 			st.JIngjie = uint32(q.JingjieReq)
 		}
-		srv.AcceptQuest(sess, cur)
+		srv.Quest().AcceptQuest(sess, cur)
 		if st.ActiveQuestID != cur {
 			t.Fatalf("接取失败: %s", cur)
 		}
@@ -84,7 +87,7 @@ func TestMainQuestChainPlayable(t *testing.T) {
 			}
 		}
 		rt.Step = int32(len(q.Steps) - 1)
-		srv.FinishQuest(sess, cur)
+		srv.Quest().FinishQuest(sess, cur)
 		if !st.CompletedQuests[cur] {
 			t.Fatalf("交付失败: %s", cur)
 		}
@@ -98,4 +101,3 @@ func TestMainQuestChainPlayable(t *testing.T) {
 		t.Fatalf("串跑节点数 %d != 配置节点数 %d", steps, len(MainlineQuestIDs()))
 	}
 }
-

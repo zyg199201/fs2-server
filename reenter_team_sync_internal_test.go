@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"strconv"
 	"testing"
 	"time"
@@ -17,7 +18,7 @@ import (
 
 func newTeamSyncServer(t *testing.T) (*Server, *TeamManager) {
 	t.Helper()
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	w := NewWorld()
 	s.World = w
 	tm := NewTeamManager(w, nil)
@@ -26,9 +27,7 @@ func newTeamSyncServer(t *testing.T) (*Server, *TeamManager) {
 }
 
 func newSyncActorState(uid uint32, scene, x, y int32) *PlayerState {
-	st := &PlayerState{UID: uid, Name: "m", Icon: 10001, Level: 1,
-		SceneID: scene, PosX: x, PosY: y,
-		Summons: []SummonInstance{}, FabaoList: []FabaoInstance{}}
+	st := &PlayerState{UID: uid, Name: "m", Icon: 10001, Level: 1, SceneState: SceneState{SceneID: scene, PosX: x, PosY: y}, SummonState: SummonState{Summons: []SummonInstance{}}, FabaoState: FabaoState{FabaoList: []FabaoInstance{}}}
 	st.Normalize()
 	return st
 }
@@ -71,7 +70,7 @@ func TestReenterSceneSyncsTeamMemberPos(t *testing.T) {
 	s, tm := newTeamSyncServer(t)
 	st := newSyncActorState(8001, 1002, 10, 10)
 	sess := newTestSessionWithConn(s, 1, newFlagConn())
-	s.spawnActor(sess, st)
+	s.Login().spawnActor(sess, st)
 
 	if tm.HandleCreate(8001) == nil {
 		t.Fatal("建队失败")
@@ -90,7 +89,7 @@ func TestReenterSceneSyncsTeamMemberPos(t *testing.T) {
 
 	// 战斗回城：权威坐标回到回城点 1002/(77,88)
 	st.SceneID, st.PosX, st.PosY = 1002, 77, 88
-	s.reenterScene(sess, st)
+	s.Login().reenterScene(sess, st)
 
 	waitForTeamPos(t, tm, 8001, 1002, 77, 88)
 }
@@ -101,7 +100,7 @@ func TestReenterSceneForSyncsTeamMemberPos(t *testing.T) {
 	s, tm := newTeamSyncServer(t)
 	st := newSyncActorState(8100, 1001, 3, 3)
 	sess := newTestSessionWithConn(s, 1, newFlagConn())
-	s.spawnActor(sess, st)
+	s.Login().spawnActor(sess, st)
 
 	if tm.HandleCreate(8100) == nil {
 		t.Fatal("建队失败")
@@ -109,7 +108,7 @@ func TestReenterSceneForSyncsTeamMemberPos(t *testing.T) {
 	// 旧快照：旧场景 1001/(30,30)——召唤前的状态
 	tm.UpdateMemberPos(8100, 1001, 30, 30)
 
-	if !s.ReenterSceneFor(8100, 1002, 300, 300) {
+	if !s.Login().ReenterSceneFor(8100, 1002, 300, 300) {
 		t.Fatal("ReenterSceneFor 应成功（session/actor 均在）")
 	}
 	waitForTeamPos(t, tm, 8100, 1002, 300, 300)

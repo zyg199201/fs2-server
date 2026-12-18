@@ -2,13 +2,14 @@ package test
 
 import (
 	"encoding/binary"
+	socialpkg "fs2server/internal/social"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"fs2server"
 	"fs2server/handlers"
-	"fs2server/proto"
+	proto "fs2server/internal/protocol"
 )
 
 // TestChatBroadcastToScene 是两个真实 actor 进同一 Scene 后，A 在世界(WORLD)频道发言，
@@ -19,7 +20,7 @@ import (
 // 不只断言"收到 >=4 字节"，否则任何垃圾帧都会让测试假绿（Task 16 M6 记过同类缺陷）。
 func TestChatBroadcastToScene(t *testing.T) {
 	cfg := loadChatCfg(t)
-	forb := fs2server.LoadForbidFilter()
+	forb := socialpkg.LoadForbidFilter()
 	w := fs2server.NewWorld()
 	sc := &fs2server.Scene{ID: 1001, Members: map[uint32]*fs2server.SceneMember{}, World: w}
 	w.RegisterScene(sc)
@@ -98,7 +99,7 @@ func TestChatBroadcastToScene(t *testing.T) {
 
 // TestChatForbidFilter 直接单测禁词过滤器：关键词、干净文本、正则三条路径。
 func TestChatForbidFilter(t *testing.T) {
-	f := fs2server.LoadForbidFilter()
+	f := socialpkg.LoadForbidFilter()
 	if f == nil {
 		t.Fatal("LoadForbidFilter 返回 nil")
 	}
@@ -136,7 +137,7 @@ func TestChatForbidFilter(t *testing.T) {
 // 那是裸空串布局下的长度巧合，fid 订正后不成立。
 func TestChatForbidReplacesWithBroadcast(t *testing.T) {
 	cfg := loadChatCfg(t)
-	forb := fs2server.LoadForbidFilter()
+	forb := socialpkg.LoadForbidFilter()
 	w := fs2server.NewWorld()
 	sc := &fs2server.Scene{ID: 1002, Members: map[uint32]*fs2server.SceneMember{}, World: w}
 	w.RegisterScene(sc)
@@ -275,7 +276,7 @@ func newChatActor(t *testing.T, uid uint32, name string) *fs2server.PlayerActor 
 
 func loadChatCfg(t *testing.T) *proto.RpcConfig {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "embed", "rpc.cfg"))
+	b, err := os.ReadFile(filepath.Join("..", "internal", "assets", "embed", "rpc.cfg"))
 	if err != nil {
 		t.Fatalf("读 embed/rpc.cfg: %v", err)
 	}

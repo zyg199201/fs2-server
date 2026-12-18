@@ -1,14 +1,15 @@
 package handlers
 
 import (
+	"fs2server/internal/config"
+	neidancfg "fs2server/internal/neidan"
+	proto "fs2server/internal/protocol"
 	"log"
 	"math/rand"
 	"sort"
-	"strconv"
 	"strings"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 // handlers/neidan.go 是内丹模块 12 条 C2S（fid 1533-1544）的 handler 与 S2C 回包。
@@ -35,7 +36,7 @@ import (
 // struct70 neidan_t（rpc.cfg:359-364）= {id, iPos, sType:string, iExp, iLevel}；
 // struct237 neidan_attr_t（rpc.cfg:1250-1252）= {iKey, iValue}。
 //
-// Pos 统一 1 起；英雄格数取 PlayerState.NeidanCap（缺省 8），灵兽格数按境界派生。
+// Pos 统一 1 起；英雄格数取 PlayerState.NeidanCap（缺省 15），灵兽格数按境界派生。
 // 属性来自 info_neidan_tips，经 neidan_config 反查成 prop_rule 的属性 key。
 
 const (
@@ -58,13 +59,15 @@ const (
 
 // 以下数值为占位（表里没有），均标注「待真机调」。
 const (
-	neidanMaxStep        int32  = 5
-	neidanLianhuaCount   int32  = 999
+	neidanMaxStep      int32 = 5
+	neidanLianhuaCount int32 = 999
+	// neidanAutoMaxProduce 一键炼化单次最多产出（用户口径 2026-12-12：最多 15 个）。
+	neidanAutoMaxProduce        = 15
 	neidanLianhuaCost    uint64 = 50
 	neidanBuyLianhuaCash uint64 = 20
 	neidanBuyLianhuaCnt  int32  = 8
 	neidanBuyLianhuaLeft int32  = 15
-	neidanZhaohuanYB      uint64 = 100 // 召唤符（flag=2）半价
+	neidanZhaohuanYB     uint64 = 100 // 召唤符（flag=2）半价
 )
 
 // heroNeidanOwnerID 是「未装备内丹」的收纳 owner（客户端 hero_neidan_owner_id=-1），
@@ -72,8 +75,11 @@ const (
 const heroNeidanOwnerID = fs2server.NeidanStorageOwnerID
 
 // neidanStepUpChance[i] 表示从火焰档 i 升到 i+1 的百分比。
-// 5 档为最高档，炼化后必然结束并回到凡火（1）。数值待真机调。
-var neidanStepUpChance = [6]int{0, 70, 55, 40, 25, 0}
+// 5 档为最高档，炼化后必然结束并回到凡火（1）。
+// 用户口径 2026-12-13：档位上限生效后（档 N 最多出 grow=N），
+// 用升档率 83/70/30/13 把「一键炼化」每枚出橙色（grow4）的综合几率保持在约 2.00%
+// （每轮平均产出约 2.61 枚）。
+var neidanStepUpChance = [6]int{0, 83, 70, 30, 13, 0}
 
 // neidanMutate 在 actor goroutine 内执行：读 st、改 st、经 hh 发 S2C。
 // 状态写入一律走 actor In，handler 只投递，不跨 goroutine 直改 State。
@@ -128,15 +134,22 @@ func (h neidanHandler) syncOwner(a *fs2server.PlayerActor, st *fs2server.PlayerS
 // wire 参数并返回纯 mutate 闭包，真正读写 State 的闭包只在 actor In 里跑。
 type neidanC2S struct {
 	neidanHandler
-	parse func(args []interface{}) (neidanMutate, bool)
+	parse   func(args []interface{}) (neidanMutate, bool)
+	op      string
+	minArgs int
+	maxArgs int
 }
 
 func (h neidanC2S) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.parse == nil {
 		return
 	}
+	if h.op != "" && !guardArgCount(a, h.op, args, h.minArgs, h.maxArgs) {
+		return
+	}
 	fn, ok := h.parse(args)
 	if !ok {
+		reject(a, h.op, "invalid argument type or range")
 		return
 	}
 	h.enqueue(a, fn)
@@ -236,7 +249,7 @@ func neidanNewSlot(st *fs2server.PlayerState, typeID uint32, ownerID, pos int32)
 		ID: nextNeidanID(st), TypeID: typeID, OwnerID: ownerID, Pos: pos,
 		Level: 1, Exp: 0,
 	}
-	if cfg, ok := fs2server.NeidanItem(typeID); ok {
+	if cfg, ok := neidancfg.NeidanItem(typeID); ok {
 		slot.SType = cfg.SType
 	}
 	return slot
@@ -248,7 +261,7 @@ func neidanApplyExp(s *fs2server.NeidanSlot) {
 		return
 	}
 	for s.Level < 12 {
-		need := fs2server.NeidanExpNeed(s.TypeID, s.Level)
+		need := neidancfg.NeidanExpNeed(s.TypeID, s.Level)
 		if need == 0 || s.Exp < need {
 			break
 		}
@@ -269,7 +282,7 @@ func neidanTotalExp(s *fs2server.NeidanSlot) uint64 {
 	}
 	total := uint64(s.Exp)
 	for lvl := uint32(1); lvl < s.Level && lvl < 12; lvl++ {
-		total += uint64(fs2server.NeidanExpNeed(s.TypeID, lvl))
+		total += uint64(neidancfg.NeidanExpNeed(s.TypeID, lvl))
 	}
 	return total
 }
@@ -305,8 +318,8 @@ func neidanSameType(a, b *fs2server.NeidanSlot) bool {
 	if a == nil || b == nil {
 		return false
 	}
-	ca, oka := fs2server.NeidanItem(a.TypeID)
-	cb, okb := fs2server.NeidanItem(b.TypeID)
+	ca, oka := neidancfg.NeidanItem(a.TypeID)
+	cb, okb := neidancfg.NeidanItem(b.TypeID)
 	if oka && okb && ca.Name != "" && ca.Name == cb.Name {
 		return true
 	}
@@ -354,12 +367,12 @@ func neidanProduceHero(st *fs2server.PlayerState, step int32) (*fs2server.Neidan
 		return nil, false
 	}
 	// 炼化产出池包含经验球/经验珠，它们同样是可吞噬的包裹物品。
-	typeID, ok := fs2server.NeidanRollTypeAtStep(step, nil)
+	typeID, ok := neidancfg.NeidanRollTypeAtStep(step, nil)
 	if !ok {
 		return nil, false
 	}
 	slot := neidanNewSlot(st, typeID, heroNeidanOwnerID, pos)
-	st.NeidanPack = append(st.NeidanPack, slot)
+	fs2server.AppendNeidanSlot(st, slot)
 	return &st.NeidanPack[len(st.NeidanPack)-1], true
 }
 
@@ -404,7 +417,7 @@ func neidanEquipCheck(st *fs2server.PlayerState, item *fs2server.NeidanSlot, sum
 	if sum == nil {
 		return 0, false
 	}
-	cfg, ok := fs2server.NeidanItem(item.TypeID)
+	cfg, ok := neidancfg.NeidanItem(item.TypeID)
 	if !ok {
 		return 0, false
 	}
@@ -439,7 +452,7 @@ func neidanEquipCheck(st *fs2server.PlayerState, item *fs2server.NeidanSlot, sum
 			if o.ID == item.ID || o.OwnerID != summonID {
 				continue
 			}
-			if oc, ok := fs2server.NeidanItem(o.TypeID); ok && oc.Name == cfg.ConflictName {
+			if oc, ok := neidancfg.NeidanItem(o.TypeID); ok && oc.Name == cfg.ConflictName {
 				return 0, false
 			}
 		}
@@ -471,7 +484,7 @@ func neidanAttrPairs(s *fs2server.NeidanSlot) []interface{} {
 	if s == nil {
 		return out
 	}
-	attrs := fs2server.NeidanLevelAttrs(s.TypeID, s.Level)
+	attrs := neidancfg.NeidanLevelAttrs(s.TypeID, s.Level)
 	keys := make([]string, 0, len(attrs))
 	for k := range attrs {
 		if strings.HasSuffix(k, "Pct") {
@@ -481,7 +494,7 @@ func neidanAttrPairs(s *fs2server.NeidanSlot) []interface{} {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		keyID, ok := fs2server.PropNameToID(k)
+		keyID, ok := config.PropNameToID(k)
 		if !ok {
 			continue
 		}
@@ -552,451 +565,4 @@ func neidanDelValues(ownerID int32, ids []uint32) []interface{} {
 // 1519 buy_lianhua_info = cost + count + leave_buy_count（arg_count=4 → 3 值）。
 func neidanBuyInfoValues() []interface{} {
 	return []interface{}{int32(neidanBuyLianhuaCash), neidanBuyLianhuaCnt, neidanBuyLianhuaLeft}
-}
-
-// ---- 12 条 C2S handler ----
-
-// RegisterNeidanHandlers 把 12 条 C2S 按 rpc.cfg 函数名注册进 dispatch 表。
-// 找不到 fid 的名字静默跳过（与 RegisterFabaoHandlers 同策略）。
-func RegisterNeidanHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
-	if dispatch == nil || cfg == nil {
-		return
-	}
-	base := neidanHandler{Cfg: cfg}
-	reg := map[string]Handler{}
-
-	// 1533 auto_lianhua [0 参] → 一键炼化：从凡火起炼，断火即止。
-	reg["rpc_server_neidan_auto_lianhua"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		_ = args
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			var slot *fs2server.NeidanSlot
-			step := int32(1) // 凡火起炼
-			count := 0
-			for i := 0; i < int(neidanMaxStep); i++ {
-				s, ok := neidanProduceHero(st, step)
-				if !ok {
-					break // 背包满 / 配置表不可用
-				}
-				slot = s
-				count++
-				step = neidanNextStep(step)
-				if step == 1 {
-					break // 升档失败，本次炼化结束
-				}
-			}
-			log.Printf("neidan: auto_lianhua uid=%d produced=%d", st.UID, count)
-			// 一键炼化结束一律回到凡火，客户端显示「本次炼化结束」。
-			hh.reply(a, fnClientNeidanLianhuaStep, []interface{}{int32(1)})
-			hh.reply(a, fnClientNeidanLianhuaCash, []interface{}{int32(neidanLianhuaCost)})
-			hh.reply(a, fnClientNeidanLianhuaCnt, []interface{}{neidanLianhuaCount, int32(1)})
-			hh.syncOwner(a, st, heroNeidanOwnerID)
-			if slot != nil {
-				hh.reply(a, fnClientNeidanUpInfo, neidanUpValues(st, slot.ID))
-			} else {
-				hh.reply(a, fnClientNeidanUpInfo, neidanUpEmptyValues())
-			}
-		}, true
-	}}
-
-	// 1534 buy_lianhua [0 参] → 扣 Cash 并回 1519 buy_lianhua_info（3 值）。
-	reg["rpc_server_neidan_buy_lianhua"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		_ = args
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			if st != nil && st.Cash >= neidanBuyLianhuaCash {
-				st.Cash -= neidanBuyLianhuaCash // 待真机调：购买单价
-			}
-			hh.reply(a, fnClientNeidanBuyLianhuaInfo, neidanBuyInfoValues())
-		}, true
-	}}
-
-	// 1535 can_auto_lianhua [0 参] → 1520 = 1 值（1=可一键炼化）。
-	reg["rpc_server_neidan_can_auto_lianhua"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		_ = args
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			hh.reply(a, fnClientNeidanCanAutoLianhua, []interface{}{int32(1)})
-		}, true
-	}}
-
-	// 1536 drag [内丹id, owner_id, idx] → 校验后改归属/槽位，同步目标与源 owner。
-	reg["rpc_server_neidan_drag"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		id, ok1 := neidanArgID(args, 0)
-		rawOwner, ok2 := argInt32(args, 1)
-		idx, ok3 := argInt32(args, 2)
-		if !ok1 || !ok2 || !ok3 || idx < 0 {
-			return nil, false
-		}
-		if idx == 0 {
-			idx = 1 // 容错：部分入口按 0 起格子索引传
-		}
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			s := neidanByID(st, id)
-			ownerID, okOwner := neidanResolveOwner(st, rawOwner)
-			log.Printf("neidan: drag uid=%d id=%d rawOwner=%d owner=%d idx=%d found=%v okOwner=%v",
-				st.UID, id, rawOwner, ownerID, idx, s != nil, okOwner)
-			if s == nil {
-				if okOwner {
-					hh.syncOwner(a, st, ownerID)
-				}
-				return
-			}
-			if !okOwner || idx > fs2server.NeidanOwnerCap(st, ownerID) {
-				hh.syncOwner(a, st, s.OwnerID)
-				return
-			}
-			oldOwner, oldPos := s.OwnerID, s.Pos
-			// 拖到另一枚内丹上：拖拽的是副丹，目标格是主丹。
-			// 经验球/经验珠被任意普通内丹吞噬，加固定经验；
-			// 同名普通内丹按累计经验合并。两种情况都删除副丹。
-			if other := neidanSlotAt(st, ownerID, idx); other != nil && other.ID != s.ID {
-				subCfg, subOK := fs2server.NeidanItem(s.TypeID)
-				mainCfg, mainOK := fs2server.NeidanItem(other.TypeID)
-				subIsOrb := subOK && subCfg.FeedExp > 0
-				mainIsOrb := mainOK && mainCfg.FeedExp > 0
-
-				var gain uint64
-				var doMerge bool
-				switch {
-				case subIsOrb && !mainIsOrb:
-					gain, doMerge = subCfg.FeedExp, true // 经验球喂给普通内丹
-				case !subIsOrb && !mainIsOrb:
-					// 普通内丹一律合并：同名直接合；不同名由客户端弹框确认后才发请求，经验按 80% 结算。
-					gain, doMerge = neidanMergeGain(s, neidanSameType(s, other)), true
-				}
-				if doMerge {
-					mainID, subID := other.ID, s.ID
-					other.Exp = neidanClampExp(uint64(other.Exp) + gain)
-					neidanApplyExp(other)
-					mainExp, mainLevel := other.Exp, other.Level
-					// neidanRemoveByID 会原地复用底层数组，s 指针随后失效，必须用 subID。
-					st.NeidanPack = neidanRemoveByID(st.NeidanPack, subID)
-					log.Printf("neidan: drag merge uid=%d sub=%d main=%d gain=%d exp=%d lvl=%d owner=%d",
-						st.UID, subID, mainID, gain, mainExp, mainLevel, ownerID)
-					hh.reply(a, fnClientNeidanDel, neidanDelValues(oldOwner, []uint32{subID}))
-					hh.syncOwner(a, st, ownerID)
-					if oldOwner != ownerID {
-						hh.syncOwner(a, st, oldOwner)
-					}
-					hh.reply(a, fnClientNeidanUpInfo, neidanUpValues(st, mainID))
-					hh.pushSummonInfo(a, st, ownerID)
-					hh.pushSummonInfo(a, st, oldOwner)
-					return
-				}
-			}
-			if ownerID != heroNeidanOwnerID {
-				// 拖到灵兽与右键装备同一套规则。
-				pos, ok := neidanEquipCheck(st, s, ownerID)
-				if !ok {
-					hh.syncOwner(a, st, oldOwner)
-					if oldOwner != ownerID {
-						hh.syncOwner(a, st, ownerID)
-					}
-					log.Printf("neidan: 拖拽装备被拒绝 uid=%d id=%d summon=%d", st.UID, s.ID, ownerID)
-					return
-				}
-				_ = pos // 拖拽尊重玩家指定格（已校验在 cap 内）
-			}
-			if other := neidanSlotAt(st, ownerID, idx); other != nil && other.ID != s.ID {
-				if ownerID == oldOwner {
-					other.Pos = oldPos
-				} else {
-					other.OwnerID = oldOwner
-					other.Pos = oldPos
-					if other.Pos > fs2server.NeidanOwnerCap(st, oldOwner) {
-						other.Pos = fs2server.NeidanFreePos(st, oldOwner)
-					}
-				}
-			}
-			s.OwnerID, s.Pos = ownerID, idx
-			hh.syncOwner(a, st, ownerID)
-			if oldOwner != ownerID {
-				hh.syncOwner(a, st, oldOwner)
-			}
-			// 内丹增减会改变灵兽属性：重推 406 让已打开的面板立即刷新。
-			hh.pushSummonInfo(a, st, ownerID)
-			hh.pushSummonInfo(a, st, oldOwner)
-		}, true
-	}}
-
-	// 1537 lianhua [idx] → 按当前火焰档炼化内丹，并按概率开启下一档真火。
-	reg["rpc_server_neidan_lianhua"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		idx, ok := argInt32(args, 0)
-		if !ok || idx < 1 {
-			return nil, false
-		}
-		if idx > neidanMaxStep {
-			idx = neidanMaxStep
-		}
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			step := idx
-			slot, ok := neidanProduceHero(st, step)
-			if !ok {
-				// 背包满/配置不可用：本次不推进火焰，保持当前档让玩家可重试。
-				hh.reply(a, fnClientNeidanLianhuaStep, []interface{}{step})
-				hh.reply(a, fnClientNeidanLianhuaCash, []interface{}{int32(neidanLianhuaCost)})
-				hh.reply(a, fnClientNeidanLianhuaCnt, []interface{}{neidanLianhuaCount, int32(1)})
-				hh.reply(a, fnClientNeidanUpInfo, neidanUpEmptyValues())
-				return
-			}
-			next := neidanNextStep(step)
-			log.Printf("neidan: lianhua uid=%d step=%d next=%d type=%d", st.UID, step, next, slot.TypeID)
-			hh.reply(a, fnClientNeidanLianhuaStep, []interface{}{next})
-			hh.reply(a, fnClientNeidanLianhuaCash, []interface{}{int32(neidanLianhuaCost)})
-			hh.reply(a, fnClientNeidanLianhuaCnt, []interface{}{neidanLianhuaCount, int32(1)})
-			hh.syncOwner(a, st, heroNeidanOwnerID)
-			hh.reply(a, fnClientNeidanUpInfo, neidanUpValues(st, slot.ID))
-		}, true
-	}}
-
-	// 1538 lianhua_info [0 参] → 面板初始化：1519 + 1524 + 1525 + 1526 + 1527 + 1518。
-	reg["rpc_server_neidan_lianhua_info"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		_ = args
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			hh.reply(a, fnClientNeidanBuyLianhuaInfo, neidanBuyInfoValues())
-			hh.reply(a, fnClientNeidanLianhuaCash, []interface{}{int32(neidanLianhuaCost)})
-			hh.reply(a, fnClientNeidanLianhuaCnt, []interface{}{neidanLianhuaCount, int32(1)})
-			hh.reply(a, fnClientNeidanLianhuaStep, []interface{}{int32(1)})
-			// 客户端不会主动发 1535 询问，打开面板时直接允许一键炼化，按钮才会显示。
-			hh.reply(a, fnClientNeidanCanAutoLianhua, []interface{}{int32(1)})
-			hh.syncOwner(a, st, heroNeidanOwnerID)
-		}, true
-	}}
-
-	// 1539 merge_all [0 参] → 同类型只留最高等级主丹，吸收其余经验。
-	reg["rpc_server_neidan_merge_all"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		_ = args
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			var removed []uint32
-			var main *fs2server.NeidanSlot
-			if st != nil {
-				// 按「内丹名」分组：同名有 4 个品质档（如 ND01001/ND02001/ND03001/
-				// ND04001 都叫气吞山河），玩家视角是同一类型，必须能互相合并。
-				groups := map[string][]int{}
-				for i := range st.NeidanPack {
-					s := &st.NeidanPack[i]
-					if s.OwnerID != heroNeidanOwnerID {
-						continue
-					}
-					cfg, hasCfg := fs2server.NeidanItem(s.TypeID)
-					if hasCfg && cfg.FeedExp > 0 {
-						continue // 经验球只能手动拖拽吞噬，不参与一键合并
-					}
-					key := "t:" + strconv.FormatUint(uint64(s.TypeID), 10)
-					if hasCfg && cfg.Name != "" {
-						key = "n:" + cfg.Name
-					}
-					groups[key] = append(groups[key], i)
-				}
-				drop := map[uint32]bool{}
-				for _, idxs := range groups {
-					if len(idxs) < 2 {
-						continue
-					}
-					best := idxs[0]
-					for _, j := range idxs[1:] {
-						if neidanBetter(st.NeidanPack[j], st.NeidanPack[best]) {
-							best = j
-						}
-					}
-					exp := uint64(st.NeidanPack[best].Exp)
-					for _, j := range idxs {
-						if j == best {
-							continue
-						}
-						exp += neidanMergeGain(&st.NeidanPack[j], true)
-						drop[st.NeidanPack[j].ID] = true
-						removed = append(removed, st.NeidanPack[j].ID)
-					}
-					st.NeidanPack[best].Exp = neidanClampExp(exp)
-					neidanApplyExp(&st.NeidanPack[best])
-				}
-				if len(drop) > 0 {
-					kept := st.NeidanPack[:0]
-					for _, s := range st.NeidanPack {
-						if drop[s.ID] {
-							continue
-						}
-						kept = append(kept, s)
-					}
-					st.NeidanPack = kept
-				}
-				if len(removed) > 0 {
-					main = neidanFirstOfOwner(st, heroNeidanOwnerID)
-				}
-				log.Printf("neidan: merge_all uid=%d hero=%d removed=%d", st.UID,
-					len(neidanSlotsOfOwner(st, heroNeidanOwnerID)), len(removed))
-			}
-			hh.reply(a, fnClientNeidanDel, neidanDelValues(heroNeidanOwnerID, removed))
-			hh.syncOwner(a, st, heroNeidanOwnerID)
-			if main != nil {
-				hh.reply(a, fnClientNeidanUpInfo, neidanUpValues(st, main.ID))
-			} else {
-				hh.reply(a, fnClientNeidanUpInfo, neidanUpEmptyValues())
-			}
-		}, true
-	}}
-
-	// 1540 open_pack [idx] → 扩容英雄内丹格（不扣费），回 1527 + 1518。
-	reg["rpc_server_neidan_open_pack"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		idx, ok := argInt32(args, 0)
-		if !ok || idx < 0 {
-			return nil, false
-		}
-		if idx == 0 {
-			idx = 1 // 容错：部分入口按 0 起格子索引传
-		}
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			if st != nil {
-				if idx > fs2server.NeidanMaxCap {
-					idx = fs2server.NeidanMaxCap
-				}
-				if idx > st.NeidanCap {
-					st.NeidanCap = idx
-				}
-			}
-			hh.syncOwner(a, st, heroNeidanOwnerID)
-		}, true
-	}}
-
-	// 1541 pack_info [owner_id]（-1=英雄，其余=summon_id）→ 1527 + 1518 + 1530。
-	reg["rpc_server_neidan_pack_info"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		rawOwner, ok := argInt32(args, 0)
-		if !ok {
-			return nil, false
-		}
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			ownerID, okOwner := neidanResolveOwner(st, rawOwner)
-			if !okOwner {
-				log.Printf("neidan: pack_info 未知 owner uid=%d raw=%d", st.UID, rawOwner)
-				hh.syncOwner(a, st, rawOwner)
-				return
-			}
-			hh.syncOwner(a, st, ownerID)
-			if first := neidanFirstOfOwner(st, ownerID); first != nil {
-				hh.reply(a, fnClientNeidanUpInfo, neidanUpValues(st, first.ID))
-			} else {
-				hh.reply(a, fnClientNeidanUpInfo, neidanUpEmptyValues())
-			}
-		}, true
-	}}
-
-	// 1542 right_click_summ_neidan [内丹id] → 从灵兽取回英雄背包；英雄满格则复位。
-	reg["rpc_server_neidan_right_click_summ_neidan"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		id, ok := neidanArgID(args, 0)
-		if !ok {
-			return nil, false
-		}
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			s := neidanByID(st, id)
-			if s == nil {
-				hh.syncOwner(a, st, heroNeidanOwnerID)
-				return
-			}
-			pos := fs2server.NeidanFreePos(st, heroNeidanOwnerID)
-			if pos > fs2server.NeidanCapOf(st) {
-				hh.syncOwner(a, st, heroNeidanOwnerID)
-				log.Printf("neidan: 取回失败（英雄包已满）uid=%d id=%d", st.UID, id)
-				return
-			}
-			oldOwner := s.OwnerID
-			s.OwnerID, s.Pos = heroNeidanOwnerID, pos
-			hh.syncOwner(a, st, heroNeidanOwnerID)
-			if oldOwner != heroNeidanOwnerID {
-				hh.syncOwner(a, st, oldOwner)
-			}
-			hh.reply(a, fnClientNeidanUpInfo, neidanUpValues(st, id))
-			// 灵兽少了一枚内丹，重推 406 刷属性面板。
-			hh.pushSummonInfo(a, st, oldOwner)
-		}, true
-	}}
-
-	// 1543 right_click_user_neidan [内丹id, summon_id] → 按装备规则装到灵兽。
-	reg["rpc_server_neidan_right_click_user_neidan"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		id, ok1 := neidanArgID(args, 0)
-		rawSummon, ok2 := argInt32(args, 1)
-		if !ok1 || !ok2 {
-			return nil, false
-		}
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			s := neidanByID(st, id)
-			summonID, okOwner := neidanResolveOwner(st, rawSummon)
-			log.Printf("neidan: equip uid=%d id=%d rawSummon=%d summon=%d found=%v okOwner=%v",
-				st.UID, id, rawSummon, summonID, s != nil, okOwner)
-			if s == nil || !okOwner {
-				if okOwner {
-					hh.syncOwner(a, st, summonID)
-				} else {
-					hh.syncOwner(a, st, heroNeidanOwnerID)
-				}
-				return
-			}
-			pos, ok := neidanEquipCheck(st, s, summonID)
-			if !ok {
-				hh.syncOwner(a, st, summonID)
-				log.Printf("neidan: 装备被拒绝 uid=%d id=%d summon=%d", st.UID, id, summonID)
-				return
-			}
-			oldOwner := s.OwnerID
-			s.OwnerID, s.Pos = summonID, pos
-			hh.syncOwner(a, st, summonID)
-			if oldOwner != summonID {
-				hh.syncOwner(a, st, oldOwner)
-			}
-			hh.reply(a, fnClientNeidanPutOnSumm, []interface{}{int32(id)})
-			// 装备后重推 406：客户端面板属性随内丹即时变化。
-			hh.pushSummonInfo(a, st, summonID)
-		}, true
-	}}
-
-	// 1544 zhaohuan [flag]（1=元宝，2=召唤符半价）→ 扣费新增内丹，回 1523 + 1531。
-	reg["rpc_server_neidan_zhaohuan"] = neidanC2S{base, func(args []interface{}) (neidanMutate, bool) {
-		flag, ok := argInt32(args, 0)
-		if !ok {
-			return nil, false
-		}
-		return func(st *fs2server.PlayerState, a *fs2server.PlayerActor, hh neidanHandler) {
-			cost := neidanZhaohuanYB
-			if flag == 2 {
-				cost /= 2 // 待真机调
-			}
-			if st == nil {
-				hh.reply(a, fnClientNeidanZhaohuanResult, []interface{}{int32(0)})
-				return
-			}
-			free := fs2server.NeidanFreePos(st, heroNeidanOwnerID)
-			if st.Yuanbao < cost || free > fs2server.NeidanCapOf(st) {
-				hh.reply(a, fnClientNeidanZhaohuanResult, []interface{}{int32(0)})
-				return
-			}
-			typeID, ok := fs2server.NeidanRollType(nil)
-			if !ok {
-				hh.reply(a, fnClientNeidanZhaohuanResult, []interface{}{int32(0)})
-				return
-			}
-			st.Yuanbao -= cost
-			slot := neidanNewSlot(st, typeID, heroNeidanOwnerID, free)
-			st.NeidanPack = append(st.NeidanPack, slot)
-			hh.reply(a, fnClientNeidanGetNewNeidan, []interface{}{neidanStructMap(slot)})
-			hh.reply(a, fnClientNeidanZhaohuanResult, []interface{}{int32(1)})
-		}, true
-	}}
-
-	for name, h := range reg {
-		fi := cfg.ByName(name)
-		if fi == nil {
-			log.Printf("neidan: rpc.cfg 缺 %s", name)
-			continue
-		}
-		dispatch[fi.ID] = h
-	}
-}
-
-// neidanBetter 判断 a 是否比 b 更适合当合并主丹：等级高 → 经验多 → ID 小。
-func neidanBetter(a, b fs2server.NeidanSlot) bool {
-	if a.Level != b.Level {
-		return a.Level > b.Level
-	}
-	if a.Exp != b.Exp {
-		return a.Exp > b.Exp
-	}
-	return a.ID < b.ID
 }

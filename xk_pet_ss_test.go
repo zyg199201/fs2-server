@@ -11,14 +11,15 @@ package fs2server
 // 复用 xk_pet_mo_test.go 的 moDefs/moFirst/moAttrList 与 zg* 辅助（同包）。
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"strings"
 	"testing"
 )
 
 func TestSSFieldsAndDefs(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	// 主动组：客户端 bout_cd / need；必须 passive=false 才能施放。
 	for _, tc := range []struct {
@@ -59,8 +60,8 @@ func TestSSFieldsAndDefs(t *testing.T) {
 }
 
 func TestSSStatMods(t *testing.T) {
-	if _, err := LoadSkillData(); err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+	if _, err := skillpkg.LoadSkillData(); err != nil {
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	want := map[string][]string{
 		"9106": {"iHpMax", "iWuliPofang", "iFashuChuantou"},
@@ -77,9 +78,10 @@ func TestSSStatMods(t *testing.T) {
 			for _, a := range moAttrList(d.Params) {
 				got[a] = true
 			}
-			if zgInt(t, d.Params, "require_skill_lib_min") != 6 {
-				t.Errorf("%s 应声明技能库门槛 6", sid)
-			}
+			// 2026-12-15：910-913 是「神兽技能奖励」逐档技能，门槛不再写在
+			// stat_mod 上（旧的固定 require_skill_lib_min=6 与 desc 的
+			// NEED(iRace)(n) 不符），改由 SummonCollectRewardSkills 选档，
+			// 守卫见 summon_collect_internal_test.go。
 		}
 		for _, a := range attrs {
 			if !got[a] {
@@ -110,22 +112,35 @@ func TestSSStatMods(t *testing.T) {
 }
 
 func TestSSStatModSkillLibGateAndHpMax(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	su := NewSummonInstance(2, 11011)
 	scope := summonAttrs(&su)
-	// 技能库不足 6 个：属性奖励不生效。
-	if mods := collectSummonStatMods(data, []string{"9106"}, scope, 5); mods["iHpMax"] != 0 {
-		t.Errorf("技能库 5 个时 9106 不应生效，实得 iHpMax=%d", mods["iHpMax"])
-	}
+	// 2026-12-15：9106 是收集奖励的**第 6 档**，desc 值直接生效；
+	// 「技能库不够就不发」由 SummonCollectRewardSkills 选档保证，
+	// 不再靠 stat_mod 上的固定门槛（旧写法把 NEED(iRace)(n) 一律写成 6）。
 	mods := collectSummonStatMods(data, []string{"9106"}, scope, 6)
 	if mods["iHpMax"] != 32106 {
 		t.Errorf("9106 气血增效应 32106，实得 %d", mods["iHpMax"])
 	}
 	if mods["iWuliPofang"] <= 0 || mods["iFashuChuantou"] <= 0 {
 		t.Errorf("9106 破防/穿透增量应 >0，实得 %+v", mods)
+	}
+	// require_skill_lib_min 机制本身仍保留在引擎里（其它技能可以声明），
+	// 用一条合成定义守住它：库不足时整条跳过，够了才叠加。
+	synth := &skillpkg.SkillDataFile{ByID: map[string]*skillpkg.SkillData{
+		"TSTGATE": {Kind: "pet", EffectDefs: []skillpkg.EffectDef{{
+			Type:   "stat_mod",
+			Params: map[string]any{"attr": "iAttack", "value": float64(50), "require_skill_lib_min": float64(10)},
+		}}},
+	}}
+	if got := collectSummonStatMods(synth, []string{"TSTGATE"}, scope, 9); got["iAttack"] != 0 {
+		t.Errorf("技能库 9 < 门槛 10 时不应生效，实得 %v", got)
+	}
+	if got := collectSummonStatMods(synth, []string{"TSTGATE"}, scope, 10); got["iAttack"] != 50 {
+		t.Errorf("技能库 10 达标时应加 50，实得 %v", got)
 	}
 	// stat_mod iHpMax 必须进入实际血上限（hpMaxWithMods）。
 	fs := newSoloBattleStateForTest(1)
@@ -268,7 +283,7 @@ func TestSS950EnterTriggeredAndRepeat(t *testing.T) {
 
 	// 行为：入场技触发 → 自身获得瞩目。
 	ctx := trigCtxMaster(t)
-	data, _ := LoadSkillData()
+	data, _ := skillpkg.LoadSkillData()
 	ctx.AddTriggers(2, collectSummonTriggers(data, []string{"9501"}))
 	e := &engine{ctx: ctx, g: &ActionGroup{}, env: &EffectEnv{Caster: 2, SkillID: "9501", Scope: map[string]uint64{}}}
 	e.fireTriggers(TriggerEnterTriggered, 2, TriggerMeta{})
@@ -319,7 +334,7 @@ func TestSS960PassiveTriggers(t *testing.T) {
 
 	// 行为：主人存活 → 免疫控制状态；主人阵亡 → 解除护控 + 属性减半 + 蚀血。
 	ctx := trigCtxMaster(t)
-	data, _ := LoadSkillData()
+	data, _ := skillpkg.LoadSkillData()
 	ctx.AddTriggers(2, collectSummonTriggers(data, []string{"9601"}))
 	e := &engine{ctx: ctx, g: &ActionGroup{}, env: &EffectEnv{Caster: 2, SkillID: "9601", Scope: map[string]uint64{}}}
 	e.fireTriggers("summon_in", 2, TriggerMeta{})

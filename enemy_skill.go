@@ -7,6 +7,7 @@ package fs2server
 // summon_skill 数据推导，Go 侧不写死技能 id。
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"math"
 	"math/rand"
 	"sort"
@@ -30,7 +31,7 @@ type EnemySkill struct {
 }
 
 // enemySkillCategory 按 SkillData 的效果类别归入三大定位（设计 §7.3）。
-func enemySkillCategory(data *SkillDataFile, dataID string) string {
+func enemySkillCategory(data *skillpkg.SkillDataFile, dataID string) string {
 	if data == nil {
 		return ""
 	}
@@ -57,7 +58,7 @@ func enemySkillCategory(data *SkillDataFile, dataID string) string {
 }
 
 // humanEnemySkillPool 人形技能池：门派技能过滤被动与不可施放项（无 effect_defs）。
-func humanEnemySkillPool(data *SkillDataFile, schoolID int32, grade uint32) []string {
+func humanEnemySkillPool(data *skillpkg.SkillDataFile, schoolID int32, grade uint32) []string {
 	if data == nil {
 		return nil
 	}
@@ -84,7 +85,7 @@ func SummonRaceSkillIDs(race string, jingjie uint32) []string {
 	if class == 0 || jingjie == 0 {
 		return nil
 	}
-	data, _ := LoadSkillData()
+	data, _ := skillpkg.LoadSkillData()
 	seen := map[string]bool{}
 	out := []string{}
 	add := func(base string) {
@@ -120,7 +121,7 @@ func SummonRaceSkillIDs(race string, jingjie uint32) []string {
 
 // newEnemySkill 把技能 id 转成可施放的 EnemySkill（MPNeed/CD/定位一并求值）。
 // 不可查、纯被动、无结构化效果声明的技能返回 ok=false。
-func newEnemySkill(data *SkillDataFile, id string, grade int32) (EnemySkill, bool) {
+func newEnemySkill(data *skillpkg.SkillDataFile, id string, grade int32) (EnemySkill, bool) {
 	if data == nil || id == "" {
 		return EnemySkill{}, false
 	}
@@ -197,7 +198,7 @@ func newEnemySkill(data *SkillDataFile, id string, grade int32) (EnemySkill, boo
 
 // findComboPair 在技能池中找一对「A 授予状态 → B 消耗同一状态」的连招对
 // （设计 §4.6.5）。同一技能既授予又消耗时跳过（按普通技能处理）。
-func findComboPair(data *SkillDataFile, pool []string, grade int32) (string, string) {
+func findComboPair(data *skillpkg.SkillDataFile, pool []string, grade int32) (string, string) {
 	type entry struct {
 		id      string
 		grant   map[string]bool
@@ -242,7 +243,7 @@ func findComboPair(data *SkillDataFile, pool []string, grade int32) (string, str
 //
 // 分类不足时先用 damage 补，再用池内任意主动技能补；首领额外加 1 个未选中的
 // 最高伤害技能（按 damage 池顺序取第一个未选中的）。
-func buildEnemySkills(data *SkillDataFile, pool []string, role string, boss bool, rng *rand.Rand, grade int32) []EnemySkill {
+func buildEnemySkills(data *skillpkg.SkillDataFile, pool []string, role string, boss bool, rng *rand.Rand, grade int32) []EnemySkill {
 	if data == nil || len(pool) == 0 {
 		return nil
 	}

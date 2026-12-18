@@ -5,7 +5,8 @@ import (
 	"strconv"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 // handlers/stall.go 是 P4 摆摊 + 交易行层的 rpc fid → 业务处理分派。
@@ -148,16 +149,6 @@ const (
 	fnClientStallGoods        = "rpc_client_stall_goods"           // 839 S2C 摊位列表
 )
 
-// argString 取 args 里第 i 个 string 参数，缺失或类型不符返回 ""。
-// UnpackCall 对 arg_type:1 产出 string，这里再做一次防御性转换（同 argInt32）。
-func argString(args []interface{}, i int) (string, bool) {
-	if i < 0 || i >= len(args) {
-		return "", false
-	}
-	s, ok := args[i].(string)
-	return s, ok
-}
-
 // intItemID 把客户端传的数值型 item id 转成服务端 Items 表的字符串键。
 // 与 trade.go 的 offerItemKey 同一口径：缺 typeid→itemID 物品表，先按十进制透传。
 func intItemID(v int32) string {
@@ -220,6 +211,10 @@ func (h StallRequestHandler) Handle(a *fs2server.PlayerActor, args []interface{}
 	if h.TS == nil || h.TS.SM == nil || a == nil || a.State == nil {
 		return
 	}
+	if err := validate.ArgCount(args, 0, 0); err != nil {
+		rejectErr(a, "stall.request", err)
+		return
+	}
 	ls := h.TS.SM.MyStalls(a.State.UID)
 	pushStallGoods(h.TS.Cfg, a, a.State.UID, fs2server.StallGoodsRows(ls))
 	log.Printf("stall: 请求摊位列表 uid=%d 在售条目=%d（已下发 839）", a.State.UID, len(ls))
@@ -238,13 +233,29 @@ func (h StallOnHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.SM == nil || a == nil || a.State == nil {
 		return
 	}
-	itemID := intItemID(argInt32Or(args, 1))
-	price := uint64(argInt32Or(args, 2))
-	if itemID == "" || price == 0 {
+	if err := validate.ArgCount(args, 3, 3); err != nil {
+		rejectErr(a, "stall.on", err)
 		return
 	}
-	if !h.TS.SM.StallOn(a.State.UID, itemID, 1, price) {
-		log.Printf("stall: 上架被拒 uid=%d %s price=%d", a.State.UID, itemID, price)
+	if _, err := validate.Int32(args, 0, 0, validate.MaxInt32); err != nil {
+		rejectErr(a, "stall.on", err)
+		return
+	}
+	itemKey, err := intItemIDValidated(args, 1)
+	if err != nil {
+		rejectErr(a, "stall.on", err)
+		return
+	}
+	price, err := validate.Int32(args, 2, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "stall.on", err)
+		return
+	}
+	if !allowDebounce(a, "jiaoyihang.add") {
+		return
+	}
+	if !h.TS.SM.StallOn(a.State.UID, itemKey, 1, uint64(price)) {
+		log.Printf("stall: 上架被拒 uid=%d %s price=%d", a.State.UID, itemKey, price)
 	}
 }
 
@@ -257,12 +268,21 @@ func (h StallOffHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.SM == nil || a == nil || a.State == nil {
 		return
 	}
-	itemID := intItemID(argInt32Or(args, 1))
-	if itemID == "" {
+	if err := validate.ArgCount(args, 2, 2); err != nil {
+		rejectErr(a, "stall.off", err)
 		return
 	}
-	if !h.TS.SM.StallOff(a.State.UID, itemID) {
-		log.Printf("stall: 下架被拒 uid=%d %s", a.State.UID, itemID)
+	if _, err := validate.Int32(args, 0, 0, validate.MaxInt32); err != nil {
+		rejectErr(a, "stall.off", err)
+		return
+	}
+	itemKey, err := intItemIDValidated(args, 1)
+	if err != nil {
+		rejectErr(a, "stall.off", err)
+		return
+	}
+	if !h.TS.SM.StallOff(a.State.UID, itemKey) {
+		log.Printf("stall: 下架被拒 uid=%d %s", a.State.UID, itemKey)
 	}
 }
 
@@ -276,8 +296,17 @@ func (h StallCloseHandler) Handle(a *fs2server.PlayerActor, args []interface{}) 
 	if h.TS == nil || h.TS.SM == nil || a == nil || a.State == nil {
 		return
 	}
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "stall.close", err)
+		return
+	}
+	stallID, err := validate.Int32(args, 0, 0, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "stall.close", err)
+		return
+	}
 	n := h.TS.SM.Close(a.State.UID)
-	log.Printf("stall: 收摊 uid=%d stall_id=%d 下架条目=%d", a.State.UID, argInt32Or(args, 0), n)
+	log.Printf("stall: 收摊 uid=%d stall_id=%d 下架条目=%d", a.State.UID, stallID, n)
 }
 
 // StallBuyHandler 处理 rpc_server_stall_buy(844) 与 rpc_server_search_stall_buy(842)。
@@ -295,16 +324,38 @@ func (h StallBuyHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.SM == nil || a == nil || a.State == nil {
 		return
 	}
-	seller, ok := argInt32(args, 0)
-	if !ok || seller <= 0 {
+	if err := validate.ArgCount(args, 5, 5); err != nil {
+		rejectErr(a, "stall.buy", err)
 		return
 	}
-	itemID := intItemID(argInt32Or(args, 2))
-	if itemID == "" {
+	seller, err := validate.Int32(args, 0, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "stall.buy", err)
 		return
 	}
-	if !h.TS.SM.Buy(a.State.UID, uint32(seller), itemID) {
-		log.Printf("stall: 购买被拒 buyer=%d seller=%d %s", a.State.UID, seller, itemID)
+	if _, err := validate.Int32(args, 1, 0, validate.MaxInt32); err != nil {
+		rejectErr(a, "stall.buy", err)
+		return
+	}
+	itemKey, err := intItemIDValidated(args, 2)
+	if err != nil {
+		rejectErr(a, "stall.buy", err)
+		return
+	}
+	if _, err := validate.Int32(args, 3, 1, validate.MaxInt32); err != nil {
+		rejectErr(a, "stall.buy", err)
+		return
+	}
+	if _, err := validate.Int32(args, 4, 1, validate.MaxInt32); err != nil {
+		rejectErr(a, "stall.buy", err)
+		return
+	}
+	if !a.RequestGuard().AllowDebounce(a.State.UID, "stall.buy") {
+		reject(a, "stall.buy", "duplicate request within debounce window")
+		return
+	}
+	if !h.TS.SM.Buy(a.State.UID, uint32(seller), itemKey) {
+		log.Printf("stall: 购买被拒 buyer=%d seller=%d %s", a.State.UID, seller, itemKey)
 	}
 }
 
@@ -319,23 +370,49 @@ func (h SearchStallGoodsHandler) Handle(a *fs2server.PlayerActor, args []interfa
 	if h.TS == nil || h.TS.SM == nil || a == nil || a.State == nil {
 		return
 	}
-	cond, _ := argString(args, 1)
-	hits := h.TS.SM.Search(a.State.UID, cond)
-	// 客户端调用点（stall_search_panel.lua.dec:2247）的 arg 序是
-	// (selected_key, search_text, start, count, ...)，所以搜索词在 args[1]、
-	// 本页起始下标在 args[3]。
-	startIndex := int32(0)
-	if v, ok := argInt32(args, 3); ok {
-		startIndex = v
+	if err := validate.ArgCount(args, 7, 7); err != nil {
+		rejectErr(a, "stall.search", err)
+		return
 	}
+	if _, err := validate.String(args, 0, 256); err != nil {
+		rejectErr(a, "stall.search", err)
+		return
+	}
+	cond, err := validate.String(args, 1, 256)
+	if err != nil {
+		rejectErr(a, "stall.search", err)
+		return
+	}
+	if _, err := validate.Int32(args, 2, 0, validate.MaxInt32); err != nil {
+		rejectErr(a, "stall.search", err)
+		return
+	}
+	if _, err := validate.Int32(args, 3, 1, 1000); err != nil {
+		rejectErr(a, "stall.search", err)
+		return
+	}
+	for i := 4; i <= 6; i++ {
+		if _, err := validate.Int32(args, i, 0, validate.MaxInt32); err != nil {
+			rejectErr(a, "stall.search", err)
+			return
+		}
+	}
+	// 客户端调用点（stall_search_panel.lua.dec:2247）的 arg 序是
+	// (selected_key, search_text, start, count, opt1, opt2, opt3)：
+	// 搜索词在 args[1]，本页起始下标在 args[2]。
+	startIndex, _ := validate.Int32(args, 2, 0, validate.MaxInt32)
+	hits := h.TS.SM.Search(a.State.UID, cond)
 	pushSearchStallResult(h.TS.Cfg, a, int32(len(hits)), startIndex, fs2server.SearchStallRows(hits))
 	log.Printf("stall: 搜索摊位 uid=%d 条件=%q 命中=%d（已下发 834）", a.State.UID, cond, len(hits))
 }
 
-// argInt32Or 取 args 里第 i 个 int32，取不到返回 0（不报错的宽松版本）。
-func argInt32Or(args []interface{}, i int) int32 {
-	v, _ := argInt32(args, i)
-	return v
+// intItemIDValidated 严格校验客户端数值型 item id 并转成十进制字符串键。
+func intItemIDValidated(args []interface{}, i int) (string, error) {
+	v, err := validate.Int32(args, i, 1, validate.MaxInt32)
+	if err != nil {
+		return "", err
+	}
+	return intItemID(v), nil
 }
 
 // ---- 交易行 C2S handler ----
@@ -349,20 +426,32 @@ func (h JYHAddNewTradeHandler) Handle(a *fs2server.PlayerActor, args []interface
 	if h.TS == nil || h.TS.SM == nil || a == nil || a.State == nil {
 		return
 	}
-	itemID := intItemID(argInt32Or(args, 0))
-	price := uint64(argInt32Or(args, 1))
-	if itemID == "" || price == 0 {
+	if err := validate.ArgCount(args, 2, 2); err != nil {
+		rejectErr(a, "jiaoyihang.add", err)
 		return
 	}
-	if !h.TS.SM.StallOn(a.State.UID, itemID, 1, price) {
-		log.Printf("jiaoyihang: 上架被拒 uid=%d %s price=%d", a.State.UID, itemID, price)
+	itemKey, err := intItemIDValidated(args, 0)
+	if err != nil {
+		rejectErr(a, "jiaoyihang.add", err)
+		return
+	}
+	price, err := validate.Int32(args, 1, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "jiaoyihang.add", err)
+		return
+	}
+	if !allowDebounce(a, "jiaoyihang.add") {
+		return
+	}
+	if !h.TS.SM.StallOn(a.State.UID, itemKey, 1, uint64(price)) {
+		log.Printf("jiaoyihang: 上架被拒 uid=%d %s price=%d", a.State.UID, itemKey, price)
 	}
 }
 
-// jiaoyihangTradeID 取 1866/1867 唯一的那个值：客户端回传的行号 self._tradeID
+// jiaoyihangTradeID 校验 1866/1867 唯一的那个值：客户端回传的行号 self._tradeID
 // （jiaoyihang_panel.lua.dec:336/378）。
-func jiaoyihangTradeID(args []interface{}) int32 {
-	return argInt32Or(args, 0)
+func jiaoyihangTradeID(args []interface{}) (int32, error) {
+	return validate.Int32(args, 0, 1, validate.MaxInt32)
 }
 
 // JYHBuyTradeHandler 处理 rpc_server_jiaoyihang_buy_trade(1866)：**只登记**。
@@ -377,8 +466,17 @@ func (h JYHBuyTradeHandler) Handle(a *fs2server.PlayerActor, args []interface{})
 	if h.TS == nil || a == nil || a.State == nil {
 		return
 	}
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "jiaoyihang.buy", err)
+		return
+	}
+	tradeID, err := jiaoyihangTradeID(args)
+	if err != nil {
+		rejectErr(a, "jiaoyihang.buy", err)
+		return
+	}
 	log.Printf("jiaoyihang: 购买只登记 buyer=%d tradeID=%d（撮合规则未定案，见文件头）",
-		a.State.UID, jiaoyihangTradeID(args))
+		a.State.UID, tradeID)
 }
 
 // JYHCancelTradeHandler 处理 rpc_server_jiaoyihang_cacel_trade(1867)：**只登记**。
@@ -389,8 +487,17 @@ func (h JYHCancelTradeHandler) Handle(a *fs2server.PlayerActor, args []interface
 	if h.TS == nil || a == nil || a.State == nil {
 		return
 	}
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "jiaoyihang.cancel", err)
+		return
+	}
+	tradeID, err := jiaoyihangTradeID(args)
+	if err != nil {
+		rejectErr(a, "jiaoyihang.cancel", err)
+		return
+	}
 	log.Printf("jiaoyihang: 撤单只登记 uid=%d tradeID=%d（同上，无 tradeID→条目映射）",
-		a.State.UID, jiaoyihangTradeID(args))
+		a.State.UID, tradeID)
 }
 
 // JYHFetchPageHandler 处理 rpc_server_jiaoyihang_fetch_page(1869)：按 typeID 翻页。
@@ -406,13 +513,23 @@ func (h JYHFetchPageHandler) Handle(a *fs2server.PlayerActor, args []interface{}
 	if h.TS == nil || h.TS.Cfg == nil || h.TS.SM == nil || a == nil || a.State == nil {
 		return
 	}
-	page := int32(1)
-	if v, ok := argInt32(args, 1); ok && v > 0 {
-		page = v
+	if err := validate.ArgCount(args, 2, 2); err != nil {
+		rejectErr(a, "jiaoyihang.fetch_page", err)
+		return
+	}
+	typeID, err := validate.Int32(args, 0, 0, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "jiaoyihang.fetch_page", err)
+		return
+	}
+	page, err := validate.Int32(args, 1, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "jiaoyihang.fetch_page", err)
+		return
 	}
 	rows, maxPage, total := h.TS.SM.JYHPage("", page)
 	log.Printf("jiaoyihang: 翻页 uid=%d typeID=%d page=%d 本页=%d 总页=%d 命中=%d",
-		a.State.UID, argInt32Or(args, 0), page, len(rows), maxPage, total)
+		a.State.UID, typeID, page, len(rows), maxPage, total)
 	pushJYHPage(h.TS.Cfg, a, page, maxPage, rows)
 }
 
@@ -425,9 +542,14 @@ func (h JYHFetchMyTradeHandler) Handle(a *fs2server.PlayerActor, args []interfac
 	if h.TS == nil || h.TS.Cfg == nil || h.TS.SM == nil || a == nil || a.State == nil {
 		return
 	}
-	page := int32(1)
-	if v, ok := argInt32(args, 0); ok && v > 0 {
-		page = v
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "jiaoyihang.fetch_my_trade", err)
+		return
+	}
+	page, err := validate.Int32(args, 0, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "jiaoyihang.fetch_my_trade", err)
+		return
 	}
 	// 行内容同样走 1861，但只取自己名下的条目
 	rows, maxPage, total := h.TS.SM.MyJYHPage(a.State.UID, page)
@@ -450,10 +572,23 @@ func (h JYHSearchHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.Cfg == nil || h.TS.SM == nil || a == nil || a.State == nil {
 		return
 	}
-	cond, _ := argString(args, 0)
-	page := int32(1)
-	if v, ok := argInt32(args, 1); ok && v > 0 {
-		page = v
+	if err := validate.ArgCount(args, 3, 3); err != nil {
+		rejectErr(a, "jiaoyihang.search", err)
+		return
+	}
+	cond, err := validate.String(args, 0, 256)
+	if err != nil {
+		rejectErr(a, "jiaoyihang.search", err)
+		return
+	}
+	page, err := validate.Int32(args, 1, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "jiaoyihang.search", err)
+		return
+	}
+	if _, err := validate.Int32(args, 2, 0, 1); err != nil {
+		rejectErr(a, "jiaoyihang.search", err)
+		return
 	}
 	rows, maxPage, total := h.TS.SM.JYHPage(cond, page)
 	log.Printf("jiaoyihang: 搜索 uid=%d 条件=%q 页=%d 本页=%d 总页=%d 命中=%d",

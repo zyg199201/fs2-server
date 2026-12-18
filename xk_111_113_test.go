@@ -10,6 +10,7 @@ package fs2server
 // 不在本文件断言，已列入阻塞清单。
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"testing"
 	"time"
 )
@@ -62,9 +63,9 @@ func zgEnv(sid string) *EffectEnv {
 // zgDefs 真实数据效果声明 + per-level 公式解析（与 resolveSkill 同构）。
 func zgDefs(t *testing.T, sid string) []Effect {
 	t.Helper()
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	info := data.ByID[sid]
 	if info == nil {
@@ -74,7 +75,7 @@ func zgDefs(t *testing.T, sid string) []Effect {
 	if len(defs) == 0 {
 		t.Fatalf("%s 缺 effect_defs", sid)
 	}
-	resolved, err := resolveEffectFormulas(defs, info.Formulas)
+	resolved, err := skillpkg.ResolveEffectFormulas(defs, info.Formulas)
 	if err != nil {
 		t.Fatalf("%s 公式解析失败: %v", sid, err)
 	}
@@ -84,9 +85,9 @@ func zgDefs(t *testing.T, sid string) []Effect {
 func zgEnvFor(t *testing.T, sid string) *EffectEnv {
 	t.Helper()
 	env := zgEnv(sid)
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	if s := data.ByID[sid]; s != nil && s.Target != nil {
 		env.GroupSpec = parseTargetSpec(s.Target)
@@ -132,9 +133,9 @@ func zgInt(t *testing.T, p map[string]any, key string) int {
 // ---------- A. 数据守卫 ----------
 
 func TestZGDataGuards(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 
 	// 公式括号：多一个右括号会让 evalSkillExpr 报错、整条技能放不出（P0）。
@@ -334,9 +335,9 @@ func TestZgJiufangGainFormula(t *testing.T) {
 
 // 睥睨天下：目标上限随等级（1 级 2 个、4 级 5 个）。
 func TestZgPiniTargetsByGrade(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	for _, tc := range []struct {
 		sid  string
@@ -361,7 +362,7 @@ func TestZgPojiaLayerUp(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	bctx := sess.battle.Ctx
 	uid := int32(sess.actor.State.UID)
@@ -374,7 +375,7 @@ func TestZgPojiaLayerUp(t *testing.T) {
 		Attrs: map[string]int32{"iAttack": 50},
 	})
 	bctx.AddLinger(LingerTick{Target: uid, Key: "破甲", Rounds: 99, LayerUp: true})
-	plan := srv.tickLingers(sess, mustFightTables(t))
+	plan := srv.Fight().tickLingers(sess, mustFightTables(t))
 	if plan == nil {
 		t.Fatal("破甲层数推进应产出 tick 计划")
 	}
@@ -401,7 +402,7 @@ func TestZgNijingRefundOnExpire(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	bctx := sess.battle.Ctx
 	uid := int32(sess.actor.State.UID)
@@ -412,7 +413,7 @@ func TestZgNijingRefundOnExpire(t *testing.T) {
 		Params: map[string]any{"refund_mp": float64(500)},
 	})
 	bctx.AddLinger(LingerTick{Target: uid, Key: "逆境", Rounds: 1})
-	plan := srv.tickLingers(sess, mustFightTables(t))
+	plan := srv.Fight().tickLingers(sess, mustFightTables(t))
 	if plan == nil {
 		t.Fatal("逆境到期应产出 tick 计划")
 	}

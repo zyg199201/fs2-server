@@ -13,7 +13,7 @@ import (
 	"sort"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // ReplayBag 登录回放背包：先下发 374，再按栏位升序回放普通堆与宝石。
@@ -65,9 +65,7 @@ func ReplayBag(a *fs2server.PlayerActor, cfg *proto.RpcConfig) {
 			maxSlot = slot
 		}
 	}
-	if int32(st.ItemPosSeq) < maxSlot {
-		st.ItemPosSeq = uint32(maxSlot)
-	}
+	fs2server.AdvanceItemPosSeq(st, maxSlot)
 }
 
 // sendBagSize 下发 374 rpc_client_itembag_size(iBag=1, iSize=BagSize)。

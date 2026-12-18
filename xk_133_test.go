@@ -11,6 +11,8 @@ package fs2server
 // 口径来源：tmp/xk_team/133_assertions.md §4、tmp/xk_team/133_engine_gap.md §1。
 
 import (
+	"fs2server/internal/config"
+	skillpkg "fs2server/internal/skill"
 	"strings"
 	"testing"
 )
@@ -139,9 +141,9 @@ func TestJL133LeadPassiveHooks(t *testing.T) {
 
 // TestJL133LeadDataContract 数据契约（数据补丁落地后转绿；当前预期红）。
 func TestJL133LeadDataContract(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	// 11 组组级齐全（含被动组卫生条目）
 	for _, g := range []string{"133010", "133020", "133030", "133040", "133050",
@@ -317,7 +319,7 @@ func TestJL133LeadWiring(t *testing.T) {
 // TestJL133LeadNoWireNoise 内部状态键不得映射到客户端图标（防 50 行噪声）。
 func TestJL133LeadNoWireNoise(t *testing.T) {
 	for _, name := range []string{"狂血上限", jl133KuangXueState} {
-		if key, ok := statusWireKey(name); ok {
+		if key, ok := config.StatusWireKey(name); ok {
 			t.Fatalf("%q 不应有 wire 映射，实得 %q（会每次暴击发图标）", name, key)
 		}
 	}

@@ -14,12 +14,13 @@ package handlers
 
 import (
 	"fmt"
+	"fs2server/internal/config"
+	proto "fs2server/internal/protocol"
 	"log"
 	"strings"
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 const (
@@ -99,12 +100,18 @@ type HomeHooks struct {
 }
 
 type homeHandler struct {
-	cfg *proto.RpcConfig
-	fn  func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig)
+	cfg     *proto.RpcConfig
+	op      string
+	minArgs int
+	maxArgs int
+	fn      func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig)
 }
 
 func (h homeHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.cfg == nil || h.fn == nil || a == nil || a.State == nil {
+		return
+	}
+	if !guardArgCount(a, h.op, args, h.minArgs, h.maxArgs) {
 		return
 	}
 	h.fn(a, args, h.cfg)
@@ -120,24 +127,25 @@ func RegisterHomeHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, hooks 
 		hook = hooks[0]
 	}
 	items := []struct {
-		fn string
-		h  func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig)
+		fn               string
+		minArgs, maxArgs int
+		h                func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig)
 	}{
-		{fnServerClickBuilding, homeClickBuilding},
-		{fnServerTryLayBuilding, homeTryLayBuilding},
-		{fnServerMoveBuilding, homeMoveBuilding},
-		{fnServerHomeDeleteOpt, homeDeleteOpt},
-		{fnServerHomeReseachOpt, homeResearchOpt},
-		{fnServerHomeGainOpt, homeGainOne},
-		{fnServerHomeGainPlant, homeGainAll},
-		{fnServerHomeJiasuPrice, homeJiasuPrice},
-		{fnServerHomeJiasuOpt, homeJiasuOpt},
-		{fnServerHomeJitiJiasu, homeJiasuAll},
-		{fnServerHomeFabaoExp, homeFabaoExpOpt},
-		{fnServerHomeFabaoXiulian, homeFabaoXiulianOpt},
-		{fnServerHomeStopFabaoXiulian, homeStopFabaoXiulianOpt},
-		{fnServerHomeSummonXiulian, homeSummonXiulianOpt},
-		{fnServerHomeStopSummonXiulian, homeStopSummonXiulianOpt},
+		{fnServerClickBuilding, 1, 1, homeClickBuilding},
+		{fnServerTryLayBuilding, 1, 1, homeTryLayBuilding},
+		{fnServerMoveBuilding, 5, 5, homeMoveBuilding},
+		{fnServerHomeDeleteOpt, 1, 1, homeDeleteOpt},
+		{fnServerHomeReseachOpt, 2, 2, homeResearchOpt},
+		{fnServerHomeGainOpt, 1, 1, homeGainOne},
+		{fnServerHomeGainPlant, 0, 0, homeGainAll},
+		{fnServerHomeJiasuPrice, 2, 2, homeJiasuPrice},
+		{fnServerHomeJiasuOpt, 2, 2, homeJiasuOpt},
+		{fnServerHomeJitiJiasu, 0, 0, homeJiasuAll},
+		{fnServerHomeFabaoExp, 2, 2, homeFabaoExpOpt},
+		{fnServerHomeFabaoXiulian, 2, 2, homeFabaoXiulianOpt},
+		{fnServerHomeStopFabaoXiulian, 1, 1, homeStopFabaoXiulianOpt},
+		{fnServerHomeSummonXiulian, 3, 3, homeSummonXiulianOpt},
+		{fnServerHomeStopSummonXiulian, 1, 1, homeStopSummonXiulianOpt},
 	}
 	for _, it := range items {
 		fi := cfg.ByName(it.fn)
@@ -145,11 +153,11 @@ func RegisterHomeHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, hooks 
 			log.Printf("home: rpc.cfg 缺 %s", it.fn)
 			continue
 		}
-		dispatch[fi.ID] = homeHandler{cfg: cfg, fn: it.h}
+		dispatch[fi.ID] = homeHandler{cfg: cfg, op: it.fn, minArgs: it.minArgs, maxArgs: it.maxArgs, fn: it.h}
 	}
 	// 进入家园单独注册：先切到 5025 家园场景，重建完成后再推家园数据。
 	if fi := cfg.ByName(fnServerVisitHome); fi != nil {
-		dispatch[fi.ID] = homeHandler{cfg: cfg, fn: func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+		dispatch[fi.ID] = homeHandler{cfg: cfg, op: fnServerVisitHome, minArgs: 1, maxArgs: 1, fn: func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
 			homeVisit(a, args, cfg, hook)
 		}}
 	} else {
@@ -157,7 +165,7 @@ func RegisterHomeHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, hooks 
 	}
 	// 点化（1188）：需要 hook 读写被访者家园，单独注册。
 	if fi := cfg.ByName(fnServerHomeDianhua); fi != nil {
-		dispatch[fi.ID] = homeHandler{cfg: cfg, fn: func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+		dispatch[fi.ID] = homeHandler{cfg: cfg, op: fnServerHomeDianhua, minArgs: 1, maxArgs: 1, fn: func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
 			homeDianhuaOpt(a, args, cfg, hook)
 		}}
 	} else {
@@ -167,7 +175,11 @@ func RegisterHomeHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig, hooks 
 	for _, fn := range []string{fnServerHomeComment, fnServerHomeCommentQuery} {
 		if fi := cfg.ByName(fn); fi != nil {
 			name := fn
-			dispatch[fi.ID] = homeHandler{cfg: cfg, fn: func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+			minArgs, maxArgs := 1, 1
+			if name == fnServerHomeComment {
+				minArgs, maxArgs = 3, 3
+			}
+			dispatch[fi.ID] = homeHandler{cfg: cfg, op: name, minArgs: minArgs, maxArgs: maxArgs, fn: func(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
 				homeCommentOpt(a, args, cfg, hook, name)
 			}}
 		} else {
@@ -270,7 +282,10 @@ func homeLayoutMap(b *fs2server.HomeBuilding) map[string]interface{} {
 
 func homeVisit(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig, hooks HomeHooks) {
 	st := a.State
-	target, _ := argInt32(args, 0)
+	target, ok := guardInt32(a, fnServerVisitHome, args, 0, 0, 2147483647)
+	if !ok {
+		return
+	}
 	st.SettleHome(time.Now().Unix())
 
 	// §12：访问他人家园。目标状态由 hook 提供（在线 World / 离线存档）。
@@ -314,105 +329,12 @@ func homeLeave(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfi
 	a.VisitingUID = 0
 }
 
-// homeCommentOpt 处理庭院留言（§14）：1185 写留言 / 1204 查留言历史。
-// home_key 是 uid 的十进制字符串，由 S2C 1158 下发、客户端原样回传。
-func homeCommentOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig, hooks HomeHooks, fn string) {
-	st := a.State
-	key, _ := argString(args, 0)
-	ownerUID, ok := fs2server.ParseHomeCommentKey(key)
-	if !ok {
-		SendSystemTip(a, cfg, "家园不存在")
-		return
-	}
-	if hooks.LoadHomeForVisit == nil {
-		SendSystemTip(a, cfg, "对方家园暂未开放")
-		return
-	}
-	host := hooks.LoadHomeForVisit(ownerUID)
-	if host == nil {
-		SendSystemTip(a, cfg, "对方家园暂未开放")
-		return
-	}
-
-	if fn == fnServerHomeCommentQuery {
-		// 1204：回 1159 历史（家园名 + home_comment_t[]）。
-		homeSend(a, cfg, fnClientHomeCommentHist, []interface{}{
-			host.Home.Name, fs2server.HomeCommentRows(host.Home.Comments),
-		})
-		return
-	}
-
-	// 1185：写留言。args = (home_key, comment_str, count)。
-	// 必须正在访问该家园（正常链路由 1158 弹按钮），防知道 uid 就刷留言。
-	if a.VisitingUID != ownerUID {
-		SendSystemTip(a, cfg, "请先访问该家园")
-		return
-	}
-	comment, _ := argString(args, 1)
-	count, _ := argInt32(args, 2)
-	if msg := fs2server.HomeAddComment(host, st.UID, st.Name, count, comment, time.Now().Unix()); msg != "" {
-		SendSystemTip(a, cfg, msg)
-		return
-	}
-	// 推送新留言给家园主（在线发 1150 + 写入其 Comments + 存档，离线只写存档）。
-	// 注意：留言只走 NotifyOwnerComment 写回，不复用 SaveVisitedHome（那是点化计数专用，
-	// 两者的写回语义不同，混用会导致在线玩家的留言丢失）。
-	if hooks.NotifyOwnerComment != nil {
-		hooks.NotifyOwnerComment(ownerUID, fs2server.HomeComment{
-			Name: st.Name, UID: st.UID, Count: count, Comment: comment,
-			Time: int32(time.Now().Unix()),
-		})
-	}
-	SendSystemTip(a, cfg, "留言成功")
-}
-
-// homeDianhuaOpt 处理 1188：点化他人家园的灵物地块（§12）。
-// 奖励归访问者，点化次数记在被访者；被访者灵气不变。
-func homeDianhuaOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig, hooks HomeHooks) {
-	st := a.State
-	if a.VisitingUID == 0 || a.VisitingUID == st.UID {
-		SendSystemTip(a, cfg, "请在好友家园中点化灵物")
-		return
-	}
-	if hooks.LoadHomeForVisit == nil || hooks.SaveVisitedHome == nil {
-		SendSystemTip(a, cfg, "对方家园暂未开放")
-		return
-	}
-	buildingID, _ := argInt32(args, 0)
-	host := hooks.LoadHomeForVisit(a.VisitingUID)
-	if host == nil {
-		SendSystemTip(a, cfg, "对方家园暂未开放")
-		return
-	}
-	granted, errMsg := fs2server.Dianhua(st, host, uint32(buildingID))
-	if errMsg != "" {
-		SendSystemTip(a, cfg, errMsg)
-		return
-	}
-	// 被访者家园写回（在线更新其 State / 离线写存档），由 main.go 注入的 hook 决定。
-	hooks.SaveVisitedHome(a.VisitingUID, host)
-	// 访问者灵气刷新（1166）。
-	rules := fs2server.HomeRule()
-	if rules != nil {
-		homeSend(a, cfg, fnClientHomeLingqiInfo, []interface{}{
-			int32(st.Home.Lingqi), int32(st.Home.LingqiMax),
-			int32(rules.LingqiRecoverDay + st.HomeLingqiPerDay()),
-		})
-	}
-	// 刷新点化次数面板（1169）：第 4 参是建筑逻辑类型（客户端据此取图标）。
-	buildingType := ""
-	if b := host.HomeBuildingByID(uint32(buildingID)); b != nil {
-		buildingType = b.Type
-	}
-	homeSend(a, cfg, fnClientPopDianhua, []interface{}{
-		int32(buildingID), int32(host.Home.DianhuaCount[uint32(buildingID)]), buildingType,
-	})
-	SendSystemTip(a, cfg, fmt.Sprintf("点化成功，获得 %d 点灵气", granted))
-}
-
 func homeClickBuilding(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
 	st := a.State
-	id, _ := argInt32(args, 0)
+	id, ok := guardInt32(a, fnServerClickBuilding, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
 	now := time.Now().Unix()
 	st.SettleHome(now)
 	b := st.HomeBuildingByID(uint32(id))
@@ -471,19 +393,38 @@ func homeClickBuilding(a *fs2server.PlayerActor, args []interface{}, cfg *proto.
 }
 
 func homeTryLayBuilding(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+	const op = fnServerTryLayBuilding
 	st := a.State
-	if len(args) < 1 {
+	layout, ok := argMap(args, 0)
+	if !ok {
+		reject(a, op, "layout must be a map")
 		return
 	}
-	layout, ok := args[0].(map[string]interface{})
+	if len(layout) != 5 {
+		reject(a, op, "invalid layout field count")
+		return
+	}
+	vals := []interface{}{layout["type"], layout["zoneid"], layout["pixel_x"], layout["pixel_y"], layout["dir"]}
+	typeID, ok := guardString(a, op, vals, 0, 64, false)
 	if !ok {
 		return
 	}
-	typeID, _ := layout["type"].(string)
-	zone := homeMapInt(layout, "zoneid")
-	x := homeMapInt(layout, "pixel_x")
-	y := homeMapInt(layout, "pixel_y")
-	dir := homeMapInt(layout, "dir")
+	zone, ok := guardInt32(a, op, vals, 1, 0, 2147483647)
+	if !ok {
+		return
+	}
+	x, ok := guardInt32(a, op, vals, 2, 0, 2147483647)
+	if !ok {
+		return
+	}
+	y, ok := guardInt32(a, op, vals, 3, 0, 2147483647)
+	if !ok {
+		return
+	}
+	dir, ok := guardInt32(a, op, vals, 4, 0, 3)
+	if !ok {
+		return
+	}
 	now := time.Now().Unix()
 	st.SettleHome(now)
 	id, state, errMsg := st.HomePlace(typeID, zone, x, y, dir, now)
@@ -510,12 +451,28 @@ func homeTryLayBuilding(a *fs2server.PlayerActor, args []interface{}, cfg *proto
 }
 
 func homeMoveBuilding(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+	const op = fnServerMoveBuilding
 	st := a.State
-	id, _ := argInt32(args, 0)
-	zone, _ := argInt32(args, 1)
-	x, _ := argInt32(args, 2)
-	y, _ := argInt32(args, 3)
-	dir, _ := argInt32(args, 4)
+	id, ok := guardInt32(a, op, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
+	zone, ok := guardInt32(a, op, args, 1, 0, 2147483647)
+	if !ok {
+		return
+	}
+	x, ok := guardInt32(a, op, args, 2, 0, 2147483647)
+	if !ok {
+		return
+	}
+	y, ok := guardInt32(a, op, args, 3, 0, 2147483647)
+	if !ok {
+		return
+	}
+	dir, ok := guardInt32(a, op, args, 4, 0, 3)
+	if !ok {
+		return
+	}
 	st.SettleHome(time.Now().Unix())
 	if errMsg := st.HomeMove(uint32(id), zone, x, y, dir); errMsg != "" {
 		SendSystemTip(a, cfg, errMsg)
@@ -533,7 +490,10 @@ func homeMoveBuilding(a *fs2server.PlayerActor, args []interface{}, cfg *proto.R
 
 func homeDeleteOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
 	st := a.State
-	id, _ := argInt32(args, 0)
+	id, ok := guardInt32(a, fnServerHomeDeleteOpt, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
 	st.SettleHome(time.Now().Unix())
 	if errMsg := st.HomeDelete(uint32(id)); errMsg != "" {
 		SendSystemTip(a, cfg, errMsg)
@@ -546,9 +506,16 @@ func homeDeleteOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcC
 }
 
 func homeResearchOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+	const op = fnServerHomeReseachOpt
 	st := a.State
-	id, _ := argInt32(args, 0)
-	sid, _ := argString(args, 1)
+	id, ok := guardInt32(a, op, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
+	sid, ok := guardString(a, op, args, 1, 64, false)
+	if !ok {
+		return
+	}
 	now := time.Now().Unix()
 	st.SettleHome(now)
 	if errMsg := st.HomeStartResearch(uint32(id), sid, now); errMsg != "" {
@@ -562,7 +529,10 @@ func homeResearchOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.Rp
 
 func homeGainOne(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
 	st := a.State
-	id, _ := argInt32(args, 0)
+	id, ok := guardInt32(a, fnServerHomeGainOpt, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
 	now := time.Now().Unix()
 	st.SettleHome(now)
 	item, count, errMsg := st.HomeGatherPreview(uint32(id), now)
@@ -644,9 +614,16 @@ func homeGainAll(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcCon
 }
 
 func homeJiasuPrice(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+	const op = fnServerHomeJiasuPrice
 	st := a.State
-	id, _ := argInt32(args, 0)
-	research, _ := argString(args, 1)
+	id, ok := guardInt32(a, op, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
+	research, ok := guardString(a, op, args, 1, 64, false)
+	if !ok {
+		return
+	}
 	now := time.Now().Unix()
 	st.SettleHome(now)
 	desc := int64(0)
@@ -687,14 +664,14 @@ func homeAccelerate(a *fs2server.PlayerActor, cfg *proto.RpcConfig, id uint32, r
 		}
 		return false
 	}
-	st.Yuanbao -= uint64(price)
+	fs2server.DeductYuanbao(st, uint64(price))
 	st.HomeAddAccelUse(t)
 	t.FinishAt = now - 1
 	changes := st.SettleHome(now)
 	homePushSettleChanges(a, cfg, st, changes, now)
 	// 元宝余额必须单独用 495 的 iYuanBao 下发：CharAttributes 不含货币字段。
 	// 属性 id 按 prop_rule 解析，不能写死 49（49/50 是 nil 占位，iYuanBao 实为 51）。
-	if id, ok := fs2server.PropNameToID("iYuanBao"); ok {
+	if id, ok := config.PropNameToID("iYuanBao"); ok {
 		if pkt := fs2server.BuildIAttribute([][2]int32{{id, int32(st.Yuanbao)}}); len(pkt) > 0 {
 			a.SendOut(pkt)
 		}
@@ -707,8 +684,15 @@ func homeAccelerate(a *fs2server.PlayerActor, cfg *proto.RpcConfig, id uint32, r
 }
 
 func homeJiasuOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
-	id, _ := argInt32(args, 0)
-	research, _ := argString(args, 1)
+	const op = fnServerHomeJiasuOpt
+	id, ok := guardInt32(a, op, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
+	research, ok := guardString(a, op, args, 1, 64, false)
+	if !ok {
+		return
+	}
 	now := time.Now().Unix()
 	a.State.SettleHome(now)
 	homeAccelerate(a, cfg, uint32(id), research, now, false)
@@ -763,9 +747,16 @@ func homeSendFabaoIProp(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2s
 // 面板（house_fabao_exp_panel）只有经验条，不显示消耗/进度；灌注是即时操作，
 // 与 1192 温养（持续 1 小时挂机）是两套。成功回法宝属性 + 灵气刷新。
 func homeFabaoExpOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+	const op = fnServerHomeFabaoExp
 	st := a.State
-	id, _ := argInt32(args, 0)
-	fabaoID, _ := argInt32(args, 1)
+	id, ok := guardInt32(a, op, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
+	fabaoID, ok := guardInt32(a, op, args, 1, 1, 2147483647)
+	if !ok {
+		return
+	}
 	now := time.Now().Unix()
 	st.SettleHome(now)
 	if msg := st.HomeFabaoInfuse(uint32(id), uint32(fabaoID)); msg != "" {
@@ -785,9 +776,16 @@ func homeFabaoExpOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.Rp
 
 // homeFabaoXiulianOpt 处理 1192：开始/切换温养。
 func homeFabaoXiulianOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
+	const op = fnServerHomeFabaoXiulian
 	st := a.State
-	id, _ := argInt32(args, 0)
-	fabaoID, _ := argInt32(args, 1)
+	id, ok := guardInt32(a, op, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
+	fabaoID, ok := guardInt32(a, op, args, 1, 1, 2147483647)
+	if !ok {
+		return
+	}
 	now := time.Now().Unix()
 	st.SettleHome(now)
 	if msg := st.HomeStartFabaoWarm(uint32(id), uint32(fabaoID), now); msg != "" {
@@ -805,152 +803,14 @@ func homeFabaoXiulianOpt(a *fs2server.PlayerActor, args []interface{}, cfg *prot
 // homeStopFabaoXiulianOpt 处理 1200：停止温养。
 func homeStopFabaoXiulianOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
 	st := a.State
-	id, _ := argInt32(args, 0)
+	id, ok := guardInt32(a, fnServerHomeStopFabaoXiulian, args, 0, 1, 2147483647)
+	if !ok {
+		return
+	}
 	now := time.Now().Unix()
 	st.SettleHome(now)
 	st.HomeStopFabaoWarm(uint32(id))
 	homeSend(a, cfg, fnClientHomeResearchs, []interface{}{homeResearchRows(st, now)})
 	homeSendFabaoXiulianDlg(a, cfg, st, uint32(id))
 	SaveAfter(a)
-}
-
-// homeSendSummonDlg 发送 1174 灵兽训练面板数据（7 值）。
-func homeSendSummonDlg(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState, buildingID uint32) {
-	research, summonID, hourExp, hourLingqi, awardType, growthRate, ok := st.HomeSummonTrainInfo(buildingID)
-	if !ok {
-		return
-	}
-	if summonID == 0 && len(st.Summons) > 0 {
-		summonID = st.Summons[0].SummonID
-	}
-	homeSend(a, cfg, fnClientPopSummonDlg, []interface{}{
-		int32(buildingID), research, int32(summonID), int32(hourExp),
-		int32(hourLingqi), awardType, growthRate,
-	})
-}
-
-// homeSendSummonProgress 训练结算后刷新灵兽经验：升级走 406 全量，否则 403。
-func homeSendSummonProgress(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState, summonID uint32, levelUp bool) {
-	for i := range st.Summons {
-		s := &st.Summons[i]
-		if s.SummonID != summonID {
-			continue
-		}
-		if levelUp {
-			homeSend(a, cfg, "rpc_client_summon_info", fs2server.BuildSummonInfoValuesWith(st, s))
-		} else {
-			homeSend(a, cfg, "rpc_client_summon_exp", []interface{}{int32(s.SummonID), int32(s.Exp)})
-		}
-		return
-	}
-}
-
-// homeSendSummonQinmi 训练结算后刷新亲密度（418 = id + int32 数组）。
-func homeSendSummonQinmi(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState, summonID uint32) {
-	for i := range st.Summons {
-		s := &st.Summons[i]
-		if s.SummonID == summonID {
-			homeSend(a, cfg, "rpc_client_summon_qinmi_info", []interface{}{
-				int32(s.SummonID), []interface{}{int32(s.Qinmi)},
-			})
-			return
-		}
-	}
-}
-
-// homeSummonXiulianOpt 处理 1202：开始/切换灵兽训练。
-func homeSummonXiulianOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
-	st := a.State
-	id, _ := argInt32(args, 0)
-	summonID, _ := argInt32(args, 1)
-	awardType, _ := argInt32(args, 2)
-	now := time.Now().Unix()
-	st.SettleHome(now)
-	if msg := st.HomeStartSummonTrain(uint32(id), uint32(summonID), awardType, now); msg != "" {
-		SendSystemTip(a, cfg, msg)
-		return
-	}
-	homeSend(a, cfg, fnClientHomeResearchs, []interface{}{homeResearchRows(st, now)})
-	homeSendSummonProgress(a, cfg, st, uint32(summonID), false)
-	homeSendSummonDlg(a, cfg, st, uint32(id))
-	SaveAfter(a)
-}
-
-// homeStopSummonXiulianOpt 处理 1201：停止灵兽训练。
-func homeStopSummonXiulianOpt(a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) {
-	st := a.State
-	id, _ := argInt32(args, 0)
-	now := time.Now().Unix()
-	st.SettleHome(now)
-	st.HomeStopSummonTrain(uint32(id))
-	homeSend(a, cfg, fnClientHomeResearchs, []interface{}{homeResearchRows(st, now)})
-	homeSendSummonDlg(a, cfg, st, uint32(id))
-	SaveAfter(a)
-}
-
-// homePushSettleChanges 把一次结算的变化转成客户端刷新包。
-func homePushSettleChanges(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2server.PlayerState, changes []fs2server.HomeChange, now int64) {
-	refreshedYaoPu := false
-	for _, ch := range changes {
-		switch ch.Kind {
-		case fs2server.HomeTaskBuild:
-			if b := st.HomeBuildingByID(ch.BuildingID); b != nil {
-				homeSend(a, cfg, fnClientDestroyBuilding, []interface{}{int32(b.ID)})
-				homeSend(a, cfg, fnClientLayBuilding, []interface{}{
-					int32(b.ID), homeLayoutMap(b), b.State, fs2server.HomeConstructName(b.Type),
-				})
-			}
-			// 建筑状态从建造中变为已建成，必须整表刷新 home_data：
-			// 只在场景里重建 1180 模型时，已打开的建造进度面板不会关闭，
-			// 表现为“加速成功但一直显示正在建造”。
-			homeSend(a, cfg, fnClientHomeBuildings, []interface{}{homeBuildingRows(st)})
-		case fs2server.HomeTaskResearch:
-			homeSend(a, cfg, fnClientHomeDeleteResear, []interface{}{int32(ch.BuildingID), ch.Research})
-			homeSend(a, cfg, fnClientHomeScienceInfo, []interface{}{homeLearnedList(st)})
-			homeSend(a, cfg, fnClientHomeYaopuInfo, []interface{}{homeCountsValues(st)})
-			refreshedYaoPu = true
-		case fs2server.HomeTaskBreed:
-			if !refreshedYaoPu {
-				homeSend(a, cfg, fnClientHomeYaopuInfo, []interface{}{homeCountsValues(st)})
-				refreshedYaoPu = true
-			}
-		case "plant_ripe":
-			homeSend(a, cfg, fnClientHomeButtonTips, []interface{}{"灵物成熟"})
-		case "fabao_exp", "fabao_stop":
-			homeSendFabaoIProp(a, cfg, st, ch.TargetID)
-		case "summon_exp":
-			homeSendSummonProgress(a, cfg, st, ch.TargetID, ch.LevelUp)
-		case "summon_qinmi":
-			homeSendSummonQinmi(a, cfg, st, ch.TargetID)
-		case "summon_stop":
-			homeSendSummonProgress(a, cfg, st, ch.TargetID, false)
-		}
-	}
-	homeSend(a, cfg, fnClientHomeResearchs, []interface{}{homeResearchRows(st, now)})
-	homePushCore(a, cfg, st)
-}
-
-func homeCountsValues(st *fs2server.PlayerState) []interface{} {
-	b, l, total, cap := st.HomeCounts()
-	return []interface{}{b, l, total, cap}
-}
-
-// ---- 小工具 ----
-
-func homeMapInt(m map[string]interface{}, key string) int32 {
-	v, ok := m[key]
-	if !ok {
-		return 0
-	}
-	switch n := v.(type) {
-	case int32:
-		return n
-	case int64:
-		return int32(n)
-	case uint32:
-		return int32(n)
-	case float64:
-		return int32(n)
-	}
-	return 0
 }

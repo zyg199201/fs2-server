@@ -9,6 +9,7 @@ package fs2server
 //   - 失败也消耗次数
 
 import (
+	dungeoncfg "fs2server/internal/dungeon"
 	"time"
 )
 
@@ -25,6 +26,10 @@ func xuanGuanToday() string {
 // 规则（用户 2026-12-12 确认的修法 A）：每日 3 次（配置 daily_challenge_limit），
 // 北京时间 0:00 跨天归零。2026-12-06 曾临时解除限制（恒 true/-1），本次恢复。
 // 跨天归零是惰性的（下次检查时触发），调用方拿到 can 后再决定是否放行。
+//
+// 跨天只重置次数：当前层与最好成绩都不回退（用户 2026-12-12 口径：整点刷新的
+// 是挑战次数）。跳层因此按「可跳到最好成绩，或保底跳当前这一层」处理，见
+// xuanguan.go 的 maxSkipLevel/canSkipLevel。
 func CheckXuanGuanDailyLimit(st *PlayerState) (bool, int32) {
 	if st == nil {
 		return false, 0
@@ -40,7 +45,7 @@ func CheckXuanGuanDailyLimit(st *PlayerState) (bool, int32) {
 	}
 
 	limit := int32(3)
-	if cfg := LoadXuanGuanConfig(); cfg != nil && cfg.DailyChallengeLimit > 0 {
+	if cfg := dungeoncfg.LoadXuanGuanConfig(); cfg != nil && cfg.DailyChallengeLimit > 0 {
 		limit = cfg.DailyChallengeLimit
 	}
 	if st.XuanGuanDailyCnt >= limit {

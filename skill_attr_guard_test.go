@@ -12,6 +12,7 @@ package fs2server
 //      （把 xk_131_test.go 只覆盖 4 个组的比对推广到全表）。
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"os"
 	"strings"
 	"testing"
@@ -42,7 +43,7 @@ var attrConsumerKeys = map[string]bool{
 }
 
 // effectAttrKeys 抽取一条效果声明里的 attr（单键或数组）。
-func effectAttrKeys(def EffectDef) []string {
+func effectAttrKeys(def skillpkg.EffectDef) []string {
 	var out []string
 	switch av := def.Params["attr"].(type) {
 	case string:
@@ -63,11 +64,11 @@ func effectAttrKeys(def EffectDef) []string {
 // 必须在服务端有消费方（或在 attrConsumerWhitelist 里显式放行）。
 // 这条守卫能一次性挡住「数据写了服务端不认识的属性名」这类静默失败。
 func TestSkillEffectAttrsHaveConsumers(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
-	check := func(sec, id string, defs []EffectDef) {
+	check := func(sec, id string, defs []skillpkg.EffectDef) {
 		for i, def := range defs {
 			for _, attr := range effectAttrKeys(def) {
 				if attrConsumerKeys[attr] {
@@ -92,11 +93,11 @@ func TestSkillEffectAttrsHaveConsumers(t *testing.T) {
 // TestGroupAndIDEffectDefsAligned 全量守卫②：同组 by_group.effect_defs 与
 // by_id.effect_defs 必须逐条同 type/attr/state。任一份被单独修改都会在这里暴露。
 func TestGroupAndIDEffectDefsAligned(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
-	sig := func(defs []EffectDef) []string {
+	sig := func(defs []skillpkg.EffectDef) []string {
 		out := make([]string, 0, len(defs))
 		for _, d := range defs {
 			attrs := strings.Join(effectAttrKeys(d), "|")
@@ -136,7 +137,7 @@ func TestGroupAndIDEffectDefsAligned(t *testing.T) {
 // TestNoPhysicalCritDeadKey 专项回归：iPhysicalCrit 曾是祭剑写错的死键
 // （全仓零消费方），修好后不得再出现在任何效果声明里。
 func TestNoPhysicalCritDeadKey(t *testing.T) {
-	raw, err := os.ReadFile("embed/data/skills_data.json")
+	raw, err := os.ReadFile("internal/assets/embed/data/skills_data.json")
 	if err != nil {
 		t.Fatalf("读 skills_data.json: %v", err)
 	}

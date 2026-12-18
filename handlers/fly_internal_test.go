@@ -1,11 +1,12 @@
 package handlers
 
 import (
+	proto "fs2server/internal/protocol"
+	worldcfg "fs2server/internal/world"
 	"math"
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 // fly_internal_test.go —— 飞行系统 6 条 C2S 的守卫测试。
@@ -20,7 +21,7 @@ type flyFixture struct {
 func newFlyFixture(t *testing.T, inBattle func(uint32) bool) *flyFixture {
 	t.Helper()
 	cfg := loadFabaoCfg(t)
-	st := &fs2server.PlayerState{UID: 93001, Name: "fly-test", PosX: 10, PosY: 20}
+	st := &fs2server.PlayerState{UID: 93001, Name: "fly-test", SceneState: fs2server.SceneState{PosX: 10, PosY: 20}}
 	if !fs2server.EnsureFlyGrant(st) {
 		t.Fatal("测试前置：飞行器补发失败（配置未加载？）")
 	}
@@ -137,7 +138,7 @@ func TestTryFlyStart(t *testing.T) {
 	if info["target"] != int32(f.st.UID) {
 		t.Errorf("786 target=%v want=%d", info["target"], f.st.UID)
 	}
-	cfg, _ := fs2server.FlyItemConfigByType(f.st.CurFlyTool)
+	cfg, _ := worldcfg.FlyItemConfigByType(f.st.CurFlyTool)
 	if info["aircraftid"] != cfg.FlyToolID {
 		t.Errorf("786 aircraftid=%v want=%d", info["aircraftid"], cfg.FlyToolID)
 	}
@@ -307,7 +308,7 @@ func TestTryFlyStartIdempotent(t *testing.T) {
 //   - FlySpeed 不落盘（msgpack:"-"），重登/重启不能继承。
 func TestFlySpeedRecordedAndCleared(t *testing.T) {
 	f := newFlyFixture(t, nil)
-	cfg, ok := fs2server.FlyItemConfigByType(f.st.CurFlyTool)
+	cfg, ok := worldcfg.FlyItemConfigByType(f.st.CurFlyTool)
 	if !ok {
 		t.Fatal("测试前置：CurFlyTool 没有配置")
 	}

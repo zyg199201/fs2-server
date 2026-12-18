@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // fight_panel.go —— 战斗内任务追踪面板（649 rpc_client_group_update_task_desc）。
@@ -24,28 +24,32 @@ const battlePanelFn = "rpc_client_group_update_task_desc"
 
 // SendBattlePanelDesc 给单个参战者发 649（desc, state）。state 恒 0：
 // 战斗内的追踪项永远「未完成」，副本完成由推进节点时另发。
-func (s *Server) SendBattlePanelDesc(uid uint32, desc string) {
-	if s == nil || s.RpcCfg == nil || desc == "" {
+func (svc *FightService) SendBattlePanelDesc(uid uint32, desc string) {
+	if svc.Server == nil || svc.RpcCfg == nil || desc == "" {
 		return
 	}
-	sess := s.lookupSession(uid)
+	sess := svc.lookupSession(uid)
 	if sess == nil {
 		return
 	}
-	fi := s.RpcCfg.ByName(battlePanelFn)
+	fi := svc.RpcCfg.ByName(battlePanelFn)
 	if fi == nil {
 		return
 	}
-	pak, err := proto.PackCall(s.RpcCfg, fi.ID, []interface{}{desc, int32(0)})
+	pak, err := proto.PackCall(svc.RpcCfg, fi.ID, []interface{}{desc, int32(0)})
 	if err != nil {
 		log.Printf("fight_panel: 649 打包失败 uid=%d: %v", uid, err)
 		return
 	}
-	s.sendPacket(sess, pak.Bytes())
+	svc.sendPacket(sess, pak.Bytes())
 }
 
 // battlePanelValues 算出面板模板需要的两个数：主怪血量百分比、存活器魂数。
 // 器魂口径 = support_only（只挂增益不出手）；主怪口径 = is_boss 且存活。
+// battlePanelValues 算出面板模板需要的两个数：主怪血量百分比、存活器魂数。
+// 器魂口径 = support_only（只挂增益不出手）；主怪口径 = is_boss 且存活。
+// 配了魂能的副本（临潼关噬魂魔）第二段改显示魂能层数：同一个 {k}，语义由
+// 「还剩几具器魂」换成「魂能几层」，玩家看到的是同一个位置上的威胁计量。
 func battlePanelValues(fs *BattleState) (pct, supports int32, hasBoss bool) {
 	for _, e := range fs.Enemies {
 		if e == nil || e.HP <= 0 {
@@ -58,6 +62,9 @@ func battlePanelValues(fs *BattleState) (pct, supports int32, hasBoss bool) {
 		if e.SupportOnly {
 			supports++
 		}
+	}
+	if fs.SoulCfg != nil {
+		supports = fs.SoulEnergy
 	}
 	return pct, supports, hasBoss
 }
@@ -77,7 +84,7 @@ func buildBattlePanel(tmpl string, pct, supports int32, hasBoss bool) string {
 }
 
 // refreshBattlePanel 按需推送 649：台阶/器魂数没变就不推。首次一定推。
-func (s *Server) refreshBattlePanel(fs *BattleState) {
+func (svc *FightService) refreshBattlePanel(fs *BattleState) {
 	if fs == nil || fs.PanelDesc == "" || !fs.Active {
 		return
 	}
@@ -97,6 +104,6 @@ func (s *Server) refreshBattlePanel(fs *BattleState) {
 
 	sessions := fs.sessionsSnapshot()
 	for uid := range sessions {
-		s.SendBattlePanelDesc(uid, text)
+		svc.SendBattlePanelDesc(uid, text)
 	}
 }

@@ -13,6 +13,52 @@ import (
 //   - 本文件：点实体（入口/出口/领奖实体/敌对侍卫）、危险区拉出、蚌精修复、
 //     幻化倒计时。全部按人独立，实体 id 按人派生（A9 / A17）。
 
+// killItemUseRepairer 处理 307 打在 item_use 节点的有形修复者（玲珑塔裂隙萤火）：
+// 一击即死、本局不再恢复符能槽，实体对全队移除。计时器型修复者（icon=0，东海蚌精）
+// 不在此路径，仍靠「把作用点做完」停手。
+func (f *ShajieFlow) killItemUseRepairer(uid uint32, node fs2server.ShajieFlowNode, copyName string, npcID int32) bool {
+	if node.ItemUse == nil || len(node.ItemUse.Repairers) == 0 || npcID == 0 {
+		return false
+	}
+	scene := f.stageSceneOf(copyName)
+	idx := -1
+	var r fs2server.ShajieFlowItemRepairer
+	for i, cand := range node.ItemUse.Repairers {
+		if cand.Icon == 0 {
+			continue
+		}
+		if fs2server.ShajieStageItemRepairerEntityID(scene, i) == npcID {
+			idx, r = i, cand
+			break
+		}
+	}
+	if idx < 0 {
+		return false
+	}
+	key := f.stageKeyOf(uid)
+	tag := node.Quest + "|" + r.Key
+	// 已经杀过：幂等忽略（客户端连点 307 不能刷两次提示/两次撤实体）。
+	if a := f.actorOf(uid); a != nil && repairerKilled(a.State, node.Quest, r.Key) {
+		return false
+	}
+	for _, m := range f.stageMembers(key) {
+		a := f.actorOf(m)
+		if a == nil || a.State == nil {
+			continue
+		}
+		if !repairerKilled(a.State, node.Quest, r.Key) {
+			fs2server.AppendShajieRepairKilled(a.State, tag)
+		}
+		f.persistState(m)
+	}
+	f.removeStageEntityForAll(key, npcID)
+	if r.KillSay != "" {
+		f.itemUseSay(uid, node, copyName, r.KillSay)
+	}
+	log.Printf("shajie_itemuse: 萤火被秒杀 uid=%d quest=%s repairer=%s", uid, node.Quest, r.Key)
+	return true
+}
+
 // itemUseTargetRef 是一个作用点及其所属工具组。
 type itemUseTargetRef struct {
 	tool *fs2server.ShajieFlowTool
@@ -180,6 +226,18 @@ func (f *ShajieFlow) pushItemUseEntities(uid uint32, node fs2server.ShajieFlowNo
 			add(itemUseHostileSubBase+i, h.Name, h.Title, h.Icon, ref.tg.X, ref.tg.Y, fs2server.ShajieEntityFight, h.Say)
 		}
 	}
+	// 有形修复者（玲珑塔裂隙萤火）：场景级实体（非按人），ALT+A 一击即死。
+	for i, r := range node.ItemUse.Repairers {
+		if r.Icon == 0 || repairerKilled(st, node.Quest, r.Key) {
+			continue
+		}
+		id := fs2server.ShajieStageItemRepairerEntityID(scene, i)
+		ents = append(ents, fs2server.ShajieStageEntity{
+			ID: id, Name: r.Name, Title: r.Title, Icon: r.Icon,
+			X: r.X, Y: r.Y, Action: fs2server.ShajieEntityKill, Say: r.Say,
+		})
+		ids = append(ids, id)
+	}
 	if len(ents) == 0 {
 		return
 	}
@@ -200,6 +258,23 @@ func shajieStateOn(st *fs2server.PlayerState, name string) bool {
 	switch name {
 	case "underground":
 		return st.ShajieUnderground
+	case "disguise":
+		// 玲珑塔：真眼必须先把傀儡壳穿上才用得上（原版「化妆成娃娃再摘真眼」）。
+		return st.ShajieDisguise != 0
+	}
+	return false
+}
+
+// repairerKilled 判断某个有形修复者本局是否已被 ALT+A 秒杀（玲珑塔萤火）。
+func repairerKilled(st *fs2server.PlayerState, quest, key string) bool {
+	if st == nil || len(st.ShajieRepairKilled) == 0 {
+		return false
+	}
+	tag := quest + "|" + key
+	for _, k := range st.ShajieRepairKilled {
+		if k == tag {
+			return true
+		}
 	}
 	return false
 }
@@ -395,7 +470,7 @@ func (f *ShajieFlow) initItemUseState(uid uint32, node fs2server.ShajieFlowNode,
 			continue
 		}
 		if ma.State.ShajieCountdownStart == 0 {
-			ma.State.ShajieCountdownStart = start
+			fs2server.SetShajieCountdownStart(ma.State, start)
 		}
 		f.persistState(m)
 	}
@@ -525,8 +600,8 @@ func (f *ShajieFlow) finishItemUseHostileFight(uid uint32, p stagePendingFight, 
 				f.RemoveEntities(m, ids)
 			}
 		}
-		st.ShajieCountdownFired = false
-		st.ShajieCountdownStart = f.clock().Unix()
+		fs2server.SetShajieCountdownFired(st, false)
+		fs2server.SetShajieCountdownStart(st, f.clock().Unix())
 		f.itemUseSay(m, node, copyName, "龙女侍卫被击退，幻化重新开始……")
 		f.persistState(m)
 	}
@@ -594,7 +669,7 @@ func (f *ShajieFlow) tickItemUseOne(uid uint32, now int64) {
 				if ma == nil || ma.State == nil {
 					continue
 				}
-				ma.State.ShajieCountdownFired = true
+				fs2server.SetShajieCountdownFired(ma.State, true)
 				f.pushItemUseHostiles(m, node, copyName)
 				f.itemUseSay(m, node, copyName, iu.Countdown.Say)
 				f.persistState(m)
@@ -631,8 +706,8 @@ func (f *ShajieFlow) tickItemUseOne(uid uint32, now int64) {
 			if chebyshev(x, y, h.X, h.Y) > h.Radius {
 				continue
 			}
-			st.ShajieUnderground = false
-			st.ShajieHazardHit = true
+			fs2server.SetShajieUnderground(st, false)
+			fs2server.SetShajieHazardHit(st, true)
 			// 被拉出沙土 → 恢复角色模型，玩家一眼看出已经露头。
 			f.setUndergroundVisual(uid, false)
 			f.itemUseSay(uid, node, copyName, h.Say)
@@ -643,13 +718,16 @@ func (f *ShajieFlow) tickItemUseOne(uid uint32, now int64) {
 
 	// 4) 蚌精修复（队伍局共享）：未驱赶时每 interval 秒恢复全队一个已完成的嫩芽。
 	for _, r := range iu.Repairers {
+		if repairerKilled(st, node.Quest, r.Key) {
+			continue
+		}
 		if r.DisabledBy != "" && f.itemUseTeamDone(uid, node.Quest, r.DisabledBy) {
 			continue
 		}
 		if st.ShajieRepairUnix == 0 {
 			for _, m := range members {
 				if ma := f.actorOf(m); ma != nil && ma.State != nil {
-					ma.State.ShajieRepairUnix = now
+					fs2server.SetShajieRepairUnix(ma.State, now)
 					f.persistState(m)
 				}
 			}
@@ -667,8 +745,8 @@ func (f *ShajieFlow) tickItemUseOne(uid uint32, now int64) {
 			if ma == nil || ma.State == nil {
 				continue
 			}
-			ma.State.ShajieBudRepaired = true
-			ma.State.ShajieRepairUnix = now
+			fs2server.SetShajieBudRepaired(ma.State, true)
+			fs2server.SetShajieRepairUnix(ma.State, now)
 			recountItemUseBudCut(ma.State, node)
 			f.showItemUseTarget(m, node, copyName, removed)
 			f.persistState(m)
@@ -686,5 +764,5 @@ func recountItemUseBudCut(st *fs2server.PlayerState, node fs2server.ShajieFlowNo
 			n++
 		}
 	}
-	st.ShajieBudCut = n
+	fs2server.SetShajieBudCut(st, n)
 }

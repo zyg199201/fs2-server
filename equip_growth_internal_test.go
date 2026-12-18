@@ -1,6 +1,10 @@
 package fs2server
 
-import "testing"
+import (
+	"fs2server/internal/config"
+	equipcfg "fs2server/internal/equip"
+	"testing"
+)
 
 func TestEquipStrengthenMax(t *testing.T) {
 	cases := map[int32]int32{1: 10, 10: 15, 30: 30, 50: 50, 0: 0}
@@ -12,7 +16,7 @@ func TestEquipStrengthenMax(t *testing.T) {
 }
 
 func TestEquipStrengthenAttrs(t *testing.T) {
-	cfg, ok := NewEquipConfigByKey("GEA1101")
+	cfg, ok := equipcfg.NewEquipConfigByKey("GEA1101")
 	if !ok {
 		t.Fatal("缺少 GEA1101 配置")
 	}
@@ -20,7 +24,7 @@ func TestEquipStrengthenAttrs(t *testing.T) {
 	if len(pairs) != 1 {
 		t.Fatalf("强化属性条数=%d want 1: %v", len(pairs), pairs)
 	}
-	wantID, _ := PropNameToID("iAttack")
+	wantID, _ := config.PropNameToID("iAttack")
 	if pairs[0].Key != wantID || pairs[0].Val != 198 {
 		t.Fatalf("强化属性=%+v want key=%d val=198", pairs[0], wantID)
 	}
@@ -30,7 +34,7 @@ func TestEquipStrengthenAttrs(t *testing.T) {
 }
 
 func TestEquipStrengthenCost(t *testing.T) {
-	cfg, ok := NewEquipConfigByKey("PEA2101")
+	cfg, ok := equipcfg.NewEquipConfigByKey("PEA2101")
 	if !ok {
 		t.Fatal("缺少 PEA2101 配置")
 	}
@@ -44,7 +48,7 @@ func TestEquipStrengthenCost(t *testing.T) {
 }
 
 func TestEquipStrengthenCostSchool5(t *testing.T) {
-	cfg, ok := NewEquipConfigByKey("BEE2402")
+	cfg, ok := equipcfg.NewEquipConfigByKey("BEE2402")
 	if !ok {
 		t.Fatal("缺少 BEE2402 配置")
 	}
@@ -70,7 +74,7 @@ func TestEquipStrengthenCostNewEquipFullRange(t *testing.T) {
 		{"PEA2101", 30}, // level_limit=30 → 30
 	}
 	for _, c := range cases {
-		cfg, ok := NewEquipConfigByKey(c.key)
+		cfg, ok := equipcfg.NewEquipConfigByKey(c.key)
 		if !ok {
 			t.Fatalf("缺少 %s 配置", c.key)
 		}
@@ -93,31 +97,32 @@ func TestEquipStrengthenCostNewEquipFullRange(t *testing.T) {
 }
 
 func TestEquipOrangeAttrs(t *testing.T) {
-	cfg := &NewEquipConfig{
-		Key:        "PEA2101",
+	// PEA4101 在 info_suipian 表内，碎片总量 13；镶满 13 碎片时回退比例 0.3 → 30。
+	cfg := &equipcfg.NewEquipConfig{
+		Key:        "PEA4101",
 		PropExK1:   "攻击",
 		PropExV1:   100,
 		PropExK2:   "0",
 		PropExV2:   0,
 		LevelLimit: 30,
 	}
-	pairs := EquipOrangeAttrs(cfg, 5)
-	if len(pairs) != 1 || pairs[0].Val != 15 {
-		t.Fatalf("回退镶金属性=%v want 15", pairs)
+	pairs := EquipOrangeAttrs(cfg, 13)
+	if len(pairs) != 1 || pairs[0].Val != 30 {
+		t.Fatalf("回退镶金属性=%v want 30", pairs)
 	}
 	cfg.PropExK2 = "防御"
 	cfg.PropExV2 = 200
-	pairs = EquipOrangeAttrs(cfg, 10)
-	wantID, _ := PropNameToID("iDefence")
+	pairs = EquipOrangeAttrs(cfg, 13)
+	wantID, _ := config.PropNameToID("iDefence")
 	if len(pairs) != 1 || pairs[0].Key != wantID || pairs[0].Val != 200 {
 		t.Fatalf("满级镶金属性=%v want key=%d val=200", pairs, wantID)
 	}
 }
 
 func TestEquipGemHolesAndAttr(t *testing.T) {
-	cases := map[string]int32{"GEA1101": 1, "BEE2402": 2, "PEA2101": 3, "OEA1101": 4}
+	cases := map[string]int32{"GEA1101": 0, "BEE2402": 1, "PEA2101": 2, "OEA1101": 2}
 	for key, want := range cases {
-		cfg, ok := NewEquipConfigByKey(key)
+		cfg, ok := equipcfg.NewEquipConfigByKey(key)
 		if !ok {
 			continue
 		}
@@ -138,7 +143,7 @@ func TestEquipGemHolesAndAttr(t *testing.T) {
 }
 
 func TestEquipUpgradePlan(t *testing.T) {
-	cfg, ok := NewEquipConfigByKey("PEA2101")
+	cfg, ok := equipcfg.NewEquipConfigByKey("PEA2101")
 	if !ok {
 		t.Fatal("缺少 PEA2101 配置")
 	}
@@ -152,7 +157,7 @@ func TestEquipUpgradePlan(t *testing.T) {
 	if len(plan.Blueprints) == 0 {
 		t.Fatal("升阶图纸为空")
 	}
-	low, ok := NewEquipConfigByKey("GEA1101")
+	low, ok := equipcfg.NewEquipConfigByKey("GEA1101")
 	if !ok {
 		t.Fatal("缺少 GEA1101 配置")
 	}

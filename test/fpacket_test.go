@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 func TestFPacketInt32(t *testing.T) {

@@ -2,12 +2,14 @@ package handlers
 
 import (
 	"encoding/binary"
+	proto "fs2server/internal/protocol"
+	shajiepkg "fs2server/internal/shajie"
+	zhenfacfg "fs2server/internal/zhenfa"
 	"strings"
 	"testing"
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 // shajie_flow_internal_test.go —— 乙阶段 E4 进本 / E5 结算 wire 级守卫。
@@ -63,15 +65,15 @@ func newFlowFixture(t *testing.T) *flowFixture {
 	if err != nil {
 		t.Fatalf("加载副本表: %v", err)
 	}
-	rewards, err := fs2server.LoadShajieRewardData()
+	rewards, err := shajiepkg.LoadShajieRewardData()
 	if err != nil {
 		t.Fatalf("加载奖励表: %v", err)
 	}
-	copyIDs, err := fs2server.LoadShajieCopyIDData()
+	copyIDs, err := shajiepkg.LoadShajieCopyIDData()
 	if err != nil {
 		t.Fatalf("加载关卡表: %v", err)
 	}
-	quests, err := fs2server.LoadShajieQuestData()
+	quests, err := shajiepkg.LoadShajieQuestData()
 	if err != nil {
 		t.Fatalf("加载任务链: %v", err)
 	}
@@ -93,7 +95,7 @@ func newFlowFixture(t *testing.T) *flowFixture {
 		Say: func(uid uint32, npcID int32, msg string, sec int32) {
 			f.says = append(f.says, msg)
 		},
-		QuestAdd: func(uid uint32, q fs2server.ShajieQuest, targets []fs2server.TrackTarget) {
+		QuestAdd: func(uid uint32, q shajiepkg.ShajieQuest, targets []fs2server.TrackTarget) {
 			f.questAdds = append(f.questAdds, q.ID)
 			f.questTargets = append(f.questTargets, targets)
 			// 与 main 注入的 SendShajieQuestAdd 同口径：QuestID 也进存档。
@@ -101,7 +103,7 @@ func newFlowFixture(t *testing.T) *flowFixture {
 				a.State.QuestID = q.ID
 			}
 		},
-		QuestFinish: func(uid uint32, q fs2server.ShajieQuest) {
+		QuestFinish: func(uid uint32, q shajiepkg.ShajieQuest) {
 			f.questFinishes = append(f.questFinishes, q.ID)
 			// 与 main 注入的 SendShajieQuestFinish 同口径。
 			if a := f.w.ByUID(uid); a != nil && a.State != nil && a.State.QuestID == q.ID {
@@ -201,6 +203,7 @@ func TestShajieFlow_EnterCopy_PacketsAndFight(t *testing.T) {
 	if f.flow.StartBossFight(1, "蜘蛛精") {
 		t.Fatal("非当前关 BOSS 不应开战")
 	}
+	f.gotoBossNode(t, "费仲尤浑")
 	if !f.flow.StartBossFight(1, "费仲尤浑") {
 		t.Fatal("点击当前关 BOSS 应开战")
 	}
@@ -217,6 +220,79 @@ func TestShajieFlow_EnterCopy_PacketsAndFight(t *testing.T) {
 	}
 }
 
+// readShajieReplySkipping 跳过指定 pid 的帧后按 fid 取一帧。
+//
+// 【为什么需要】通关会自动解散队伍（2026-12-14 真机修复：通关后不必手点「离开
+// 杀劫」再散队），会补发 334 离队 / 648 空组队面板 / 玩家锁三帧。它们夹在关卡
+// 结算链路里，与 647→649 的语义无关，测试不该被这几帧的插入顶掉。
+func readShajieReplySkipping(t *testing.T, cfg *proto.RpcConfig, a *fs2server.PlayerActor, fid int, skips ...int) []interface{} {
+	t.Helper()
+	skip := make(map[int]bool, len(skips))
+	for _, s := range skips {
+		skip[s] = true
+	}
+	for i := 0; i < 32; i++ {
+		frame := waitOneFrame(t, a, 2*time.Second)
+		pid := int(binary.LittleEndian.Uint32(frame[:4]))
+		if pid != fid {
+			if skip[pid] {
+				continue
+			}
+			t.Fatalf("回包 pid=%d want %d（跳过的帧 %v）", pid, fid, skips)
+		}
+		pak, err := proto.ParseFPacket(frame)
+		if err != nil {
+			t.Fatalf("ParseFPacket: %v", err)
+		}
+		got, err := proto.UnpackCall(cfg, fid, pak)
+		if err != nil {
+			t.Fatalf("UnpackCall(%d): %v", fid, err)
+		}
+		return got
+	}
+	t.Fatalf("等 %d 帧超限", fid)
+	return nil
+}
+
+// gotoBossNode 把队伍局的当前任务链节点直接指到某关 BOSS 节点。
+//
+// 【为什么需要】冰冻岐山配了 strict_order=true（9 节点必须按序走），
+// StartBossFight 会校验「当前节点必须是该关的 boss 节点」，否则拒绝——这是
+// 防止玩家跳过姜子牙/祭坛/冰原直接打 BOSS 的门禁。测试不做场景交互，所以
+// 直接把链下标指过去，等价于「前置节点已经点完」的状态。
+//
+// 只改内存里的 questIndex（与 enterNode 推进用的是同一个字段），不碰任务栏状态。
+func (f *flowFixture) gotoBossNode(t *testing.T, bossName string) {
+	t.Helper()
+	const uid = uint32(1)
+	f.flow.mu.Lock()
+	name := f.flow.questCopy[uid]
+	f.flow.mu.Unlock()
+	cp := f.flow.Data.CopyByName(name)
+	if cp == nil {
+		t.Fatalf("找不到副本 %q", name)
+	}
+	quest := ""
+	for _, p := range cp.Process {
+		if p.Boss == bossName {
+			quest = p.Quest
+			break
+		}
+	}
+	if quest == "" {
+		t.Fatalf("副本 %q 没有 BOSS %q", name, bossName)
+	}
+	for i, n := range f.flow.chainNodes(name) {
+		if n.Quest == quest {
+			f.flow.mu.Lock()
+			f.flow.questIndex[uid] = i
+			f.flow.mu.Unlock()
+			return
+		}
+	}
+	t.Fatalf("任务链里没有节点 %q", quest)
+}
+
 func TestShajieFlow_FinishRun_652_654(t *testing.T) {
 	f := newFlowFixture(t)
 	f.startConfirmedVote(t)
@@ -228,6 +304,7 @@ func TestShajieFlow_FinishRun_652_654(t *testing.T) {
 
 	// 前两关：只发经验 + 扣精力 + 649 推进，**不发** 652/654、不发奖励。
 	for i, boss := range []string{"费仲尤浑", "蜘蛛精"} {
+		f.gotoBossNode(t, boss)
 		if !f.flow.StartBossFight(1, boss) {
 			t.Fatalf("点击 %s 应开战", boss)
 		}
@@ -259,6 +336,7 @@ func TestShajieFlow_FinishRun_652_654(t *testing.T) {
 	}
 
 	// 第三关：主表全清 → 整链完成，发 652/654 并把奖励真实入包。
+	f.gotoBossNode(t, "鲁雄")
 	if !f.flow.StartBossFight(1, "鲁雄") {
 		t.Fatal("点击鲁雄应开战")
 	}
@@ -272,8 +350,12 @@ func TestShajieFlow_FinishRun_652_654(t *testing.T) {
 	if len(got) != 2 || got[0] != int32(0) || got[1] != int32(30) {
 		t.Fatalf("第三关 647=%v want [0 30]", got)
 	}
-	// 649：副本已完成
-	got = readShajieReply(t, f.cfg, a, f.cfg.ByName("rpc_client_group_update_task_desc").ID)
+	// 649：副本已完成（通关会自动解散队伍，334/648/玩家锁三帧可插在中间）
+	got = readShajieReplySkipping(t, f.cfg, a, f.cfg.ByName("rpc_client_group_update_task_desc").ID,
+		f.cfg.ByName(teamLeaveFIDName).ID,
+		f.cfg.ByName(fnClientGroupUpdateInfo).ID,
+		f.cfg.ByName(teamPlayerLockFIDName).ID,
+	)
 	if len(got) != 2 || got[0] != "副本已完成，可点击离开" || got[1] != int32(1) {
 		t.Fatalf("整链完成 649=%v", got)
 	}
@@ -292,7 +374,7 @@ func TestShajieFlow_FinishRun_652_654(t *testing.T) {
 		}
 	}
 	// 杀妖活动祭炼材料（按境界 5 追加，排在奖励之后）。
-	for range fs2server.FazhenActivityLoot(5) {
+	for range zhenfacfg.FazhenActivityLoot(5) {
 		got := readShajieReply(t, f.cfg, a, f.cfg.ByName("rpc_client_item_add").ID)
 		if len(got) != 1 {
 			t.Fatalf("祭炼材料 365 有效参数=%d want 1", len(got))
@@ -353,6 +435,7 @@ func TestShajieFlow_BossFightNotSettledOnLoss(t *testing.T) {
 		t.Fatal("进本失败")
 	}
 	a := f.w.ByUID(1)
+	f.gotoBossNode(t, "费仲尤浑")
 	if !f.flow.StartBossFight(1, "费仲尤浑") {
 		t.Fatal("点击费仲尤浑应开战")
 	}
@@ -394,37 +477,80 @@ func TestShajieFlow_WumencBossLineup(t *testing.T) {
 	if len(f.enemies) != 2 {
 		t.Fatalf("白眼娘战单位数=%d want 2: %+v", len(f.enemies), f.enemies)
 	}
-	if f.enemies[0].Name != "白眼娘" || f.enemies[0].Shape != 32031 || f.enemies[0].HP != 15000 || !f.enemies[0].Surrender {
-		t.Fatalf("白眼娘=%+v want 32031 / HP 15000（普通）/ 服输型", f.enemies[0])
+	if f.enemies[0].Name != "白眼娘" || f.enemies[0].Shape != 32031 || f.enemies[0].HP != 99999 || !f.enemies[0].Surrender {
+		t.Fatalf("白眼娘=%+v want 32031 / HP 99999（无敌兜底）/ 服输型", f.enemies[0])
 	}
-	// 大宝：BOSS×40%，死亡爆炸扣全体我方 10% 并分裂出 2 个小宝（官方 2011-05 口径）。
+	// 大宝：普通 1 只（困难 / 神话 2 只），固定 HP 12000/9000/12000；死亡爆炸扣全体我方
+	// 10% 并分裂出 2 个小宝（官方 2011-05 口径）。
 	// 形象 24002 = 客户端「鼓怪」（拿拨浪鼓的灵兽），不是 24003（灵明石猴）。
 	db := f.enemies[1]
-	if db.Name != "大宝" || db.Shape != 24002 || db.HP != 6000 || db.Protected {
-		t.Fatalf("大宝=%+v want 24002 / HP=BOSS×40%% / 非保护单位", db)
+	if db.Name != "大宝" || db.Shape != 24002 || db.HP != 12000 || db.Protected {
+		t.Fatalf("大宝=%+v want 24002 / HP 12000（普通）/ 非保护单位", db)
 	}
 	if db.SplitBoomRatio != 0.1 || len(db.SplitInto) != 2 {
 		t.Fatalf("大宝爆炸/分裂配置错误: boom=%v split=%d", db.SplitBoomRatio, len(db.SplitInto))
 	}
 	f.flow.FinishRun(1, fs2server.FightResult{Win: true})
 
-	// 第二关：监斩官（服输）+ 刽子手 + 2 位殿下（保护单位）。
+	// 第二关：监斩官（服输，延迟 1 回合）+ 刽子手 2 + 屠夫 1 + 刀斧手 4 + 2 位殿下（保护单位）。
 	if !f.flow.StartBossFight(1, "监斩官") {
 		t.Fatal("点监斩官应开战")
 	}
-	if len(f.enemies) != 4 {
-		t.Fatalf("监斩官战单位数=%d want 4: %+v", len(f.enemies), f.enemies)
+	if len(f.enemies) != 10 {
+		t.Fatalf("监斩官战单位数=%d want 10: %+v", len(f.enemies), f.enemies)
 	}
-	if f.enemies[0].Name != "监斩官" || f.enemies[0].Shape != 32062 || f.enemies[0].HP != 20000 || !f.enemies[0].Surrender {
-		t.Fatalf("监斩官=%+v want 32062 / HP 20000（普通）/ 服输型", f.enemies[0])
+	if f.enemies[0].Name != "监斩官" || f.enemies[0].Shape != 32062 || f.enemies[0].HP != 20000 || !f.enemies[0].Surrender || f.enemies[0].Attack != 1400 || f.enemies[0].SurrenderDelay != 1 {
+		t.Fatalf("监斩官=%+v want 32062 / HP 20000（普通）/ 攻 1400 / 服输延迟 1 回合", f.enemies[0])
 	}
-	if f.enemies[1].Name != "刽子手" || f.enemies[1].Shape != 24001 || f.enemies[1].HP != 10000 {
-		t.Fatalf("刽子手=%+v want 24001 / HP=监斩官×50%%", f.enemies[1])
-	}
-	for _, e := range f.enemies[2:] {
-		if e.Name != "殿下" || e.Shape != 32011 || !e.Protected || e.HP != 5000 {
-			t.Fatalf("殿下=%+v want 32011 / 保护单位 / HP 5000", e)
+	// 刽子手 2 只：普通档 HP 6000，50% 血变身 24005。
+	exe := 0
+	for _, e := range f.enemies {
+		if e.Name != "刽子手" {
+			continue
 		}
+		exe++
+		if e.Shape != 24001 || e.HP != 6000 || e.TransformResID != 24005 {
+			t.Fatalf("刽子手=%+v want 24001 / HP 6000（普通）/ 变身 24005", e)
+		}
+	}
+	if exe != 2 {
+		t.Fatalf("刽子手数=%d want 2", exe)
+	}
+	// 殿下 2 只：保护单位、外形 32005、普通档 HP 5000、不带攻击。
+	prince := 0
+	for _, e := range f.enemies {
+		if !e.Protected {
+			continue
+		}
+		prince++
+		if e.Name != "殿下" || e.Shape != 32005 || e.HP != 5000 || e.Attack != 0 {
+			t.Fatalf("殿下=%+v want 32005 / 保护单位 / HP 5000（普通）/ Attack 0", e)
+		}
+	}
+	if prince != 2 {
+		t.Fatalf("殿下数=%d want 2", prince)
+	}
+	// 屠夫 1（普通档 HP 9000）、刀斧手 4（普通档 HP 2500）。
+	butcher, axemen := 0, 0
+	for _, e := range f.enemies {
+		switch e.Name {
+		case "屠夫":
+			butcher++
+			if e.HP != 9000 {
+				t.Fatalf("屠夫 HP=%d want 9000（普通）", e.HP)
+			}
+		case "刀斧手":
+			axemen++
+			if e.HP != 2500 {
+				t.Fatalf("刀斧手 HP=%d want 2500（普通）", e.HP)
+			}
+		}
+	}
+	if butcher != 1 {
+		t.Fatalf("屠夫数=%d want 1", butcher)
+	}
+	if axemen != 4 {
+		t.Fatalf("刀斧手数=%d want 4", axemen)
 	}
 }
 
@@ -436,6 +562,7 @@ func TestShajieFlow_BossFightSettlesAllParticipants(t *testing.T) {
 	if !f.flow.EnterCopy(f.teamID, 1) {
 		t.Fatal("进本失败")
 	}
+	f.gotoBossNode(t, "费仲尤浑")
 	if !f.flow.StartBossFight(1, "费仲尤浑") {
 		t.Fatal("点击费仲尤浑应开战")
 	}
@@ -472,7 +599,7 @@ func containsInt(xs []int, want int) bool {
 }
 
 func TestShajieRewardData_ItemIDs(t *testing.T) {
-	d, err := fs2server.LoadShajieRewardData()
+	d, err := shajiepkg.LoadShajieRewardData()
 	if err != nil {
 		t.Fatalf("加载奖励表: %v", err)
 	}
@@ -615,11 +742,11 @@ func TestShajieFlow_ReloginRestore(t *testing.T) {
 	f2 := &ShajieFlow{
 		Cfg: f.cfg, TM: f.tm, VM: f.vm, Data: f.flow.Data, CopyIDs: f.flow.CopyIDs,
 		Rewards: f.flow.Rewards, Runs: f.flow.Runs, Quests: f.flow.Quests,
-		QuestAdd: func(uid uint32, q fs2server.ShajieQuest, targets []fs2server.TrackTarget) {
+		QuestAdd: func(uid uint32, q shajiepkg.ShajieQuest, targets []fs2server.TrackTarget) {
 			adds = append(adds, q.ID)
 			a.State.QuestID = q.ID
 		},
-		QuestFinish: func(uid uint32, q fs2server.ShajieQuest) {
+		QuestFinish: func(uid uint32, q shajiepkg.ShajieQuest) {
 			finishes = append(finishes, q.ID)
 			if a.State.QuestID == q.ID {
 				a.State.QuestID = ""
@@ -702,7 +829,7 @@ func TestShajieFlow_ReloginNoTeamAndZeroValue(t *testing.T) {
 	}
 	a := f.w.ByUID(1)
 	a.State.SceneID = cp.InitPos[0]
-	if restored, _ := f.flow.RestoreFromLogin(&fs2server.PlayerState{UID: 1, SceneID: cp.InitPos[0]}); restored {
+	if restored, _ := f.flow.RestoreFromLogin(&fs2server.PlayerState{UID: 1, SceneState: fs2server.SceneState{SceneID: cp.InitPos[0]}}); restored {
 		t.Fatal("零值存档不应触发副本恢复")
 	}
 	a.State.ShajieCopyName = "午门法场"
@@ -787,14 +914,28 @@ func TestShajieFlow_ReloginSceneMismatchAndQuestAnchor(t *testing.T) {
 // ---- 副本内 658 暂离后重进，按人恢复进度（SHJ-EXIT-001） ----
 
 // advanceUid2ToThirdQuest 让 uid2 打到第 3 关并落盘，返回该关的任务 id。
+//
+// 【口径】「第 3 关」= 主表 Process[2]（鲁雄），节点下标必须取流程链里的位置，
+// 不能沿用任务表下标：任务表是客户端导出顺序（M0000/M001/M0002/M002/M003/...），
+// 第 3 项是「了解情况」，与关卡顺序完全无关。
 func advanceUid2ToThirdQuest(t *testing.T, f *flowFixture) string {
 	t.Helper()
-	qs := f.flow.Quests.Quests("冰冻岐山")
-	if len(qs) < 3 {
-		t.Fatalf("权威任务链只有 %d 项，无法测第 3 关", len(qs))
+	cp := f.flow.Data.CopyByName("冰冻岐山")
+	if cp == nil || len(cp.Process) < 3 {
+		t.Fatalf("冰冻岐山主表process不足3关: %+v", cp)
 	}
-	questID := qs[2].ID
-	f.flow.startQuest(2, "冰冻岐山", 2)
+	questID := cp.Process[2].Quest
+	idx := -1
+	for i, n := range f.flow.chainNodes("冰冻岐山") {
+		if n.Quest == questID {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		t.Fatalf("流程链里没有第 3 关节点 %q", questID)
+	}
+	f.flow.startQuest(2, "冰冻岐山", idx)
 	f.flow.mu.Lock()
 	f.flow.steps[2] = 3
 	f.flow.mu.Unlock()

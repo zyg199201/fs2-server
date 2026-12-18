@@ -1,10 +1,11 @@
 package handlers
 
 import (
+	socialpkg "fs2server/internal/social"
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
+	proto "fs2server/internal/protocol"
 )
 
 // handlers/chat.go 是 P4 聊天层的 rpc fid → 业务处理分派。
@@ -97,7 +98,7 @@ type ChatMsg struct {
 type ChatService struct {
 	World   *fs2server.World
 	Cfg     *proto.RpcConfig
-	Forbids *fs2server.ForbidFilter
+	Forbids *socialpkg.ForbidFilter
 	Teams   *fs2server.TeamManager
 }
 
@@ -105,8 +106,30 @@ type ChatService struct {
 //
 // args 是 UnpackCall 对 393 的产出，恰为 (int32 频道, string 正文) 两个值；
 // uid / name 取发言者 actor 的 State，客户端不传。
+func chatPlayerChannelAllowed(ch int32) bool {
+	switch ch {
+	case ChannelTeam, ChannelWorld, ChannelCurrent, ChannelGroup, ChannelFaction, ChannelBroadcast:
+		return true
+	}
+	return false
+}
+
 func (cs *ChatService) HandleClientChat(a *fs2server.PlayerActor, args []interface{}) {
 	if cs == nil || cs.World == nil || cs.Cfg == nil || a == nil || a.State == nil {
+		return
+	}
+	if !guardArgCount(a, fnServerChat, args, 2, 2) {
+		return
+	}
+	ch, ok := guardInt32(a, fnServerChat, args, 0, 0, 12)
+	if !ok {
+		return
+	}
+	if !chatPlayerChannelAllowed(ch) {
+		reject(a, fnServerChat, "channel not allowed")
+		return
+	}
+	if _, ok := guardString(a, fnServerChat, args, 1, 1024, false); !ok {
 		return
 	}
 	m, ok := parseChatMsg(args, a)
@@ -123,6 +146,12 @@ func (cs *ChatService) HandleClientChat(a *fs2server.PlayerActor, args []interfa
 // 丢弃），频道固定 CHANNEL_BROADCAST，不需要客户端传。
 func (cs *ChatService) HandleClientBroadcast(a *fs2server.PlayerActor, args []interface{}) {
 	if cs == nil || cs.World == nil || cs.Cfg == nil || a == nil || a.State == nil {
+		return
+	}
+	if !guardArgCount(a, fnServerBroadcast, args, 1, 1) {
+		return
+	}
+	if _, ok := guardString(a, fnServerBroadcast, args, 0, 1024, false); !ok {
 		return
 	}
 	msg := ""

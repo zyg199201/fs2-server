@@ -2,6 +2,7 @@ package fs2server
 
 import (
 	"fmt"
+	fabaocfg "fs2server/internal/fabao"
 	"path/filepath"
 	"testing"
 	"time"
@@ -147,15 +148,15 @@ func TestStrengthKindRank(t *testing.T) {
 
 func TestXuanGuanRank(t *testing.T) {
 	svc, dir := newRankTestService(t)
-	writeRankState(t, dir, &PlayerState{UID: 1, Name: "A", JIngjie: 2, XuanGuanBestLevel: 0})
-	writeRankState(t, dir, &PlayerState{UID: 2, Name: "B", JIngjie: 2, XuanGuanBestLevel: 7})
-	writeRankState(t, dir, &PlayerState{UID: 3, Name: "C", JIngjie: 3, XuanGuanBestLevel: 9})
+	writeRankState(t, dir, &PlayerState{UID: 1, Name: "A", JIngjie: 2, XuanGuanState: XuanGuanState{XuanGuanBestLevel: 0}})
+	writeRankState(t, dir, &PlayerState{UID: 2, Name: "B", JIngjie: 2, XuanGuanState: XuanGuanState{XuanGuanBestLevel: 7}})
+	writeRankState(t, dir, &PlayerState{UID: 3, Name: "C", JIngjie: 3, XuanGuanState: XuanGuanState{XuanGuanBestLevel: 9}})
 
 	_, rows := svc.Page(RankTypeXuanGuan, 2, 1, nil)
 	if len(rows) != 1 || rows[0].UID != 2 || rows[0].Score != 7 {
 		t.Fatalf("玄关榜 rows=%+v", rows)
 	}
-	if rank, _ := svc.Personal(RankTypeXuanGuan, &PlayerState{UID: 1, JIngjie: 2, XuanGuanBestLevel: 0}); rank != 0 {
+	if rank, _ := svc.Personal(RankTypeXuanGuan, &PlayerState{UID: 1, JIngjie: 2, XuanGuanState: XuanGuanState{XuanGuanBestLevel: 0}}); rank != 0 {
 		t.Errorf("未上榜个人名次=%d, want 0", rank)
 	}
 }
@@ -165,10 +166,10 @@ func TestSummonRank(t *testing.T) {
 	st := &PlayerState{
 		UID:  1,
 		Name: "A",
-		Summons: []SummonInstance{
+		SummonState: SummonState{Summons: []SummonInstance{
 			{SummonID: 11, TypeID: 11011, Grade: 10, Grow: 2, Att: 100},
 			{SummonID: 12, TypeID: 11012, Grade: 20, Grow: 3, Att: 500},
-		},
+		}},
 	}
 	writeRankState(t, dir, st)
 
@@ -194,7 +195,7 @@ func TestSummonRank(t *testing.T) {
 
 func TestFabaoRank(t *testing.T) {
 	var attackID, assistID uint32
-	for _, c := range FabaoConfigs() {
+	for _, c := range fabaocfg.FabaoConfigs() {
 		if attackID == 0 && c.Type == "攻击" {
 			attackID = c.TypeID
 		}
@@ -211,10 +212,10 @@ func TestFabaoRank(t *testing.T) {
 	writeRankState(t, dir, &PlayerState{
 		UID:  1,
 		Name: "A",
-		FabaoList: []FabaoInstance{
+		FabaoState: FabaoState{FabaoList: []FabaoInstance{
 			{FabaoID: 101, TypeID: attackID, Jingjie: 3},
 			{FabaoID: 102, TypeID: assistID, Jingjie: 5},
-		},
+		}},
 	})
 
 	_, rows := svc.Page(RankTypeFabaoAttack, 0, 1, nil)

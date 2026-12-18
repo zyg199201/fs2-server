@@ -1,29 +1,28 @@
 package fs2server
 
-import "testing"
+import (
+	equipcfg "fs2server/internal/equip"
+	"testing"
+)
 
 // TestEquipCollectBonus 用临时注入的套装配置验证收集加成口径：
 // 集齐整套给 reward_v/2；未集齐不给；reward_v2 大于阈值时再给 reward_v2/2。
 func TestEquipCollectBonus(t *testing.T) {
 	st := newEquipTestState()
 	const key = "GEA1101"
-	cfg, ok := NewEquipConfigByKey(key)
+	cfg, ok := equipcfg.NewEquipConfigByKey(key)
 	if !ok {
 		t.Fatalf("装备配置 %s 不存在", key)
 	}
 	const setID int32 = 99001
-	equipSetCfgByID[setID] = &EquipSetConfig{
+	equipcfg.SetEquipSetOverrideForTest(setID, &equipcfg.EquipSetConfig{
 		SetID:          setID,
 		ServerRewardK:  "iAttack",
 		RewardV:        100,
 		ServerRewardK2: "iHpMax",
 		RewardV2:       60,
-	}
-	equipSetKeys[setID] = []string{key}
-	defer func() {
-		delete(equipSetCfgByID, setID)
-		delete(equipSetKeys, setID)
-	}()
+	}, []string{key})
+	defer equipcfg.DeleteEquipSetOverrideForTest(setID)
 
 	st.EquipCollected[setID] = map[int32]bool{cfg.PlaceIndex: true}
 	bonus := EquipCollectBonus(st)
@@ -41,12 +40,8 @@ func TestEquipCollectBonus(t *testing.T) {
 
 	// 旧套装表里的 iAtt 别名应能落到 iAttack。
 	const aliasSet int32 = 99002
-	equipSetCfgByID[aliasSet] = &EquipSetConfig{SetID: aliasSet, ServerRewardK: "iAtt", RewardV: 50}
-	equipSetKeys[aliasSet] = []string{key}
-	defer func() {
-		delete(equipSetCfgByID, aliasSet)
-		delete(equipSetKeys, aliasSet)
-	}()
+	equipcfg.SetEquipSetOverrideForTest(aliasSet, &equipcfg.EquipSetConfig{SetID: aliasSet, ServerRewardK: "iAtt", RewardV: 50}, []string{key})
+	defer equipcfg.DeleteEquipSetOverrideForTest(aliasSet)
 	st.EquipCollected[aliasSet] = map[int32]bool{cfg.PlaceIndex: true}
 	if got := EquipCollectBonus(st)["iAttack"]; got != 25 {
 		t.Fatalf("别名奖励=%d want 25", got)

@@ -6,6 +6,7 @@ package fs2server
 
 import (
 	"bytes"
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -22,19 +23,19 @@ func setupGateTestConfig(t *testing.T) {
 // 下一环等级不够时交任务：不接下一环，但必须弹提示说明差什么。
 func TestFinishQuestGuidesWhenNextGateLocked(t *testing.T) {
 	setupGateTestConfig(t)
-	st := &PlayerState{UID: 21, Level: 10, JIngjie: 1, NewbieStage: 18}
+	st := &PlayerState{UID: 21, Level: 10, JIngjie: 1, QuestState: QuestState{NewbieStage: 18}}
 	NormalizeQuest(st)
 	st.SetMainQuest("q_gate_a", time.Now().Unix())
 	st.MarkQuestStepDone("q_gate_a", 0)
 	st.MarkQuestStepDone("q_gate_a", 1)
 	st.SetQuestStep("q_gate_a", 2)
 
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.DisableNPCPush = true
 	sess, ch := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: 21, State: st}
 
-	srv.FinishQuest(sess, "q_gate_a")
+	srv.Quest().FinishQuest(sess, "q_gate_a")
 	if st.ActiveQuestID != "" {
 		t.Fatalf("30 级门槛未到不应接 q_gate_b，实得 %q", st.ActiveQuestID)
 	}
@@ -52,11 +53,11 @@ func TestFinishQuestGuidesWhenNextGateLocked(t *testing.T) {
 // 升级跨过门槛后自动接回主线下一环（玩家不必重登或自己找 NPC）。
 func TestLevelUpAutoAcceptsGatedNextMainline(t *testing.T) {
 	setupGateTestConfig(t)
-	st := &PlayerState{UID: 22, Level: 29, JIngjie: 1, NewbieStage: 18,
-		CompletedQuests: map[string]bool{"q_gate_a": true}}
+	st := &PlayerState{UID: 22, Level: 29, JIngjie: 1,
+		QuestState: QuestState{NewbieStage: 18, CompletedQuests: map[string]bool{"q_gate_a": true}}}
 	NormalizeQuest(st)
 
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.DisableNPCPush = true
 	sess, _ := captureSession(t, srv)
 	sess.actor = &PlayerActor{UID: 22, State: st}

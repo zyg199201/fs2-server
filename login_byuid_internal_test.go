@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"net"
 	"sync"
 	"testing"
@@ -78,12 +79,12 @@ func newTestSessionWithConn(s *Server, cid int, conn net.Conn) *session {
 // TestSpawnActorRegistersByUID 登录/登出往返：spawnActor 后能按 uid 找到连接，
 // logout 后查不到；且 logout 清掉 sess.battle（掉线退战的钩子）。
 func TestSpawnActorRegistersByUID(t *testing.T) {
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	s.World = NewWorld()
 
 	st := &PlayerState{UID: 5001, Name: "byuid"}
 	sess := newTestSession(s, 1)
-	s.spawnActor(sess, st)
+	s.Login().spawnActor(sess, st)
 
 	if got := s.lookupSession(5001); got != sess {
 		t.Fatalf("spawnActor 后 lookupSession(5001)=%p want=%p", got, sess)
@@ -93,7 +94,7 @@ func TestSpawnActorRegistersByUID(t *testing.T) {
 	}
 
 	sess.battle = &BattleState{Active: true} // 模拟掉线时正在战斗
-	s.logout(sess)
+	s.Login().logout(sess)
 	if got := s.lookupSession(5001); got != nil {
 		t.Fatalf("logout 后仍能查到连接 %p", got)
 	}
@@ -105,28 +106,28 @@ func TestSpawnActorRegistersByUID(t *testing.T) {
 // TestLogoutOldSessionKeepsNew 同 uid 重登录：新连接覆盖 byUID 后，旧连接迟到的
 // logout 不得把新连接从表里删掉（否则之后所有按 uid 的广播都投不出去）。
 func TestLogoutOldSessionKeepsNew(t *testing.T) {
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	s.World = NewWorld()
 
 	st := &PlayerState{UID: 6001, Name: "relogin"}
 	old := newTestSession(s, 1)
-	s.spawnActor(old, st)
+	s.Login().spawnActor(old, st)
 
 	// 重登录：新连接覆盖（spawnActor 会把 World 里的 actor 换成新的）
 	fresh := newTestSession(s, 2)
-	s.spawnActor(fresh, st)
+	s.Login().spawnActor(fresh, st)
 	if got := s.lookupSession(6001); got != fresh {
 		t.Fatalf("重登录后 lookupSession=%p want=%p", got, fresh)
 	}
 
 	// 旧连接的 logout 迟到：必须保留新连接
-	s.logout(old)
+	s.Login().logout(old)
 	if got := s.lookupSession(6001); got != fresh {
 		t.Fatalf("旧连接 logout 把新连接删了：lookupSession=%p want=%p", got, fresh)
 	}
 
 	// 新连接正常登出后才注销
-	s.logout(fresh)
+	s.Login().logout(fresh)
 	if got := s.lookupSession(6001); got != nil {
 		t.Fatalf("新连接 logout 后仍残留 %p", got)
 	}
@@ -137,17 +138,17 @@ func TestLogoutOldSessionKeepsNew(t *testing.T) {
 // 且旧连接迟到的 logout 不得把新 actor 从 World/场景/byUID 里踢出去
 // （uid 键相同，LeaveScene/Unregister 不设属主守卫就会误伤新登录者）。
 func TestSpawnActorKicksOldSession(t *testing.T) {
-	s := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	s := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	s.World = NewWorld()
 
 	st := &PlayerState{UID: 7001, Name: "kick"}
 	oldConn := newFlagConn()
 	old := newTestSessionWithConn(s, 1, oldConn)
-	s.spawnActor(old, st)
+	s.Login().spawnActor(old, st)
 
 	// 重登录：应顶掉旧连接
 	fresh := newTestSessionWithConn(s, 2, newFlagConn())
-	s.spawnActor(fresh, st)
+	s.Login().spawnActor(fresh, st)
 
 	if !oldConn.isClosed() {
 		t.Fatal("顶号未关闭旧连接")
@@ -157,7 +158,7 @@ func TestSpawnActorKicksOldSession(t *testing.T) {
 	}
 
 	// 旧连接迟到的 logout：不得动新连接的 World/场景/byUID
-	s.logout(old)
+	s.Login().logout(old)
 	if got := s.lookupSession(7001); got != fresh {
 		t.Fatalf("旧连接 logout 把新连接从表里删了：%p", got)
 	}
@@ -170,7 +171,7 @@ func TestSpawnActorKicksOldSession(t *testing.T) {
 	}
 
 	// 新连接正常登出：全清
-	s.logout(fresh)
+	s.Login().logout(fresh)
 	if got := s.lookupSession(7001); got != nil {
 		t.Fatalf("新连接 logout 后仍残留 %p", got)
 	}

@@ -3,11 +3,14 @@ package fs2server
 // fight_skill_drop_fix_internal_test.go —— 技能「没动画/放不出」两根因回归：
 // ① 同组重复挂状态导致 composer 拒整条计划；② 原目标死亡后不重定向。
 
-import "testing"
+import (
+	fightpkg "fs2server/internal/fight"
+	"testing"
+)
 
 // 同一动作组重复挂同一状态应合并为一条 50 行，而不是拒整条技能计划。
 func TestComposeDuplicateStateMerged(t *testing.T) {
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatal(err)
 	}

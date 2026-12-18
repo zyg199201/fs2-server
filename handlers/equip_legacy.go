@@ -23,12 +23,14 @@ package handlers
 
 import (
 	"fmt"
+	equipcfg "fs2server/internal/equip"
+	proto "fs2server/internal/protocol"
 	"log"
 	"math/rand"
 	"strconv"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/validate"
 )
 
 const (
@@ -57,27 +59,6 @@ const (
 	fnClientEquipUnwield = "rpc_client_equip_unwield" // 611
 )
 
-func equipLegacyArgStringSlice(args []interface{}, i int) []string {
-	if i < 0 || i >= len(args) {
-		return nil
-	}
-	switch v := args[i].(type) {
-	case []string:
-		return v
-	case []interface{}:
-		out := make([]string, 0, len(v))
-		for _, item := range v {
-			if s, ok := item.(string); ok {
-				out = append(out, s)
-			}
-		}
-		return out
-	case string:
-		return []string{v}
-	}
-	return nil
-}
-
 func sendEquipStrengthen(a *fs2server.PlayerActor, cfg *proto.RpcConfig, pairs []interface{}) {
 	sendEquip2(a, cfg, fnClientEquipStrengthen, []interface{}{pairs})
 }
@@ -99,29 +80,14 @@ func sendMaterialCount(a *fs2server.PlayerActor, cfg *proto.RpcConfig, st *fs2se
 }
 
 // consumeItemCount 扣减指定数量的普通物品，并同步 366/367。
+// 统一委托权威入口 ConsumeItem：扣减顺序、366/367 同步与 BagStacks 权威更新
+// 全部由 ConsumeItem 保证，避免"直接改 Items 后被 BagStacks 重算吞掉"的脱节。
 func consumeItemCount(a *fs2server.PlayerActor, cfg *proto.RpcConfig, cType string, count uint32) bool {
-	st := a.State
 	if count == 0 {
 		return true
 	}
-	if st.Items[cType] < count {
+	if err := ConsumeItem(a, cfg, cType, count); err != nil {
 		return false
-	}
-	st.Items[cType] -= count
-	if st.Items[cType] == 0 {
-		delete(st.Items, cType)
-		if inst := st.ItemInst[cType]; inst != 0 {
-			if fi := cfg.ByName("rpc_client_item_del"); fi != nil {
-				_ = Send(a, cfg, fi.ID, []interface{}{int32(inst)})
-			}
-			delete(st.ItemInst, cType)
-		}
-		return true
-	}
-	if inst := st.ItemInst[cType]; inst != 0 {
-		if fi := cfg.ByName("rpc_client_item_amount"); fi != nil {
-			_ = Send(a, cfg, fi.ID, []interface{}{int32(inst), int32(st.Items[cType])})
-		}
 	}
 	return true
 }
@@ -133,15 +99,28 @@ func tipEquipLegacy(a *fs2server.PlayerActor, cfg *proto.RpcConfig, key string) 
 // ---- 631 查询强化次数 ----
 
 func handleEquipStrengthenQuery(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	ids := equipLegacyArgStringSlice(args, 0)
-	if len(ids) == 0 {
+	if !guardArgCount(a, fnServerEquipStrengthen, args, 1, 1) {
 		return false
+	}
+	ids, ok := guardStringList(a, fnServerEquipStrengthen, args, 0, 64)
+	if !ok {
+		return false
+	}
+	for _, id := range ids {
+		if id == "" || len(id) > 64 {
+			reject(a, fnServerEquipStrengthen, "invalid equip key")
+			return false
+		}
 	}
 	list := make([]interface{}, 0, len(ids))
 	for _, id := range ids {
+		count := st.EquipStrengthen[id]
+		if inst, ok := fs2server.LegacyPickInstByType(st, id); ok {
+			count = fs2server.LegacyStrengthenCountOf(st, inst)
+		}
 		list = append(list, map[string]interface{}{
 			"equip":      id,
-			"strengthen": st.EquipStrengthen[id],
+			"strengthen": count,
 		})
 	}
 	sendEquipStrengthen(a, cfg, list)
@@ -151,16 +130,31 @@ func handleEquipStrengthenQuery(st *fs2server.PlayerState, a *fs2server.PlayerAc
 // ---- 630 强化一次 ----
 
 func handleEquipStrengthen(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	equipID, ok := equip2ArgString(args, 0)
-	if !ok || equipID == "" {
+	if !guardArgCount(a, fnServerEquipStrenghten, args, 3, 4) {
 		return false
 	}
+	equipID, ok := guardString(a, fnServerEquipStrenghten, args, 0, 64, false)
+	if !ok {
+		return false
+	}
+	if _, ok := guardInt32(a, fnServerEquipStrenghten, args, 1, validate.MinInt32, validate.MaxInt32); !ok {
+		return false
+	}
+	if _, ok := guardInt32(a, fnServerEquipStrenghten, args, 2, validate.MinInt32, validate.MaxInt32); !ok {
+		return false
+	}
+	wantID := int32(0)
+	if argLen(args) > 3 {
+		if wantID, ok = guardInt32(a, fnServerEquipStrenghten, args, 3, 1, validate.MaxInt32); !ok {
+			return false
+		}
+	}
 	equipCfg, ok := fs2server.LegacyEquipConfigByKey(equipID)
-	if !ok || st.Items[equipID] == 0 {
+	if !ok || !st.LegacyEquipOwned(equipID) {
 		tipEquipLegacy(a, cfg, "equipNotOwned")
 		return false
 	}
-	rules := fs2server.EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	if rules == nil {
 		return false
 	}
@@ -168,7 +162,23 @@ func handleEquipStrengthen(st *fs2server.PlayerState, a *fs2server.PlayerActor, 
 	grow := fs2server.LegacyGrowByQuality(quality)
 	jingjie := fs2server.LegacyJingjieByLevel(equipCfg.LevelLimit)
 	maxCount := fs2server.LegacyMaxStrengthen(grow, jingjie)
+	// 强化次数按实例记。第 4 个参数（可选）是实例 id：新版旧强化窗口会带上，
+	// 服务端直接命中玩家点的那一件；老客户端不带就按型号猜（穿戴中 → 背包最前）。
+	inst, instOK := fs2server.LegacyEquipInst{}, false
+	if wantID > 0 {
+		if v, ok := st.LegacyEquipInstanceByID(uint32(wantID)); ok && v.Type == equipID {
+			inst, instOK = v, true
+		}
+	}
+	if !instOK {
+		inst, instOK = fs2server.LegacyPickInstByType(st, equipID)
+	}
+	strengthenKey := equipID
 	count := st.EquipStrengthen[equipID]
+	if instOK {
+		strengthenKey = fs2server.LegacyInstKey(inst.ID)
+		count = fs2server.LegacyStrengthenCountOf(st, inst)
+	}
 	if maxCount <= 0 {
 		tipEquipLegacy(a, cfg, "strengthenNoConfig")
 		return false
@@ -274,14 +284,14 @@ func handleEquipStrengthen(st *fs2server.PlayerState, a *fs2server.PlayerActor, 
 		}
 		used = append(used, lst.StoneType)
 	}
-	st.Cash -= uint64(cashNeed)
+	fs2server.DeductCash(st, uint64(cashNeed))
 
 	success := int32(rand.Intn(100)) < rate
 	if success {
 		count++
-		st.EquipStrengthen[equipID] = count
+		st.EquipStrengthen[strengthenKey] = count
 		// 活动面板「装备强化」每成功强化一次计 1 次。
-		fs2server.AddActivityDaily(st, fs2server.ActivityEquipStrengthen, 1)
+		fs2server.ActivityProgress(st, fs2server.ActivityEquipStrengthen, 1)
 	}
 	sendEquipStrengthen(a, cfg, []interface{}{map[string]interface{}{
 		"equip":      equipID,
@@ -329,12 +339,18 @@ func splitMaterialID(id string) (prefix, jingjie, level, typ string, ok bool) {
 }
 
 func handleMaterialDegrade(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	fromID, ok := equip2ArgString(args, 0)
-	countFrom, ok2 := equip2ArgInt32(args, 1)
-	if !ok || !ok2 || countFrom <= 0 {
+	if !guardArgCount(a, fnServerMaterialDegrade, args, 2, 2) {
 		return false
 	}
-	rules := fs2server.EquipRulesTable()
+	fromID, ok := guardString(a, fnServerMaterialDegrade, args, 0, 64, false)
+	if !ok {
+		return false
+	}
+	countFrom, ok := guardInt32(a, fnServerMaterialDegrade, args, 1, 1, 1000000)
+	if !ok {
+		return false
+	}
+	rules := equipcfg.EquipRulesTable()
 	if rules == nil {
 		return false
 	}
@@ -363,13 +379,22 @@ func handleMaterialDegrade(st *fs2server.PlayerState, a *fs2server.PlayerActor, 
 }
 
 func handleMaterialUpgrade(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	fromID, ok := equip2ArgString(args, 0)
-	countFrom, ok2 := equip2ArgInt32(args, 1)
-	toJingjie, ok3 := equip2ArgInt32(args, 2)
-	if !ok || !ok2 || !ok3 || countFrom <= 0 {
+	if !guardArgCount(a, fnServerMaterialUpgrade, args, 3, 3) {
 		return false
 	}
-	rules := fs2server.EquipRulesTable()
+	fromID, ok := guardString(a, fnServerMaterialUpgrade, args, 0, 64, false)
+	if !ok {
+		return false
+	}
+	countFrom, ok := guardInt32(a, fnServerMaterialUpgrade, args, 1, 1, 1000000)
+	if !ok {
+		return false
+	}
+	toJingjie, ok := guardInt32(a, fnServerMaterialUpgrade, args, 2, 1, 99)
+	if !ok {
+		return false
+	}
+	rules := equipcfg.EquipRulesTable()
 	if rules == nil {
 		return false
 	}
@@ -412,7 +437,7 @@ func handleMaterialUpgrade(st *fs2server.PlayerState, a *fs2server.PlayerActor, 
 
 // ---- 626/629 旧宝盒 ----
 
-func equipBoxCost(rules *fs2server.EquipRules, grow int32) (cash, yuanbao int64) {
+func equipBoxCost(rules *equipcfg.EquipRules, grow int32) (cash, yuanbao int64) {
 	cash, yuanbao = 0, -1
 	if rules == nil || grow <= 0 {
 		return
@@ -453,7 +478,7 @@ func TryEquipBoxSelect(a *fs2server.PlayerActor, cfg *proto.RpcConfig, itemID in
 		tipEquipLegacy(a, cfg, "boxNoEquip")
 		return true
 	}
-	rules := fs2server.EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	cash, yuanbao := equipBoxCost(rules, box.Grow)
 	opened := st.EquipBoxOpened[uint32(itemID)]
 	list := make([]interface{}, 0, len(candidates))
@@ -467,29 +492,57 @@ func TryEquipBoxSelect(a *fs2server.PlayerActor, cfg *proto.RpcConfig, itemID in
 	sendEquip2(a, cfg, fnClientEquipSelect, []interface{}{
 		int32(cash), int32(yuanbao), list, itemID, cType,
 	})
+	// 608 里列的已经是实际能开出的装备；这里再补一句说明，避免玩家看到
+	// 「套装宝盒」却开出非套装件时以为出 bug。
+	if fs2server.LegacyBoxFallback(box, candidates[0]) {
+		tipEquipLegacy(a, cfg, "boxPartNoSet")
+	}
 	return true
 }
 
 func handleEquipOpen(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	equipID, ok := equip2ArgString(args, 0)
-	itemID, ok2 := equip2ArgInt32(args, 1)
-	useYuanbao, ok3 := equip2ArgInt32(args, 2)
-	if !ok || !ok2 || !ok3 || equipID == "" {
+	if !guardArgCount(a, fnServerEquipOpen, args, 3, 3) {
+		return false
+	}
+	equipID, ok := guardString(a, fnServerEquipOpen, args, 0, 64, false)
+	if !ok {
+		return false
+	}
+	itemID, ok := guardInt32(a, fnServerEquipOpen, args, 1, 1, validate.MaxInt32)
+	if !ok {
+		return false
+	}
+	useYuanbao, ok := guardInt32(a, fnServerEquipOpen, args, 2, 0, 1)
+	if !ok {
 		return false
 	}
 	cType := lookupItemType(st, itemID)
 	box, boxOK := fs2server.LegacyBoxConfigByKey(cType)
-	if !boxOK || st.Items[cType] == 0 {
+	if !boxOK {
 		tipEquipLegacy(a, cfg, "equipNotOwned")
+		return false
+	}
+	// 宝盒一盒一件：开出一件后盒子即被消耗，玩家再点就要明确告诉他盒子用完了，
+	// 而不是含糊的「没有这件装备」。
+	if st.Items[cType] == 0 {
+		tipEquipLegacy(a, cfg, "boxUsedUp")
 		return false
 	}
 	if !containsEquipKey(fs2server.LegacyBoxCandidates(st, box), equipID) {
 		tipEquipLegacy(a, cfg, "boxNoEquip")
 		return false
 	}
-	if st.EquipBoxOpened == nil {
-		st.EquipBoxOpened = map[uint32]map[string]bool{}
+	// 事务预校验：装备 key 合法且背包有空位，避免"扣了钱没发货"与写空已开记录
+	// （spec 4.2-1/5.1.3-1）。必须在写 EquipBoxOpened 之前。
+	if _, isLegacy := fs2server.LegacyEquipConfigByKey(equipID); !isLegacy {
+		tipEquipLegacy(a, cfg, "boxNoEquip")
+		return false
 	}
+	if !st.HasFreeSlots(1) {
+		tipEquipLegacy(a, cfg, "bagFull")
+		return false
+	}
+	fs2server.EnsureEquipBoxOpened(st)
 	opened := st.EquipBoxOpened[uint32(itemID)]
 	if opened == nil {
 		opened = map[string]bool{}
@@ -499,393 +552,70 @@ func handleEquipOpen(st *fs2server.PlayerState, a *fs2server.PlayerActor, args [
 		tipEquipLegacy(a, cfg, "boxAlreadyOpened")
 		return false
 	}
-	rules := fs2server.EquipRulesTable()
+	rules := equipcfg.EquipRulesTable()
 	cash, yuanbao := equipBoxCost(rules, box.Grow)
 	if useYuanbao == 1 && yuanbao >= 0 {
 		if st.Yuanbao < uint64(yuanbao) {
 			tipEquipLegacy(a, cfg, "cashNotEnough")
 			return false
 		}
-		st.Yuanbao -= uint64(yuanbao)
 	} else {
 		if st.Cash < uint64(cash) {
 			tipEquipLegacy(a, cfg, "cashNotEnough")
 			return false
 		}
-		st.Cash -= uint64(cash)
+	}
+	// 宝盒是消耗品：info_equip_exchange_item 里 iMaxAmount=1（一盒一格、不可堆叠），
+	// 开出一件就扣掉玩家右键的那个盒子。先扣盒再扣钱再发放，任一步失败都不留下净变化。
+	// 精确到玩家点的实例（preferInstID=itemID），避免「点 A 格删 B 格」。
+	if err := ConsumeItemPrefer(a, cfg, cType, 1, uint32(itemID)); err != nil {
+		tipEquipLegacy(a, cfg, "equipNotOwned")
+		return false
+	}
+	if useYuanbao == 1 && yuanbao >= 0 {
+		fs2server.DeductYuanbao(st, uint64(yuanbao))
+	} else {
+		fs2server.DeductCash(st, uint64(cash))
 	}
 	if err := GrantShajieItem(a, cfg, equipID, 1); err != nil {
-		log.Printf("equip_legacy: uid=%d 开宝盒发放装备失败 %s: %v", st.UID, equipID, err)
+		// 发放兜底失败：全额退费 + 退回宝盒 + 不留下已开记录（保持净状态不变）。
+		if useYuanbao == 1 && yuanbao >= 0 {
+			fs2server.AddYuanbao(st, uint64(yuanbao))
+		} else {
+			fs2server.AddCash(st, uint64(cash))
+		}
+		if gerr := GrantShajieItem(a, cfg, cType, 1); gerr != nil {
+			log.Printf("equip_legacy: uid=%d 开宝盒失败后退回 %s 也失败: %v", st.UID, cType, gerr)
+		}
+		if len(opened) == 0 {
+			delete(st.EquipBoxOpened, uint32(itemID))
+		}
+		log.Printf("equip_legacy: uid=%d 开宝盒发放装备失败并已退费退盒 %s: %v", st.UID, equipID, err)
 		return false
 	}
 	opened[equipID] = true
-	tipEquipLegacy(a, cfg, "boxOpenSuccess")
-	log.Printf("equip_legacy: uid=%d 宝盒开启 box=%s equip=%s cash=%d yuanbao=%d useYuanbao=%d",
+	// 盒子已被消耗，该实例的「已开清单」不再有意义，顺手清掉避免脏数据。
+	delete(st.EquipBoxOpened, uint32(itemID))
+	if fs2server.LegacyBoxFallback(box, equipID) {
+		// 套装章只覆盖服装组，武器/披风/面甲/挂件/护腕 没有套装件：明确告诉玩家
+		// 这件是按同品质装备发的，别以为是开错了。
+		tipEquipLegacy(a, cfg, "boxPartNoSet")
+	} else {
+		tipEquipLegacy(a, cfg, "boxOpenSuccess")
+	}
+	log.Printf("equip_legacy: uid=%d 宝盒开启 box=%s equip=%s cash=%d yuanbao=%d useYuanbao=%d 已消耗宝盒1个",
 		st.UID, cType, equipID, cash, yuanbao, useYuanbao)
 	return true
 }
 
 func handleEquipSplit(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
+	if !guardArgCount(a, fnServerEquipSplit, args, 1, 1) {
+		return false
+	}
+	if _, ok := guardInt32(a, fnServerEquipSplit, args, 0, 1, validate.MaxInt32); !ok {
+		return false
+	}
 	// 2026-12-08 用户口径：移除拆解。祭炼材料改由沙界副本、承塔杀妖奖励产出。
 	itemUseTip(a, cfg, "拆解功能已停用，祭炼材料可通过沙界副本或承塔杀妖获得")
 	return false
-}
-
-// ---- 628/640/641 熔炼属性 ----
-
-func equipPropToWire(set fs2server.EquipPropSet) ([]interface{}, []interface{}) {
-	fix := make([]interface{}, 0, len(set.Fix))
-	for _, p := range set.Fix {
-		fix = append(fix, map[string]interface{}{
-			"key":   p.Key,
-			"value": p.Value,
-			"grow":  p.Grow,
-		})
-	}
-	add := make([]interface{}, 0, len(set.Add))
-	for _, s := range set.Add {
-		add = append(add, s)
-	}
-	return fix, add
-}
-
-func sendEquipTempPropSet(a *fs2server.PlayerActor, cfg *proto.RpcConfig, equipID string, set fs2server.EquipPropSet, isOrg int32) {
-	fix, add := equipPropToWire(set)
-	sendEquip2(a, cfg, fnClientEquipTempProp, []interface{}{equipID, fix, add, isOrg})
-}
-
-func sendEquipPropSet(a *fs2server.PlayerActor, cfg *proto.RpcConfig, equipID string, set fs2server.EquipPropSet) {
-	fix, add := equipPropToWire(set)
-	sendEquip2(a, cfg, fnClientEquipProp, []interface{}{equipID, fix, add})
-}
-
-func ensureLegacyRefineMaps(st *fs2server.PlayerState) {
-	if st.EquipProps == nil {
-		st.EquipProps = map[string]fs2server.EquipPropSet{}
-	}
-	if st.EquipTempProps == nil {
-		st.EquipTempProps = map[string]fs2server.EquipPropSet{}
-	}
-}
-
-func generateRefineSet(rules *fs2server.EquipRules, prev fs2server.EquipPropSet, lock1, lock2 int32) fs2server.EquipPropSet {
-	ref := rules.Legacy.Refine
-	locked := map[int32]fs2server.EquipPropValue{}
-	for _, idx := range []int32{lock1, lock2} {
-		if idx > 0 && int(idx) <= len(prev.Fix) {
-			locked[idx] = prev.Fix[idx-1]
-		}
-	}
-	n := int(ref.AttrCountMin)
-	if ref.AttrCountMax > ref.AttrCountMin {
-		n += rand.Intn(int(ref.AttrCountMax-ref.AttrCountMin) + 1)
-	}
-
-	perm := rand.Perm(len(ref.AttrPool))
-	poolPos := 0
-	used := map[int32]bool{}
-	out := make([]fs2server.EquipPropValue, 0, n)
-	for pos := 1; pos <= n; pos++ {
-		if v, ok := locked[int32(pos)]; ok {
-			out = append(out, v)
-			used[v.Key] = true
-			continue
-		}
-		var pick *fs2server.EquipLegacyRefineAttr
-		for poolPos < len(perm) {
-			p := &ref.AttrPool[perm[poolPos]]
-			poolPos++
-			if !used[p.Key] {
-				pick = p
-				break
-			}
-		}
-		if pick == nil {
-			pick = &ref.AttrPool[perm[pos%len(perm)]]
-		}
-		used[pick.Key] = true
-		value := pick.Min
-		if pick.Max > pick.Min {
-			value += rand.Int63n(pick.Max - pick.Min + 1)
-		}
-		out = append(out, fs2server.EquipPropValue{Key: pick.Key, Value: int32(value), Grow: pick.Grow})
-	}
-	// 锁定位置超出本次生成数量时补回，避免锁定属性被吞掉。
-	for pos := len(out) + 1; pos <= len(prev.Fix); pos++ {
-		if v, ok := locked[int32(pos)]; ok {
-			out = append(out, v)
-		}
-	}
-	return fs2server.EquipPropSet{Fix: out, Add: []string{}}
-}
-
-func ensureEquipProps(st *fs2server.PlayerState, equipID string, rules *fs2server.EquipRules) fs2server.EquipPropSet {
-	ensureLegacyRefineMaps(st)
-	if set, ok := st.EquipProps[equipID]; ok && len(set.Fix) > 0 {
-		return set
-	}
-	set := generateRefineSet(rules, fs2server.EquipPropSet{}, -1, -1)
-	st.EquipProps[equipID] = set
-	return set
-}
-
-func handleRequireEquipTempProp(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	equipID, ok := equip2ArgString(args, 0)
-	if !ok || equipID == "" {
-		return false
-	}
-	rules := fs2server.EquipRulesTable()
-	if rules == nil {
-		return false
-	}
-	if st.Items[equipID] == 0 {
-		tipEquipLegacy(a, cfg, "equipNotOwned")
-		return false
-	}
-	set := ensureEquipProps(st, equipID, rules)
-	sendEquipTempPropSet(a, cfg, equipID, set, 1)
-	return true
-}
-
-func handleEquipRonglian(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	equipID, ok := equip2ArgString(args, 0)
-	lock1, ok2 := equip2ArgInt32(args, 1)
-	lock2, ok3 := equip2ArgInt32(args, 2)
-	if !ok || !ok2 || !ok3 || equipID == "" {
-		return false
-	}
-	equipCfg, ok := fs2server.LegacyEquipConfigByKey(equipID)
-	if !ok || st.Items[equipID] == 0 {
-		tipEquipLegacy(a, cfg, "equipNotOwned")
-		return false
-	}
-	rules := fs2server.EquipRulesTable()
-	if rules == nil {
-		return false
-	}
-	ref := rules.Legacy.Refine
-	locks := int32(0)
-	for _, idx := range []int32{lock1, lock2} {
-		if idx > 0 {
-			locks++
-		}
-	}
-	if locks > ref.MaxLock {
-		tipEquipLegacy(a, cfg, "refineLockTooMany")
-		return false
-	}
-	jingjie := fs2server.LegacyJingjieByLevel(equipCfg.LevelLimit)
-	fragments := ref.FragmentByJingjie[strconv.Itoa(int(jingjie))]
-	if len(fragments) == 0 {
-		tipEquipLegacy(a, cfg, "legacyNotConfigured")
-		return false
-	}
-	fragNeed := int64(1)
-	if int(locks) < len(ref.LockExtra) {
-		fragNeed += ref.LockExtra[locks]
-	}
-	fragID := ""
-	for _, id := range fragments {
-		if st.Items[id] >= uint32(fragNeed) {
-			fragID = id
-			break
-		}
-	}
-	if fragID == "" {
-		tipEquipLegacy(a, cfg, "materialNotEnough")
-		sendMaterialCount(a, cfg, st, append(fragments, ref.StoneType))
-		return false
-	}
-	if ref.StoneCount > 0 && st.Items[ref.StoneType] < uint32(ref.StoneCount) {
-		tipEquipLegacy(a, cfg, "materialNotEnough")
-		sendMaterialCount(a, cfg, st, []string{ref.StoneType})
-		return false
-	}
-	if !consumeItemCount(a, cfg, fragID, uint32(fragNeed)) {
-		return false
-	}
-	if ref.StoneCount > 0 && !consumeItemCount(a, cfg, ref.StoneType, uint32(ref.StoneCount)) {
-		return false
-	}
-
-	prev := ensureEquipProps(st, equipID, rules)
-	next := generateRefineSet(rules, prev, lock1, lock2)
-	st.EquipTempProps[equipID] = next
-	sendEquipTempPropSet(a, cfg, equipID, next, 0)
-	sendMaterialCount(a, cfg, st, []string{fragID, ref.StoneType})
-	tipEquipLegacy(a, cfg, "refineDone")
-	log.Printf("equip_legacy: uid=%d 熔炼 equip=%s locks=%d frag=%s x%d stone=%d",
-		st.UID, equipID, locks, fragID, fragNeed, ref.StoneCount)
-	return true
-}
-
-func handleReplaceEquipProp(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	equipID, ok := equip2ArgString(args, 0)
-	if !ok || equipID == "" {
-		return false
-	}
-	ensureLegacyRefineMaps(st)
-	temp, ok := st.EquipTempProps[equipID]
-	if !ok || len(temp.Fix) == 0 {
-		tipEquipLegacy(a, cfg, "refineNoTemp")
-		return false
-	}
-	st.EquipProps[equipID] = temp
-	delete(st.EquipTempProps, equipID)
-	sendEquipPropSet(a, cfg, equipID, temp)
-	tipEquipLegacy(a, cfg, "refineSuccess")
-	return true
-}
-
-func closeStove(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	sendEquip2(a, cfg, fnClientEquipCloseStove, []interface{}{})
-	return false
-}
-
-// ---- 632/633 旧版穿戴 ----
-
-// handleLegacyEquipUnwield 632：旧面板按 equip key 卸下当前组装备。
-func handleLegacyEquipUnwield(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	keys := equipLegacyArgStringSlice(args, 0)
-	if len(keys) == 0 {
-		return false
-	}
-	gid := st.EquipCurrentGroup
-	success := make([]interface{}, 0, len(keys))
-	done := make([]uint32, 0, len(keys))
-	for _, key := range keys {
-		if key == "" {
-			continue
-		}
-		id, ok := equipWornInstanceIDByType(st, key, gid)
-		if !ok {
-			tipEquipLegacy(a, cfg, "notWorn")
-			continue
-		}
-		if reason := st.UnwieldEquip(id, gid); reason != "" {
-			tipEquipLegacy(a, cfg, reason)
-			continue
-		}
-		success = append(success, key)
-		done = append(done, id)
-	}
-	if len(success) == 0 {
-		return false
-	}
-	sendEquip2(a, cfg, fnClientEquipUnwield, []interface{}{success})
-	for _, id := range done {
-		if inst, ok := st.EquipInstanceByID(id); ok {
-			sendEquipInstanceAdd(a, cfg, st, inst)
-		}
-	}
-	sendEquipAttrs(a, st)
-	log.Printf("equip2: uid=%d 旧协议卸下 keys=%v 组=%d ids=%v", st.UID, success, gid, done)
-	return true
-}
-
-// handleLegacyEquipWield 633：旧面板按 equip key 穿戴背包中的同 key 最小实例。
-func handleLegacyEquipWield(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-	keys := equipLegacyArgStringSlice(args, 0)
-	if len(keys) == 0 {
-		return false
-	}
-	gid := st.EquipCurrentGroup
-	success := make([]interface{}, 0, len(keys))
-	worn := make([]uint32, 0, len(keys))
-	replaced := make([]uint32, 0)
-	wornByGroup := map[int32][]uint32{}
-	replacedByGroup := map[int32][]uint32{}
-	routed := false
-	for _, key := range keys {
-		if key == "" {
-			continue
-		}
-		id, ok := equipBagInstanceIDByType(st, key)
-		if !ok {
-			if _, exists := equipAnyInstanceIDByType(st, key); exists {
-				tipEquipLegacy(a, cfg, "notInBag")
-			} else {
-				tipEquipLegacy(a, cfg, "equipNotOwned")
-			}
-			continue
-		}
-		oldIDs, usedGid, reason := st.WearEquipAuto(id, gid)
-		if reason != "" {
-			tipEquipLegacy(a, cfg, reason)
-			continue
-		}
-		if usedGid != gid {
-			routed = true
-		}
-		success = append(success, key)
-		worn = append(worn, id)
-		replaced = append(replaced, oldIDs...)
-		wornByGroup[usedGid] = append(wornByGroup[usedGid], id)
-		replacedByGroup[usedGid] = append(replacedByGroup[usedGid], oldIDs...)
-	}
-	if len(success) == 0 {
-		return false
-	}
-	// 方案 A：跨系别装备归入对应系别组，当前系别不变，只提示玩家去对应页签查看。
-	if routed {
-		tipEquipLegacy(a, cfg, "departmentRouted")
-	}
-	sendEquip2(a, cfg, fnClientEquipWield, []interface{}{success})
-	// 穿戴成功后从客户端背包删除对应物品。
-	for _, id := range worn {
-		sendItemDel(a, cfg, id)
-	}
-	// 同步新版装备组的穿戴/替换数据，保证切换到对应系别页签能直接看到装备。
-	for usedGid, ids := range wornByGroup {
-		if oldIDs := replacedByGroup[usedGid]; len(oldIDs) > 0 {
-			sendEquip2(a, cfg, fnClientEquip2Unwield, []interface{}{int32IDs(oldIDs), usedGid})
-		}
-		sendEquip2Wield(a, cfg, st, usedGid, int32IDs(ids))
-	}
-	for _, id := range replaced {
-		if inst, ok := st.EquipInstanceByID(id); ok {
-			sendEquipInstanceAdd(a, cfg, st, inst)
-		}
-	}
-	sendEquipAttrs(a, st)
-	log.Printf("equip2: uid=%d 旧协议穿戴 keys=%v 请求组=%d 分组=%v 替换=%v", st.UID, success, gid, wornByGroup, replaced)
-	return true
-}
-
-// RegisterLegacyEquipHandlers 注册 P7 旧装备协议。
-func RegisterLegacyEquipHandlers(dispatch map[int]Handler, cfg *proto.RpcConfig) {
-	if dispatch == nil || cfg == nil {
-		return
-	}
-	reg := func(name string, fn func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool) {
-		fi := cfg.ByName(name)
-		if fi == nil {
-			log.Printf("equip_legacy: rpc.cfg 缺 %s", name)
-			return
-		}
-		dispatch[fi.ID] = equip2Handler{cfg: cfg, fn: fn}
-	}
-
-	reg(fnServerEquipStrengthen, handleEquipStrengthenQuery)
-	reg(fnServerEquipStrenghten, handleEquipStrengthen)
-	reg(fnServerMaterialDegrade, handleMaterialDegrade)
-	reg(fnServerMaterialUpgrade, handleMaterialUpgrade)
-
-	reg(fnServerEquipOpen, handleEquipOpen)
-	reg(fnServerEquipSplit, handleEquipSplit)
-	reg(fnServerEquipRonglian, handleEquipRonglian)
-	reg(fnServerRequireEquipTempPr, handleRequireEquipTempProp)
-	reg(fnServerReplaceEquipProp, handleReplaceEquipProp)
-
-	// 632/633 旧版穿脱：仅做 key → 实例 id 翻译，复用新版穿戴/卸下逻辑。
-	reg(fnServerEquipUnwield, handleLegacyEquipUnwield)
-	reg(fnServerEquipWield, handleLegacyEquipWield)
-
-	// 622 一键穿戴由客户端旧面板自行挑选装备并逐件发 633；
-	// 新版面板不展示该按钮，这里保持无操作，避免重复穿戴。
-	reg(fnServerAutoEquip, func(st *fs2server.PlayerState, a *fs2server.PlayerActor, args []interface{}, cfg *proto.RpcConfig) bool {
-		return false
-	})
-	// 1035-1038 打造炉依赖客户端缺失的打造任务模块，保留关炉空实现。
-	reg(fnServerEquipStoveDoAction, closeStove)
 }

@@ -1,4 +1,4 @@
-﻿package fs2server
+package fs2server
 
 // summon_switch.go —— 战斗内换宠（用户口径：宠物死亡或未死亡都可以换）。
 //
@@ -25,25 +25,24 @@
 
 import (
 	"fmt"
+	fightpkg "fs2server/internal/fight"
 	"log"
 	"sort"
 	"strconv"
+	"strings"
 )
 
 // summonSwitchOrderBase 我方灵兽默认站位（fightSummonOrder=3）。仅在「原出战宠
-// 没有可继承站位」时用于兜底选位；正常换宠继承原宠 order（用户口径）。
+// 没有可继承站位」且 ctx 未就绪时用于兜底选位；正常换宠继承原宠 order（用户口径）。
 const summonSwitchOrderBase = int32(3)
-
-// summonSwitchSlotStep 兜底选位步长，与 fightSlotTable 的 summon order 一致。
-const summonSwitchSlotStep = int32(2)
 
 // playerSummonSwitch 处理玩家发出的「换宠」指令（cmd="summon"、op=英雄）。
 //
 // 方案 A（用户拍板）：换上场 = 撤下原出战宠 + 新宠继承同一站位。
 // 因此场上我方宠物恒为 1 只，不破坏 66 单槽位/敌方 AI/66 操作列表的既有假设。
 // 换宠消耗该英雄本回合行动（客户端点选后即 fire_event("skill_finish")）。
-func (s *Server) playerSummonSwitch(sess *session, cmd FightCmd, tables *FightTables) {
-	if s == nil || sess == nil || sess.getBattle() == nil {
+func (svc *SummonService) playerSummonSwitch(sess *session, cmd FightCmd, tables *fightpkg.FightTables) {
+	if svc.Server == nil || sess == nil || sess.getBattle() == nil {
 		return
 	}
 	fs := sess.getBattle()
@@ -96,7 +95,7 @@ func (s *Server) playerSummonSwitch(sess *session, cmd FightCmd, tables *FightTa
 			fs.unregisterSummonUnit(p, incumbent)
 		}
 	}
-	if !s.summonSwapField(sess, p, pick, outgoing, order, tables) {
+	if !svc.summonSwapField(sess, p, pick, outgoing, order, tables) {
 		return
 	}
 	// 出战指针是「战前选择」的持久化值，战斗中**不改写**（2026-12-08 用户口径）：
@@ -157,8 +156,8 @@ func summonSwitchOrder(fs *BattleState, outgoing int32) int32 {
 //
 // 分三个动作组的原因：builder 组内铺序固定为 15 先于 40，同组会让血条帧
 // 先于建单位到达而被客户端丢弃（死亡分裂 spawnSplits 踩过同一个坑）。
-func (s *Server) summonSwapField(sess *session, p *FightPlayer, pick *SummonInstance, outgoing, order int32, tables *FightTables) bool {
-	if s == nil || sess == nil || p == nil || pick == nil {
+func (svc *SummonService) summonSwapField(sess *session, p *FightPlayer, pick *SummonInstance, outgoing, order int32, tables *fightpkg.FightTables) bool {
+	if svc.Server == nil || sess == nil || p == nil || pick == nil {
 		return false
 	}
 	fs := sess.getBattle()
@@ -223,7 +222,7 @@ func (s *Server) summonSwapField(sess *session, p *FightPlayer, pick *SummonInst
 		}},
 	)
 	plan := &CastPlan{CasterID: int32(p.UID), SkillID: tickShellSkillID, Tick: true, Groups: groups}
-	if !s.castPlan(sess, plan, tables) {
+	if !svc.Fight().castPlan(sess, plan, tables) {
 		// 组流失败：回滚，保证双端认知不分叉（原宠重新登记回去）。
 		fs.unregisterSummonUnit(p, fid)
 		if outgoing != 0 {
@@ -234,14 +233,14 @@ func (s *Server) summonSwapField(sess *session, p *FightPlayer, pick *SummonInst
 		return false
 	}
 	// 3) 面板与操作列表：67/70 给 owner，66 按人个性化重发。
-	s.sendBattleTo(fs, p.UID, buildFightMsgString(fmt.Sprintf("67,%d,%s", fid, summonSkillIDList(pick)), false))
-	s.sendBattleTo(fs, p.UID, buildFightMsgString(fmt.Sprintf("70,%d,attack,skill,defense,hold", fid), false))
+	svc.Fight().sendBattleTo(fs, p.UID, buildFightMsgString(fmt.Sprintf("67,%d,%s", fid, summonSkillIDList(pick)), false))
+	svc.Fight().sendBattleTo(fs, p.UID, buildFightMsgString(fmt.Sprintf("70,%d,attack,skill,defense,hold", fid), false))
 	for _, playerUID := range fs.playerUIDs() {
-		s.sendBattleTo(fs, playerUID,
+		svc.Fight().sendBattleTo(fs, playerUID,
 			buildFightMsgString(BuildFightOperatorCmd(fs.localOperators(playerUID)), false))
 	}
 	// 4) 92 不可召唤列表：换完之后原宠已在场（不可再召唤），新宠同理。
-	s.sendSummonForbidden(fs, 0)
+	svc.sendSummonForbidden(fs, 0)
 	return true
 }
 
@@ -274,8 +273,8 @@ func (fs *BattleState) dropTurnOperator(fid int32) {
 // 不可召唤 = 已在场（含刚上场的新宠与尚未离场的旧宠）+ 已战死。
 // 不下发这条命令时，客户端面板会列出英雄全部宠物，玩家可以反复"召唤"同一只，
 // 服务端只能空过，表现为点击无反应（真机已实证）。
-func (s *Server) sendSummonForbidden(fs *BattleState, only uint32) {
-	if s == nil || fs == nil || fs.Ctx == nil {
+func (svc *SummonService) sendSummonForbidden(fs *BattleState, only uint32) {
+	if svc.Server == nil || fs == nil || fs.Ctx == nil {
 		return
 	}
 	for _, uid := range fs.playerUIDs() {
@@ -321,7 +320,7 @@ func (s *Server) sendSummonForbidden(fs *BattleState, only uint32) {
 		if len(forbidden) > 0 {
 			msg += "," + joinStrings(forbidden, ",")
 		}
-		s.sendBattleTo(fs, uid, buildFightMsgString(msg, false))
+		svc.Fight().sendBattleTo(fs, uid, buildFightMsgString(msg, false))
 	}
 }
 
@@ -350,8 +349,10 @@ func summonByIDInState(st *PlayerState, id uint32) *SummonInstance {
 	return nil
 }
 
-// freeSummonOrder 给我方（force=1）灵兽找空闲站位：3/5/7/9 优先，全占满退到
-// "我方最大 order+1"。只在「原宠无站位可继承」时兜底使用。
+// freeSummonOrder 给我方（force=1）灵兽找空闲站位：按槽位表的宠列
+// （1P..5P = 3/2/4/1/5，即各头像位正前方一格）找第一个空位；1..10 全占满时
+// 退到"我方最大 order+1"（第三排，至少不与英雄/灵兽同格）。
+// 只在「原宠无站位可继承」时兜底使用。
 func freeSummonOrder(ctx *TurnCtx) int32 {
 	if ctx == nil {
 		return summonSwitchOrderBase
@@ -367,8 +368,8 @@ func freeSummonOrder(ctx *TurnCtx) int32 {
 			maxOrder = p.order
 		}
 	}
-	for o := summonSwitchOrderBase; o <= 9; o += summonSwitchSlotStep {
-		if !used[o] {
+	for _, slot := range fightSlotTable {
+		if o := fightSlotSummonOrder(slot); !used[o] {
 			return o
 		}
 	}
@@ -395,17 +396,12 @@ func registerSummonUnit(fs *BattleState, p *FightPlayer, su *SummonInstance, ord
 	}
 	fs.Ctx.RegisterAt(fid, UnitSummon, 1, order)
 	fs.Ctx.SetSummonGrade(fid, int32(su.Grade))
-	// 生效源只用 **Skills（下方「已激活技能」栏）**——用户口径 2026-12-08：
-	// 「下方技能孔位内激活才是真的生效，上面激活(亮了)只是放入备选池，代表宠物
-	//  学会了技能，但是不生效」。
-	//
-	// 旧实现吃 SkillLib ∪ Skills，等于「学会了就生效」，玩家花元宝激活时技能早已
-	// 在生效，面板与战斗数值一动不动（用户报的「激活技能效果不生效」就是这个）。
-	// 客户端侧同一语义两处证据：summon_skill_panel.lua:559/1158
-	// 「取消激活后该技能将无法生效」。
-	//
-	// SkillLib 只负责让客户端解锁孔位（见 summon_skill.go 头注释），不进战斗。
-	raw := append([]string(nil), su.Skills...)
+	// 生效源 = 已激活技能 + 天生技（SummonEffectiveSkills）。
+	// 用户口径 2026-12-08：「下方技能孔位内激活才是真的生效」——SkillLib/TalentSkills
+	// 不参与战斗。但**天生技是例外**（2026-12-14 口径）：种族技能栏里的出生技
+	// （6111/3121/4611/1641/7611 与神兽版 9501/9201/9301/9401/9601）常驻生效、
+	// **不占技能孔位**，所以由 SummonEffectiveSkills 无条件并入，不走孔位。
+	raw := SummonEffectiveSkills(su)
 	registerSummonPassives(fs.Ctx, fid, raw)
 	registerSummonTriggers(fs.Ctx, fid, raw)
 	registerSummonStatMods(fs, fid, su, raw)
@@ -437,18 +433,27 @@ func (fs *BattleState) unregisterSummonUnit(p *FightPlayer, fid int32) {
 }
 
 // summonSkillIDList 把灵兽 Skills（字符串原始 id）拼成 67 帧的技能列。
-// 与开战 sendPanel67 同口径：只发能解析成正整数的 id（0/非数字跳过）。
+//
+// 过滤口径必须与开战 sendPanel67 **完全一致**（filterSummonSkillIDs：剔纯被动 +
+// 纯触发技）。旧实现只做「能解析成正整数就发」，换宠/召唤重发 67 时被动会重新
+// 出现在技能面板（开战那条过滤被绕过），玩家点下去服务端只能按防御兜底。
+// 解析失败的短 id / 空串照旧跳过（0 与非数字不发）。
 func summonSkillIDList(su *SummonInstance) string {
-	out := ""
+	if su == nil {
+		return ""
+	}
+	ids := make([]uint32, 0, len(su.Skills))
 	for _, raw := range su.Skills {
 		v, err := strconv.ParseUint(raw, 10, 32)
 		if err != nil || v == 0 {
 			continue
 		}
-		if out != "" {
-			out += ","
-		}
-		out += strconv.FormatUint(v, 10)
+		ids = append(ids, uint32(v))
 	}
-	return out
+	ids = filterSummonSkillIDs(ids)
+	parts := make([]string, 0, len(ids))
+	for _, id := range ids {
+		parts = append(parts, strconv.FormatUint(uint64(id), 10))
+	}
+	return strings.Join(parts, ",")
 }

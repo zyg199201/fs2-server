@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	"fs2server/internal/config"
 	"testing"
 	"time"
 )
@@ -13,8 +14,7 @@ import (
 
 func questFightSession(t *testing.T, srv *Server, uid uint32, scene int32) (*session, <-chan []byte, *PlayerState) {
 	t.Helper()
-	st := &PlayerState{UID: uid, Name: "战斗实体测试", Icon: 10001, Level: 10,
-		SceneID: scene, PosX: 549, PosY: 195}
+	st := &PlayerState{UID: uid, Name: "战斗实体测试", Icon: 10001, Level: 10, SceneState: SceneState{SceneID: scene, PosX: 549, PosY: 195}}
 	sess, ch, _ := reloginActorSession(t, srv, st)
 	st.SetMainQuest("jq_newM028", time.Now().Unix())
 	st.MarkQuestStepDone("jq_newM028", 0)
@@ -35,7 +35,7 @@ func drainPackets(ch <-chan []byte) {
 
 func TestQuestFightSpawnsClickableEntities(t *testing.T) {
 	mustLoadRealQuestConfig(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.World = NewWorld()
 	srv.DisableNPCPush = true
 
@@ -50,7 +50,7 @@ func TestQuestFightSpawnsClickableEntities(t *testing.T) {
 	}
 	drainPackets(ch)
 
-	srv.questFightSpawn(sess, st)
+	srv.Quest().questFightSpawn(sess, st)
 
 	added, want := 0, int(step.EnemyCount)
 	if want <= 0 {
@@ -80,16 +80,16 @@ func TestQuestFightSpawnsClickableEntities(t *testing.T) {
 
 func TestQuestFightMenuClickStartsBattle(t *testing.T) {
 	mustLoadRealQuestConfig(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.World = NewWorld()
 	srv.DisableNPCPush = true
 
 	sess, ch, st := questFightSession(t, srv, 64002, 1002)
 	drainPackets(ch)
-	srv.questFightSpawn(sess, st)
+	srv.Quest().questFightSpawn(sess, st)
 	drainPackets(ch)
 
-	srv.HandleMenuReturn(sess, questFightEntityBase+1, 1) // 1-based：第 1 项「动手」
+	srv.NPC().HandleMenuReturn(sess, questFightEntityBase+1, 1) // 1-based：第 1 项「动手」
 	if !srv.IsInBattle(st.UID) {
 		t.Fatal("点实体的「动手」没有开战")
 	}
@@ -97,14 +97,14 @@ func TestQuestFightMenuClickStartsBattle(t *testing.T) {
 
 func TestQuestFightSpawnSkipsOtherScene(t *testing.T) {
 	mustLoadRealQuestConfig(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.World = NewWorld()
 	srv.DisableNPCPush = true
 
 	sess, ch, st := questFightSession(t, srv, 64003, 1001) // 任务怪在 1002
 	drainPackets(ch)
 
-	srv.questFightSpawn(sess, st)
+	srv.Quest().questFightSpawn(sess, st)
 
 	select {
 	case p := <-ch:
@@ -117,7 +117,7 @@ func TestQuestFightSpawnSkipsOtherScene(t *testing.T) {
 
 func TestQuestFightWinDoesNotAutoRestart(t *testing.T) {
 	mustLoadRealQuestConfig(t)
-	srv := NewServer(&ServerConfig{PlayersDir: t.TempDir()})
+	srv := NewServer(&config.ServerConfig{PlayersDir: t.TempDir()})
 	srv.World = NewWorld()
 	srv.DisableNPCPush = true
 
@@ -125,7 +125,7 @@ func TestQuestFightWinDoesNotAutoRestart(t *testing.T) {
 	drainPackets(ch)
 
 	// 打赢一场（3 只里的第 1 只）：计数到 1，剩余实体应重刷，但**不能**自动再开战。
-	srv.QuestOnFightWin(sess, st, true)
+	srv.Quest().QuestOnFightWin(sess, st, true)
 	drainPackets(ch)
 	time.Sleep(1700 * time.Millisecond) // 旧的暗雷是 1.5s 后自动续战
 	if srv.IsInBattle(st.UID) {

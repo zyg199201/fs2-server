@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // shajie_group_internal_test.go —— 乙阶段 E2（copy/group 646-659）wire 级守卫。
@@ -28,9 +28,9 @@ func newGroupFixture(t *testing.T) (*proto.RpcConfig, *fs2server.TeamManager, *f
 		a := &fs2server.PlayerActor{
 			UID: uid,
 			State: &fs2server.PlayerState{
-				UID: uid, Name: fmt.Sprintf("p%d", uid), School: int32(uid), SceneID: 1001,
-				// 杀劫进本准入（等级）：测试号统一给满级；境界按副本要求在各用例里单独设。
-				Level: 150, JIngjie: 5,
+				UID: uid, Name: fmt.Sprintf("p%d", uid), School: int32(uid), SceneState: fs2server.
+					// 杀劫进本准入（等级）：测试号统一给满级；境界按副本要求在各用例里单独设。
+					SceneState{SceneID: 1001}, Level: 150, JIngjie: 5,
 			},
 			In:  make(chan fs2server.Msg, 8),
 			Out: make(chan []byte, 64), // 副本结算一次可推 15+ 帧 365，8 会丢包
@@ -267,7 +267,7 @@ func TestSendGroupMiscS2C_WithData(t *testing.T) {
 func TestGroupInviteResponse_655(t *testing.T) {
 	cfg, tm, w, _ := newGroupFixture(t)
 	a4 := &fs2server.PlayerActor{
-		UID: 4, State: &fs2server.PlayerState{UID: 4, Name: "p4", School: 4, SceneID: 1001},
+		UID: 4, State: &fs2server.PlayerState{UID: 4, Name: "p4", School: 4, SceneState: fs2server.SceneState{SceneID: 1001}},
 		In: make(chan fs2server.Msg, 8), Out: make(chan []byte, 8),
 	}
 	w.Register(a4)
@@ -352,7 +352,7 @@ func drainFrames(a *fs2server.PlayerActor, fid int) {
 func TestGroupInviteRequest_656(t *testing.T) {
 	cfg, tm, w, _ := newGroupFixture(t)
 	a4 := &fs2server.PlayerActor{
-		UID: 4, State: &fs2server.PlayerState{UID: 4, Name: "p4", School: 4, SceneID: 1001},
+		UID: 4, State: &fs2server.PlayerState{UID: 4, Name: "p4", School: 4, SceneState: fs2server.SceneState{SceneID: 1001}},
 		In: make(chan fs2server.Msg, 8), Out: make(chan []byte, 8),
 	}
 	w.Register(a4)
@@ -618,7 +618,7 @@ func TestShajieLeaveFromMenu_NoTeamKeepsExitFallback(t *testing.T) {
 	cfg, tm, w, _ := newGroupFixture(t)
 	a9 := &fs2server.PlayerActor{
 		UID: 9, State: &fs2server.PlayerState{
-			UID: 9, Name: "p9", ShajieCopyName: "冰冻岐山", ShajieStep: 1, ShajieDifficulty: "困难",
+			UID: 9, Name: "p9", ShajieState: fs2server.ShajieState{ShajieCopyName: "冰冻岐山", ShajieStep: 1, ShajieDifficulty: "困难"},
 		},
 		In: make(chan fs2server.Msg, 4), Out: make(chan []byte, 8),
 	}
@@ -670,7 +670,7 @@ func TestGroupLeaveNoTeam_ShowsTip(t *testing.T) {
 	// uid9 不在任何队伍，但客户端仍可能显示退本按钮（暂离/脏状态）。
 	a9 := &fs2server.PlayerActor{
 		UID: 9, State: &fs2server.PlayerState{
-			UID: 9, Name: "p9", ShajieCopyName: "冰冻岐山", ShajieStep: 1, ShajieDifficulty: "困难",
+			UID: 9, Name: "p9", ShajieState: fs2server.ShajieState{ShajieCopyName: "冰冻岐山", ShajieStep: 1, ShajieDifficulty: "困难"},
 		},
 		In: make(chan fs2server.Msg, 4), Out: make(chan []byte, 8),
 	}
@@ -743,7 +743,7 @@ func TestShajieAbandonLeave_LeaderTransfers(t *testing.T) {
 func TestShajieAbandonLeave_NoTeamOnlyEmpty648(t *testing.T) {
 	cfg, tm, w, _ := newGroupFixture(t)
 	a9 := &fs2server.PlayerActor{
-		UID: 9, State: &fs2server.PlayerState{UID: 9, Name: "p9", ShajieCopyName: "冰冻岐山"},
+		UID: 9, State: &fs2server.PlayerState{UID: 9, Name: "p9", ShajieState: fs2server.ShajieState{ShajieCopyName: "冰冻岐山"}},
 		In: make(chan fs2server.Msg, 4), Out: make(chan []byte, 16),
 	}
 	w.Register(a9)

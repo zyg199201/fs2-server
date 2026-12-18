@@ -17,7 +17,7 @@ func TestFriendQueryDetailOffline(t *testing.T) {
 	saved := &fs2server.PlayerState{
 		UID: 100003, Name: "缪英纵", Icon: 10005,
 		Level: 70, School: 5, JIngjie: 8,
-		Title: "道友", Faction: "阐教", Profile: "一起封神吧",
+		Title: "道友", Faction: "阐教", FriendState: fs2server.FriendState{Profile: "一起封神吧"},
 	}
 	if err := fs2server.SavePlayer(dir, saved.UID, saved); err != nil {
 		t.Fatal(err)

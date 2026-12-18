@@ -2,7 +2,10 @@ package fs2server
 
 // xuanguan_mechanics_batch2_internal_test.go —— 第二批 7 个机制行为测试（设计 §8.2）。
 
-import "testing"
+import (
+	dungeoncfg "fs2server/internal/dungeon"
+	"testing"
+)
 
 // 1. 同生共死：同一次行动只死 1 只 → 行动结束满血复活。
 func TestMechTwinRevive(t *testing.T) {
@@ -12,7 +15,7 @@ func TestMechTwinRevive(t *testing.T) {
 	m.twinRevives = map[int32]int{}
 	fs.Ctx.Mech = m
 	fs.Enemies[0].HP = 0
-	srv.xuanGuanAfterPlan(sess, tables, &CastPlan{
+	srv.XuanGuan().xuanGuanAfterPlan(sess, tables, &CastPlan{
 		CasterID: 100001, SkillID: "1110103",
 		Groups: []ActionGroup{{Dies: []int32{900001}}},
 	})
@@ -29,7 +32,7 @@ func TestMechTwinRevive(t *testing.T) {
 		t.Fatalf("复活次数应为 1，实得 %d", n)
 	}
 	// 回合末冲刷后应满血复活
-	srv.flushTwinRevives(sess, tables)
+	srv.XuanGuan().flushTwinRevives(sess, tables)
 	if hp := fs.Enemies[0].HP; hp != 1000 {
 		t.Fatalf("回合末应满血复活（1000），实得 %d", hp)
 	}
@@ -43,7 +46,7 @@ func TestMechTwinPermanent(t *testing.T) {
 	m.twinRevives = map[int32]int{}
 	fs.Ctx.Mech = m
 	fs.Enemies[0].HP, fs.Enemies[1].HP = 0, 0
-	srv.xuanGuanAfterPlan(sess, tables, &CastPlan{
+	srv.XuanGuan().xuanGuanAfterPlan(sess, tables, &CastPlan{
 		CasterID: 100001, SkillID: "1110103",
 		Groups: []ActionGroup{{Dies: []int32{900001, 900002}}},
 	})
@@ -59,7 +62,7 @@ func TestMechGuardianRevive(t *testing.T) {
 	m.guardianBossID, m.guardianGuardID = 900001, 900002
 	fs.Ctx.Mech = m
 	fs.Enemies[0].HP = 0
-	srv.xuanGuanAfterPlan(sess, tables, &CastPlan{
+	srv.XuanGuan().xuanGuanAfterPlan(sess, tables, &CastPlan{
 		CasterID: 100001, SkillID: "1110103",
 		Groups: []ActionGroup{{Dies: []int32{900001}}},
 	})
@@ -67,7 +70,7 @@ func TestMechGuardianRevive(t *testing.T) {
 		t.Fatalf("Boss 应在第 2 回合末复活，实得 pending=%d", m.guardianPending)
 	}
 	fs.Turn = 2
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if hp := fs.Enemies[0].HP; hp != 1000 {
 		t.Fatalf("护主复活应回满气血（1000），实得 %d", hp)
 	}
@@ -111,7 +114,7 @@ func TestMechFeign(t *testing.T) {
 	m.feignID = 900001
 	fs.Ctx.Mech = m
 	fs.Enemies[0].HP = 0
-	srv.xuanGuanAfterPlan(sess, tables, &CastPlan{
+	srv.XuanGuan().xuanGuanAfterPlan(sess, tables, &CastPlan{
 		CasterID: 100001, SkillID: "1110103",
 		Groups: []ActionGroup{{Dies: []int32{900001}}},
 	})
@@ -123,7 +126,7 @@ func TestMechFeign(t *testing.T) {
 	}
 	// 未补刀：回合末按 50% 复活。
 	fs.Turn = 2
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if hp := fs.Enemies[0].HP; hp != 500 {
 		t.Fatalf("未补刀应 50%% 复活（500），实得 %d", hp)
 	}
@@ -133,7 +136,7 @@ func TestMechFeign(t *testing.T) {
 	m2 := mechRuntime("feign")
 	m2.feignID = 900001
 	fs2.Ctx.Mech = m2
-	srv2.xuanGuanAfterPlan(sess2, tables2, &CastPlan{
+	srv2.XuanGuan().xuanGuanAfterPlan(sess2, tables2, &CastPlan{
 		CasterID: 100001, SkillID: "1110103",
 		Groups: []ActionGroup{{Dies: []int32{900001}}},
 	})
@@ -149,7 +152,8 @@ func TestMechFeign(t *testing.T) {
 	}
 }
 
-// 6. 血线锁：护卫未死时 Boss 不能跌破 50%，清 1 个护卫后解锁到 20%。
+// 6. 血线锁：护卫未死时 Boss 不能跌破 50%；护卫配表不足 2 只时，清掉现有
+// 护卫即解锁（否则 dead>=2 永不成立，Boss 永久锁在 20%，战斗收不了场）。
 func TestMechHPLock(t *testing.T) {
 	_, _, fs, _ := mechBattleFixture(t)
 	m := mechRuntime("hp_lock")
@@ -160,10 +164,37 @@ func TestMechHPLock(t *testing.T) {
 	if dmg := eng.mechIncomingDamage(900001, 800); dmg != 500 {
 		t.Fatalf("未清护卫应锁在 50%%（只承伤 500），实得 %d", dmg)
 	}
-	fs.Enemies[1].HP = 0 // 第一个护卫阵亡
+	fs.Enemies[1].HP = 0 // 唯一护卫阵亡
+	eng2 := &engine{ctx: fs.Ctx, g: &ActionGroup{}, env: &EffectEnv{Caster: 100001}}
+	if dmg := eng2.mechIncomingDamage(900001, 900); dmg != 900 {
+		t.Fatalf("唯一护卫已死应完全解锁（承伤 900），实得 %d", dmg)
+	}
+}
+
+// 6b. 两档血线（设计 §8.2，生成器保证至少 2 个护卫）：清 1 个锁 20%，清 2 个解锁。
+func TestMechHPLockTwoTiers(t *testing.T) {
+	_, _, fs, _ := mechBattleFixture(t)
+	g3 := &FightEnemy{ID: 900003, Name: "丙", HP: 1000, MaxHP: 1000, Order: 20}
+	fs.Enemies = append(fs.Enemies, g3)
+	fs.Ctx.RegisterAt(900003, UnitEnemy, 2, 20)
+
+	m := mechRuntime("hp_lock")
+	m.hpLockBossID = 900001
+	m.hpLockGuards = []int32{900002, 900003}
+	fs.Ctx.Mech = m
+	eng := &engine{ctx: fs.Ctx, g: &ActionGroup{}, env: &EffectEnv{Caster: 100001}}
+	if dmg := eng.mechIncomingDamage(900001, 800); dmg != 500 {
+		t.Fatalf("两个护卫都在应锁 50%%（500），实得 %d", dmg)
+	}
+	fs.Enemies[1].HP = 0
 	eng2 := &engine{ctx: fs.Ctx, g: &ActionGroup{}, env: &EffectEnv{Caster: 100001}}
 	if dmg := eng2.mechIncomingDamage(900001, 900); dmg != 800 {
-		t.Fatalf("清 1 个护卫后锁 20%%（只承伤 800），实得 %d", dmg)
+		t.Fatalf("清 1 个护卫应锁 20%%（800），实得 %d", dmg)
+	}
+	fs.Enemies[2].HP = 0
+	eng3 := &engine{ctx: fs.Ctx, g: &ActionGroup{}, env: &EffectEnv{Caster: 100001}}
+	if dmg := eng3.mechIncomingDamage(900001, 900); dmg != 900 {
+		t.Fatalf("清 2 个护卫应完全解锁（900），实得 %d", dmg)
 	}
 }
 
@@ -199,11 +230,11 @@ func TestMechMimic(t *testing.T) {
 		t.Fatalf("应记录玩家有害技能，实得 %q", m.mimicQueued)
 	}
 	fs.Turn = 2
-	srv.xuanGuanRoundEnd(sess, tables)
+	srv.XuanGuan().xuanGuanRoundEnd(sess, tables)
 	if m.mimicReady != "1110301" {
 		t.Fatalf("下回合应进入可复制位，实得 %q", m.mimicReady)
 	}
-	if plan := srv.mimicCastPlan(fs, fs.Enemies[0]); plan == nil {
+	if plan := srv.XuanGuan().mimicCastPlan(fs, fs.Enemies[0]); plan == nil {
 		t.Fatal("模仿者应能复制该技能")
 	}
 }
@@ -244,7 +275,7 @@ func TestXuanGuanGeneratorHPLockMinCount(t *testing.T) {
 		if !hasLock {
 			continue
 		}
-		enemies := buildXuanGuanEnemiesProfession(&XuanGuanLevelConfig{
+		enemies := buildXuanGuanEnemiesProfession(&dungeoncfg.XuanGuanLevelConfig{
 			Level: level, MonsterCount: 2, Monsters: []string{"甲", "乙", "丙"},
 		})
 		if len(enemies) < 3 {

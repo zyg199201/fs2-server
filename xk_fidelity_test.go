@@ -20,6 +20,8 @@ package fs2server
 
 import (
 	"encoding/json"
+	"fs2server/internal/assets"
+	skillpkg "fs2server/internal/skill"
 	"io/fs"
 	"strconv"
 	"strings"
@@ -48,7 +50,7 @@ func xkXuliDesc(v *int) string {
 //   - 挽歌 141080 及 1410801~04 **不得带 xuli 或必须为 0**（用户更正，防止
 //     数据回退成"挽歌蓄力"）。
 func TestXuliAllOne(t *testing.T) {
-	raw, err := fs.ReadFile(embedAll, "embed/data/skills_data.json")
+	raw, err := fs.ReadFile(assets.EmbedAll, "embed/data/skills_data.json")
 	if err != nil {
 		t.Fatalf("读 skills_data.json 失败: %v", err)
 	}
@@ -161,7 +163,7 @@ func TestAoEFirstTargetSelected(t *testing.T) {
 //   - 表现：ComposeCast 产出的 3 受击列表只含伤害目标，治疗目标不得进入
 //     （修复"星落动画挂自己身上"）。
 func TestStarHealSingleLowest(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}
@@ -169,7 +171,7 @@ func TestStarHealSingleLowest(t *testing.T) {
 	if grp == nil {
 		t.Fatal("skills_data.json 缺 by_group.141020（星落）")
 	}
-	var healDef *EffectDef
+	var healDef *skillpkg.EffectDef
 	for i := range grp.EffectDefs {
 		if grp.EffectDefs[i].Type == "heal" {
 			healDef = &grp.EffectDefs[i]
@@ -356,12 +358,12 @@ func TestChargeSkillPoseAndRelease(t *testing.T) {
 	// 2026-12-03：碎镜 161040 已按客户端 desc 修正为非蓄力技，蓄力样本改用
 	// 火葬 1510803（客户端 xuli=1），仍聚焦姿势/释放帧结构。
 	sess.actor.State.Skills = []uint32{1510803} // 火葬 3 级（蓄力技）
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 80*time.Millisecond)
 
 	uid := int32(sess.actor.State.UID)
 	uidStr := strconv.FormatInt(int64(uid), 10)
-	if !srv.handleLogin(sess, 325, buildFightPayload(uid, "skill", "1510803", "2", "13")) {
+	if !srv.Login().handleLogin(sess, 325, buildFightPayload(uid, "skill", "1510803", "2", "13")) {
 		t.Fatal("325 蓄力技指令未被战斗链路处理")
 	}
 	frames := drainFrames(ch, 200*time.Millisecond)
@@ -439,7 +441,7 @@ func TestStarHealIncludesDotDealt(t *testing.T) {
 	// iQiangfeng 固定 0（Lead 口径 / 20:38 样本）：单跳 327。
 	// Normalize 已补 982，这里显式覆盖以锁定验收数字 327/1635。
 	sess.actor.State.Attrs["iQiangfeng"] = 0
-	srv.StartFight(sess, true) // 斩妖战：单敌
+	srv.Fight().StartFight(sess, true) // 斩妖战：单敌
 	drainFrames(ch, 80*time.Millisecond)
 
 	fs := sess.battle
@@ -462,7 +464,7 @@ func TestStarHealIncludesDotDealt(t *testing.T) {
 	if len(fs.Ctx.Lingers) != 1 {
 		t.Fatalf("星落应登记 1 条 DOT，实得 %d（%+v）", len(fs.Ctx.Lingers), fs.Ctx.Lingers)
 	}
-	if !srv.castPlan(sess, &plans[0], tables) {
+	if !srv.Fight().castPlan(sess, &plans[0], tables) {
 		t.Fatal("星落施放流下发失败")
 	}
 	drainFrames(ch, 20*time.Millisecond)
@@ -488,7 +490,7 @@ func TestStarHealIncludesDotDealt(t *testing.T) {
 			t.Fatalf("星落 DOT 超过 8 回合未到期，剩余 %+v", fs.Ctx.Lingers)
 		}
 		tickHits++
-		p := srv.tickLingers(sess, tables)
+		p := srv.Fight().tickLingers(sess, tables)
 		if p == nil {
 			t.Fatalf("第 %d 次 tickLingers 返回 nil（DOT 结算流下发失败）", tickHits)
 		}
@@ -531,7 +533,7 @@ type xkFormulaRef struct {
 // 嵌套与 * _formula 变体；字符串公式属已解析产物，跳过）。
 func xkCollectFormulaRefs(node any, refs *[]xkFormulaRef) {
 	switch v := node.(type) {
-	case []EffectDef:
+	case []skillpkg.EffectDef:
 		for _, d := range v {
 			xkCollectFormulaRefs(d.Params, refs)
 		}
@@ -560,7 +562,7 @@ func xkCollectFormulaRefs(node any, refs *[]xkFormulaRef) {
 // 曾只有 1 条 → 4 个等级全部施放失败（03_range_142_143 P0）。修复后各级应有
 // damage+dot 两条公式。
 func TestSkillFormulaIndexInBounds(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		t.Fatalf("加载 skills_data.json 失败: %v", err)
 	}

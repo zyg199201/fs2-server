@@ -10,6 +10,7 @@ package fs2server
 
 import (
 	"errors"
+	"fs2server/internal/config"
 	"os"
 	"testing"
 	"time"
@@ -20,7 +21,7 @@ func newGmApplyFixture(t *testing.T) (*Server, string) {
 	t.Helper()
 	dir := t.TempDir()
 	s := &Server{
-		Cfg:     &ServerConfig{PlayersDir: dir},
+		Cfg:     &config.ServerConfig{PlayersDir: dir},
 		Players: map[uint32]*PlayerState{},
 		byUID:   map[uint32]*session{},
 	}
@@ -45,7 +46,7 @@ func TestGmApplyOnlineRunsInActor(t *testing.T) {
 	const uid = uint32(100001)
 	registerOnline(t, s, uid, &PlayerState{UID: uid, Name: "在线", Yuanbao: 10})
 
-	res, err := s.GmApply(gmApply{
+	res, err := s.GM().GmApply(gmApply{
 		UID: uid,
 		Op:  "set_yuanbao",
 		Fn: func(_ *Server, _ *PlayerActor, st *PlayerState) error {
@@ -78,7 +79,7 @@ func TestGmApplyBattleGuard(t *testing.T) {
 	s.registerBattle(uid, &BattleState{Active: true})
 
 	called := false
-	_, err := s.GmApply(gmApply{
+	_, err := s.GM().GmApply(gmApply{
 		UID: uid, Op: "set_yuanbao", AllowOffline: true,
 		Fn: func(_ *Server, _ *PlayerActor, _ *PlayerState) error { called = true; return nil },
 	})
@@ -96,7 +97,7 @@ func TestGmApplyDangerNeedsOffline(t *testing.T) {
 	const uid = uint32(100002)
 	registerOnline(t, s, uid, &PlayerState{UID: uid, Name: "在线危险"})
 
-	_, err := s.GmApply(gmApply{
+	_, err := s.GM().GmApply(gmApply{
 		UID: uid, Op: "reset_x", Danger: true, AllowOffline: true,
 		Fn: func(_ *Server, _ *PlayerActor, _ *PlayerState) error { return nil },
 	})
@@ -106,7 +107,7 @@ func TestGmApplyDangerNeedsOffline(t *testing.T) {
 
 	// 下线后再来一次：应成功。
 	s.unregisterSession(uid, s.lookupSession(uid))
-	res, err := s.GmApply(gmApply{
+	res, err := s.GM().GmApply(gmApply{
 		UID: uid, Op: "reset_x", Danger: true, AllowOffline: true,
 		Fn: func(_ *Server, _ *PlayerActor, st *PlayerState) error { st.Name = "已重置"; return nil },
 	})
@@ -133,7 +134,7 @@ func TestGmApplyOfflineWritesAndPersists(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res, err := s.GmApply(gmApply{
+	res, err := s.GM().GmApply(gmApply{
 		UID: uid, Op: "set_level", AllowOffline: true,
 		Fn: func(_ *Server, _ *PlayerActor, st *PlayerState) error { st.Level = 50; return nil },
 	})
@@ -163,7 +164,7 @@ func TestGmApplyNeedsOnlineWhenOfflineForbidden(t *testing.T) {
 	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "离线"}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.GmApply(gmApply{
+	_, err := s.GM().GmApply(gmApply{
 		UID: uid, Op: "teleport",
 		Fn: func(_ *Server, _ *PlayerActor, _ *PlayerState) error { return nil },
 	})
@@ -181,7 +182,7 @@ func TestGmApplyTimeout(t *testing.T) {
 	s.registerSession(uid, &session{s: s, actor: a})
 
 	start := time.Now()
-	_, err := s.GmApply(gmApply{
+	_, err := s.GM().GmApply(gmApply{
 		UID: uid, Op: "slow", AllowOffline: true,
 		Fn: func(_ *Server, _ *PlayerActor, _ *PlayerState) error { return nil },
 	})
@@ -200,11 +201,11 @@ func TestGmApplyAuditsFailure(t *testing.T) {
 	registerOnline(t, s, uid, &PlayerState{UID: uid, Name: "战斗中"})
 	s.registerBattle(uid, &BattleState{Active: true})
 
-	_, _ = s.GmApply(gmApply{
+	_, _ = s.GM().GmApply(gmApply{
 		UID: uid, Op: "set_yuanbao", AllowOffline: true,
 		Fn: func(_ *Server, _ *PlayerActor, _ *PlayerState) error { return nil },
 	})
-	list := s.GmAuditList(10)
+	list := s.GM().GmAuditList(10)
 	if len(list) == 0 {
 		t.Fatal("失败操作也应留审计")
 	}
@@ -223,7 +224,7 @@ func TestGmApplyBackup(t *testing.T) {
 	if err := SavePlayer(dir, uid, &PlayerState{UID: uid, Name: "要备份"}); err != nil {
 		t.Fatal(err)
 	}
-	res, err := s.GmApply(gmApply{
+	res, err := s.GM().GmApply(gmApply{
 		UID: uid, Op: "reset_x", Danger: true, AllowOffline: true, Backup: true,
 		Fn: func(_ *Server, _ *PlayerActor, st *PlayerState) error { st.Name = "改过了"; return nil },
 	})
@@ -264,13 +265,13 @@ func TestDiffBag(t *testing.T) {
 func TestGmApplyBagPushDelta(t *testing.T) {
 	s, _ := newGmApplyFixture(t)
 	const uid = uint32(100008)
-	registerOnline(t, s, uid, &PlayerState{UID: uid, Name: "背包", BagSize: 36})
+	registerOnline(t, s, uid, &PlayerState{UID: uid, Name: "背包", BagState: BagState{BagSize: 36}})
 
 	var got GmBagDelta
 	called := 0
 	s.GmPushBagFn = func(_ *PlayerActor, d GmBagDelta) { got = d; called++ }
 
-	_, err := s.GmApply(gmApply{
+	_, err := s.GM().GmApply(gmApply{
 		UID: uid, Op: "bag_add", AllowOffline: true, Push: []string{"bag"},
 		Fn: func(_ *Server, _ *PlayerActor, st *PlayerState) error {
 			// 背包写口径（与 handlers.GrantItem 一致）：改 BagStacks 后必须

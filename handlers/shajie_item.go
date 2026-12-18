@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // shajie_item.go —— 杀劫奖励真正进客户端物品栏（365/366）。

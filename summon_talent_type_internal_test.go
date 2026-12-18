@@ -1,6 +1,9 @@
 package fs2server
 
-import "testing"
+import (
+	summonpkg "fs2server/internal/summon"
+	"testing"
+)
 
 // TestSummonZZMaxFormula 验证客户端权威公式：
 // grow 1/2/3 → ×0.8/×0.9/×1.0；grow 4（神兽）→ ×1.25。
@@ -19,7 +22,7 @@ func TestSummonZZMaxFormula(t *testing.T) {
 // TestSummonTalentWithinGrowScaledMax 验证随机资质不超过「图鉴上限 × 成长档缩放」。
 func TestSummonTalentWithinGrowScaledMax(t *testing.T) {
 	s := NewSummonInstance(1, 33041) // 血型，默认 grow=1 → 上限 ×0.8
-	cfg := SummonProp(33041)
+	cfg := summonpkg.SummonProp(33041)
 	checks := []struct {
 		name string
 		val  uint32
@@ -42,7 +45,7 @@ func TestSummonTalentWithinGrowScaledMax(t *testing.T) {
 // 血型气血上限应远高于法力上限。
 func TestSummonZZMaxMapUsesTypeLimits(t *testing.T) {
 	// 33041 锁魂：血型，图鉴 max_zz_hp=143、max_zz_mp=41。
-	cfg := SummonProp(33041)
+	cfg := summonpkg.SummonProp(33041)
 	s := NewSummonInstance(1, 33041)
 	hpMax := SummonZZMax(cfg.Grow.HP, s.Grow)
 	mpMax := SummonZZMax(cfg.Grow.MP, s.Grow)

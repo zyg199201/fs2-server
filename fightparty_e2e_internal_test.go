@@ -19,7 +19,7 @@ import (
 func TestPartyCastBroadcastToOtherPlayer(t *testing.T) {
 	f := newS3PartyFixture(t, 100002, 100003)
 	const uidA, uidB = int32(100002), int32(100003)
-	fs := f.srv.StartPartyFight(f.sessA, []int32{uidA, uidB}, buildFightEnemies(false), FightOpts{})
+	fs := f.srv.Fight().StartPartyFight(f.sessA, []int32{uidA, uidB}, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("StartPartyFight 返回 nil")
 	}
@@ -28,9 +28,9 @@ func TestPartyCastBroadcastToOtherPlayer(t *testing.T) {
 	drainFrames(f.chB, 80*time.Millisecond)
 
 	payload := buildFightPayload(uidA, "attack", "attack", "2", "13")
-	f.srv.handleLogin(f.sessA, 325, payload)
+	f.srv.Login().handleLogin(f.sessA, 325, payload)
 	payloadB := buildFightPayload(uidB, "attack", "attack", "2", "14")
-	f.srv.handleLogin(f.sessB, 325, payloadB)
+	f.srv.Login().handleLogin(f.sessB, 325, payloadB)
 
 	framesB := drainFrames(f.chB, 300*time.Millisecond)
 	allB := joinedPayload(framesB)
@@ -66,7 +66,7 @@ func TestPartyFivePlayersWithPetsFabao(t *testing.T) {
 		st.FightFabaoID = 1
 	}
 
-	fs := f.srv.StartPartyFight(f.sess[0], parts, buildFightEnemies(false), FightOpts{})
+	fs := f.srv.Fight().StartPartyFight(f.sess[0], parts, buildFightEnemies(false), FightOpts{})
 	if fs == nil {
 		t.Fatal("StartPartyFight 返回 nil")
 	}

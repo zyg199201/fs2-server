@@ -9,7 +9,10 @@ package fs2server
 // 引擎只提供通用原语（pct 数组、clear_states、call_random_owned、trait 消费）。
 // 复用 xk_111_113_test.go 的 zg* 辅助（同包）。
 
-import "testing"
+import (
+	skillpkg "fs2server/internal/skill"
+	"testing"
+)
 
 func xlDefs(t *testing.T, top string) []Effect {
 	t.Helper()
@@ -37,9 +40,9 @@ func xlTarget(t *testing.T, e *Effect) map[string]any {
 }
 
 func TestXLActiveCDAndNeed(t *testing.T) {
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
-		t.Fatalf("LoadSkillData: %v", err)
+		t.Fatalf("skillpkg.LoadSkillData: %v", err)
 	}
 	want := map[string]int{
 		"6245": 2, "6255": 2, "6295": 3, "6305": 3, "6315": 5,

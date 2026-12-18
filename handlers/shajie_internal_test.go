@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
 )
 
 // shajie_internal_test.go —— E1（660→651 / 661→653）的 wire 级回归守卫。
@@ -24,7 +24,7 @@ func newShajieFixture(t *testing.T) (*proto.RpcConfig, *fs2server.ShajieDataFile
 	}
 	a := &fs2server.PlayerActor{
 		UID:   1,
-		State: &fs2server.PlayerState{UID: 1, Name: "p", SceneID: 1001, Level: 30},
+		State: &fs2server.PlayerState{UID: 1, Name: "p", SceneState: fs2server.SceneState{SceneID: 1001}, Level: 30},
 		In:    make(chan fs2server.Msg, 8),
 		Out:   make(chan []byte, 8),
 	}
@@ -154,7 +154,7 @@ func TestShajieStepReq_Invalid(t *testing.T) {
 	cfg, data, a := newShajieFixture(t)
 	h := ShajieStepReq{Cfg: cfg, Data: data}
 	cases := [][]interface{}{
-		nil,                                                                       // 无参
+		nil, // 无参
 		{map[string]interface{}{"shajie_name": "不存在的副本", "diffcult": "普通", "step": int32(1)}},
 		{map[string]interface{}{"shajie_name": "轩辕坟洞", "diffcult": "不存在难度", "step": int32(1)}},
 		{map[string]interface{}{"shajie_name": "轩辕坟洞", "diffcult": "普通", "step": int32(99)}},

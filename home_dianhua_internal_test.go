@@ -12,7 +12,7 @@ func TestHomeDianhuaCore(t *testing.T) {
 	if err := LoadHomeConfig(); err != nil {
 		t.Fatal(err)
 	}
-	visitor := newHomeTestState() // UID 90001
+	visitor := newHomeTestState()                   // UID 90001
 	visitor.Home.Learned = []string{"S104", "S105"} // 点化加成 1+2=3
 	before := visitor.Home.Lingqi
 

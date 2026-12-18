@@ -24,10 +24,11 @@
 package handlers
 
 import (
+	proto "fs2server/internal/protocol"
+	worldcfg "fs2server/internal/world"
 	"log"
 
 	"fs2server"
-	"fs2server/proto"
 )
 
 const (
@@ -134,14 +135,14 @@ func (h flyHandler) sendFlyStart(a *fs2server.PlayerActor, st *fs2server.PlayerS
 	if st == nil || !flyToolOwned(st, st.CurFlyTool) {
 		return false
 	}
-	cfg, ok := fs2server.FlyItemConfigByType(st.CurFlyTool)
+	cfg, ok := worldcfg.FlyItemConfigByType(st.CurFlyTool)
 	if !ok || cfg.FlyToolID <= 0 {
 		return false
 	}
 	speed := flyMoveSpeed(cfg.Speed)
 	// 记下本次飞行速度：飞行中客户端按这个速度推进，服务端 37 积分必须同速，
 	// 否则坐标落后（见 PlayerState.FlySpeed 注释与 quest.go HandleMove）。
-	st.FlySpeed = speed
+	fs2server.SetFlySpeed(st, speed)
 	h.reply(a, fnClientFlyStart, []interface{}{
 		[]interface{}{map[string]interface{}{
 			"target":     int32(st.UID),
@@ -178,8 +179,10 @@ func (h flyHandler) sendFlyEnd(a *fs2server.PlayerActor, st *fs2server.PlayerSta
 type FlyPanelReq struct{ flyHandler }
 
 func (h FlyPanelReq) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	_ = args
 	if a == nil || a.State == nil {
+		return
+	}
+	if !guardArgCount(a, "rpc_server_fly_panel_req", args, 0, 0) {
 		return
 	}
 	h.sendPanel(a, a.State)
@@ -192,20 +195,20 @@ func (h SetFlyTool) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if a == nil || a.State == nil {
 		return
 	}
-	// 792 正常带 1 个 cur_tool；截断包不能直接下标。
-	if len(args) < 1 {
+	if !guardArgCount(a, "rpc_server_set_fly_tool", args, 1, 1) {
 		return
 	}
-	cType, _ := args[0].(string)
-	if cType == "" {
+	cType, ok := guardString(a, "rpc_server_set_fly_tool", args, 0, 64, false)
+	if !ok {
 		return
 	}
 	st := a.State
 	if !flyToolOwned(st, cType) {
+		reject(a, "rpc_server_set_fly_tool", "unowned fly tool")
 		log.Printf("fly: uid=%d 切换未拥有的飞行器 %q", st.UID, cType)
 		return
 	}
-	st.CurFlyTool = cType
+	fs2server.SetCurFlyTool(st, cType)
 	SaveAfter(a)
 	// 客户端 cFlyTool_change 监听会刷新面板；再回 785 兼容面板尚未打开的场景。
 	h.sendPanel(a, st)
@@ -216,8 +219,10 @@ func (h SetFlyTool) Handle(a *fs2server.PlayerActor, args []interface{}) {
 type TryFlyStart struct{ flyHandler }
 
 func (h TryFlyStart) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	_ = args
 	if a == nil || a.State == nil {
+		return
+	}
+	if !guardArgCount(a, "rpc_server_try_fly_start", args, 0, 0) {
 		return
 	}
 	st := a.State
@@ -242,7 +247,7 @@ func (h TryFlyStart) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.SetFlying != nil {
 		h.SetFlying(st.UID, true)
 	}
-	if cfg, ok := fs2server.FlyItemConfigByType(st.CurFlyTool); ok {
+	if cfg, ok := worldcfg.FlyItemConfigByType(st.CurFlyTool); ok {
 		log.Printf("fly: uid=%d 起飞 下发786 aircraftid=%d speed=%d（配置 %d%% × 走速 %d.%02d 格/秒）",
 			st.UID, cfg.FlyToolID, flyMoveSpeed(cfg.Speed), cfg.Speed,
 			fs2server.MoveSpeedHundredths()/100, fs2server.MoveSpeedHundredths()%100)
@@ -253,8 +258,10 @@ func (h TryFlyStart) Handle(a *fs2server.PlayerActor, args []interface{}) {
 type TryFlyEnd struct{ flyHandler }
 
 func (h TryFlyEnd) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	_ = args
 	if a == nil || a.State == nil {
+		return
+	}
+	if !guardArgCount(a, "rpc_server_try_fly_end", args, 0, 0) {
 		return
 	}
 	log.Printf("fly: uid=%d 请求降落 pos=(%d,%d)", a.State.UID, a.State.PosX, a.State.PosY)
@@ -266,7 +273,7 @@ func (h TryFlyEnd) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.SetFlying != nil {
 		h.SetFlying(a.State.UID, false)
 	}
-	a.State.FlySpeed = 0
+	fs2server.SetFlySpeed(a.State, 0)
 	h.sendFlyEnd(a, a.State)
 }
 
@@ -276,15 +283,17 @@ func (h TryFlyEnd) Handle(a *fs2server.PlayerActor, args []interface{}) {
 type FlyEnd struct{ flyHandler }
 
 func (h FlyEnd) Handle(a *fs2server.PlayerActor, args []interface{}) {
-	_ = args
 	if a == nil || a.State == nil {
+		return
+	}
+	if !guardArgCount(a, "rpc_server_fly_end", args, 0, 0) {
 		return
 	}
 	// 落地完成：清除飞行标记与飞行速度，跟随逻辑恢复，37 恢复按走速积分。
 	if h.SetFlying != nil {
 		h.SetFlying(a.State.UID, false)
 	}
-	a.State.FlySpeed = 0
+	fs2server.SetFlySpeed(a.State, 0)
 	log.Printf("fly: uid=%d 落地完成 pos=(%d,%d)", a.State.UID, a.State.PosX, a.State.PosY)
 }
 
@@ -295,7 +304,10 @@ func (h SetAutoFly) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if a == nil {
 		return
 	}
-	flg, ok := argInt32(args, 0)
+	if !guardArgCount(a, "rpc_server_set_auto_fly", args, 1, 1) {
+		return
+	}
+	flg, ok := guardInt32(a, "rpc_server_set_auto_fly", args, 0, 0, 1)
 	if !ok {
 		return
 	}

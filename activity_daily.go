@@ -11,7 +11,10 @@ package fs2server
 // 一律调它，不要自己改 st.ActivityDaily，也不要自己加 LiliangToday，否则会
 // 出现「面板次数」与「真实玩法」两套口径。
 
-import "time"
+import (
+	actcfg "fs2server/internal/activity"
+	"time"
+)
 
 // 已接入真实计数的活动下标（info_fs2_view_activity 的数组位置）。
 // 未接入的活动在 897 中如实返回 0 次——服务端确实没有完成记录。
@@ -45,7 +48,7 @@ func activityWeekKey() string {
 // isWeeklyActivityID 判断活动下标是否周常（act_type_text=="周常"）。
 // 配置加载失败时返回 false，退化按日常处理（宁可多清、不可漏清）。
 func isWeeklyActivityID(id int32) bool {
-	c, ok := ActivityByID(id)
+	c, ok := actcfg.ActivityByID(id)
 	return ok && c.IsWeekly()
 }
 
@@ -174,7 +177,7 @@ func ActivityProgress(st *PlayerState, id int32, delta int32) (after int32, sett
 	}
 	NormalizeActivityDaily(st)
 	NormalizeLiliang(st)
-	ac, ok := ActivityByID(id)
+	ac, ok := actcfg.ActivityByID(id)
 	if !ok || ac == nil {
 		AddActivityDaily(st, id, delta)
 		return ActivityDailyUsed(st, id), false
@@ -201,7 +204,7 @@ func ActivityProgress(st *PlayerState, id int32, delta int32) (after int32, sett
 // 注意 act_unlimit=1 只影响「做满后游戏是否拦住玩家」，不影响这个剩余值：
 // 万兽鼎这类每日限轮数的玩法就是靠它判断要不要拒绝接取。
 func ActivityRemaining(st *PlayerState, id int32) int32 {
-	ac, ok := ActivityByID(id)
+	ac, ok := actcfg.ActivityByID(id)
 	if !ok || ac == nil || ac.ACount <= 0 {
 		return -1
 	}

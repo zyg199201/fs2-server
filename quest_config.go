@@ -18,6 +18,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"io/fs"
 	"sync"
 )
@@ -64,8 +65,8 @@ type QuestReward struct {
 }
 
 // QuestConfig 是一个独立任务节点（jq_newM015「除暴安良」这类主线一环）。
-// 与现有序章 NewbieStageCfg 同源但独立：
-//   - 序章 NewbieStageCfg 用数字 No（1..17）定位，playerState 字段是 NewbieStage/Step；
+// 与现有序章 questcfg.NewbieStageCfg 同源但独立：
+//   - 序章 questcfg.NewbieStageCfg 用数字 No（1..17）定位，playerState 字段是 NewbieStage/Step；
 //   - 通用 QuestConfig 用 quest_id 字符串定位，plan 新增独立字段（见后续 quest_engine.go）；
 //   - 两者并存不互斥，序章保持硬编码不动。
 type QuestConfig struct {
@@ -122,7 +123,7 @@ var (
 // 启动期校验失败时设 questCfgErr，调用方通过 MustLoadQuestConfig 触发 panic。
 func LoadQuestConfig() error {
 	questCfgOnce.Do(func() {
-		questFile, questCfgErr = loadQuestConfigFromFS(embedAll)
+		questFile, questCfgErr = loadQuestConfigFromFS(assets.EmbedAll)
 	})
 	return questCfgErr
 }

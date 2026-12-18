@@ -26,7 +26,7 @@ func npcByNameAndScene(name string, scene int32) (NPC, bool) {
 //   - 没这个任务槽 → 提示；
 //   - 主线（名字含“主线”或 cancelable=false）→ 拒绝，避免玩家把自己锁死在链外；
 //   - 支线/日常 → 删槽 + 清旧字段 + 发 469 移除入栏 + 落盘。
-func (s *Server) HandleCancelMission(sess *session, payload []byte) {
+func (svc *QuestService) HandleCancelMission(sess *session, payload []byte) {
 	if sess == nil || sess.actor == nil || sess.actor.State == nil {
 		return
 	}
@@ -40,16 +40,16 @@ func (s *Server) HandleCancelMission(sess *session, payload []byte) {
 	// 会为未配置的 st.QuestID 建一个空槽，这里若先查槽就永远走不进放弃分支。
 	if taskID == zhanmoTask {
 		if st.QuestID != taskID {
-			s.tipQuest(sess, "你没有这个任务。")
+			svc.tipQuest(sess, "你没有这个任务。")
 			return
 		}
 		st.QuestID = ""
 		st.ZhanmoKills = 0
 		st.ZhanmoNeed = 0
 		delete(st.Quests, taskID)
-		s.sendPacket(sess, buildSceneDelCharPacket(uint32(zhanmoFighterID)))
-		s.sendPacket(sess, BuildDelMission(taskID, 0))
-		s.SaveQuestProgress(st)
+		svc.sendPacket(sess, buildSceneDelCharPacket(uint32(zhanmoFighterID)))
+		svc.sendPacket(sess, BuildDelMission(taskID, 0))
+		svc.SaveQuestProgress(st)
 		log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
 		return
 	}
@@ -57,20 +57,20 @@ func (s *Server) HandleCancelMission(sess *session, payload []byte) {
 	// 与斩妖同理放在槽检查之前：sj_* 不在 quest_config.json，登录迁移可能留下空槽。
 	if strings.HasPrefix(taskID, "sj_") {
 		if st.QuestID != taskID {
-			s.tipQuest(sess, "你没有这个任务。")
+			svc.tipQuest(sess, "你没有这个任务。")
 			return
 		}
 		if st.ShajieCopyName == "" {
 			// 脏档：任务在但人已不在副本，直接清任务下架。
 			st.QuestID = ""
 			delete(st.Quests, taskID)
-			s.sendPacket(sess, BuildDelMission(taskID, 0))
-			s.SaveQuestProgress(st)
+			svc.sendPacket(sess, BuildDelMission(taskID, 0))
+			svc.SaveQuestProgress(st)
 			log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
 			return
 		}
-		if s.ShajieAbandon == nil || !s.ShajieAbandon(st.UID) {
-			s.tipQuest(sess, "当前无法退出副本，请稍后再试。")
+		if svc.ShajieAbandon == nil || !svc.ShajieAbandon(st.UID) {
+			svc.tipQuest(sess, "当前无法退出副本，请稍后再试。")
 			return
 		}
 		log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
@@ -78,20 +78,20 @@ func (s *Server) HandleCancelMission(sess *session, payload []byte) {
 	}
 	// 序章任务链：线性强制任务，没有重接入口，拒绝并让客户端按钮保持置灰。
 	if strings.HasPrefix(taskID, "newbie_jq") {
-		s.tipQuest(sess, "序章任务不能放弃。")
+		svc.tipQuest(sess, "序章任务不能放弃。")
 		return
 	}
 	if st.QuestSlot(taskID) == nil {
 		// 护送（每日护送与星灵护送共用 EscortTaskID）：清字段、移除跟随实体、469。
 		if st.EscortTaskID != "" && taskID == st.EscortTaskID {
-			s.removeEscortFollower(sess, st)
+			svc.escort().removeEscortFollower(sess, st)
 			st.EscortTaskID = ""
 			st.EscortKind = 0
 			st.EscortEndScene = 0
 			st.EscortInDest = false
 			st.EscortArrived = false
-			s.sendPacket(sess, BuildDelMission(taskID, 0))
-			escortSave(s, st)
+			svc.sendPacket(sess, BuildDelMission(taskID, 0))
+			escortSave(svc.Server, st)
 			log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
 			return
 		}
@@ -99,17 +99,17 @@ func (s *Server) HandleCancelMission(sess *session, payload []byte) {
 		if st.WanshouQuestID != "" && taskID == st.WanshouQuestID {
 			st.WanshouQuestID = ""
 			st.WanshouKills = 0
-			s.sendPacket(sess, BuildDelMission(taskID, 0))
-			s.saveWanshouState(st)
+			svc.sendPacket(sess, BuildDelMission(taskID, 0))
+			svc.saveWanshouState(st)
 			log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
 			return
 		}
-		s.tipQuest(sess, "你没有这个任务。")
+		svc.tipQuest(sess, "你没有这个任务。")
 		return
 	}
 	q, ok := QuestByID(taskID)
 	if !ok || !q.Cancelable || strings.Contains(q.Name, "主线") || taskID == st.ActiveQuestID {
-		s.tipQuest(sess, "主线任务不能放弃。")
+		svc.tipQuest(sess, "主线任务不能放弃。")
 		return
 	}
 	delete(st.Quests, taskID)
@@ -118,8 +118,8 @@ func (s *Server) HandleCancelMission(sess *session, payload []byte) {
 	}
 	delete(st.QuestProgress, taskID)
 	purgeQuestDoneFlags(st, taskID)
-	s.sendPacket(sess, BuildDelMission(taskID, 0))
-	s.SaveQuestProgress(st)
+	svc.sendPacket(sess, BuildDelMission(taskID, 0))
+	svc.SaveQuestProgress(st)
 	log.Printf("quest: uid=%d 放弃任务 %q", st.UID, taskID)
 }
 
@@ -130,7 +130,7 @@ func (s *Server) HandleCancelMission(sess *session, payload []byte) {
 //   - 目标 NPC 在当前场景 → 发 494 到 NPC 坐标，再弹 326 菜单；
 //   - 目标在别的场景（或 travel 带坐标）→ 直接重进场景到目标点；
 //   - 没有可用目标 → 提示。
-func (s *Server) HandleTransToMissionNPC(sess *session, payload []byte) {
+func (svc *QuestService) HandleTransToMissionNPC(sess *session, payload []byte) {
 	if sess == nil || sess.actor == nil || sess.actor.State == nil {
 		return
 	}
@@ -142,12 +142,12 @@ func (s *Server) HandleTransToMissionNPC(sess *session, payload []byte) {
 	}
 	q, ok := QuestByID(taskID)
 	if !ok {
-		s.tipQuest(sess, "任务目标暂不可寻路。")
+		svc.tipQuest(sess, "任务目标暂不可寻路。")
 		return
 	}
 	idx := st.QuestStepOf(taskID)
 	if idx < 0 || int(idx) >= len(q.Steps) {
-		s.tipQuest(sess, "任务目标暂不可寻路。")
+		svc.tipQuest(sess, "任务目标暂不可寻路。")
 		return
 	}
 	step := q.Steps[idx]
@@ -164,11 +164,11 @@ func (s *Server) HandleTransToMissionNPC(sess *session, payload []byte) {
 		}
 		if npc, found := npcByNameAndScene(name, scene); found {
 			if scene == st.SceneID {
-				s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), scene, npc.X, npc.Y))
-				s.HandleClickNPC(sess, npc.NpcID)
+				svc.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), scene, npc.X, npc.Y))
+				svc.NPC().HandleClickNPC(sess, npc.NpcID)
 				return
 			}
-			if s.ReenterSceneFor(st.UID, scene, npc.X, npc.Y) {
+			if svc.Login().ReenterSceneFor(st.UID, scene, npc.X, npc.Y) {
 				return
 			}
 		}
@@ -176,12 +176,12 @@ func (s *Server) HandleTransToMissionNPC(sess *session, payload []byte) {
 	// travel / 配了坐标的步骤：直接送过去。
 	if step.Scene != 0 {
 		if step.Scene == st.SceneID {
-			s.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), step.Scene, step.X, step.Y))
+			svc.sendPacket(sess, BuildGotoPositionReturn(int32(st.UID), step.Scene, step.X, step.Y))
 			return
 		}
-		if s.ReenterSceneFor(st.UID, step.Scene, step.X, step.Y) {
+		if svc.Login().ReenterSceneFor(st.UID, step.Scene, step.X, step.Y) {
 			return
 		}
 	}
-	s.tipQuest(sess, "任务目标暂不可寻路。")
+	svc.tipQuest(sess, "任务目标暂不可寻路。")
 }

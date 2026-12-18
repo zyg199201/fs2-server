@@ -5,7 +5,8 @@ import (
 	"strconv"
 
 	"fs2server"
-	"fs2server/proto"
+	"fs2server/internal/protocol"
+	"fs2server/internal/validate"
 )
 
 // handlers/trade.go 是 P4 玩家对玩家交易层的 rpc fid → 业务处理分派。
@@ -93,13 +94,13 @@ type TradeService struct {
 	SM    *fs2server.StallManager
 }
 
-// tradePeer 从 args[0] 取"对方 uid"，取不到或非法返回 0。
-func tradePeer(args []interface{}) uint32 {
-	v, ok := argInt32(args, 0)
-	if !ok || v <= 0 {
-		return 0
+// tradePeer 从 args[0] 取"对方 uid"，严格校验正整数。
+func tradePeer(args []interface{}) (uint32, error) {
+	v, err := validate.Int32(args, 0, 1, validate.MaxInt32)
+	if err != nil {
+		return 0, err
 	}
-	return uint32(v)
+	return uint32(v), nil
 }
 
 // peerOfSession 取 uid 当前所在 session 的另一方；不在交易中返回 0。
@@ -124,8 +125,13 @@ func (h RequestHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.TM == nil || a == nil || a.State == nil {
 		return
 	}
-	peer := tradePeer(args)
-	if peer == 0 {
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "trade.request", err)
+		return
+	}
+	peer, err := tradePeer(args)
+	if err != nil {
+		rejectErr(a, "trade.request", err)
 		return
 	}
 	if !h.TS.TM.Request(a.State.UID, peer) {
@@ -147,13 +153,22 @@ func (h ResponeHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.TM == nil || a == nil || a.State == nil {
 		return
 	}
+	if err := validate.ArgCount(args, 2, 2); err != nil {
+		rejectErr(a, "trade.respone", err)
+		return
+	}
+	if _, err := validate.Int32(args, 0, 1, validate.MaxInt32); err != nil {
+		rejectErr(a, "trade.respone", err)
+		return
+	}
+	decision, err := validate.Int32(args, 1, 1, 2)
+	if err != nil {
+		rejectErr(a, "trade.respone", err)
+		return
+	}
 	peer := h.TS.peerOfSession(a.State.UID)
 	if peer == 0 {
 		return
-	}
-	decision := int32(1)
-	if d, ok := argInt32(args, 1); ok {
-		decision = d
 	}
 	accept := decision != 2
 	if !h.TS.TM.Respond(a.State.UID, peer, accept) {
@@ -166,6 +181,17 @@ type AgreeHandler struct{ TS *TradeService }
 
 func (h AgreeHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.TM == nil || a == nil || a.State == nil {
+		return
+	}
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "trade.agree", err)
+		return
+	}
+	if _, err := validate.Int32(args, 0, 1, validate.MaxInt32); err != nil {
+		rejectErr(a, "trade.agree", err)
+		return
+	}
+	if !allowDebounce(a, "trade.agree") {
 		return
 	}
 	peer := h.TS.peerOfSession(a.State.UID)
@@ -182,6 +208,14 @@ type CloseHandler struct{ TS *TradeService }
 
 func (h CloseHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.TM == nil || a == nil || a.State == nil {
+		return
+	}
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "trade.close", err)
+		return
+	}
+	if _, err := validate.Int32(args, 0, 1, validate.MaxInt32); err != nil {
+		rejectErr(a, "trade.close", err)
 		return
 	}
 	peer := h.TS.peerOfSession(a.State.UID)
@@ -202,6 +236,17 @@ func (h LockHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.TM == nil || a == nil || a.State == nil {
 		return
 	}
+	if err := validate.ArgCount(args, 1, 1); err != nil {
+		rejectErr(a, "trade.lock", err)
+		return
+	}
+	if _, err := validate.Int32(args, 0, 1, validate.MaxInt32); err != nil {
+		rejectErr(a, "trade.lock", err)
+		return
+	}
+	if !allowDebounce(a, "trade.lock") {
+		return
+	}
 	peer := h.TS.peerOfSession(a.State.UID)
 	if peer == 0 {
 		return
@@ -217,12 +262,12 @@ func (h LockHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 // 服务端 PlayerState.Items 的键是字符串物品 id（如 "ZH00103"）。两者之间缺一张
 // "typeid → itemID" 的物品表（本任务范围外，属物品层），这里先按 **十进制字符串**
 // 透传，保证整条链路可跑通且不丢数据。接上物品表后把这一行换成查表即可。
-func offerItemKey(args []interface{}, i int) string {
-	v, ok := argInt32(args, i)
-	if !ok {
-		return ""
+func offerItemKey(args []interface{}, i int) (string, error) {
+	v, err := validate.Int32(args, i, 1, validate.MaxInt32)
+	if err != nil {
+		return "", err
 	}
-	return strconv.Itoa(int(v))
+	return strconv.Itoa(int(v)), nil
 }
 
 // OfferHandler 处理 rpc_server_trade_offer(675)：挂物品。
@@ -235,12 +280,25 @@ func (h OfferHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.TM == nil || a == nil || a.State == nil {
 		return
 	}
-	peer := h.TS.peerOfSession(a.State.UID)
-	if peer == 0 {
+	if err := validate.ArgCount(args, 3, 3); err != nil {
+		rejectErr(a, "trade.offer", err)
 		return
 	}
-	itemID := offerItemKey(args, 1)
-	if itemID == "" {
+	if _, err := validate.Int32(args, 0, 1, validate.MaxInt32); err != nil {
+		rejectErr(a, "trade.offer", err)
+		return
+	}
+	itemID, err := offerItemKey(args, 1)
+	if err != nil {
+		rejectErr(a, "trade.offer", err)
+		return
+	}
+	if _, err := validate.Int32(args, 2, 0, validate.MaxInt32); err != nil {
+		rejectErr(a, "trade.offer", err)
+		return
+	}
+	peer := h.TS.peerOfSession(a.State.UID)
+	if peer == 0 {
 		return
 	}
 	if !h.TS.TM.OfferItems(a.State.UID, peer, map[string]uint32{itemID: 1}) {
@@ -256,12 +314,24 @@ func (h OfferMoneyHandler) Handle(a *fs2server.PlayerActor, args []interface{}) 
 	if h.TS == nil || h.TS.TM == nil || a == nil || a.State == nil {
 		return
 	}
-	peer := h.TS.peerOfSession(a.State.UID)
-	if peer == 0 {
+	if err := validate.ArgCount(args, 2, 2); err != nil {
+		rejectErr(a, "trade.offer_money", err)
 		return
 	}
-	money, ok := argInt32(args, 1)
-	if !ok || money <= 0 {
+	if _, err := validate.Int32(args, 0, 1, validate.MaxInt32); err != nil {
+		rejectErr(a, "trade.offer_money", err)
+		return
+	}
+	money, err := validate.Int32(args, 1, 1, validate.MaxInt32)
+	if err != nil {
+		rejectErr(a, "trade.offer_money", err)
+		return
+	}
+	if !allowDebounce(a, "trade.offer_money") {
+		return
+	}
+	peer := h.TS.peerOfSession(a.State.UID)
+	if peer == 0 {
 		return
 	}
 	if !h.TS.TM.OfferMoney(a.State.UID, peer, uint64(money)) {
@@ -277,12 +347,25 @@ func (h TakeoffHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.TS == nil || h.TS.TM == nil || a == nil || a.State == nil {
 		return
 	}
-	peer := h.TS.peerOfSession(a.State.UID)
-	if peer == 0 {
+	if err := validate.ArgCount(args, 3, 3); err != nil {
+		rejectErr(a, "trade.takeoff", err)
 		return
 	}
-	itemID := offerItemKey(args, 1)
-	if itemID == "" {
+	if _, err := validate.Int32(args, 0, 1, validate.MaxInt32); err != nil {
+		rejectErr(a, "trade.takeoff", err)
+		return
+	}
+	itemID, err := offerItemKey(args, 1)
+	if err != nil {
+		rejectErr(a, "trade.takeoff", err)
+		return
+	}
+	if _, err := validate.Int32(args, 2, 0, validate.MaxInt32); err != nil {
+		rejectErr(a, "trade.takeoff", err)
+		return
+	}
+	peer := h.TS.peerOfSession(a.State.UID)
+	if peer == 0 {
 		return
 	}
 	// 客户端整槽撤回（一件），count 传 0 表示"全部撤回这一项"

@@ -1,6 +1,7 @@
 package fs2server
 
 import (
+	skillpkg "fs2server/internal/skill"
 	"log"
 	"sort"
 	"strconv"
@@ -25,7 +26,7 @@ var newCharacterSummonTypeIDs = []uint32{11031, 21031, 53031, 34031, 43031}
 func (s *Server) NewCharacter(ums string, icon int32, name string) (uint32, error) {
 	// 并发建号的安全性由 Server.allocUID（取号）与 SetPlayer（登记）各自的
 	// s.mu 保证，不再需要外层另持一把 uidAllocMu。
-	data, err := LoadSkillData()
+	data, err := skillpkg.LoadSkillData()
 	if err != nil {
 		return 0, err
 	}
@@ -46,11 +47,11 @@ func (s *Server) NewCharacter(ums string, icon int32, name string) (uint32, erro
 		HP: LevelHPMax(60), HPMax: LevelHPMax(60),
 		MP: LevelMPMax(60), MPMax: LevelMPMax(60),
 		ExpNext: ExpNextForLevel(60), Cash: 9999,
-		SceneID: 1002, PosX: 483, PosY: 330,
-		Skills: sk,
+		SceneState: SceneState{SceneID: 1002, PosX: 483, PosY: 330},
+		Skills:     sk,
 		// 用户决策 C：法宝/飞行器只给现有账号一次性补发，新建角色不享受。
-		FabaoGiftDone: true,
-		FlyGiftDone:   true,
+		FabaoState: FabaoState{FabaoGiftDone: true},
+		FlyState:   FlyState{FlyGiftDone: true},
 		// 属性以 0 为基础按等级成长：攻击/强系 20×等级，其余 5×等级。
 		Attrs: LevelAttrs(60),
 	}

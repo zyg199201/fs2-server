@@ -1,6 +1,9 @@
 package fs2server
 
-import "testing"
+import (
+	summonpkg "fs2server/internal/summon"
+	"testing"
+)
 
 // summon_growth_internal_test.go —— 灵兽经验分流与升级。
 //
@@ -9,8 +12,8 @@ import "testing"
 
 func newGrowthState() (*PlayerState, *SummonInstance) {
 	st := &PlayerState{
-		UID:   100010,
-		Items: map[string]uint32{"RW01130": 1, "RW01169": 1},
+		UID:      100010,
+		BagState: BagState{Items: map[string]uint32{"RW01130": 1, "RW01169": 1}},
 	}
 	s := NewSummonInstance(10001001, 11011)
 	st.Summons = []SummonInstance{s}
@@ -20,7 +23,7 @@ func newGrowthState() (*PlayerState, *SummonInstance) {
 
 func TestSummonGainExp(t *testing.T) {
 	_, s := newGrowthState()
-	need1 := SummonNextExp(1)
+	need1 := summonpkg.SummonNextExp(1)
 
 	// 不足一级：只累积经验。
 	if left := SummonGainExp(s, need1-1); left != 0 || s.Grade != 1 || s.Exp != need1-1 {
@@ -31,13 +34,13 @@ func TestSummonGainExp(t *testing.T) {
 		t.Fatalf("刚好升级: left=%d grade=%d exp=%d", left, s.Grade, s.Exp)
 	}
 	// 一次跨两级：2 级门槛 + 1。
-	exp := SummonNextExp(2) + 1
+	exp := summonpkg.SummonNextExp(2) + 1
 	if left := SummonGainExp(s, exp); left != 0 || s.Grade != 3 || s.Exp != 1 {
 		t.Fatalf("连升: left=%d grade=%d exp=%d", left, s.Grade, s.Exp)
 	}
 	// 跨境界：60→61 时境界变 4，属性/技能同步重算。
 	s.Grade, s.Exp = 60, 0
-	SummonGainExp(s, SummonNextExp(60))
+	SummonGainExp(s, summonpkg.SummonNextExp(60))
 	if s.Grade != 61 || s.Jingjie != 4 {
 		t.Fatalf("跨境界: grade=%d jingjie=%d", s.Grade, s.Jingjie)
 	}
@@ -46,7 +49,7 @@ func TestSummonGainExp(t *testing.T) {
 	}
 	// 封顶：119 → 120，剩余经验返回。
 	s.Grade, s.Exp = 119, 0
-	left := SummonGainExp(s, SummonNextExp(119)+100)
+	left := SummonGainExp(s, summonpkg.SummonNextExp(119)+100)
 	if s.Grade != 120 || s.Exp != 0 || left != 100 {
 		t.Fatalf("封顶: grade=%d exp=%d left=%d", s.Grade, s.Exp, left)
 	}
@@ -60,7 +63,7 @@ func TestSummonTrainRouteSplits(t *testing.T) {
 	// 类型 1：经验给灵兽，玩家经验由 GrantExp 侧跳过。
 	st, s := newGrowthState()
 	st.TrainSummonID, st.TrainType = s.SummonID, 1
-	r := SummonTrainRoute(st, SummonNextExp(1))
+	r := SummonTrainRoute(st, summonpkg.SummonNextExp(1))
 	if !r.Routed || !r.LevelUp || !r.ExpChanged || s.Grade != 2 {
 		t.Fatalf("type1: routed=%v levelup=%v expchanged=%v grade=%d",
 			r.Routed, r.LevelUp, r.ExpChanged, s.Grade)
@@ -117,7 +120,7 @@ func TestSummonTrainRouteFallbacks(t *testing.T) {
 }
 
 func TestStoreSummonGourdCap(t *testing.T) {
-	st := &PlayerState{Items: map[string]uint32{"RW01130": 1}, GourdExp: map[string]uint64{}}
+	st := &PlayerState{BagState: BagState{Items: map[string]uint32{"RW01130": 1}}, SummonState: SummonState{GourdExp: map[string]uint64{}}}
 	st.GourdExp["RW01130"] = SummonGourdCap - 50
 	if got := StoreSummonGourd(st, "RW01130", 100); got != 50 {
 		t.Fatalf("只应存入 50，实得 %d", got)
@@ -133,7 +136,7 @@ func TestGrantExpRoutesToSummon(t *testing.T) {
 	st.TrainSummonID, st.TrainType = s.SummonID, 1
 	sess := &session{actor: &PlayerActor{State: st}}
 
-	GrantExp(sess, SummonNextExp(1))
+	GrantExp(sess, summonpkg.SummonNextExp(1))
 	if st.Exp != 0 || st.Level != 10 {
 		t.Fatalf("玩家不应获得经验: level=%d exp=%d", st.Level, st.Exp)
 	}
@@ -347,7 +350,7 @@ func TestGrowthGeneratesSkillsWhenEmpty(t *testing.T) {
 // 即 SummonZZMax。越界值会被画到进度条之外。
 func TestClampSummonTalentCapsToPanelMax(t *testing.T) {
 	const typeID = 11014
-	cfg := SummonProp(typeID)
+	cfg := summonpkg.SummonProp(typeID)
 	s := &SummonInstance{
 		TypeID: typeID, Grade: 60, Grow: 4, TalentInit: true,
 		IniHP: 200, IniMP: 200, IniAtt: 200, IniFangyu: 200,
@@ -370,10 +373,111 @@ func TestClampSummonTalentCapsToPanelMax(t *testing.T) {
 	}
 }
 
+// TestSummonSkillSlotUnlocked 技能孔位解锁与客户端同表：
+// pos_to_jingjie = {1,3,2,5,3,4,5,6,7,8}，pos_to_grow = {2→2, 4→3}。
+func TestSummonSkillSlotUnlocked(t *testing.T) {
+	s := &SummonInstance{Grow: 1, Jingjie: 1}
+	if !SummonSkillSlotUnlocked(s, 1) {
+		t.Fatal("孔位 1（需境界 1）应解锁")
+	}
+	if SummonSkillSlotUnlocked(s, 2) {
+		t.Fatal("孔位 2 需 grow≥2，不应解锁")
+	}
+	if SummonSkillSlotUnlocked(s, 3) {
+		t.Fatal("孔位 3 需境界 2，不应解锁")
+	}
+	if SummonSkillSlotUnlocked(s, 0) || SummonSkillSlotUnlocked(s, 11) {
+		t.Fatal("越界孔位必须视为未解锁")
+	}
+
+	s.Grow, s.Jingjie = 2, 2
+	if !SummonSkillSlotUnlocked(s, 2) {
+		t.Fatal("grow=2 应解锁孔位 2")
+	}
+	if !SummonSkillSlotUnlocked(s, 3) {
+		t.Fatal("境界 2 应解锁孔位 3")
+	}
+	if SummonSkillSlotUnlocked(s, 4) {
+		t.Fatal("孔位 4 需 grow≥3，不应解锁")
+	}
+	if SummonSkillSlotUnlocked(s, 5) {
+		t.Fatal("孔位 5 需境界 3，不应解锁")
+	}
+
+	s.Grow, s.Jingjie = 4, 5
+	for _, slot := range []int{1, 2, 3, 4, 5, 6, 7} {
+		if !SummonSkillSlotUnlocked(s, slot) {
+			t.Fatalf("grow=4/境界=5 应解锁孔位 %d", slot)
+		}
+	}
+	for _, slot := range []int{8, 9, 10} {
+		if SummonSkillSlotUnlocked(s, slot) {
+			t.Fatalf("孔位 %d 需境界 6/7/8，不应解锁", slot)
+		}
+	}
+}
+
+// TestSummonTalentLockCanon 14 项锁定名的归一（正式名 + 模板 tmp 名）。
+//
+// 回归背景：曾把 iIniAtt 的规范键写成 "iniatt"（少一个 i，正确是 iiniatt），
+// 导致客户端锁定「慧根·攻击」后服务端仍判为未知项并重随——真机表现为
+// 「显示已锁定却还是随机」。
+func TestSummonTalentLockCanon(t *testing.T) {
+	pairs := map[string]string{
+		"iIniHP": "iinihp", "iInitHp_tmp": "iinihp",
+		"iZZHP": "izzhp", "iZZHp_tmp": "izzhp",
+		"iIniMP": "iinimp", "iInitMp_tmp": "iinimp",
+		"iZZMP": "izzmp", "iZZMp_tmp": "izzmp",
+		"iIniAtt": "iiniatt", "iInitAttack_tmp": "iiniatt",
+		"iZZAtt": "izzatt", "iZZAttack_tmp": "izzatt",
+		"iIniFangYu": "iinifangyu", "iInitDefence_tmp": "iinifangyu",
+		"iZZFangYu": "izzfangyu", "iZZDefence_tmp": "izzfangyu",
+		"iIniSpe": "iinispe", "iInitSpeed_tmp": "iinispe",
+		"iZZSpe": "izzspe", "iZZSpeed_tmp": "izzspe",
+		"iIniQiangfa": "iiniqiangfa", "iInitQiangfa_tmp": "iiniqiangfa",
+		"iZZQiangfa": "izzqiangfa", "iZZQiangfa_tmp": "izzqiangfa",
+		"iIniKangfa": "iinikangfa", "iInitKangfa_tmp": "iinikangfa",
+		"iZZKangfa": "izzkangfa", "iZZKangfa_tmp": "izzkangfa",
+	}
+	for in, want := range pairs {
+		if got := summonTalentLockCanon(in); got != want {
+			t.Fatalf("canon(%q)=%q want %q", in, got, want)
+		}
+	}
+	if got := summonTalentLockCanon("iFooBar"); got != "" {
+		t.Fatalf("未知名字应返回空串，实际 %q", got)
+	}
+}
+
+// TestRollSummonTalentDraftLockedAll 14 项全部锁定时不应有任何变化。
+func TestRollSummonTalentDraftLockedAll(t *testing.T) {
+	s := &SummonInstance{
+		SummonID: 1, TypeID: 11011, Grow: 1, Grade: 10, TalentInit: true,
+		IniHP: 100, IniMP: 90, IniAtt: 80, IniFangyu: 70, IniSpe: 60,
+		IniQiangfa: 50, IniKangfa: 40,
+		ZzHP: 50, ZzMP: 40, ZzAtt: 30, ZzFangyu: 20, ZzSpe: 10, ZzQiangfa: 5, ZzKangfa: 3,
+	}
+	locked := map[string]bool{}
+	for _, n := range []string{
+		"iIniHP", "iZZHP", "iIniMP", "iZZMP", "iIniAtt", "iZZAtt", "iIniFangYu",
+		"iZZFangYu", "iIniSpe", "iZZSpe", "iIniQiangfa", "iZZQiangfa", "iIniKangfa", "iZZKangfa",
+	} {
+		locked[n] = true
+	}
+	d := RollSummonTalentDraft(s, true, locked)
+	if d == nil {
+		t.Fatal("草稿不应为 nil")
+	}
+	if d.IniHP != s.IniHP || d.IniAtt != s.IniAtt || d.IniKangfa != s.IniKangfa ||
+		d.ZzHP != s.ZzHP || d.ZzAtt != s.ZzAtt || d.ZzKangfa != s.ZzKangfa {
+		t.Fatalf("全部锁定时资质不应变化：draft=%+v", d)
+	}
+}
+
 // TestNormalizeClampsSummonTalent 存量存档登录时必须被修复且派生属性同步重算。
 func TestNormalizeClampsSummonTalent(t *testing.T) {
 	const typeID = 11014
-	cfg := SummonProp(typeID)
+	cfg := summonpkg.SummonProp(typeID)
 	st := &PlayerState{UID: 3}
 	st.Summons = []SummonInstance{{
 		SummonID: 301, TypeID: typeID, Pos: 1, Grade: 60, Grow: 4, Name: "旧档",

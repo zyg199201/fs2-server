@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	equipcfg "fs2server/internal/equip"
 	"testing"
 
 	"fs2server"
@@ -13,7 +14,7 @@ func TestEquipsetDataHandler(t *testing.T) {
 		t.Fatal("发放装备失败")
 	}
 	setID := int32(0)
-	if cfg, ok := fs2server.NewEquipConfigByKey(inst.Type); ok {
+	if cfg, ok := equipcfg.NewEquipConfigByKey(inst.Type); ok {
 		setID = cfg.SetID
 	}
 	if setID == 0 {

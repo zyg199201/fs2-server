@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	itembag "fs2server/internal/bag"
+	summonpkg "fs2server/internal/summon"
 	"log"
 
 	"fs2server"
@@ -42,7 +44,7 @@ func (f *ShajieFlow) OnItemUse(a *fs2server.PlayerActor, itemID int32) {
 		if rule.Confirm {
 			if f.Cfg != nil {
 				msg := rule.DisplayName
-				if sc, isShoulong := fs2server.ShoulongItem(cType); isShoulong {
+				if sc, isShoulong := summonpkg.ShoulongItem(cType); isShoulong {
 					msg = sc.Name + "：内含" + sc.ContentsLabel() + "，确定打开吗？"
 				}
 				if msg == "" {
@@ -57,6 +59,21 @@ func (f *ShajieFlow) OnItemUse(a *fs2server.PlayerActor, itemID int32) {
 			return
 		}
 		runItemUseEffect(a, f.Cfg, rule, cType, int32(itemID))
+		return
+	}
+	// 灵兽蛋：下发 412 打开单蛋面板，玩家确认后走 438 创建灵兽。
+	if grow, ok := fs2server.EggItem(cType); ok {
+		eggItemOpenEffect(a, f.Cfg, itemID, cType, grow)
+		return
+	}
+	// 礼包：服务端按 gift_rewards.json 发放内容并扣礼包。
+	if len(itembag.GiftRewardsFor(cType)) > 0 {
+		giftEffect(a, f.Cfg, cType, int32(itemID))
+		return
+	}
+	// 未配置内容的礼包不再静默：明确告诉玩家，GM 物品表也会标“不可用”。
+	if meta, ok := itembag.ItemMetaOf(cType); ok && meta.Cat == itembag.CatGift {
+		itemUseTip(a, f.Cfg, meta.Name+"暂未配置内容，服务端不会打开。")
 		return
 	}
 	node, copyName, ok := f.currentNode(a.UID)
@@ -105,6 +122,10 @@ func (f *ShajieFlow) OnItemUse(a *fs2server.PlayerActor, itemID int32) {
 		onUse = "pearl"
 	}
 	f.applyItemUseDoneTeam(a.UID, node, copyName, target, onUse)
+	// 真眼识破（玲珑塔）：达成一次就戳瞎本节点巡逻 N 秒。
+	if tool.BlindPatrols > 0 {
+		f.blindPatrolsFor(a.UID, node.Quest, tool.BlindPatrols)
+	}
 
 	// 达成全部必需作用点 → 全队完成或自动领奖（M004 龙女侍卫）。
 	if f.itemUseTeamToolsComplete(a.UID, node) {
@@ -152,7 +173,7 @@ func (f *ShajieFlow) markTargetDone(st *fs2server.PlayerState, key string) {
 			return
 		}
 	}
-	st.ShajieItemDone = append(st.ShajieItemDone, key)
+	fs2server.AppendShajieItemDone(st, key)
 }
 
 // completeItemUseNode 完成 item_use 节点：发完成奖励 + 刷完成实体 + 全队推进任务链。
@@ -230,7 +251,7 @@ func (f *ShajieFlow) claimItemUseReward(a *fs2server.PlayerActor, node fs2server
 					f.GrantItem(ma, g.Item, uint32(g.Amount))
 				}
 			}
-			st.ShajieRewardQuest = node.Quest
+			fs2server.SetShajieRewardQuest(st, node.Quest)
 			claimed = true
 		}
 		if e.Say != "" && f.Say != nil {

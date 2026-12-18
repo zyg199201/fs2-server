@@ -3,6 +3,7 @@ package fs2server
 import (
 	"encoding/json"
 	"fmt"
+	"fs2server/internal/assets"
 	"io/fs"
 )
 
@@ -93,6 +94,16 @@ type ShajieFlowEntity struct {
 	// ApplyDisguise：点击该实体时套用所属节点的 disguise 乔装（如 M006「点击白眼娘变身」）。
 	// 该实体不消耗、不计入节点完成条件，白眼娘会留在原地可反复点击。
 	ApplyDisguise bool `json:"apply_disguise"`
+	// Optional：可选实体（冰冻岐山冰原的 8 商兵 / 4 百姓）。
+	// 处理它只按人记计数（count_key），**不计入节点完成条件**、也不阻塞任务链；
+	// 节点本身靠 reach/auto 完成。启动期校验要求 optional 必须配 count_key。
+	Optional bool `json:"optional"`
+	// Tool：处理该实体必须持有的道具类型串（RW01140 火符 / RW01141 水符）。
+	// 空 = 不需要道具。持有即放行，**不扣数量**（A4 限次不消耗口径）。
+	Tool string `json:"tool"`
+	// CountKey：处理成功后按人累加的玩法计数键（写入 PlayerState.ShajieCounters）。
+	// 空 = 不计数。实例：bdqs_soldier_frozen / bdqs_civil_saved。
+	CountKey string `json:"count_key"`
 }
 
 // ShajieFlowPoint 是一个格坐标点（巡逻路径点）。
@@ -149,6 +160,10 @@ type ShajieFlowPatrol struct {
 	Speed    int32               `json:"speed"` // 每 tick 移动的格数
 	Path     []ShajieFlowPoint   `json:"path"`
 	Repairer *ShajieFlowRepairer `json:"repairer"`
+	// Fight 是撞见该巡逻实体时的战斗编成 key（fights[].quest 复用）。
+	// 空 = 通用模板（老行为，午门法场的刍狗沿用）。玲珑塔的「大傀儡」在这里
+	// 指向 sj_lltM101 的娃娃守护编成，才能在明雷战里带上邪视锁人与阶段。
+	Fight string `json:"fight"`
 }
 
 // ShajieFlowArea 是 reach 节点的到达区域（切比雪夫距离，格坐标）。
@@ -239,6 +254,46 @@ type ShajieFlowNode struct {
 	SpeedCheck *ShajieFlowSpeedCheck `json:"speed_check"`
 }
 
+// ShajieStageOccupiedCoords 返回该场景里"杀劫流程会自己推动态实体"的坐标集合。
+//
+// 用途（2026-12-15 玩家反馈"副本内 NPC 刷新坐标重叠"）：副本场景的静态 NPC
+// （npcs.json sub_type=副本）与流程动态实体本来就在同一格——静态那份没有菜单、
+// 不能交互，却会渲染成第二个模型，和可点的动态实体叠在一起。进场景推静态 NPC
+// 时用本函数把这类坐标的静态条目跳过，只保留动态实体。
+//
+// 只对 shajie_flow_data.json 里配置过的副本场景生效；其余场景返回 nil（零影响）。
+// 注意不能无脑隐藏所有 sub_type=副本 的静态 NPC：梦境朝歌/玲珑塔的 boss
+// （妲己化身、李靖等）没有动态实体接管，仍要靠静态 NPC 可点。
+func ShajieStageOccupiedCoords(sceneID int32) map[[2]int32]bool {
+	flow, err := LoadShajieFlowData()
+	if err != nil || flow == nil {
+		return nil
+	}
+	data, err := LoadShajieData()
+	if err != nil || data == nil {
+		return nil
+	}
+	for _, c := range flow.Copies {
+		cp := data.CopyByName(c.Name)
+		if cp == nil || len(cp.InitPos) < 3 || cp.InitPos[0] != sceneID {
+			continue
+		}
+		out := make(map[[2]int32]bool, 32)
+		for _, n := range c.Nodes {
+			for _, e := range n.Entities {
+				out[[2]int32{e.X, e.Y}] = true
+			}
+			for _, p := range n.Patrols {
+				for _, pt := range p.Path {
+					out[[2]int32{pt.X, pt.Y}] = true
+				}
+			}
+		}
+		return out
+	}
+	return nil
+}
+
 // ShajieFlowSpeedCheck 是节点完成时的限时判定。
 type ShajieFlowSpeedCheck struct {
 	// FromPearl：起点取本局首次挖到珍珠的时刻。
@@ -287,6 +342,13 @@ type ShajieFlowItemRepairer struct {
 	TargetTool  string `json:"target_tool"` // 恢复哪个道具组的作用点（按 item 匹配）
 	DisabledBy  string `json:"disabled_by"` // 该作用点完成后本修复者失效（如被驱赶的蚌精 key）
 	Say         string `json:"say"`
+	// Icon / Title：修复者是否在场上有形（玲珑塔「裂隙萤火」）。
+	// 0 = 纯计时器（东海的蚌精，玩家看不见，只能把作用点做完让它停）；
+	// >0 = 在场上推一个可见实体，ALT+A 一击即死并让本局它彻底失效。
+	Icon  int32  `json:"icon"`
+	Title string `json:"title"`
+	// KillSay：被 ALT+A 秒杀时的喊话（空 = 不喊）。
+	KillSay string `json:"kill_say"`
 }
 
 // ShajieFlowCountdown 是 item_use 节点的倒计时（M004 幻化）：
@@ -330,6 +392,9 @@ type ShajieFlowTool struct {
 	// NoGrant：进入节点时不投放本道具（如 M004 的避水珠来自 BOSS 掉落、
 	// M0021 的遁袭在入土时发放）。
 	NoGrant bool `json:"no_grant"`
+	// BlindPatrols：达成一次作用点时让本节点的巡逻实体失明 N 秒（玲珑塔真眼识破
+	// 大傀儡）。0 = 不影响巡逻。只在**本节点有 patrols** 时有意义，校验会拦下空配。
+	BlindPatrols int32 `json:"blind_patrols"`
 	// Targets：作用点列表。
 	Targets []ShajieFlowTarget `json:"targets"`
 }
@@ -444,6 +509,9 @@ type ShajieFlowUnit struct {
 	// 服输」、监斩官「不用打，最后会逃跑」。不要求击杀；其余敌方全灭后由战斗
 	// 引擎发 83 逃跑并判胜。
 	Surrender bool `json:"surrender"`
+	// SurrenderDelayTurns 服输后的延迟回合数（T5 消费）：0 = 立即逃跑（既有口径）；
+	// >0 = 所有应击杀敌人清空后先愣住 N 回合再发 83 逃跑。零值兼容。
+	SurrenderDelayTurns int32 `json:"surrender_delay_turns"`
 	// SplitBoomRatio 死亡爆炸：对全体参战玩家各扣 MaxHP*ratio（原服 10%）。
 	// (0,1]；0 = 不爆炸。
 	SplitBoomRatio float64 `json:"split_boom_ratio"`
@@ -452,15 +520,26 @@ type ShajieFlowUnit struct {
 	// Invincible 无敌（白眼娘，用户 2026-12-05 拍板）：全程不吃任何伤害，
 	// 不计入「必须击杀」；玩家清完全部分裂小怪后由 surrender 逃跑判胜。
 	Invincible bool `json:"invincible"`
+	// InvincibleWhile 未解无敌（玲珑塔「遁龙桩锁着木吒」）：填本场另一个单位的 name，
+	// 只要那个单位还活着，本单位就挂「无敌」状态（emitDamage 全免）；它一死立即解除。
+	// 与 Invincible（永久无敌）互斥；指向不存在的单位、指向自己都在启动期拦下。
+	InvincibleWhile string `json:"invincible_while"`
+	// LinkDeathSpawn 死亡刷怪（玲珑塔「遁龙桩碎了，宝剑小怪出鞘」）：本单位阵亡时
+	// 立刻刷出的**完整单位**（走 40 即时添加战士，属性/技能/喊话一次带全，避免
+	// 「有血无攻」的白板增援）。只支持一层：刷出来的单位不再配 link_death_spawn。
+	LinkDeathSpawn []ShajieFlowUnit `json:"link_death_spawn"`
 	// Difficulties：只在这些难度出现（器魂数量差异）。空 = 全难度。
 	Difficulties []string `json:"difficulties"`
 	// Aura：存活时给 BOSS 的增益（器魂）。
-	Aura   *ShajieFlowAura `json:"aura"`
-	Atk    int32           `json:"atk"`    // 普攻/法强基准（0 = fightEnemyATK）
-	Def    int32           `json:"def"`    // 物理减伤（0 = 不减伤）
-	Speed  int32           `json:"speed"`  // 出手顺序覆盖（0 = 沿用 Order）
-	Grade  int32           `json:"grade"`  // iGrade 口径（0 = 60）
-	Skills []string        `json:"skills"` // 技能 id 列表（空 = 用 Skill 单技能）
+	Aura *ShajieFlowAura `json:"aura"`
+	// DeathEnrage 阵亡时给本场存活 BOSS 的永久加成（「黏蛭被拆→本体发狂」）：
+	// stat 只允许 atk/def/speed，多条同队累积。零值 = 不触发。
+	DeathEnrage *ShajieFlowAura `json:"death_enrage"`
+	Atk         int32           `json:"atk"`    // 普攻/法强基准（0 = fightEnemyATK）
+	Def         int32           `json:"def"`    // 物理减伤（0 = 不减伤）
+	Speed       int32           `json:"speed"`  // 出手顺序覆盖（0 = 沿用 Order）
+	Grade       int32           `json:"grade"`  // iGrade 口径（0 = 60）
+	Skills      []string        `json:"skills"` // 技能 id 列表（空 = 用 Skill 单技能）
 	// AtkByDifficulty / DefByDifficulty / SpeedByDifficulty 按难度分档的三围。
 	// 设计 §8.3 要求小怪攻击/防御随难度 ±20% 递增（李艮 1800/2200/2600、墨灵
 	// 0.70×BOSS…），而 atk/def/speed 是单值字段表达不了。缺该难度键 = 回退单值；
@@ -482,7 +561,7 @@ type ShajieFlowUnit struct {
 	// 原版口径「说现象不说解法」——只宣布自己要干什么，破法由玩家判断。
 	Bubble string `json:"bubble"`
 	// DeathBubble 死亡喊话；HPBubble 血量跌破阈值时喊一次（每档只喊一次）。
-	DeathBubble string            `json:"death_bubble"`
+	DeathBubble string             `json:"death_bubble"`
 	HPBubble    []ShajieFlowBubble `json:"hp_bubble"`
 	// RallyBubble 同伴阵亡喊话：本单位存活时，任一**其他**敌方单位阵亡则喊一次
 	// （李艮「少了半边翅膀，也要拖你们下水！」/ 敖丙「……护我之物，竟碎了。」）。
@@ -491,6 +570,99 @@ type ShajieFlowUnit struct {
 	// SupportOnly 只挂增益、不出手（器魂口径）：存活即通过 aura 强化 BOSS，
 	// 自身不施放任何技能也不普攻。原版它们不是打手，是柱子。
 	SupportOnly bool `json:"support_only"`
+	// ProtectDrain 保护单位每回合流失气血（梦境朝歌「心防」）：BOSS 存活且本回合
+	// 未被控制时，回合末让本场 protected 单位扣这么多；归零即判负。零值 = 不流失，
+	// 其它副本完全不受影响。
+	ProtectDrain *ShajieFlowDrain `json:"protect_drain"`
+	// Devour 吞噬己方单位（梦境朝歌病魔「每三回合吞掉一名邪恶双子」）。
+	Devour *ShajieFlowDevour `json:"devour"`
+
+	// —— 临潼关（sj_ltg）玩法机制（2026-12-14 用户拍板）——
+	//
+	// ReviveTurns / ReviveTimes：死亡后 N 回合满血原地复活（原服「小怪快速复活」）。
+	// ReviveTurns=0 不启用；ReviveTimes=0 表示无限复活，>0 为次数上限。
+	// 难度差异走 ReviveTimesByDifficulty（普通 1 次、困难/神话无限）。
+	ReviveTurns             int32            `json:"revive_turns"`
+	ReviveTimes             int32            `json:"revive_times"`
+	ReviveTimesByDifficulty map[string]int32 `json:"revive_times_by_difficulty"`
+	// SoulOnDeath：本单位阵亡时，给本场带 soul 配置的 BOSS 累加几层魂能
+	// （噬魂魔的魂魄：杀一只喂一层，大招就更疼——用户 2026-12-14 拍板保留）。
+	SoulOnDeath int32 `json:"soul_on_death"`
+	// Soul：BOSS 的魂能配置（临潼关噬魂魔）。nil = 本场无魂能机制。
+	Soul *ShajieFlowSoul `json:"soul"`
+	// FleeAtHPRatio：气血跌到该比例即逃跑（不经击杀，原服「最没有义气」）。
+	FleeAtHPRatio float64 `json:"flee_at_hp"`
+	// FleeOnlyIfPeerAlive：只有其它 BOSS 还活着才跑（先杀雷开 → 殷破败背水不逃）。
+	FleeOnlyIfPeerAlive bool `json:"flee_only_if_peer_alive"`
+	// FleeBuffAtk / FleeBuffSpeed：某一 BOSS 逃跑时给存活 BOSS 的永久加成比例。
+	FleeBuffAtk   float64 `json:"flee_buff_atk"`
+	FleeBuffSpeed float64 `json:"flee_buff_speed"`
+	// PartyExtraFrom / PartyOrders：人数缩放（原服「满队遇敌更多」，用户已拍板补）。
+	// 在场人数达到 PartyExtraFrom 后，每多一人追加一个复制体，站位取 PartyOrders。
+	PartyExtraFrom int32   `json:"party_extra_from"`
+	PartyOrders    []int32 `json:"party_orders"`
+
+	// —— 冰冻岐山（sj_bdqs）机制 ——
+	// Object 场景物件型敌方（营前火堆）：可被攻击、不计入击杀；必须同时配
+	// surrender（友军清空后发 83 逃跑），否则这场永远收不掉。
+	Object bool `json:"object"`
+	// PurgeOnHit 被伤害命中时解全队封印（cannot_act）并按比例回血，每回合一次。
+	PurgeOnHit bool `json:"purge_on_hit"`
+	// PurgeHealRatio 解封回血比例（自身 max_hp 口径，0 = 默认 6%）。
+	PurgeHealRatio float64 `json:"purge_heal_ratio"`
+	// PurgeBubble 解封喊话（389，火堆自己喊）。
+	PurgeBubble string `json:"purge_bubble"`
+
+	// HatchTurns 定时孵化（冰冻岐山蛛卵）：>0 时从第 HatchTurns 回合起，每逢
+	// HatchTurns 的整数倍回合，本单位「孵出」HatchUnits 并自行退场。
+	// 零值 = 不孵化（普通编成行为完全不变）。
+	HatchTurns int32 `json:"hatch_turns"`
+	// HatchUnits 孵化出的单位编成（沿用 split 的结构：name/shape/hp/order/skill）。
+	// 顺序即入场顺序；站位由数据给定，校验期拦下 7-36 之外的 order。
+	HatchUnits []ShajieFlowSplitUnit `json:"hatch_units"`
+	// HatchLimit 场上同类孵化物上限（按 HatchUnits[0].Name 计数，0 = 不限）。
+	// 冰冻岐山口径是 12：卵再多也不会把屏铺满。
+	HatchLimit int32 `json:"hatch_limit"`
+	// HatchBubble 孵化喊话（389，卵自己喊）。
+	HatchBubble string `json:"hatch_bubble"`
+}
+
+// ShajieFlowSoul 是一场 BOSS 战的「魂能」配置（临潼关噬魂魔）。
+//
+// 口径（2026-12-14 用户拍板）：初始 Start 层（困难/神话 StartByDifficulty 覆盖），
+// 每只配 soul_on_death 的魂魄阵亡 +PerKill，另每 PerTurns 回合 +1，上限 Max。
+// 服务端实现是**攻击加成**：BOSS 攻击 ×(1+AtkPerStack×层数)，等价于「魂越多、
+// 灵魂冲击越疼」；面板 {k} 直接显示当前层数。
+// 气血跌到 FeastHPRatio 时吞掉全部魂能，每层回 FeastHealPerStack 的最大气血（一次）。
+type ShajieFlowSoul struct {
+	Start             int32            `json:"start"`
+	StartByDifficulty map[string]int32 `json:"start_by_difficulty"`
+	PerKill           int32            `json:"per_kill"`
+	PerTurns          int32            `json:"per_turns"`
+	Max               int32            `json:"max"`
+	AtkPerStack       float64          `json:"atk_per_stack"`
+	FeastHPRatio      float64          `json:"feast_hp_ratio"`
+	FeastHealPerStack float64          `json:"feast_heal_per_stack"`
+}
+
+// ShajieFlowDrain 是保护单位每回合流失配置（心防）。
+//   - base / by_difficulty：流失值，缺该难度键回退 base；
+//   - unit：指定受影响的保护单位名（空 = 本场全部 protected 单位一起流失）。
+type ShajieFlowDrain struct {
+	Base         int32            `json:"base"`
+	ByDifficulty map[string]int32 `json:"by_difficulty"`
+	Unit         string           `json:"unit"`
+}
+
+// ShajieFlowDevour 是 BOSS 吞噬己方单位配置。
+//   - every_turns：每 N 回合吞一只（0 = 不触发）；
+//   - target：被吞单位的名字（按名字找，避免依赖站位 order）；
+//   - heal_pct / atk_pct：吞噬后回 MaxHP*heal_pct、攻击提升 atk_pct（比例）。
+type ShajieFlowDevour struct {
+	EveryTurns int32   `json:"every_turns"`
+	Target     string  `json:"target"`
+	HealPct    float64 `json:"heal_pct"`
+	AtkPct     float64 `json:"atk_pct"`
 }
 
 // ShajieFlowBubble 是血量阈值喊话档：Pct 为血条百分比（(0,1]），跌破即喊一次。
@@ -505,6 +677,9 @@ type ShajieFlowBubble struct {
 type ShajieFlowAura struct {
 	Stat  string  `json:"stat"`
 	Value float64 `json:"value"`
+	// ByDifficulty 按难度覆盖 Value（冰冻岐山尸巫：普通 3%、神话 5% 的
+	// BOSS 气血上限，换算成绝对值后不能用同一个 value）。缺该难度键回退 Value。
+	ByDifficulty map[string]float64 `json:"by_difficulty"`
 }
 
 // ShajieFlowAlly 是玩家侧 NPC 助战（哪吒）：每回合固定伤害，不可操作。
@@ -544,6 +719,9 @@ type ShajieFlowFight struct {
 	PanelDesc string `json:"panel_desc"`
 	// AllyDamage：阶段 3 的哪吒每回合助战伤害（由 phases[].ally 汇总到战斗实例）。
 	AllyDamage int32 `json:"-"`
+	// ArrowDamage：复活事件触发的雷箭伤害（临潼关雷震子「汝儿确实蛮有能耐」）。
+	// 任一配了 revive_turns 的敌方单位复活时，射一箭打到存活 BOSS 身上。
+	ArrowDamage int32 `json:"arrow_damage"`
 }
 
 // ShajieFlowCopy 是一个副本的完整阶段流程。
@@ -573,7 +751,7 @@ type ShajieFlowDataFile struct {
 
 // LoadShajieFlowData 从 embed 加载阶段流程配置。
 func LoadShajieFlowData() (*ShajieFlowDataFile, error) {
-	return LoadShajieFlowDataFromFS(embedAll)
+	return LoadShajieFlowDataFromFS(assets.EmbedAll)
 }
 
 // LoadShajieFlowDataFromFS 从给定 FS 加载（测试可注入内存 FS）。
@@ -597,685 +775,4 @@ func LoadShajieFlowDataFromFS(fsys fs.FS) (*ShajieFlowDataFile, error) {
 		d.byName[c.Name] = c
 	}
 	return &d, nil
-}
-
-// validateShajieFlowCopy 在启动期拦下脏配置：节点缺 quest、kind 非法、
-// interact_all 没有实体、reach 没有区域、实体 action 非法或 key 重复。
-func validateShajieFlowCopy(c *ShajieFlowCopy) error {
-	seen := map[string]bool{}
-	for i, n := range c.Nodes {
-		if n.Quest == "" {
-			return fmt.Errorf("第 %d 个节点缺 quest", i+1)
-		}
-		if seen[n.Quest] {
-			return fmt.Errorf("任务 %q 在同一副本重复出现", n.Quest)
-		}
-		seen[n.Quest] = true
-		switch n.Kind {
-		case ShajieNodeInteractAll:
-			if len(n.Entities) == 0 {
-				return fmt.Errorf("任务 %q 是 interact_all 但没有实体", n.Quest)
-			}
-			if len(n.Entities) > ShajieStageGroupMaxCount {
-				return fmt.Errorf("任务 %q 实体数 %d 超过动态实体 id 段上限 %d", n.Quest, len(n.Entities), ShajieStageGroupMaxCount)
-			}
-			keys := map[string]bool{}
-			hasDrive := false
-			for _, e := range n.Entities {
-				if e.Key == "" || e.Name == "" {
-					return fmt.Errorf("任务 %q 有实体缺 key/name", n.Quest)
-				}
-				if keys[e.Key] {
-					return fmt.Errorf("任务 %q 实体 key %q 重复", n.Quest, e.Key)
-				}
-				keys[e.Key] = true
-				switch e.Action {
-				case ShajieEntityTalk, ShajieEntityFight, ShajieEntityKill, ShajieEntityDrive, ShajieEntityTeleport:
-				default:
-					return fmt.Errorf("任务 %q 实体 %q 的 action=%q 非法", n.Quest, e.Key, e.Action)
-				}
-				// 传送阵必须有落点，否则点了没反应（玩家永远上不了城楼）。
-				if e.Action == ShajieEntityTeleport {
-					if e.TeleportTo == nil {
-						return fmt.Errorf("任务 %q 实体 %q 是 teleport 但缺 teleport_to 落点", n.Quest, e.Key)
-					}
-					if e.TeleportTo.X < 0 || e.TeleportTo.X > 999 || e.TeleportTo.Y < 0 || e.TeleportTo.Y > 999 {
-						return fmt.Errorf("任务 %q 实体 %q 的 teleport_to 坐标越界 (%d,%d)",
-							n.Quest, e.Key, e.TeleportTo.X, e.TeleportTo.Y)
-					}
-				}
-				if e.Action == ShajieEntityDrive {
-					hasDrive = true
-					if e.X < 0 || e.X > 999 || e.Y < 0 || e.Y > 999 {
-						return fmt.Errorf("任务 %q 实体 %q 坐标越界 (%d,%d)", n.Quest, e.Key, e.X, e.Y)
-					}
-				}
-			}
-			// 驱赶必须先乔装（§5.5）：没有乔装配置的 drive 节点永远推不动，直接拦下。
-			if hasDrive {
-				if n.Disguise == nil || n.Disguise.Icon == 0 {
-					return fmt.Errorf("任务 %q 含 drive 实体但缺 disguise 乔装配置（玩家永远赶不走官兵）", n.Quest)
-				}
-				if n.Zone == nil || n.Zone.Radius <= 0 {
-					return fmt.Errorf("任务 %q 含 drive 实体但缺 zone 监斩区配置", n.Quest)
-				}
-				for _, e := range n.Entities {
-					if e.Action != ShajieEntityDrive {
-						continue
-					}
-					if !n.Zone.Contains(e.X, e.Y) {
-						return fmt.Errorf("任务 %q 实体 %q (%d,%d) 不在监斩区 %q 内", n.Quest, e.Key, e.X, e.Y, n.Zone.Name)
-					}
-				}
-			}
-		case ShajieNodeReach:
-			if n.Area == nil || n.Area.Radius <= 0 {
-				return fmt.Errorf("任务 %q 是 reach 但缺区域或半径", n.Quest)
-			}
-			// reach 节点可以挂传送阵实体（通路，非完成条件）；其它 action 无意义，
-			// 因为 reach 节点没有「处理完所有实体」这条完成路径。
-			for _, e := range n.Entities {
-				if e.Key == "" || e.Name == "" {
-					return fmt.Errorf("任务 %q 有实体缺 key/name", n.Quest)
-				}
-				if e.Action != ShajieEntityTeleport {
-					return fmt.Errorf("任务 %q 是 reach，其实体 %q 的 action=%q 只能为 teleport",
-						n.Quest, e.Key, e.Action)
-				}
-				if e.TeleportTo == nil {
-					return fmt.Errorf("任务 %q 实体 %q 是 teleport 但缺 teleport_to 落点", n.Quest, e.Key)
-				}
-				if e.TeleportTo.X < 0 || e.TeleportTo.X > 999 || e.TeleportTo.Y < 0 || e.TeleportTo.Y > 999 {
-					return fmt.Errorf("任务 %q 实体 %q 的 teleport_to 坐标越界 (%d,%d)",
-						n.Quest, e.Key, e.TeleportTo.X, e.TeleportTo.Y)
-				}
-			}
-		case ShajieNodeItemUse:
-			if err := validateShajieItemUse(n); err != nil {
-				return err
-			}
-		case ShajieNodeBoss, ShajieNodeAuto:
-		default:
-			return fmt.Errorf("任务 %q 的 kind=%q 非法", n.Quest, n.Kind)
-		}
-		if n.Disguise != nil && n.Disguise.Icon == 0 {
-			return fmt.Errorf("任务 %q 的 disguise 缺 icon", n.Quest)
-		}
-		if n.DefendWinTurns < 0 || n.GuardTimeoutSec < 0 {
-			return fmt.Errorf("任务 %q 的 defend_win_turns/guard_timeout_sec 不能为负", n.Quest)
-		}
-		if n.GuardTimeoutSec > 0 && n.GuardFight == "" {
-			return fmt.Errorf("任务 %q 配了 guard_timeout_sec 但缺 guard_fight 编成 key", n.Quest)
-		}
-		if err := validateShajieFlowPatrols(n); err != nil {
-			return fmt.Errorf("任务 %q: %w", n.Quest, err)
-		}
-	}
-	seenFight := map[string]bool{}
-	for _, f := range c.Fights {
-		if f.Quest == "" {
-			return fmt.Errorf("战斗编成缺 quest")
-		}
-		if seenFight[f.Quest] {
-			return fmt.Errorf("任务 %q 的战斗编成重复", f.Quest)
-		}
-		seenFight[f.Quest] = true
-		if err := validateShajieFlowFight(f); err != nil {
-			return fmt.Errorf("任务 %q 的战斗编成: %w", f.Quest, err)
-		}
-	}
-	// guard_fight 引用存在性：超时守卫战指向不存在的编成会在超时瞬间打不出战斗。
-	for _, n := range c.Nodes {
-		if n.GuardTimeoutSec > 0 && !seenFight[n.GuardFight] {
-			return fmt.Errorf("任务 %q 的 guard_fight=%q 无对应编成", n.Quest, n.GuardFight)
-		}
-	}
-	// 坐标传送点（城门上下）：缺区域/落点会让玩家走到死点；unlock_after 必须是
-	// 本副本的任务 id，否则永远不解锁（传送阵永远不生效）。
-	for _, p := range c.Portals {
-		if p.Name == "" {
-			return fmt.Errorf("传送点缺 name")
-		}
-		if p.From == nil || p.From.Radius <= 0 {
-			return fmt.Errorf("传送点 %q 缺触发区域或半径", p.Name)
-		}
-		if p.From.X < 0 || p.From.X > 999 || p.From.Y < 0 || p.From.Y > 999 {
-			return fmt.Errorf("传送点 %q 的触发区域坐标越界 (%d,%d)", p.Name, p.From.X, p.From.Y)
-		}
-		if p.To == nil {
-			return fmt.Errorf("传送点 %q 缺落点", p.Name)
-		}
-		if p.To.X < 0 || p.To.X > 999 || p.To.Y < 0 || p.To.Y > 999 {
-			return fmt.Errorf("传送点 %q 的落点坐标越界 (%d,%d)", p.Name, p.To.X, p.To.Y)
-		}
-		if p.UnlockAfter != "" && !seen[p.UnlockAfter] {
-			return fmt.Errorf("传送点 %q 的 unlock_after=%q 不是本副本的任务 id", p.Name, p.UnlockAfter)
-		}
-		if p.StaySec < 0 {
-			return fmt.Errorf("传送点 %q 的 stay_sec 不能为负 (%d)", p.Name, p.StaySec)
-		}
-	}
-	return nil
-}
-
-// validateShajieItemUse 校验 item_use 节点配置。
-//
-// 拦下的都是「玩家会卡在节点里出不来」或「判定会误命中」的脏配置：
-//   - 缺道具配置 / 缺作用点 / 容差非正 → 383 永远无法推进；
-//   - 同节点内作用点间隔 < 2×tolerance → 就近匹配歧义，会挖错点；
-//   - 坐标越界 → 玩家永远走不到；
-//   - 作用点 key 重复 → 计数错乱。
-func validateShajieItemUse(n ShajieFlowNode) error {
-	iu := n.ItemUse
-	if iu == nil {
-		return fmt.Errorf("任务 %q 是 item_use 但缺 item_use 配置", n.Quest)
-	}
-	if len(iu.Tools) == 0 {
-		return fmt.Errorf("任务 %q 是 item_use 但没有道具组", n.Quest)
-	}
-	if iu.Count < 0 {
-		return fmt.Errorf("任务 %q 的 item_use count 为负 (%d)", n.Quest, iu.Count)
-	}
-	// 作用点间隔只在**同一道具组内**校验：383 就近匹配是按工具组各自的作用点算的
-	// （nearestPendingTarget 只看该工具的 targets），跨工具组之间不会误命中。
-	seenKey := map[string]bool{}
-	for _, t := range iu.Tools {
-		if t.Item == "" {
-			return fmt.Errorf("任务 %q 有工具缺 item 类型串", n.Quest)
-		}
-		if t.Tolerance <= 0 {
-			return fmt.Errorf("任务 %q 工具 %q 的 tolerance 必须为正 (=%d)", n.Quest, t.Item, t.Tolerance)
-		}
-		if len(t.Targets) == 0 {
-			return fmt.Errorf("任务 %q 工具 %q 没有作用点", n.Quest, t.Item)
-		}
-		switch t.OnUse {
-		case "", "pearl", "bud", "drive":
-		default:
-			return fmt.Errorf("任务 %q 工具 %q 的 on_use=%q 非法", n.Quest, t.Item, t.OnUse)
-		}
-		for _, tg := range t.Targets {
-			if tg.Key == "" {
-				return fmt.Errorf("任务 %q 工具 %q 有作用点缺 key", n.Quest, t.Item)
-			}
-			if seenKey[tg.Key] {
-				return fmt.Errorf("任务 %q 作用点 key %q 重复", n.Quest, tg.Key)
-			}
-			seenKey[tg.Key] = true
-			if tg.X < 0 || tg.X > 999 || tg.Y < 0 || tg.Y > 999 {
-				return fmt.Errorf("任务 %q 作用点 %q 坐标越界 (%d,%d)", n.Quest, tg.Key, tg.X, tg.Y)
-			}
-			switch tg.Grade {
-			case "", ShajieTargetBig, ShajieTargetSmall:
-			default:
-				return fmt.Errorf("任务 %q 作用点 %q 的 grade=%q 非法", n.Quest, tg.Key, tg.Grade)
-			}
-		}
-		// 就近匹配的歧义防线：同一工具组内任意两点间隔 ≥ 2×tolerance。
-		for i := 0; i < len(t.Targets); i++ {
-			for j := i + 1; j < len(t.Targets); j++ {
-				a, b := t.Targets[i], t.Targets[j]
-				d := maxInt32(absInt32(a.X-b.X), absInt32(a.Y-b.Y))
-				need := 2 * t.Tolerance
-				if d < need {
-					return fmt.Errorf("任务 %q 作用点 %q 与 %q 间隔 %d 格 < %d（就近匹配会歧义）",
-						n.Quest, a.Key, b.Key, d, need)
-				}
-			}
-		}
-	}
-	if iu.Entry != nil {
-		// Auto 入口是坐标触发，不生成实体，不需要 icon。
-		if iu.Entry.Key == "" || (!iu.Entry.Auto && iu.Entry.Icon == 0) {
-			return fmt.Errorf("任务 %q 的 item_use entry 缺 key 或 icon", n.Quest)
-		}
-		if iu.Entry.X < 0 || iu.Entry.X > 999 || iu.Entry.Y < 0 || iu.Entry.Y > 999 {
-			return fmt.Errorf("任务 %q 的 item_use entry 坐标越界 (%d,%d)", n.Quest, iu.Entry.X, iu.Entry.Y)
-		}
-		for _, g := range iu.Entry.Grants {
-			if g.Item == "" || g.Amount <= 0 {
-				return fmt.Errorf("任务 %q 的 entry 发放非法 (%q×%d)", n.Quest, g.Item, g.Amount)
-			}
-		}
-	}
-	if iu.Exit != nil {
-		if iu.Exit.Key == "" || iu.Exit.Icon == 0 {
-			return fmt.Errorf("任务 %q 的 item_use exit 缺 key 或 icon", n.Quest)
-		}
-		if iu.Exit.X < 0 || iu.Exit.X > 999 || iu.Exit.Y < 0 || iu.Exit.Y > 999 {
-			return fmt.Errorf("任务 %q 的 item_use exit 坐标越界 (%d,%d)", n.Quest, iu.Exit.X, iu.Exit.Y)
-		}
-	}
-	for _, r := range iu.Repairers {
-		if r.Key == "" || r.IntervalSec <= 0 {
-			return fmt.Errorf("任务 %q 有修复者缺 key/interval_sec", n.Quest)
-		}
-		if r.X < 0 || r.X > 999 || r.Y < 0 || r.Y > 999 {
-			return fmt.Errorf("任务 %q 修复者 %q 坐标越界 (%d,%d)", n.Quest, r.Key, r.X, r.Y)
-		}
-		if !hasToolItem(iu.Tools, r.TargetTool) {
-			return fmt.Errorf("任务 %q 修复者 %q 的 target_tool=%q 不存在", n.Quest, r.Key, r.TargetTool)
-		}
-		if r.DisabledBy != "" && !seenKey[r.DisabledBy] {
-			return fmt.Errorf("任务 %q 修复者 %q 的 disabled_by=%q 不是作用点 key", n.Quest, r.Key, r.DisabledBy)
-		}
-	}
-	if iu.Countdown != nil {
-		c := iu.Countdown
-		if c.Sec <= 0 {
-			return fmt.Errorf("任务 %q 的 countdown.sec 必须为正", n.Quest)
-		}
-		if c.Hostile.Name == "" || c.Hostile.Icon == 0 {
-			return fmt.Errorf("任务 %q 的 countdown.hostile 缺 name/icon", n.Quest)
-		}
-	}
-	if iu.RewardEntity != nil {
-		e := iu.RewardEntity
-		if e.Key == "" || e.Name == "" || e.Icon == 0 {
-			return fmt.Errorf("任务 %q 的 reward_entity 缺 key/name/icon", n.Quest)
-		}
-		if e.X < 0 || e.X > 999 || e.Y < 0 || e.Y > 999 {
-			return fmt.Errorf("任务 %q 的 reward_entity 坐标越界 (%d,%d)", n.Quest, e.X, e.Y)
-		}
-		for _, g := range e.Grants {
-			if g.Item == "" || g.Amount <= 0 {
-				return fmt.Errorf("任务 %q 的 reward_entity 发放非法 (%q×%d)", n.Quest, g.Item, g.Amount)
-			}
-		}
-	}
-	for _, h := range iu.Hazards {
-		if h.Key == "" {
-			return fmt.Errorf("任务 %q 有危险区缺 key", n.Quest)
-		}
-		if h.Radius <= 0 {
-			return fmt.Errorf("任务 %q 危险区 %q 的 radius 必须为正", n.Quest, h.Key)
-		}
-		if h.X < 0 || h.X > 999 || h.Y < 0 || h.Y > 999 {
-			return fmt.Errorf("任务 %q 危险区 %q 坐标越界 (%d,%d)", n.Quest, h.Key, h.X, h.Y)
-		}
-	}
-	for _, g := range iu.CompleteGrants {
-		if g.Item == "" {
-			return fmt.Errorf("任务 %q 有完成发放缺 item 类型串", n.Quest)
-		}
-		if g.Amount <= 0 {
-			return fmt.Errorf("任务 %q 完成发放 %q 的 amount 必须为正 (=%d)", n.Quest, g.Item, g.Amount)
-		}
-	}
-	for _, e := range iu.CompleteSpawn {
-		if e.Key == "" || e.Name == "" {
-			return fmt.Errorf("任务 %q 有完成刷出实体缺 key/name", n.Quest)
-		}
-		if e.Icon == 0 {
-			return fmt.Errorf("任务 %q 完成刷出实体 %q 缺 icon", n.Quest, e.Key)
-		}
-		if e.X < 0 || e.X > 999 || e.Y < 0 || e.Y > 999 {
-			return fmt.Errorf("任务 %q 完成刷出实体 %q 坐标越界 (%d,%d)", n.Quest, e.Key, e.X, e.Y)
-		}
-	}
-	return nil
-}
-
-func absInt32(v int32) int32 {
-	if v < 0 {
-		return -v
-	}
-	return v
-}
-
-// hasToolItem 判断工具组里是否存在指定道具类型。
-func hasToolItem(tools []ShajieFlowTool, item string) bool {
-	if item == "" {
-		return false
-	}
-	for _, t := range tools {
-		if t.Item == item {
-			return true
-		}
-	}
-	return false
-}
-
-func minInt32(a, b int32) int32 {
-	if a < b {
-		return a
-	}
-	return b
-}
-
-func maxInt32(a, b int32) int32 {
-	if a > b {
-		return a
-	}
-	return b
-}
-
-// validateShajieFlowPatrols 在启动期拦下脏巡逻配置：key 重复、缺路径/视野/速度、
-// 路径点或工匠坐标越界、工匠缺修复时长。
-func validateShajieFlowPatrols(n ShajieFlowNode) error {
-	if len(n.Patrols) > ShajieStageGroupMaxCount {
-		return fmt.Errorf("巡逻实体数 %d 超过动态实体 id 段上限 %d", len(n.Patrols), ShajieStageGroupMaxCount)
-	}
-	keys := map[string]bool{}
-	for _, p := range n.Patrols {
-		if p.Key == "" || p.Name == "" || p.Icon == 0 {
-			return fmt.Errorf("巡逻实体缺 key/name/icon")
-		}
-		if keys[p.Key] {
-			return fmt.Errorf("巡逻实体 key %q 重复", p.Key)
-		}
-		keys[p.Key] = true
-		if p.Vision <= 0 || p.Speed <= 0 {
-			return fmt.Errorf("巡逻实体 %q 的 vision/speed 必须为正", p.Key)
-		}
-		if len(p.Path) < 2 {
-			return fmt.Errorf("巡逻实体 %q 的 path 至少要两个点", p.Key)
-		}
-		for _, pt := range p.Path {
-			if pt.X < 0 || pt.X > 999 || pt.Y < 0 || pt.Y > 999 {
-				return fmt.Errorf("巡逻实体 %q 的路径点越界 (%d,%d)", p.Key, pt.X, pt.Y)
-			}
-		}
-		if p.Repairer == nil {
-			continue
-		}
-		r := p.Repairer
-		if r.Key == "" || r.Name == "" || r.Icon == 0 || r.RepairSec <= 0 {
-			return fmt.Errorf("巡逻实体 %q 的工匠缺 key/name/icon/repair_sec", p.Key)
-		}
-		if r.X < 0 || r.X > 999 || r.Y < 0 || r.Y > 999 {
-			return fmt.Errorf("巡逻实体 %q 的工匠坐标越界 (%d,%d)", p.Key, r.X, r.Y)
-		}
-	}
-	return nil
-}
-
-// Contains 判断格坐标是否落在区域内（切比雪夫距离，与 reach 区域判定同口径）。
-func (z *ShajieFlowZone) Contains(x, y int32) bool {
-	if z == nil || z.Radius <= 0 {
-		return false
-	}
-	dx, dy := x-z.X, y-z.Y
-	if dx < 0 {
-		dx = -dx
-	}
-	if dy < 0 {
-		dy = -dy
-	}
-	return dx <= z.Radius && dy <= z.Radius
-}
-
-// validateShajieFlowFight 在启动期拦下脏编成：缺单位、单位字段缺失、站位重复、
-// HP 口径多写/漏写、比例单位没有 boss 基准、整场没有可击杀的敌方单位。
-// validateSplitUnits 递归校验死亡分裂编成（支持小宝 → 小小宝的嵌套）：
-// 每个单位必须有 name/shape/hp，order 全局唯一（客户端按 order 定位战斗格），
-// 爆炸比例在 [0,1]，嵌套不超过 3 层（防止数据写环）。
-func validateSplitUnits(parent string, splits []ShajieFlowSplitUnit, orders map[int32]bool, depth int) error {
-	if depth > 3 {
-		return fmt.Errorf("单位 %q 的分裂嵌套超过 3 层", parent)
-	}
-	for j, sp := range splits {
-		if sp.Name == "" || sp.Shape == 0 || sp.HP <= 0 {
-			return fmt.Errorf("单位 %q 的第 %d 个分裂单位缺 name/shape/hp", parent, j+1)
-		}
-		if sp.Order <= 0 || orders[sp.Order] {
-			return fmt.Errorf("单位 %q 的分裂单位 %q order=%d 非法或与编成重复", parent, sp.Name, sp.Order)
-		}
-		orders[sp.Order] = true
-		if sp.SplitBoomRatio < 0 || sp.SplitBoomRatio > 1 {
-			return fmt.Errorf("分裂单位 %q 的 split_boom_ratio=%v 必须在 [0,1] 内", sp.Name, sp.SplitBoomRatio)
-		}
-		if err := validateSplitUnits(sp.Name, sp.Split, orders, depth+1); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func validateShajieFlowFight(f ShajieFlowFight) error {
-	if len(f.Units) == 0 {
-		return fmt.Errorf("没有单位")
-	}
-	var seen []ShajieFlowUnit
-	hasBoss, hasEnemy := false, false
-	for i, u := range f.Units {
-		if u.Name == "" || u.Shape == 0 {
-			return fmt.Errorf("第 %d 个单位缺 name/shape", i+1)
-		}
-		if u.Order <= 0 {
-			return fmt.Errorf("单位 %q 的 order=%d 非法", u.Name, u.Order)
-		}
-		// 站位号只需在「会同时出现」的单位间唯一：同一副本不同难度的器魂
-		// 配置可以复用同一站位（它们不会同时上场）。
-		for _, p := range seen {
-			if p.Order == u.Order && difficultySetsOverlap(u.Difficulties, p.Difficulties) {
-				return fmt.Errorf("单位 %q 的 order=%d 与 %q 重复（同难度会同时出现）", u.Name, u.Order, p.Name)
-			}
-		}
-		seen = append(seen, u)
-		switch u.Role {
-		case ShajieUnitEnemy, ShajieUnitProtected:
-		default:
-			return fmt.Errorf("单位 %q 的 role=%q 非法", u.Name, u.Role)
-		}
-		if u.Role == ShajieUnitEnemy {
-			hasEnemy = true
-		}
-		if u.Boss {
-			hasBoss = true
-		}
-		src := 0
-		if u.HP > 0 {
-			src++
-		}
-		if len(u.HPByDifficulty) > 0 {
-			src++
-		}
-		if u.HPRatioOfBoss > 0 {
-			src++
-		}
-		if src != 1 {
-			return fmt.Errorf("单位 %q 的 HP 口径必须恰好写一种（hp / hp_by_difficulty / hp_ratio_of_boss），实得 %d 种", u.Name, src)
-		}
-		if u.HPRatioOfBoss > 0 && u.Boss {
-			return fmt.Errorf("单位 %q 不能既是 boss 又是按 boss 比例", u.Name)
-		}
-		if t := u.Transform; t != nil {
-			if u.Role != ShajieUnitEnemy {
-				return fmt.Errorf("单位 %q 的 transform 只能配在可击杀的敌方单位上", u.Name)
-			}
-			if t.ResID <= 0 {
-				return fmt.Errorf("单位 %q 的 transform 缺 res_id", u.Name)
-			}
-			if t.HPRatio <= 0 || t.HPRatio > 1 {
-				return fmt.Errorf("单位 %q 的 transform.hp_ratio=%v 必须在 (0,1] 内", u.Name, t.HPRatio)
-			}
-		}
-		if u.Surrender {
-			if u.Role != ShajieUnitEnemy {
-				return fmt.Errorf("单位 %q 的 surrender 只能配在敌方单位上", u.Name)
-			}
-		}
-		if u.SplitBoomRatio < 0 || u.SplitBoomRatio > 1 {
-			return fmt.Errorf("单位 %q 的 split_boom_ratio=%v 必须在 [0,1] 内", u.Name, u.SplitBoomRatio)
-		}
-		if u.Invincible && u.Role != ShajieUnitEnemy {
-			return fmt.Errorf("单位 %q 的 invincible 只能配在敌方单位上", u.Name)
-		}
-		if err := validateSplitUnits(u.Name, u.Split, map[int32]bool{}, 1); err != nil {
-			return err
-		}
-	}
-	// 阶段增援会与主编成同时上场：站位同样不能撞，否则后入场的单位会顶掉别人，
-	// 客户端看到的是「增援来了但少了一个」，成就判定也会失真。
-	phaseSeen := seen
-	for pi, ph := range f.Phases {
-		if ph.HPRatio <= 0 || ph.HPRatio >= 1 {
-			return fmt.Errorf("阶段 %d 的 hp_ratio=%v 必须在 (0,1) 内", pi+1, ph.HPRatio)
-		}
-		for i, u := range ph.Spawn {
-			if u.Name == "" || u.Shape == 0 {
-				return fmt.Errorf("阶段 %d 第 %d 个增援缺 name/shape", pi+1, i+1)
-			}
-			if u.Order < 7 || u.Order > 36 {
-				return fmt.Errorf("阶段 %d 增援 %q 的 order=%d 越界（有效段 7-36）", pi+1, u.Name, u.Order)
-			}
-			for _, p := range phaseSeen {
-				if p.Order == u.Order && difficultySetsOverlap(u.Difficulties, p.Difficulties) {
-					return fmt.Errorf("阶段 %d 增援 %q 的 order=%d 与 %q 重复（同难度会同时上场）", pi+1, u.Name, u.Order, p.Name)
-				}
-			}
-			phaseSeen = append(phaseSeen, u)
-			src := 0
-			if u.HP > 0 {
-				src++
-			}
-			if len(u.HPByDifficulty) > 0 {
-				src++
-			}
-			if u.HPRatioOfBoss > 0 {
-				src++
-			}
-			if src != 1 {
-				return fmt.Errorf("阶段 %d 增援 %q 的 HP 口径必须恰好写一种，实得 %d 种", pi+1, u.Name, src)
-			}
-			if u.HPRatioOfBoss > 0 && !hasBoss {
-				return fmt.Errorf("阶段 %d 增援 %q 按 boss 比例取 HP，但本场没有 boss 单位", pi+1, u.Name)
-			}
-		}
-	}
-	if !hasEnemy {
-		return fmt.Errorf("整场没有可击杀的敌方单位（玩家永远打不赢）")
-	}
-	for _, u := range f.Units {
-		if u.HPRatioOfBoss > 0 && !hasBoss {
-			return fmt.Errorf("单位 %q 按 boss 比例取 HP，但本场没有 boss 单位", u.Name)
-		}
-	}
-	// 服输型主怪至多一只：两只要求击杀的判定会互相矛盾（都不要求击杀→谁全灭
-	// 触发谁？语义不清）。
-	surrenders := 0
-	for _, u := range f.Units {
-		if u.Surrender {
-			surrenders++
-		}
-	}
-	if surrenders > 1 {
-		return fmt.Errorf("服输型（surrender）主怪至多一只，实得 %d 只", surrenders)
-	}
-	return nil
-}
-
-// difficultySetsOverlap 判断两个单位的难度集合是否有交集；空集合 = 全难度。
-func difficultySetsOverlap(a, b []string) bool {
-	if len(a) == 0 || len(b) == 0 {
-		return true
-	}
-	for _, x := range a {
-		for _, y := range b {
-			if x == y {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// Copy 按副本名取阶段流程；无数据返回 nil（不臆造）。
-func (d *ShajieFlowDataFile) Copy(name string) *ShajieFlowCopy {
-	if d == nil {
-		return nil
-	}
-	return d.byName[name]
-}
-
-// Portals 按副本名取坐标传送点；无配置返回 nil（不影响正常流程）。
-func (d *ShajieFlowDataFile) Portals(name string) []ShajieFlowPortal {
-	c := d.Copy(name)
-	if c == nil {
-		return nil
-	}
-	return c.Portals
-}
-
-// Node 按副本名 + 任务 id 取节点配置与下标；找不到返回 (零值, -1, false)。
-func (d *ShajieFlowDataFile) Node(name, questID string) (ShajieFlowNode, int, bool) {
-	c := d.Copy(name)
-	if c == nil || questID == "" {
-		return ShajieFlowNode{}, -1, false
-	}
-	for i, n := range c.Nodes {
-		if n.Quest == questID {
-			return n, i, true
-		}
-	}
-	return ShajieFlowNode{}, -1, false
-}
-
-// EntityByKey 按 key 取节点内实体与下标。
-func (n ShajieFlowNode) EntityByKey(key string) (ShajieFlowEntity, int, bool) {
-	for i, e := range n.Entities {
-		if e.Key == key {
-			return e, i, true
-		}
-	}
-	return ShajieFlowEntity{}, -1, false
-}
-
-// PatrolByKey 按 key 取节点内巡逻实体与下标。
-func (n ShajieFlowNode) PatrolByKey(key string) (ShajieFlowPatrol, int, bool) {
-	for i, p := range n.Patrols {
-		if p.Key == key {
-			return p, i, true
-		}
-	}
-	return ShajieFlowPatrol{}, -1, false
-}
-
-// Fight 按副本名 + 任务 id 取战斗编成；无配置返回 ok=false（调用方回退通用模板，
-// 不臆造编成）。
-func (d *ShajieFlowDataFile) Fight(name, questID string) (ShajieFlowFight, bool) {
-	c := d.Copy(name)
-	if c == nil || questID == "" {
-		return ShajieFlowFight{}, false
-	}
-	for _, f := range c.Fights {
-		if f.Quest == questID {
-			return f, true
-		}
-	}
-	return ShajieFlowFight{}, false
-}
-
-// UnitHP 解析某单位在指定难度下的 HP；口径见 ShajieFlowUnit。
-// 难度缺配置或比例基准缺失时返回 ok=false，调用方不得用猜测值兜底。
-func (f ShajieFlowFight) UnitHP(u ShajieFlowUnit, difficulty string) (int32, bool) {
-	if len(u.HPByDifficulty) > 0 {
-		hp, ok := u.HPByDifficulty[difficulty]
-		if !ok || hp <= 0 {
-			return 0, false
-		}
-		return hp, true
-	}
-	if u.HPRatioOfBoss > 0 {
-		for _, b := range f.Units {
-			if !b.Boss {
-				continue
-			}
-			base, ok := f.UnitHP(b, difficulty)
-			if !ok {
-				return 0, false
-			}
-			hp := int32(float64(base) * u.HPRatioOfBoss)
-			if hp < 1 {
-				hp = 1
-			}
-			return hp, true
-		}
-		return 0, false
-	}
-	if u.HP > 0 {
-		return u.HP, true
-	}
-	return 0, false
 }

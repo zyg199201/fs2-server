@@ -1,7 +1,8 @@
-﻿package fs2server
+package fs2server
 
 import (
 	"bytes"
+	fightpkg "fs2server/internal/fight"
 	"log"
 	"strconv"
 	"strings"
@@ -17,12 +18,10 @@ func fightSession(t *testing.T, srv *Server) (*session, <-chan []byte) {
 	st := &PlayerState{
 		UID: 100002, UMS: "tester", Name: "战士", Icon: 10001,
 		Level: 60, JIngjie: 3, School: 1,
-		HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400,
-		SceneID: 1002, PosX: 483, PosY: 330,
-		// 1110301（祭剑）：真实表内 cd=3 的单体单公式技，T4.3 CD 收尾测试用
-		Skills:  []uint32{1110103, 1110203, 1110301},
-		Attrs:   map[string]uint64{"iAttack": testIAttack, "iQiangdi": 120},
-		QuestID: "zhixian_zyM001", ZhanmoKills: 0, ZhanmoNeed: 5,
+		HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400, SceneState: SceneState{SceneID: 1002, PosX: 483, PosY: 330}, // 1110301（祭剑）：真实表内 cd=3 的单体单公式技，T4.3 CD 收尾测试用
+		Skills:     []uint32{1110103, 1110203, 1110301},
+		Attrs:      map[string]uint64{"iAttack": testIAttack, "iQiangdi": 120},
+		QuestState: QuestState{QuestID: "zhixian_zyM001", ZhanmoKills: 0, ZhanmoNeed: 5},
 	}
 	st.Normalize()
 	// §5.5 接入后 Normalize 会给出默认出战灵兽/法宝；既有战斗测试假设只有玩家
@@ -88,9 +87,9 @@ func countCmd(frames [][]byte, cmd string) int {
 }
 
 // mustFightTables 加载战斗客户端资源表（composer 白名单校验用），失败即 Fatal。
-func mustFightTables(t *testing.T) *FightTables {
+func mustFightTables(t *testing.T) *fightpkg.FightTables {
 	t.Helper()
-	tables, err := LoadFightTables()
+	tables, err := fightpkg.LoadFightTables()
 	if err != nil {
 		t.Fatalf("加载战斗资源表失败: %v", err)
 	}
@@ -116,7 +115,7 @@ func TestFightPanelCommands(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	frames := drainFrames(ch, 80*time.Millisecond)
 
 	uid := "100002"
@@ -185,7 +184,7 @@ func TestFightPanelsAndReadyFramesForAllOperators(t *testing.T) {
 	st.FabaoList = []FabaoInstance{fa}
 	st.FightFabaoID = fa.FabaoID
 
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	frames := drainFrames(ch, 80*time.Millisecond)
 
 	want67 := map[string]bool{
@@ -273,7 +272,7 @@ func TestHandleFightCmd_MalformedIgnored(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 
 	trunc := []byte{4, 0, 0, 0, 'a'} // skill_id 声称 4 字节只给 1 字节
@@ -286,7 +285,7 @@ func TestHandleFightCmd_MalformedIgnored(t *testing.T) {
 	for i, p := range malformed {
 		before := sess.battle.Enemies[0].HP
 		turn := sess.battle.Turn.Load()
-		srv.handleLogin(sess, 325, p)
+		srv.Login().handleLogin(sess, 325, p)
 		frames := drainFrames(ch, 50*time.Millisecond)
 		if n := countCmd(frames, "20"); n != 0 {
 			t.Fatalf("畸形包 #%d 不应触发战斗帧，实得 %d 个 20", i, n)
@@ -296,7 +295,7 @@ func TestHandleFightCmd_MalformedIgnored(t *testing.T) {
 		}
 	}
 	// 对照：合法新格式包仍触发施法命令流（force=2 打敌方，FighterAt 寻址口径）
-	srv.handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "2", "13"))
+	srv.Login().handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "2", "13"))
 	frames := drainFrames(ch, 80*time.Millisecond)
 	if n := countCmd(frames, "20"); n != 1 {
 		t.Fatalf("合法新格式包应触发 1 个 20，实得 %d", n)
@@ -308,7 +307,7 @@ func TestFightStartAndTurn(t *testing.T) {
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
 
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	if sess.battle == nil || !sess.battle.Active || sess.battle.Turn.Load() != 1 {
 		t.Fatalf("开战状态错: %+v", sess.battle)
 	}
@@ -339,7 +338,7 @@ func TestFightStartAndTurn(t *testing.T) {
 	// 325 指令（设计 §2.1 新格式）：[i32 opID][str cmd][str skill][str force][str order]
 	// force=2 打敌方（FighterAt 寻址口径：1=我方 2=敌方，T4.2 内核起严格校验）
 	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "2", "13")
-	if !srv.handleLogin(sess, 325, p) {
+	if !srv.Login().handleLogin(sess, 325, p) {
 		t.Fatal("325 应由登录链路处理")
 	}
 	frames2 := drainFrames(ch, 80*time.Millisecond)
@@ -362,13 +361,13 @@ func TestFightKillAndZhadoCount(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 
 	// 一击必杀（force=2 打敌方）
 	sess.battle.Enemies[0].HP = 1
 	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "2", "13")
-	srv.handleLogin(sess, 325, p)
+	srv.Login().handleLogin(sess, 325, p)
 	frames := drainFrames(ch, 80*time.Millisecond)
 
 	if sess.battle.Active {
@@ -377,26 +376,40 @@ func TestFightKillAndZhadoCount(t *testing.T) {
 	if sess.actor.State.ZhanmoKills != 1 {
 		t.Fatalf("斩妖计数应为 1，实得 %d", sess.actor.State.ZhanmoKills)
 	}
-	foundEnd := false
-	for _, f := range frames {
-		if strings.Contains(fightMsgPayload(f), "战斗立即结束") {
-			foundEnd = true
-		}
-	}
-	if !foundEnd {
-		t.Fatal("应发 UTF-8 的「战斗立即结束」")
-	}
-	if countCmd(frames, "61") > 0 {
-		t.Fatal("61 与「战斗立即结束」互斥，不应同时发")
-	}
+	assertFightEndSignal(t, frames, "胜利")
 	st := sess.actor.State
 	if st.SceneID != 1002 || st.PosX != 483 || st.PosY != 330 {
 		t.Fatalf("战后坐标未恢复: scene=%d pos=(%d,%d)", st.SceneID, st.PosX, st.PosY)
 	}
 }
 
+// assertFightEndSignal 收场包断言（2026-12-15 用户口径：演绎播完才回原坐标）。
+//
+// 收场只发 61「战斗结束」：客户端把它排进演绎队列尾，can_execute_end 闸门等
+// 离场/倒地特效与飘字播完才拆场。绝不能同时/改用「战斗立即结束」——它是硬拆场
+// （_really_end 直接清命令队列，截断演绎），两者同时发还会二次 _really_end 崩客户端。
+func assertFightEndSignal(t *testing.T, frames [][]byte, wantWord string) {
+	t.Helper()
+	got := ""
+	for _, f := range frames {
+		s := fightMsgPayload(f)
+		if strings.Contains(s, "战斗立即结束") {
+			t.Errorf("收场不应再发「战斗立即结束」（绕过演绎闸门的硬拆场）: %q", s)
+		}
+		if strings.Contains(s, "战斗结束") {
+			got = s
+		}
+	}
+	if got == "" {
+		t.Fatal("未收到 61「战斗结束」收场包")
+	}
+	if wantWord != "" && !strings.Contains(got, wantWord) {
+		t.Errorf("收场结果词应为 %q，实得 %q", wantWord, got)
+	}
+}
+
 // T0.2（设计 §3.4）：胜利/失败/逃跑三路径统一 FinishFight 收场口径——
-// 只发「战斗立即结束」(UTF-8) 不发 61（互斥，_really_end 二次执行崩客户端）；
+// 只发 61「战斗结束」（UTF-8，走客户端演绎闸门，不再发硬拆场的「战斗立即结束」）；
 // 回满血蓝、回原场景；仅胜利且斩妖战计数（设计 §3.2：逃跑不记斩妖）。
 func TestFinishFightUnifiedEnding(t *testing.T) {
 	startFight := func(t *testing.T) (*Server, *session, <-chan []byte) {
@@ -404,24 +417,17 @@ func TestFinishFightUnifiedEnding(t *testing.T) {
 		srv := NewServer(nil)
 		srv.DisableNPCPush = true
 		sess, ch := fightSession(t, srv)
-		srv.StartFight(sess, true)
+		srv.Fight().StartFight(sess, true)
 		drainFrames(ch, 50*time.Millisecond)
 		return srv, sess, ch
 	}
 	assertEnding := func(t *testing.T, sess *session, frames [][]byte, win bool) {
 		t.Helper()
-		foundEnd := false
-		for _, f := range frames {
-			if strings.Contains(fightMsgPayload(f), "战斗立即结束") {
-				foundEnd = true
-			}
+		want := "失败"
+		if win {
+			want = "胜利"
 		}
-		if !foundEnd {
-			t.Fatal("应发 UTF-8 的「战斗立即结束」")
-		}
-		if countCmd(frames, "61") > 0 {
-			t.Fatal("61 与「战斗立即结束」互斥，不应同时发")
-		}
+		assertFightEndSignal(t, frames, want)
 		st := sess.actor.State
 		if st.HP != st.HPMax || st.MP != st.MPMax {
 			t.Fatalf("战后应回满血蓝: hp=%d/%d mp=%d/%d", st.HP, st.HPMax, st.MP, st.MPMax)
@@ -429,12 +435,12 @@ func TestFinishFightUnifiedEnding(t *testing.T) {
 		if st.SceneID != 1002 || st.PosX != 483 || st.PosY != 330 {
 			t.Fatalf("战后坐标未恢复: scene=%d pos=(%d,%d)", st.SceneID, st.PosX, st.PosY)
 		}
-		want := int32(1)
+		wantKills := int32(1)
 		if !win {
-			want = 0
+			wantKills = 0
 		}
-		if st.ZhanmoKills != want {
-			t.Fatalf("斩妖计数应为 %d（仅胜利且斩妖战计数），实得 %d", want, st.ZhanmoKills)
+		if st.ZhanmoKills != wantKills {
+			t.Fatalf("斩妖计数应为 %d（仅胜利且斩妖战计数），实得 %d", wantKills, st.ZhanmoKills)
 		}
 		if sess.battle.Active {
 			t.Fatal("收场后战斗应置为结束")
@@ -445,12 +451,12 @@ func TestFinishFightUnifiedEnding(t *testing.T) {
 	for _, why := range []string{"逃跑", "失败"} {
 		srv, sess, ch := startFight(t)
 		sess.actor.State.HP, sess.actor.State.MP = 100, 1
-		srv.FinishFight(sess.battle, sess, false)
+		srv.Fight().FinishFight(sess.battle, sess, false)
 		frames := drainFrames(ch, 80*time.Millisecond)
 		assertEnding(t, sess, frames, false)
 		// 幂等：Finishing 已置位，二次调用不再发收场包
 		n := len(drainFrames(ch, 30*time.Millisecond))
-		srv.FinishFight(sess.battle, sess, false)
+		srv.Fight().FinishFight(sess.battle, sess, false)
 		if n2 := len(drainFrames(ch, 30*time.Millisecond)); n2 != n {
 			t.Fatalf("%s 路径 Finishing 幂等失效: 二次调用多发 %d 帧", why, n2-n)
 		}
@@ -459,7 +465,7 @@ func TestFinishFightUnifiedEnding(t *testing.T) {
 	// 胜利：同样口径 + 计斩妖
 	srv, sess, ch := startFight(t)
 	sess.actor.State.HP, sess.actor.State.MP = 100, 1
-	srv.FinishFight(sess.battle, sess, true)
+	srv.Fight().FinishFight(sess.battle, sess, true)
 	frames := drainFrames(ch, 80*time.Millisecond)
 	assertEnding(t, sess, frames, true)
 }
@@ -468,13 +474,13 @@ func TestFightSeqGuardBlocksBadTurn(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, false) // 6 怪，不会一回合全灭
+	srv.Fight().StartFight(sess, false) // 6 怪，不会一回合全灭
 	drainFrames(ch, 50*time.Millisecond)
 
 	p := buildFightPayload(int32(sess.actor.State.UID), "skill", "1110103", "2", "13")
-	srv.handleLogin(sess, 325, p)
+	srv.Login().handleLogin(sess, 325, p)
 	frames1 := drainFrames(ch, 100*time.Millisecond)
-	srv.handleLogin(sess, 325, p)
+	srv.Login().handleLogin(sess, 325, p)
 	frames := append(frames1, drainFrames(ch, 100*time.Millisecond)...)
 	if n := countCmd(frames, "20"); n != 2 {
 		t.Fatalf("两回合应有 2 个 20，实得 %d", n)
@@ -497,7 +503,7 @@ func TestEnemyTurnDefenseHalving(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true) // 斩妖战单怪，单条敌方施法消息
+	srv.Fight().StartFight(sess, true) // 斩妖战单怪，单条敌方施法消息
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	uid := int32(sess.actor.State.UID)
@@ -506,7 +512,7 @@ func TestEnemyTurnDefenseHalving(t *testing.T) {
 
 	// 基线：无标志全额浮动伤害 [450, 550]
 	hp0 := sess.battle.primaryHP()
-	srv.enemyTurn(sess, tables)
+	srv.Fight().enemyTurn(sess, tables)
 	if lost := hp0 - sess.battle.primaryHP(); lost < dmgMin || lost > dmgMax {
 		t.Fatalf("无防御标志伤害应为 [%d,%d]，实得 %d", dmgMin, dmgMax, hp0-sess.battle.primaryHP())
 	}
@@ -514,7 +520,7 @@ func TestEnemyTurnDefenseHalving(t *testing.T) {
 	// 防御：置标志后每怪伤害各自减半 [225, 275]
 	soloPlayerForTest(sess.battle).HP = hp0
 	sess.battle.Ctx.SetFlag(uid, FlagDefending)
-	srv.enemyTurn(sess, tables)
+	srv.Fight().enemyTurn(sess, tables)
 	if lost := hp0 - sess.battle.primaryHP(); lost < dmgMin/2 || lost > dmgMax/2 {
 		t.Fatalf("防御后每怪伤害应各自减半 [%d,%d]，实得 %d", dmgMin/2, dmgMax/2, hp0-sess.battle.primaryHP())
 	}
@@ -531,13 +537,13 @@ func TestEnemyTurnIndependentCasts(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, false) // 5 怪（2 个法系）
+	srv.Fight().StartFight(sess, false) // 5 怪（2 个法系）
 	drainFrames(ch, 50*time.Millisecond)
 	tables := mustFightTables(t)
 	hp0 := sess.battle.primaryHP()
 
 	// 直接调敌方回合：返回值即下发计划，与帧序一一对应
-	plans := srv.enemyTurn(sess, tables)
+	plans := srv.Fight().enemyTurn(sess, tables)
 	frames := drainFrames(ch, 120*time.Millisecond)
 	if len(plans) != len(sess.battle.Enemies) {
 		t.Fatalf("每只活怪应独立下发一条 7…8（%d 只），实得 %d 条",
@@ -587,12 +593,12 @@ func TestFightDefenseClearedNextTurn(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	uid := int32(sess.actor.State.UID)
 	sess.battle.Ctx.SetFlag(uid, FlagDefending)
 
-	srv.handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "attack", "attack", "2", "13"))
+	srv.Login().handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "attack", "attack", "2", "13"))
 	frames := drainFrames(ch, 80*time.Millisecond)
 	if n := countCmd(frames, "20"); n != 1 {
 		t.Fatalf("普攻回合应有 1 个 20，实得 %d", n)
@@ -611,28 +617,20 @@ func TestFightDefenseClearedNextTurn(t *testing.T) {
 
 // TestFightEscapeFinishesFight 逃跑最小接线（T3.4）：FlagEscapeRequested →
 // 敌方反击前直接 FinishFight(false)（设计 §3.2"直接收场回城"、§3.4 不记斩妖；
-// Python stub 同口径：escape → 直接结束战斗）。收到「战斗立即结束」、
+// Python stub 同口径：escape → 直接结束战斗）。收到 61「战斗结束,失败」、
 // 不受敌方反击伤害、斩妖不计数、回合不推进。
 func TestFightEscapeFinishesFight(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv)
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 	uid := int32(sess.actor.State.UID)
 	sess.battle.Ctx.SetFlag(uid, FlagEscapeRequested)
 
-	srv.handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "attack", "attack", "2", "13"))
+	srv.Login().handleLogin(sess, 325, buildFightPayload(int32(sess.actor.State.UID), "attack", "attack", "2", "13"))
 	frames := drainFrames(ch, 80*time.Millisecond)
-	foundEnd := false
-	for _, f := range frames {
-		if strings.Contains(fightMsgPayload(f), "战斗立即结束") {
-			foundEnd = true
-		}
-	}
-	if !foundEnd {
-		t.Fatal("逃跑应触发 FinishFight：缺「战斗立即结束」收场包")
-	}
+	assertFightEndSignal(t, frames, "")
 	if sess.battle.Active || !sess.battle.Finishing {
 		t.Fatalf("收场后 Active 应为 false、Finishing 应为 true，实得 (%v,%v)",
 			sess.battle.Active, sess.battle.Finishing)
@@ -664,6 +662,9 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 	su.Resid = 12345
 	su.HP, su.MaxHP, su.MP, su.MaxMP = 900, 1000, 50, 100
 	su.Att = 250
+	// 本用例只验「战斗取实例 Att」，清空技能库避免「技能收集奖励」的常驻
+	// 加攻（431 +117）混进来；收集奖励另由 TestSummonCollect* 覆盖。
+	su.SkillLib = nil
 	su.Skills = []string{"6455", "not-a-number", ""}
 	st.Summons = []SummonInstance{su}
 	st.FightSummonID = su.SummonID
@@ -675,7 +676,7 @@ func TestStartFightRegistersSummonFabao(t *testing.T) {
 	st.FabaoList = []FabaoInstance{fa}
 	st.FightFabaoID = fa.FabaoID
 
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	frames := drainFrames(ch, 80*time.Millisecond)
 	ctx := sess.battle.Ctx
 
@@ -779,14 +780,14 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	sess, ch := captureSession(t, srv)
 	st := &PlayerState{
 		UID: 100002, UMS: "tester", Name: "战士", Icon: 10001,
-		Level: 60, HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400,
-		SceneID: 1002, PosX: 483, PosY: 330,
-		Skills: []uint32{1110103},
-		Attrs:  map[string]uint64{"iAttack": testIAttack},
+		Level: 60, HPMax: 12800, HP: 12800, MPMax: 6400, MP: 6400, SceneState: SceneState{SceneID: 1002, PosX: 483, PosY: 330}, Skills: []uint32{1110103},
+		Attrs: map[string]uint64{"iAttack": testIAttack},
 	}
 	st.Normalize() // 默认档：灵兽 1 + 法宝 1，出战位与血蓝全由 Normalize 生成
 	// 只补战斗属性，使灵兽普攻的伤害可断言；HP/实例 id 仍是 Normalize 原值。
 	st.Summons[0].Att = 250
+	// 同上：清技能库，隔离「技能收集奖励」的常驻加攻。
+	st.Summons[0].SkillLib = nil
 
 	// 灵兽实例 id 口径 = uid*100+pos（Python 基线 stub_login.py:8061；客户端
 	// summon_list 以 summid 为键，1 会与保留实体冲突导致面板点不开）。
@@ -806,7 +807,7 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 		}
 	})
 
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	frames := drainFrames(ch, 80*time.Millisecond)
 	ctx := sess.battle.Ctx
 
@@ -875,7 +876,7 @@ func TestDefaultSummonFabaoEndToEnd(t *testing.T) {
 	// ---- 真实 325 入口：逐条 handleLogin（→ HandleFightCmd → operatorInTurn）----
 	logs.Reset() // 清掉开战日志，只留三条 325 结算期产出，避免误判
 	send := func(op int32, cmd, skill, force, order string) []string {
-		srv.handleLogin(sess, 325, buildFightPayload(op, cmd, skill, force, order))
+		srv.Login().handleLogin(sess, 325, buildFightPayload(op, cmd, skill, force, order))
 		fs := drainFrames(ch, 30*time.Millisecond)
 		out := make([]string, 0, len(fs))
 		for _, f := range fs {
@@ -979,19 +980,20 @@ func TestNormalizeSummonPosOneBased(t *testing.T) {
 	}
 }
 
-// TestFinishFightDelayedEnding 收场演绎等待回归（2026-12-02 用户报告"最后一回合
-// 还没演绎动作直接退出战斗"）：FinishFight 后「战斗立即结束」不再同步发出——
-// 服务端状态（回满血蓝/坐标）同步写，客户端可见的收场包延迟 FinishDelay
-// （生产 4s，对齐基线 stub_login.py _finish_fight sleep 4.0 等死亡动画），
-// 客户端 _really_end 直接终止演绎队列，提前发即"看着像瞬移回城"。
+// TestFinishFightDelayedEnding 收场演绎等待回归（2026-12-02 报告"最后一回合
+// 还没演绎动作直接退出战斗" + 2026-12-15 口径"演绎播完才回原坐标"）：FinishFight
+// 后 61「战斗结束」不再同步发出——服务端状态（回满血蓝/坐标）同步写，客户端可见
+// 的收场包延迟 FinishDelay（生产 4s，对齐基线 stub_login.py _finish_fight），
+// 客户端收到 61 后自己等离场/倒地演绎播完才拆场，回场帧排在暂停窗口之后，
+// 所以演绎期间不会切坐标。
 func TestFinishFightDelayedEnding(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := fightSession(t, srv) // 夹具已注入 srv.FinishDelay=1ms
-	srv.StartFight(sess, true)
+	srv.Fight().StartFight(sess, true)
 	drainFrames(ch, 50*time.Millisecond)
 
-	srv.FinishFight(sess.battle, sess, false)
+	srv.Fight().FinishFight(sess.battle, sess, false)
 	// 服务端状态同步写：不等待演绎
 	st := sess.actor.State
 	if st.HP != st.HPMax || st.SceneID != 1002 {
@@ -999,13 +1001,5 @@ func TestFinishFightDelayedEnding(t *testing.T) {
 	}
 	// 延迟后收到收场包（夹具 1ms 延迟 + 30ms 窗口足够）
 	time.Sleep(30 * time.Millisecond)
-	found := false
-	for _, f := range drainFrames(ch, 30*time.Millisecond) {
-		if strings.Contains(fightMsgPayload(f), "战斗立即结束") {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatal("FinishDelay 后应收到「战斗立即结束」收场包")
-	}
+	assertFightEndSignal(t, drainFrames(ch, 80*time.Millisecond), "失败")
 }

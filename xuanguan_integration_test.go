@@ -22,10 +22,10 @@ func TestXuanGuanFullFlow(t *testing.T) {
 	}
 
 	// 3. 显示面板
-	srv.sendXuanGuanPanel(sess)
+	srv.XuanGuan().sendXuanGuanPanel(sess)
 
 	// 4. 开始挑战（第1层）
-	srv.startXuanGuanFight(sess)
+	srv.XuanGuan().startXuanGuanFight(sess)
 	if st.XuanGuanDailyCnt != 1 {
 		t.Errorf("应消耗1次机会，实际: %d", st.XuanGuanDailyCnt)
 	}
@@ -41,7 +41,7 @@ func TestXuanGuanFullFlow(t *testing.T) {
 	}
 
 	// 7. 继续挑战（第2层）
-	srv.startXuanGuanFight(sess)
+	srv.XuanGuan().startXuanGuanFight(sess)
 	st.XuanGuanLevel = 2
 	st.XuanGuanBestLevel = 2
 
@@ -87,11 +87,13 @@ func TestXuanGuanFullFlow(t *testing.T) {
 // TestXuanGuanDailyResetFlow 测试每日重置流程
 func TestXuanGuanDailyResetFlow(t *testing.T) {
 	st := &PlayerState{
-		UID:               1,
-		XuanGuanLevel:     10,
-		XuanGuanBestLevel: 15,
-		XuanGuanDailyCnt:  3,
-		XuanGuanLastReset: "2020-01-01", // 昨天或更早
+		UID: 1,
+		XuanGuanState: XuanGuanState{
+			XuanGuanLevel:     10,
+			XuanGuanBestLevel: 15,
+			XuanGuanDailyCnt:  3,
+			XuanGuanLastReset: "2020-01-01", // 昨天或更早
+		},
 	}
 
 	// 检查每日限制（每日 3 次，跨天重置）

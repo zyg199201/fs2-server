@@ -12,7 +12,7 @@ func TestClickNPCAndMenuReturn(t *testing.T) {
 	srv := NewServer(nil)
 	srv.DisableNPCPush = true
 	sess, ch := captureSession(t, srv)
-	sess.actor = &PlayerActor{UID: 100001, State: &PlayerState{UID: 100001, SceneID: 1002}}
+	sess.actor = &PlayerActor{UID: 100001, State: &PlayerState{UID: 100001, SceneState: SceneState{SceneID: 1002}}}
 
 	list := NPCsInScene(1002)
 	if len(list) == 0 {
@@ -35,7 +35,7 @@ func TestClickNPCAndMenuReturn(t *testing.T) {
 	menu := NPCMenuFor(id, npc)
 
 	// 36 点击 -> 326 菜单
-	if !srv.handleLogin(sess, 36, append(le32t(36), le32t(uint32(id))...)) {
+	if !srv.Login().handleLogin(sess, 36, append(le32t(36), le32t(uint32(id))...)) {
 		t.Fatal("36 应由登录链路处理")
 	}
 	p := <-ch
@@ -49,7 +49,7 @@ func TestClickNPCAndMenuReturn(t *testing.T) {
 	}
 	payload := append(le32t(331), le32t(uint32(id))...)
 	payload = append(payload, le32t(1)...)
-	if !srv.handleLogin(sess, 331, payload) {
+	if !srv.Login().handleLogin(sess, 331, payload) {
 		t.Fatal("331 应由登录链路处理")
 	}
 	select {

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fs2server/internal/validate"
 	"log"
 
 	"fs2server"
@@ -51,12 +52,12 @@ const (
 //  2. 新建分组曾从 3 起。客户端 `section_menu.set_section_id` 判 `id >= 100` 才
 //     启用"删除分组/修改分组名称"→ 3 号组既改不了名也删不掉。新建必须 >= 100。
 const (
-	friendSectionTemp  int32 = 0   // SECTION_TEMP_FRIEND：临时好友
-	friendSectionMine  int32 = 1   // SECTION_MY_FRIEND：好友默认分组
-	friendSectionBlack int32 = 2   // SECTION_BLACK_FRIEND
-	friendSectionMinNew int32 = 100 // 新建分组最小 id（= SECTION_SYSTEM_MAX）
-	friendSectionNameMax      = 12
-	friendSectionNewName      = "新分组"
+	friendSectionTemp    int32 = 0   // SECTION_TEMP_FRIEND：临时好友
+	friendSectionMine    int32 = 1   // SECTION_MY_FRIEND：好友默认分组
+	friendSectionBlack   int32 = 2   // SECTION_BLACK_FRIEND
+	friendSectionMinNew  int32 = 100 // 新建分组最小 id（= SECTION_SYSTEM_MAX）
+	friendSectionNameMax       = 12
+	friendSectionNewName       = "新分组"
 	// friendSectionMineName 是 1 号分组（SECTION_MY_FRIEND）的显示名。
 	// 528 必须带上它，否则客户端没有可挂好友的分组行。
 	friendSectionMineName = "我的好友"
@@ -87,15 +88,7 @@ func sectionTMap(sid int32, name string) map[string]interface{} {
 
 // ensureSections 惰性初始化分组相关 map（老档 msgpack 读出来是 nil）。
 func ensureSections(st *fs2server.PlayerState) {
-	if st.FriendSections == nil {
-		st.FriendSections = map[int32]string{}
-	}
-	if st.FriendSectionOf == nil {
-		st.FriendSectionOf = map[uint32]int32{}
-	}
-	if st.FriendComments == nil {
-		st.FriendComments = map[uint32]string{}
-	}
+	fs2server.EnsureFriendSections(st)
 }
 
 // NewSectionHandler 处理 564：新建一个空分组并回 544。
@@ -105,6 +98,9 @@ type NewSectionHandler struct{ FS *FriendService }
 
 func (h NewSectionHandler) Handle(a *fs2server.PlayerActor, args []interface{}) {
 	if h.FS == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
+		return
+	}
+	if !guardArgCount(a, fnServerNewSection, args, 0, 0) {
 		return
 	}
 	st := a.State
@@ -121,7 +117,7 @@ func (h NewSectionHandler) Handle(a *fs2server.PlayerActor, args []interface{}) 
 		}
 		sid++
 	}
-	st.FriendNextSection = sid + 1
+	fs2server.SetFriendNextSection(st, sid+1)
 	st.FriendSections[sid] = friendSectionNewName
 
 	fi := h.FS.Cfg.ByName(fnClientNewSection)
@@ -143,16 +139,20 @@ func (h ChangeSectionHandler) Handle(a *fs2server.PlayerActor, args []interface{
 	if h.FS == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	sid, ok := argInt32(args, 0)
-	// 只有 >= SECTION_SYSTEM_MAX 的自定义分组可改名：客户端对 1（我的好友）、
-	// 2（黑名单）根本不启用"修改分组名称"按钮，服务端这层是防绕过。
-	if !ok || sid < friendSectionMinNew {
-		log.Printf("friend_section: 550 参数非法 uid=%d args=%v", a.UID, args)
+	if !guardArgCount(a, fnServerChangeSection, args, 2, 2) {
 		return
 	}
-	name, _ := argString(args, 1)
+	sid, ok := guardInt32(a, fnServerChangeSection, args, 0, friendSectionMinNew, validate.MaxInt32)
+	if !ok {
+		return
+	}
+	name, ok := guardString(a, fnServerChangeSection, args, 1, 64, false)
+	if !ok {
+		return
+	}
 	name = trimRunes(name, friendSectionNameMax)
 	if name == "" {
+		reject(a, fnServerChangeSection, "empty section name")
 		return
 	}
 	st := a.State
@@ -184,9 +184,11 @@ func (h DelSectionHandler) Handle(a *fs2server.PlayerActor, args []interface{}) 
 	if h.FS == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	sid, ok := argInt32(args, 0)
-	if !ok || sid < friendSectionMinNew {
-		log.Printf("friend_section: 552 参数非法 uid=%d args=%v", a.UID, args)
+	if !guardArgCount(a, fnServerDelSection, args, 1, 1) {
+		return
+	}
+	sid, ok := guardInt32(a, fnServerDelSection, args, 0, friendSectionMinNew, validate.MaxInt32)
+	if !ok {
 		return
 	}
 	if sid == friendSectionBlack {
@@ -225,12 +227,17 @@ func (h MoveFriendHandler) Handle(a *fs2server.PlayerActor, args []interface{}) 
 	if h.FS == nil || h.FS.Cfg == nil || a == nil || a.State == nil {
 		return
 	}
-	uid, ok := argInt32(args, 0)
-	if !ok || uid <= 0 {
-		log.Printf("friend_section: 562 参数非法 uid=%d args=%v", a.UID, args)
+	if !guardArgCount(a, fnServerMoveFriend, args, 2, 2) {
 		return
 	}
-	sid, _ := argInt32(args, 1)
+	uid, ok := guardInt32(a, fnServerMoveFriend, args, 0, 1, validate.MaxInt32)
+	if !ok {
+		return
+	}
+	sid, ok := guardInt32(a, fnServerMoveFriend, args, 1, validate.MinInt32, validate.MaxInt32)
+	if !ok {
+		return
+	}
 
 	st := a.State
 	ensureSections(st)
